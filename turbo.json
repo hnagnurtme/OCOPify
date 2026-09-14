@@ -8,7 +8,7 @@
       "env": ["VITE_API_URL", "VITE_APP_ENV"],
       "outputs": ["dist/**", "build/**"]
     },
-    "lint": { "outputs": [] },
+    "lint": { "dependsOn": ["^build"], "outputs": [] },
     "typecheck": { "dependsOn": ["^build"], "outputs": [] },
     "test": {
       "dependsOn": ["^build"],
