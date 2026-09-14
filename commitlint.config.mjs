@@ -1,6 +1,6 @@
 /**
- * Cưỡng chế quy tắc tại docs/rules/09-git-va-ci.md phần B.
- * Chạy trong git hook `commit-msg` và kiểm tra lại trong CI.
+ * Enforces docs/rules/09-git-va-ci.md section B.
+ * Runs in the `commit-msg` git hook and is re-checked in CI.
  */
 export default {
   extends: ['@commitlint/config-conventional'],
@@ -10,7 +10,7 @@ export default {
       'always',
       ['feat', 'fix', 'chore', 'refactor', 'docs', 'test', 'perf', 'build', 'ci', 'revert'],
     ],
-    // B2: thể mệnh lệnh, không viết hoa, không dấu chấm cuối
+    // B2: imperative mood, no capitalisation, no trailing period
     'subject-case': [2, 'never', ['sentence-case', 'start-case', 'pascal-case', 'upper-case']],
     'subject-full-stop': [2, 'never', '.'],
     'subject-empty': [2, 'never'],

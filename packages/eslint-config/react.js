@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 import { base } from './base.js';
 
 /**
- * Cưỡng chế docs/rules/04-frontend-react.md.
+ * Enforces docs/rules/04-frontend-react.md.
  */
 export const reactConfig = tseslint.config(
   ...base,
@@ -30,13 +30,13 @@ export const reactConfig = tseslint.config(
       ...reactHooks.configs.recommended.rules,
       ...a11y.configs.recommended.rules,
 
-      // ---- A1: chiều phụ thuộc ----
+      // ---- A1: dependency direction ----
       'boundaries/element-types': [
         'error',
         {
           default: 'disallow',
           message:
-            'Vi phạm ranh giới: ${file.type} không được import từ ${dependency.type}. Xem docs/rules/04-frontend-react.md mục A1.',
+            'Boundary violation: ${file.type} may not import from ${dependency.type}. See docs/rules/04-frontend-react.md section A1.',
           rules: [
             { from: 'config', allow: [] },
             { from: 'lib', allow: ['config'] },
@@ -47,13 +47,13 @@ export const reactConfig = tseslint.config(
           ],
         },
       ],
-      // ---- A2: feature chỉ vào được qua index.ts ----
+      // ---- A2: features are only reachable through index.ts ----
       'boundaries/entry-point': [
         'error',
         {
           default: 'disallow',
           message:
-            'Chỉ import feature khác qua index.ts công khai. Xem docs/rules/04-frontend-react.md mục A2.',
+            'Import another feature only through its public index.ts. See docs/rules/04-frontend-react.md section A2.',
           rules: [
             { target: ['features', 'entities'], allow: 'index.ts' },
             { target: ['shared', 'lib', 'config'], allow: '**' },
@@ -65,40 +65,40 @@ export const reactConfig = tseslint.config(
       'react/prop-types': 'off',
       'react/no-array-index-key': 'error',                                  // B5
       'react/jsx-no-useless-fragment': 'warn',
-      'react-hooks/exhaustive-deps': 'error',                               // C3 của rules 00
+      'react-hooks/exhaustive-deps': 'error',                               // rules 00, section C3
       'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }], // B2
     },
   },
   {
-    // ---- D1: mọi lời gọi API đi qua lib/http ----
+    // ---- D1: every API call goes through lib/http ----
     files: ['src/features/**', 'src/entities/**', 'src/shared/**'],
     rules: {
       'no-restricted-globals': [
         'error',
-        { name: 'fetch', message: 'Dùng client trong @/lib/http để có auth header và refresh token.' },
+        { name: 'fetch', message: 'Use the client in @/lib/http so auth headers and token refresh are applied.' },
       ],
       'no-restricted-imports': [
         'error',
         {
-          paths: [{ name: 'axios', message: 'Dùng client trong @/lib/http.' }],
-          patterns: [{ group: ['../*', '../../*'], message: 'Dùng path alias (@/...).' }],
+          paths: [{ name: 'axios', message: 'Use the client in @/lib/http.' }],
+          patterns: [{ group: ['../*', '../../*'], message: 'Use a path alias (@/...).' }],
         },
       ],
     },
   },
   {
-    // ---- A4: shared/ui phải sạch nghiệp vụ ----
+    // ---- A4: shared/ui must stay free of domain logic ----
     files: ['src/shared/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          paths: [{ name: 'axios', message: 'Dùng client trong @/lib/http.' }],
+          paths: [{ name: 'axios', message: 'Use the client in @/lib/http.' }],
           patterns: [
-            { group: ['../*', '../../*'], message: 'Dùng path alias (@/...).' },
+            { group: ['../*', '../../*'], message: 'Use a path alias (@/...).' },
             {
               group: ['@/features/*', '@/entities/*'],
-              message: 'shared/ không được biết tới nghiệp vụ. Xem docs/rules/04-frontend-react.md mục A4.',
+              message: 'shared/ must not know about the domain. See docs/rules/04-frontend-react.md section A4.',
             },
           ],
         },
@@ -106,7 +106,7 @@ export const reactConfig = tseslint.config(
     },
   },
   {
-    // shadcn primitive là code sinh từ CLI, không áp rule kích thước
+    // shadcn primitives are CLI-generated code; size rules do not apply
     files: ['src/shared/ui/**'],
     rules: { 'max-lines': 'off', '@typescript-eslint/explicit-module-boundary-types': 'off' },
   },
