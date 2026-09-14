@@ -1,0 +1,73 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { InvalidCredentialsError } from '@/core/errors/index.js';
+
+import { AuthRepository } from './auth.repository.js';
+import type { PublicUser } from './auth.types.js';
+import { CredentialsService } from './credentials.service.js';
+import type { LoginDto } from './dto/index.js';
+
+/**
+ * User lookups for the auth flow.
+ *
+ * Every query runs in 'admin' mode with an explicit reason, because at login
+ * time there is no session to derive a vendor from — the lookup is
+ * cross-vendor by definition. The reason string is what keeps that visible in
+ * the logs instead of convenient and silent.
+ */
+@Injectable()
+export class UserDirectory {
+  constructor(
+    @Inject(TransactionManager) private readonly transactions: TransactionManager,
+    @Inject(AuthRepository) private readonly repository: AuthRepository,
+    @Inject(CredentialsService) private readonly credentials: CredentialsService,
+  ) {}
+
+  async authenticate(dto: LoginDto): Promise<PublicUser> {
+    await this.credentials.assertAttemptsRemaining(dto.email);
+
+    const user = await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:login' },
+      async (tx) => this.repository.findActiveUserByEmail(tx, dto.email),
+    );
+
+    if (!(await this.credentials.matches(user?.passwordHash, dto.password))) {
+      throw new InvalidCredentialsError();
+    }
+    if (user === undefined) throw new InvalidCredentialsError();
+
+    await this.credentials.clearAttempts(dto.email);
+    return toPublicUser(user);
+  }
+
+  async findActive(userId: string): Promise<PublicUser | undefined> {
+    const user = await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:profile' },
+      async (tx) => this.repository.findActiveUserById(tx, userId),
+    );
+
+    return user === undefined ? undefined : toPublicUser(user);
+  }
+}
+
+/**
+ * Built by whitelist rather than by deleting fields from the row: a column
+ * added next year would otherwise leak by default
+ * (docs/rules/06-api-design.md C6).
+ */
+function toPublicUser(user: {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  vendorId: string | null;
+}): PublicUser {
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    role: user.role as PublicUser['role'],
+    vendorId: user.vendorId ?? undefined,
+  };
+}

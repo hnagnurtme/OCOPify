@@ -1,0 +1,105 @@
+import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ClsService } from 'nestjs-cls';
+
+import { IS_PUBLIC_KEY, type AuthContext } from '@/common/index.js';
+import { AccessTokenService, type AccessTokenPayload } from '@/core/auth/access-token.service.js';
+import { CLS_KEYS, type AccessContext, type AppClsStore } from '@/core/database/request-context.js';
+import { UnauthenticatedError } from '@/core/errors/index.js';
+
+const BEARER_PREFIX = 'Bearer ';
+
+interface RequestLike {
+  headers: { authorization?: string | undefined };
+  user?: AuthContext;
+}
+
+/**
+ * Derives the RLS access mode from the caller's role.
+ *
+ * This is the one place the two authorization systems meet: CASL decides which
+ * actions a role may attempt, and this decides how much of the table Postgres
+ * will show them in the first place.
+ */
+export function accessContextFor(payload: AccessTokenPayload): AccessContext {
+  if (payload.role === 'PLATFORM_ADMIN') {
+    return { accessMode: 'admin', reason: `platform-admin:${payload.sub}` };
+  }
+
+  if (payload.vendorId !== undefined && payload.vendorId !== '') {
+    return { accessMode: 'vendor', vendorId: payload.vendorId };
+  }
+
+  return { accessMode: 'public' };
+}
+
+/**
+ * Registered globally, so a route is protected unless it says otherwise with
+ * `@Public()`. The fail-safe direction matters: forgetting the decorator locks
+ * an endpoint down rather than opening it up
+ * (docs/rules/07-security.md B5).
+ */
+@Injectable()
+export class JwtAuthGuard implements CanActivate {
+  constructor(
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(AccessTokenService) private readonly accessTokens: AccessTokenService,
+    @Inject(ClsService) private readonly cls: ClsService<AppClsStore>,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
+    const request = context.switchToHttp().getRequest<RequestLike>();
+    const token = extractBearerToken(request.headers.authorization);
+    const payload = token === undefined ? undefined : await this.accessTokens.verify(token);
+
+    if (payload !== undefined) {
+      bindIdentity(request, payload);
+      this.rememberIdentity(payload);
+      return true;
+    }
+
+    if (isPublic) {
+      // An anonymous (or badly-authenticated) caller on a public route is not
+      // an error — they simply see the storefront's published data.
+      this.cls.set(CLS_KEYS.accessContext, { accessMode: 'public' });
+      return true;
+    }
+
+    throw new UnauthenticatedError(
+      token === undefined ? 'Missing bearer token' : 'Access token is invalid or expired',
+    );
+  }
+
+  private rememberIdentity(payload: AccessTokenPayload): void {
+    this.cls.set(CLS_KEYS.userId, payload.sub);
+    this.cls.set(CLS_KEYS.vendorId, payload.vendorId);
+    this.cls.set(CLS_KEYS.accessContext, accessContextFor(payload));
+    this.cls.set(CLS_KEYS.authContext, toAuthContext(payload));
+  }
+}
+
+function extractBearerToken(header: string | undefined): string | undefined {
+  if (!header?.startsWith(BEARER_PREFIX)) return undefined;
+  return header.slice(BEARER_PREFIX.length);
+}
+
+function toAuthContext(payload: AccessTokenPayload): AuthContext {
+  return {
+    id: payload.sub,
+    email: payload.email,
+    role: payload.role,
+    vendorId: payload.vendorId,
+    jti: payload.jti,
+  };
+}
+
+/** Written through a local alias so the parameter itself is never reassigned. */
+function bindIdentity(request: RequestLike, payload: AccessTokenPayload): void {
+  const target = request;
+  target.user = toAuthContext(payload);
+}

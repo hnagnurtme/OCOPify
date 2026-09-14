@@ -1,0 +1,43 @@
+import { sql } from 'drizzle-orm';
+import { boolean, check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+import { vendors } from './vendors.js';
+
+/**
+ * `role` is text plus a CHECK rather than a pgEnum: adding a value to a
+ * Postgres enum is a migration that cannot run inside a transaction on older
+ * versions and cannot be reverted, whereas a CHECK is an ordinary edit
+ * (docs/rules/03-database-drizzle.md B6).
+ */
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: text('email').notNull().unique('uq_users_email'),
+    /** Argon2id digest. The plaintext never leaves the request handler. */
+    passwordHash: text('password_hash').notNull(),
+    fullName: text('full_name').notNull(),
+    role: text('role').notNull().default('CUSTOMER'),
+    vendorId: uuid('vendor_id').references(() => vendors.id, { onDelete: 'restrict' }),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      'ck_users_role',
+      sql`${table.role} IN ('PLATFORM_ADMIN', 'VENDOR_ADMIN', 'VENDOR_STAFF', 'CUSTOMER')`,
+    ),
+    // A vendor role without a vendor (or a customer with one) would make the
+    // access mode derived at login ambiguous.
+    check(
+      'ck_users_vendor_role',
+      sql`(${table.role} IN ('VENDOR_ADMIN', 'VENDOR_STAFF')) = (${table.vendorId} IS NOT NULL)`,
+    ),
+    index('idx_users_vendor_id').on(table.vendorId),
+  ],
+);
+
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
