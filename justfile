@@ -5,6 +5,13 @@ default:
 install:
   pnpm install --frozen-lockfile
 
+# Postgres 16 + Redis 7 for local development.
+up:
+  docker compose up -d
+
+down:
+  docker compose down
+
 format:
   pnpm format
 
@@ -57,6 +64,10 @@ db-generate:
 
 db-migrate:
   pnpm db:migrate
+
+# Development data: two vendors and one user per role.
+db-seed:
+  pnpm db:seed
 
 db-studio:
   pnpm db:studio
