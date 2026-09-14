@@ -21,3 +21,7 @@ __pycache__/
 
 .expo/
 .pnpm-store/
+
+# MCP configuration & credentials
+.agents/mcp_config.json
+
