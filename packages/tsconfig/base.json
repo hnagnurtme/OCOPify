@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "display": "Base",
-  "_comment": "Cưỡng chế docs/rules/01-typescript.md phần B. KHÔNG tắt cờ nào ở cấp app.",
+  "_comment": "Enforces docs/rules/01-typescript.md section B. Do NOT disable any flag at the app level.",
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022"],
