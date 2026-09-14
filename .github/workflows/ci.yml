@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '24'
   PNPM_VERSION: '9.15.4'
 
 jobs:
@@ -21,10 +21,28 @@ jobs:
     name: Secret Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
-      - uses: gitleaks/gitleaks-action@v2
+      - id: gitleaks-mode
+        name: Select secret scan mode
         env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! git rev-parse --verify "$BEFORE^" >/dev/null 2>&1; then
+            echo "history_scan=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "history_scan=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Scan full history when the base commit has no parent
+        if: steps.gitleaks-mode.outputs.history_scan == 'true'
+        run: |
+          docker run --rm --volume "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks:8.24.3 \
+            detect --source=/repo --config=/repo/.gitleaks.toml --redact --no-banner
+      - uses: gitleaks/gitleaks-action@v3
+        if: steps.gitleaks-mode.outputs.history_scan != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
 
   # 09 mục B: commit phải theo Conventional Commits
@@ -33,12 +51,14 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
       - uses: pnpm/action-setup@v4
         with: { version: '9.15.4' }
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: pnpm }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.sha }}
 
@@ -46,11 +66,13 @@ jobs:
     name: Lint · Typecheck · Build · Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
         with: { version: '9.15.4' }
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: pnpm }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -80,7 +102,7 @@ jobs:
     outputs:
       enabled: ${{ steps.detect.outputs.enabled }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - id: detect
         run: |
           if find apps/api/drizzle -type f -name '*.sql' -print -quit 2>/dev/null | grep -q .; then
@@ -118,11 +140,13 @@ jobs:
       DATABASE_URL: postgres://boilerplate_app:app@localhost:5432/boilerplate_test
       REDIS_URL: redis://localhost:6379
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
         with: { version: '9.15.4' }
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: pnpm }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
 
       - name: Run migrations (role owner)
@@ -150,7 +174,7 @@ jobs:
     name: AI Worker (Python)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: astral-sh/setup-uv@v5
@@ -175,11 +199,13 @@ jobs:
     name: OpenAPI Contract Drift
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
         with: { version: '9.15.4' }
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: pnpm }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm contract:generate
       - name: Fail nếu contract chưa được commit lại
