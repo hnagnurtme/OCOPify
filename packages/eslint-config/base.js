@@ -1,0 +1,134 @@
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import importPlugin from 'eslint-plugin-import';
+import unicorn from 'eslint-plugin-unicorn';
+import prettier from 'eslint-config-prettier';
+
+/**
+ * Cấu hình nền — cưỡng chế docs/rules/00-nguyen-tac-chung.md và 01-typescript.md.
+ * Mỗi rule bên dưới chú thích mục quy tắc mà nó thực thi.
+ */
+export const base = tseslint.config(
+  js.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
+  {
+    plugins: { import: importPlugin, unicorn },
+    languageOptions: {
+      parserOptions: { projectService: true },
+    },
+    settings: {
+      'import/resolver': {
+        typescript: { alwaysTryTypes: true, project: ['./tsconfig.json'] },
+      },
+    },
+    rules: {
+      // ---- 01-typescript.md phần C: quy tắc dùng type ----
+      '@typescript-eslint/no-explicit-any': 'error',                       // C1
+      '@typescript-eslint/no-unsafe-assignment': 'error',                  // C1
+      '@typescript-eslint/no-unsafe-member-access': 'error',               // C1
+      '@typescript-eslint/no-unsafe-call': 'error',                        // C1
+      '@typescript-eslint/no-unsafe-return': 'error',                      // C1
+      '@typescript-eslint/consistent-type-assertions': [                   // C2
+        'error',
+        { assertionStyle: 'as', objectLiteralTypeAssertions: 'never' },
+      ],
+      '@typescript-eslint/consistent-type-definitions': ['error', 'interface'], // C3
+      '@typescript-eslint/explicit-module-boundary-types': 'error',        // C4
+      '@typescript-eslint/consistent-type-imports': [                      // C6
+        'error',
+        { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
+      ],
+      '@typescript-eslint/no-non-null-assertion': 'error',                 // C8
+
+      // ---- 01-typescript.md phần A: path alias ----
+      'no-restricted-imports': [                                           // A1
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*', '../../*'],
+              message:
+                'Dùng path alias (@/... hoặc @repo/...) thay cho đường dẫn leo cấp. Xem docs/rules/01-typescript.md mục A1.',
+            },
+          ],
+        },
+      ],
+      'import/no-unresolved': 'error',                                     // A3
+      'import/no-cycle': ['error', { maxDepth: Infinity }],                // 00 mục F3
+      'import/order': [                                                    // A5
+        'error',
+        {
+          groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
+          pathGroups: [
+            { pattern: '@repo/**', group: 'internal', position: 'before' },
+            { pattern: '@/**', group: 'internal', position: 'after' },
+          ],
+          pathGroupsExcludedImportTypes: ['builtin'],
+          'newlines-between': 'always',
+          alphabetize: { order: 'asc', caseInsensitive: true },
+        },
+      ],
+
+      // ---- 00-nguyen-tac-chung.md phần B: đặt tên ----
+      'unicorn/filename-case': [                                           // B2
+        'error',
+        { cases: { kebabCase: true, pascalCase: true } },
+      ],
+      '@typescript-eslint/naming-convention': [                            // B2
+        'error',
+        { selector: 'typeLike', format: ['PascalCase'] },
+        {
+          selector: 'interface',
+          format: ['PascalCase'],
+          custom: { regex: '^I[A-Z]', match: false },  // cấm tiền tố I
+        },
+        { selector: 'variable', format: ['camelCase', 'UPPER_CASE', 'PascalCase'] },
+        { selector: 'function', format: ['camelCase', 'PascalCase'] },
+        { selector: 'enumMember', format: ['UPPER_CASE'] },
+      ],
+
+      // ---- 00-nguyen-tac-chung.md phần C: dễ đọc ----
+      'max-depth': ['error', 3],                                           // C1
+      complexity: ['warn', 12],                                            // C1
+      'no-magic-numbers': [                                                // C2
+        'error',
+        { ignore: [0, 1, -1, 2], ignoreArrayIndexes: true, enforceConst: true, detectObjects: false },
+      ],
+      'prefer-const': 'error',                                             // C3
+      'no-param-reassign': ['error', { props: true }],                     // C3
+      'max-params': ['error', 3],                                          // C5
+
+      // ---- 00-nguyen-tac-chung.md phần D: comment ----
+      'no-warning-comments': [                                             // D2
+        'warn',
+        { terms: ['todo', 'fixme'], location: 'start' },
+      ],
+
+      // ---- 00-nguyen-tac-chung.md phần E: xử lý lỗi ----
+      'no-empty': ['error', { allowEmptyCatch: false }],                   // E1
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/only-throw-error': 'error',                      // E2
+
+      // ---- 00-nguyen-tac-chung.md phần F: cấu trúc file ----
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],       // F4
+      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
+
+      'no-console': 'error',
+    },
+  },
+  {
+    // Test được nới lỏng: fixture cần magic number và ép kiểu
+    files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/test/**'],
+    rules: {
+      'no-magic-numbers': 'off',
+      'max-lines': 'off',
+      'max-lines-per-function': 'off',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+  prettier,
+);
+
+export default base;

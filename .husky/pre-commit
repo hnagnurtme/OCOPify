@@ -1,0 +1,10 @@
+pnpm exec lint-staged
+
+# Quét secret cục bộ. CI luôn chạy gitleaks nên đây chỉ là lưới chặn sớm;
+# máy chưa cài thì cảnh báo chứ không chặn commit.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --config .gitleaks.toml --no-banner --redact
+else
+  echo "⚠ Chưa cài gitleaks — bỏ qua quét secret cục bộ (CI vẫn quét)."
+  echo "  Cài bằng: brew install gitleaks"
+fi

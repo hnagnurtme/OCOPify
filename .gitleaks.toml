@@ -1,0 +1,31 @@
+# Cưỡng chế quy tắc tại docs/rules/07-security.md phần A.
+title = "Cấu hình quét secret"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hmac-secret-hardcoded"
+description = "Secret HMAC nội bộ bị hard-code"
+regex = '''(?i)INTERNAL_HMAC_SECRET\s*[:=]\s*["'][^"'$][^"']{16,}["']'''
+tags = ["secret", "hmac"]
+
+[[rules]]
+id = "jwt-secret-hardcoded"
+description = "JWT secret bị hard-code hoặc có giá trị fallback"
+regex = '''(?i)JWT_SECRET\s*[:=]\s*["'][^"'$][^"']{8,}["']'''
+tags = ["secret", "jwt"]
+
+[[rules]]
+id = "env-default-fallback"
+description = "process.env.X || 'giá-trị-mặc-định' — fallback cho biến bảo mật là secret bị commit"
+regex = '''process\.env\.[A-Z_]*(SECRET|KEY|TOKEN|PASSWORD)[A-Z_]*\s*\|\|\s*["'][^"']+["']'''
+tags = ["secret", "fallback"]
+
+[allowlist]
+description = "Bỏ qua file mẫu và tài liệu"
+paths = [
+  '''\.env\.example$''',
+  '''docs/.*\.md$''',
+  '''pnpm-lock\.yaml$''',
+]
