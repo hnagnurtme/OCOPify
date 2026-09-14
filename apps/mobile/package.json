@@ -1,0 +1,30 @@
+{
+  "name": "@repo/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "build": "expo export --platform web",
+    "dev": "expo start",
+    "lint": "eslint src App.tsx index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/**/*.test.ts"
+  },
+  "dependencies": {
+    "@babel/runtime": "^7.26.10",
+    "@expo/metro-runtime": "~4.0.1",
+    "@repo/api-contract": "workspace:*",
+    "@repo/shared-types": "workspace:*",
+    "expo": "^52.0.0",
+    "expo-status-bar": "~2.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-native": "0.76.5",
+    "react-native-web": "~0.19.13"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/tsconfig": "workspace:*",
+    "@types/react": "~18.3.12"
+  }
+}
