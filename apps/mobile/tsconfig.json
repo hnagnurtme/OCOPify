@@ -1,0 +1,8 @@
+{
+  "extends": "@repo/tsconfig/react-native.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] }
+  },
+  "include": ["App.tsx", "index.ts", "src"]
+}
