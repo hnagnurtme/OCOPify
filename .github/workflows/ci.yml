@@ -1,4 +1,4 @@
-# Cưỡng chế docs/rules/09-git-va-ci.md phần E.
+# Enforces docs/rules/09-git-va-ci.md section E.
 name: CI Pipeline
 
 on:
@@ -16,7 +16,7 @@ env:
   PNPM_VERSION: '9.15.4'
 
 jobs:
-  # E1: quét secret — chạy trước, fail nhanh
+  # E1: secret scan — runs first so it fails fast
   secret-scan:
     name: Secret Scan
     runs-on: ubuntu-latest
@@ -45,7 +45,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
 
-  # 09 mục B: commit phải theo Conventional Commits
+  # 09 section B: commits must follow Conventional Commits
   commitlint:
     name: Commit Message
     runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Lint (gồm kiểm tra ranh giới kiến trúc)
+      - name: Lint (includes architectural boundary checks)
         run: pnpm turbo run lint -- --max-warnings=0
 
       - name: Typecheck
@@ -95,7 +95,7 @@ jobs:
       - name: Dependency audit
         run: pnpm audit:ci
 
-  # Chỉ chạy hạ tầng RLS sau khi migration SQL đầu tiên xuất hiện.
+  # Only spin up the RLS infrastructure once the first SQL migration exists.
   detect-integration:
     name: Detect RLS Integration Scope
     runs-on: ubuntu-latest
@@ -111,7 +111,7 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # 08-testing.md phần C+D: RLS và integration test cần Postgres thật
+  # 08-testing.md sections C+D: RLS and integration tests need a real Postgres
   integration:
     name: Integration & RLS
     needs: detect-integration
@@ -135,8 +135,8 @@ jobs:
           --health-cmd "redis-cli ping" --health-interval 10s
           --health-timeout 5s --health-retries 5
     env:
-      # Migration dùng connection đặc quyền (tạo role rồi SET ROLE về owner),
-      # ứng dụng dùng role app — xem rules/03 mục F6
+      # Migrations use a privileged connection (create the role, then SET ROLE to owner);
+      # the application uses the app role — see rules/03 section F6
       MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/boilerplate_test
       DATABASE_URL: postgres://boilerplate_app:app@localhost:5432/boilerplate_test
       REDIS_URL: redis://localhost:6379
@@ -151,9 +151,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # Sinh tại chỗ thay vì ghi sẵn trong file: secret dùng một lần không nên
-      # nằm trong repo kể cả khi vô hại, và trình quét secret không phải học
-      # cách bỏ qua chúng. Schema env bắt hai giá trị phải khác nhau.
+      # Generated on the fly rather than stored in a file: a single-use secret should
+      # not live in the repo even when harmless, and the secret scanner should not have
+      # to learn to ignore it. The env schema requires the two values to differ.
       - name: Generate throwaway JWT secrets
         run: |
           {
@@ -164,13 +164,13 @@ jobs:
       - name: Run migrations (privileged connection, SET ROLE boilerplate_owner)
         run: pnpm db:migrate
 
-      - name: Integration tests (role app, RLS có hiệu lực)
+      - name: Integration tests (app role, RLS in effect)
         run: pnpm test:integration
 
-      # Việc quét "bảng nào chứa vendor_id mà chưa bật RLS" (docs/02 mục 2.6)
-      # nằm trong chính bộ integration test ở trên, không lặp lại bằng psql:
-      # runner không cài sẵn psql, và đặt trong test thì lập trình viên thấy đỏ
-      # ngay trên máy mình thay vì đợi CI.
+      # The check for "tables with vendor_id that do not have RLS enabled" (docs/02
+      # section 2.6) lives inside the integration suite above and is not repeated via
+      # psql: the runner has no psql installed, and keeping it in the tests turns the
+      # failure red on the developer's own machine instead of only in CI.
   python:
     name: AI Worker (Python)
     runs-on: ubuntu-latest
@@ -195,7 +195,7 @@ jobs:
         working-directory: apps/ai-worker
         run: uv run pip-audit
 
-  # 06-api-design.md mục F2: spec sinh lại phải không có diff
+  # 06-api-design.md section F2: a regenerated spec must produce no diff
   openapi-drift:
     name: OpenAPI Contract Drift
     runs-on: ubuntu-latest
@@ -209,10 +209,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm contract:generate
-      - name: Fail nếu contract chưa được commit lại
+      - name: Fail if the contract was not re-committed
         run: |
           if ! git diff --quiet; then
-            echo "::error::API contract lệch với code. Chạy 'pnpm contract:generate' rồi commit."
+            echo "::error::API contract is out of sync with the code. Run 'pnpm contract:generate' and commit the result."
             git diff --stat
             exit 1
           fi

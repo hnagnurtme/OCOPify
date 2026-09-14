@@ -5,8 +5,8 @@ import unicorn from 'eslint-plugin-unicorn';
 import prettier from 'eslint-config-prettier';
 
 /**
- * Cấu hình nền — cưỡng chế docs/rules/00-nguyen-tac-chung.md và 01-typescript.md.
- * Mỗi rule bên dưới chú thích mục quy tắc mà nó thực thi.
+ * Base configuration — enforces docs/rules/00-nguyen-tac-chung.md and 01-typescript.md.
+ * Each rule below is annotated with the rule section it enforces.
  */
 export const base = tseslint.config(
   js.configs.recommended,
@@ -23,7 +23,7 @@ export const base = tseslint.config(
       },
     },
     rules: {
-      // ---- 01-typescript.md phần C: quy tắc dùng type ----
+      // ---- 01-typescript.md section C: type usage rules ----
       '@typescript-eslint/no-explicit-any': 'error',                       // C1
       '@typescript-eslint/no-unsafe-assignment': 'error',                  // C1
       '@typescript-eslint/no-unsafe-member-access': 'error',               // C1
@@ -41,7 +41,7 @@ export const base = tseslint.config(
       ],
       '@typescript-eslint/no-non-null-assertion': 'error',                 // C8
 
-      // ---- 01-typescript.md phần A: path alias ----
+      // ---- 01-typescript.md section A: path aliases ----
       'no-restricted-imports': [                                           // A1
         'error',
         {
@@ -49,13 +49,13 @@ export const base = tseslint.config(
             {
               group: ['../*', '../../*'],
               message:
-                'Dùng path alias (@/... hoặc @repo/...) thay cho đường dẫn leo cấp. Xem docs/rules/01-typescript.md mục A1.',
+                'Use a path alias (@/... or @repo/...) instead of a parent-relative path. See docs/rules/01-typescript.md section A1.',
             },
           ],
         },
       ],
       'import/no-unresolved': 'error',                                     // A3
-      'import/no-cycle': ['error', { maxDepth: Infinity }],                // 00 mục F3
+      'import/no-cycle': ['error', { maxDepth: Infinity }],                // 00 section F3
       'import/order': [                                                    // A5
         'error',
         {
@@ -70,7 +70,7 @@ export const base = tseslint.config(
         },
       ],
 
-      // ---- 00-nguyen-tac-chung.md phần B: đặt tên ----
+      // ---- 00-nguyen-tac-chung.md section B: naming ----
       'unicorn/filename-case': [                                           // B2
         'error',
         { cases: { kebabCase: true, pascalCase: true } },
@@ -81,14 +81,14 @@ export const base = tseslint.config(
         {
           selector: 'interface',
           format: ['PascalCase'],
-          custom: { regex: '^I[A-Z]', match: false },  // cấm tiền tố I
+          custom: { regex: '^I[A-Z]', match: false },  // no I prefix
         },
         { selector: 'variable', format: ['camelCase', 'UPPER_CASE', 'PascalCase'] },
         { selector: 'function', format: ['camelCase', 'PascalCase'] },
         { selector: 'enumMember', format: ['UPPER_CASE'] },
       ],
 
-      // ---- 00-nguyen-tac-chung.md phần C: dễ đọc ----
+      // ---- 00-nguyen-tac-chung.md section C: readability ----
       'max-depth': ['error', 3],                                           // C1
       complexity: ['warn', 12],                                            // C1
       'no-magic-numbers': [                                                // C2
@@ -99,19 +99,19 @@ export const base = tseslint.config(
       'no-param-reassign': ['error', { props: true }],                     // C3
       'max-params': ['error', 3],                                          // C5
 
-      // ---- 00-nguyen-tac-chung.md phần D: comment ----
+      // ---- 00-nguyen-tac-chung.md section D: comments ----
       'no-warning-comments': [                                             // D2
         'warn',
         { terms: ['todo', 'fixme'], location: 'start' },
       ],
 
-      // ---- 00-nguyen-tac-chung.md phần E: xử lý lỗi ----
+      // ---- 00-nguyen-tac-chung.md section E: error handling ----
       'no-empty': ['error', { allowEmptyCatch: false }],                   // E1
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/only-throw-error': 'error',                      // E2
 
-      // ---- 00-nguyen-tac-chung.md phần F: cấu trúc file ----
+      // ---- 00-nguyen-tac-chung.md section F: file structure ----
       'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],       // F4
       'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
 
@@ -119,7 +119,7 @@ export const base = tseslint.config(
     },
   },
   {
-    // Test được nới lỏng: fixture cần magic number và ép kiểu
+    // Relaxed for tests: fixtures need magic numbers and type assertions
     files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/test/**'],
     rules: {
       'no-magic-numbers': 'off',
