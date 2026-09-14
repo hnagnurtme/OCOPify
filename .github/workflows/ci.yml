@@ -1,0 +1,191 @@
+# Cưỡng chế docs/rules/09-git-va-ci.md phần E.
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '9.15.4'
+
+jobs:
+  # E1: quét secret — chạy trước, fail nhanh
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # 09 mục B: commit phải theo Conventional Commits
+  commitlint:
+    name: Commit Message
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+        with: { version: '9.15.4' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.sha }}
+
+  verify:
+    name: Lint · Typecheck · Build · Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '9.15.4' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: pnpm }
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Lint (gồm kiểm tra ranh giới kiến trúc)
+        run: pnpm turbo run lint -- --max-warnings=0
+
+      - name: Typecheck
+        run: pnpm turbo run typecheck
+
+      - name: Build
+        run: pnpm turbo run build
+
+      - name: Unit tests
+        run: pnpm turbo run test
+
+      - name: Dependency audit
+        run: pnpm audit:ci
+
+  # Chỉ chạy hạ tầng RLS sau khi migration SQL đầu tiên xuất hiện.
+  detect-integration:
+    name: Detect RLS Integration Scope
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.detect.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: detect
+        run: |
+          if find apps/api/drizzle -type f -name '*.sql' -print -quit 2>/dev/null | grep -q .; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 08-testing.md phần C+D: RLS và integration test cần Postgres thật
+  integration:
+    name: Integration & RLS
+    needs: detect-integration
+    if: needs.detect-integration.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: boilerplate_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    env:
+      # Migration dùng role owner, ứng dụng dùng role app — xem rules/03 mục F6
+      MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/boilerplate_test
+      DATABASE_URL: postgres://boilerplate_app:app@localhost:5432/boilerplate_test
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '9.15.4' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run migrations (role owner)
+        run: pnpm db:migrate
+
+      - name: Integration tests (role app, RLS có hiệu lực)
+        run: pnpm test:integration
+
+      - name: RLS coverage — không bảng nào bị bỏ sót
+        run: |
+          MISSING=$(psql "$MIGRATION_DATABASE_URL" -tAc "
+            SELECT count(*) FROM pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.oid
+            WHERE n.nspname='public' AND c.relkind='r'
+              AND a.attname='vendor_id' AND a.attnum>0 AND NOT a.attisdropped
+              AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity);")
+          if [ "$MISSING" != "0" ]; then
+            echo "::error::Có $MISSING bảng chứa vendor_id chưa bật RLS. Xem docs/rules/03-database-drizzle.md mục D1."
+            exit 1
+          fi
+
+  # 08-testing.md phần F: apps/ai-worker cũng phải qua CI
+  python:
+    name: AI Worker (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: astral-sh/setup-uv@v5
+      - name: Install
+        working-directory: apps/ai-worker
+        run: uv sync --all-extras
+      - name: Lint
+        working-directory: apps/ai-worker
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Typecheck
+        working-directory: apps/ai-worker
+        run: uv run mypy app
+      - name: Test
+        working-directory: apps/ai-worker
+        run: uv run pytest
+      - name: Dependency audit
+        working-directory: apps/ai-worker
+        run: uv run pip-audit
+
+  # 06-api-design.md mục F2: spec sinh lại phải không có diff
+  openapi-drift:
+    name: OpenAPI Contract Drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: '9.15.4' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contract:generate
+      - name: Fail nếu contract chưa được commit lại
+        run: |
+          if ! git diff --quiet; then
+            echo "::error::API contract lệch với code. Chạy 'pnpm contract:generate' rồi commit."
+            git diff --stat
+            exit 1
+          fi
