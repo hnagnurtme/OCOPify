@@ -1,16 +1,45 @@
-import 'reflect-metadata';
-
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+/**
+ * Placeholders for the variables the config schema requires.
+ *
+ * Generating the spec only needs the DI container to build; it never opens a
+ * socket (the pg pool and the Redis client both connect lazily). Supplying
+ * throwaway values here is what lets CI regenerate the contract without
+ * standing up Postgres and Redis just to read route metadata.
+ */
+const PLACEHOLDER_ENV: Record<string, string> = {
+  DATABASE_URL: 'postgres://app@localhost:5432/openapi',
+  MIGRATION_DATABASE_URL: 'postgres://owner@localhost:5432/openapi',
+  REDIS_URL: 'redis://localhost:6379',
+  JWT_ACCESS_SECRET: 'openapi-placeholder-access-secret-0000',
+  JWT_REFRESH_SECRET: 'openapi-placeholder-refresh-secret-000',
+};
 
-import { AppModule } from './app.module.js';
+for (const [key, value] of Object.entries(PLACEHOLDER_ENV)) {
+  process.env[key] ??= value;
+}
+
+const { NestFactory } = await import('@nestjs/core');
+const { DocumentBuilder, SwaggerModule } = await import('@nestjs/swagger');
+const { VersioningType } = await import('@nestjs/common');
+const { AppModule } = await import('./app.module.js');
 
 async function exportOpenApi(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: false });
-  const options = new DocumentBuilder().setTitle('Boilerplate API').setVersion('1.0.0').build();
+  app.setGlobalPrefix('api', { exclude: ['healthz', 'readyz'] });
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+
+  const options = new DocumentBuilder()
+    .setTitle('Boilerplate API')
+    .setDescription(
+      'Success responses are wrapped in `{ data, meta? }`; errors follow RFC 9457 Problem Details with `application/problem+json`.',
+    )
+    .setVersion('1.0.0')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'access-token')
+    .build();
+
   const document = SwaggerModule.createDocument(app, options);
   const outputPath = resolve(process.cwd(), '../../packages/api-contract/openapi.json');
 
@@ -18,4 +47,4 @@ async function exportOpenApi(): Promise<void> {
   await app.close();
 }
 
-void exportOpenApi();
+await exportOpenApi();
