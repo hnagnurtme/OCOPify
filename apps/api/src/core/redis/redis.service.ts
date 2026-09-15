@@ -13,6 +13,8 @@ import { REDIS } from './redis.constants.js';
  */
 @Injectable()
 export class RedisService {
+  private connectionPromise: Promise<void> | undefined;
+
   constructor(@Inject(REDIS) private readonly client: Redis) {}
 
   async get(key: string): Promise<string | null> {
@@ -42,6 +44,25 @@ export class RedisService {
   }
 
   async ping(): Promise<void> {
+    await this.connectIfNeeded();
     await this.client.ping();
+  }
+
+  private async connectIfNeeded(): Promise<void> {
+    if (this.connectionPromise !== undefined) {
+      await this.connectionPromise;
+      return;
+    }
+
+    if (this.client.status !== 'wait') return;
+
+    const connection = this.client.connect();
+    this.connectionPromise = connection;
+
+    try {
+      await connection;
+    } finally {
+      if (this.connectionPromise === connection) this.connectionPromise = undefined;
+    }
   }
 }
