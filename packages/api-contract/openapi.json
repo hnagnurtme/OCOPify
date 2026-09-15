@@ -38,12 +38,28 @@
       "post": {
         "operationId": "AuthController_login_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Authenticated"
           },
           "401": {
             "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {}
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
             "content": {
               "application/problem+json": {}
             }
@@ -71,6 +87,16 @@
       "post": {
         "operationId": "AuthController_refresh_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Rotated"
@@ -110,6 +136,16 @@
       "post": {
         "operationId": "AuthController_logout_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshDto"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Session revoked"
@@ -154,6 +190,11 @@
             }
           }
         },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
         "summary": "Revoke every login of the current user",
         "tags": [
           "auth"
@@ -175,6 +216,11 @@
             }
           }
         },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
         "summary": "The currently authenticated user",
         "tags": [
           "auth"
@@ -183,7 +229,7 @@
     }
   },
   "info": {
-    "title": "Boilerplate API",
+    "title": "OCOPify API",
     "description": "Success responses are wrapped in `{ data, meta? }`; errors follow RFC 9457 Problem Details with `application/problem+json`.",
     "version": "1.0.0",
     "contact": {}
@@ -195,9 +241,39 @@
       "access-token": {
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "type": "http"
+        "type": "http",
+        "description": "Paste the access token only. Swagger adds the Bearer prefix."
       }
     },
-    "schemas": {}
+    "schemas": {
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 256
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
   }
 }

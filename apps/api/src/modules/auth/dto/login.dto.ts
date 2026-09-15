@@ -1,3 +1,4 @@
+import { createZodDto } from 'nestjs-zod/dto';
 import { z } from 'zod';
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -16,9 +17,9 @@ export const loginSchema = z
   })
   .strict();
 
-export type LoginDto = z.infer<typeof loginSchema>;
+export class LoginDto extends createZodDto(loginSchema) {}
 
 /** Mobile clients have no cookie jar, so they hand the token back in the body. */
 export const refreshSchema = z.object({ refreshToken: z.string().min(1).optional() }).strict();
 
-export type RefreshDto = z.infer<typeof refreshSchema>;
+export class RefreshDto extends createZodDto(refreshSchema) {}

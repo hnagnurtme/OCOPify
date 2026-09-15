@@ -8,7 +8,7 @@ import {
   Post,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle, seconds } from '@nestjs/throttler';
 
 import {
@@ -19,12 +19,12 @@ import {
   type AuthContext,
   type ClientInfo,
 } from '@/common/index.js';
-import { ZodValidationPipe } from '@/core/pipes/zod-validation.pipe.js';
 
 import { AuthCookieInterceptor } from './auth-cookie.interceptor.js';
+import { ACCESS_TOKEN_SECURITY_SCHEME } from './auth.openapi.js';
 import { AuthService } from './auth.service.js';
 import type { AuthBody, AuthResult, PublicUser } from './auth.types.js';
-import { loginSchema, refreshSchema, type LoginDto, type RefreshDto } from './dto/index.js';
+import { LoginDto, RefreshDto } from './dto/index.js';
 import { RefreshCookie } from './refresh-token.decorator.js';
 
 const LOGIN_LIMIT = 5;
@@ -44,10 +44,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: LOGIN_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
   @ApiOperation({ summary: 'Exchange credentials for a token pair' })
+  @ApiBody({ type: LoginDto })
   @ApiResponse({ status: HttpStatus.OK, description: 'Authenticated' })
-  @ApiProblemResponses(UNAUTHORIZED, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
+  @ApiProblemResponses(FORBIDDEN, UNAUTHORIZED, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
   login(
-    @Body(new ZodValidationPipe(loginSchema)) dto: LoginDto,
+    @Body() dto: LoginDto,
     @ClientInfoParam() client: ClientInfo,
   ): Promise<AuthResult<AuthBody>> {
     return this.auth.login(dto, client);
@@ -58,10 +59,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: REFRESH_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
   @ApiOperation({ summary: 'Rotate a refresh token for a new pair' })
+  @ApiBody({ type: RefreshDto })
   @ApiResponse({ status: HttpStatus.OK, description: 'Rotated' })
   @ApiProblemResponses(UNAUTHORIZED, FORBIDDEN, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
   refresh(
-    @Body(new ZodValidationPipe(refreshSchema)) dto: RefreshDto,
+    @Body() dto: RefreshDto,
     @RefreshCookie() cookieToken: string | undefined,
     @ClientInfoParam() client: ClientInfo,
   ): Promise<AuthResult<AuthBody>> {
@@ -72,10 +74,11 @@ export class AuthController {
   @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Revoke the current login' })
+  @ApiBody({ type: RefreshDto })
   @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Session revoked' })
   @ApiProblemResponses(FORBIDDEN, UNPROCESSABLE_ENTITY)
   logout(
-    @Body(new ZodValidationPipe(refreshSchema)) dto: RefreshDto,
+    @Body() dto: RefreshDto,
     @RefreshCookie() cookieToken: string | undefined,
     @CurrentUser() actor: AuthContext | undefined,
   ): Promise<AuthResult<null>> {
@@ -84,6 +87,7 @@ export class AuthController {
 
   @Post('logout-all')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth(ACCESS_TOKEN_SECURITY_SCHEME)
   @ApiOperation({ summary: 'Revoke every login of the current user' })
   @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'All sessions revoked' })
   @ApiProblemResponses(UNAUTHORIZED, FORBIDDEN)
@@ -92,6 +96,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @ApiBearerAuth(ACCESS_TOKEN_SECURITY_SCHEME)
   @ApiOperation({ summary: 'The currently authenticated user' })
   @ApiResponse({ status: HttpStatus.OK, description: 'The caller' })
   @ApiProblemResponses(UNAUTHORIZED)
