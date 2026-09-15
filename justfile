@@ -12,6 +12,11 @@ up:
 down:
   docker compose down
 
+# Stop docker containers and kill running dev servers (api, web, mobile, ai)
+stop:
+  docker compose stop
+  -lsof -ti :3000,5173,8081,8000 | xargs kill -9 >/dev/null 2>&1
+
 format:
   pnpm format
 
@@ -43,6 +48,9 @@ contract:
 
 dev:
   pnpm dev
+
+start:
+  pnpm start
 
 api:
   pnpm --filter @repo/api dev
