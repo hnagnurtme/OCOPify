@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { PinoLogger } from 'nestjs-pino';
+import { ZodValidationException } from 'nestjs-zod';
 import { ZodError } from 'zod';
 
 import { PROBLEM_CONTENT_TYPE, type InvalidParam, type ProblemDetails } from '@repo/shared-types';
@@ -21,8 +22,14 @@ import {
   type ErrorCode,
 } from '@/common/index.js';
 import { AppError } from '@/core/errors/index.js';
-import { ZodValidationError, toInvalidParams } from '@/core/pipes/zod-validation.pipe.js';
 import { getActiveTraceId } from '@/core/telemetry/trace.util.js';
+
+export function toInvalidParams(error: ZodError): InvalidParam[] {
+  return error.issues.map((issue) => ({
+    name: issue.path.length > 0 ? issue.path.join('.') : '(body)',
+    reason: issue.message,
+  }));
+}
 
 const SERVER_ERROR_THRESHOLD = 500;
 
@@ -33,7 +40,7 @@ interface Mapped {
   invalidParams?: InvalidParam[];
 }
 
-/** Postgres SQLSTATE codes worth translating into a client-meaningful answer. */
+/** Postgres SQLSTATE codes exposed as stable, client-meaningful API errors. */
 const PG_ERROR_MAP: Record<string, Mapped> = {
   '23505': {
     status: HttpStatus.CONFLICT,
@@ -117,10 +124,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     // 5xx means the system failed and someone should look; 4xx means the client
     // sent something wrong, which is the system working as designed.
-    const payload = { err: exception, code: mapped.code, status: mapped.status, traceId };
     if (mapped.status >= SERVER_ERROR_THRESHOLD) {
+      const payload = { err: exception, code: mapped.code, status: mapped.status, traceId };
       this.logger.error(payload, 'Request failed');
     } else {
+      const payload = { code: mapped.code, problem, status: mapped.status, traceId };
       this.logger.warn(payload, 'Request rejected');
     }
 
@@ -129,8 +137,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 
   private map(exception: unknown): Mapped {
-    if (exception instanceof ZodValidationError) {
-      return this.validationFailure(exception.invalidParams);
+    if (exception instanceof ZodValidationException) {
+      return this.validationFailure(toInvalidParams(exception.getZodError() as ZodError));
     }
 
     if (exception instanceof ZodError) {
@@ -151,12 +159,17 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       };
     }
 
-    // `pg` surfaces SQLSTATE on `error.code`; drizzle re-throws it untouched.
-    if (hasStringProp(exception, 'code')) {
-      const pg = PG_ERROR_MAP[exception.code];
+    if (
+      typeof exception === 'object' &&
+      exception !== null &&
+      'code' in exception &&
+      typeof exception.code === 'string'
+    ) {
+      const code = (exception as { code: string }).code;
+      const pg = PG_ERROR_MAP[code];
       if (pg !== undefined) return pg;
 
-      if (TIMEOUT_SYSCALL_CODES.has(exception.code)) {
+      if (TIMEOUT_SYSCALL_CODES.has(code)) {
         return {
           status: HttpStatus.BAD_GATEWAY,
           code: ERROR_CODES.UPSTREAM_TIMEOUT,
@@ -189,23 +202,43 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const status = exception.getStatus();
     const body: unknown = exception.getResponse();
 
+    if (status >= SERVER_ERROR_THRESHOLD) {
+      return {
+        status,
+        code: ERROR_CODES.INTERNAL_ERROR,
+        detail: 'An unexpected error occurred',
+      };
+    }
+
     const code =
       (hasStringProp(body, 'code') ? (body.code as ErrorCode) : undefined) ??
       STATUS_CODE_FALLBACK[status] ??
-      (status >= SERVER_ERROR_THRESHOLD
-        ? ERROR_CODES.INTERNAL_ERROR
-        : ERROR_CODES.MALFORMED_REQUEST);
+      ERROR_CODES.MALFORMED_REQUEST;
 
-    if (status >= SERVER_ERROR_THRESHOLD) {
-      return { status, code, detail: 'An unexpected error occurred' };
+    let detail = exception.message;
+    let invalidParams: InvalidParam[] | undefined = undefined;
+
+    if (typeof body === 'object' && body !== null) {
+      const message = (body as Record<string, unknown>)['message'];
+
+      if (Array.isArray(message) && message.every((m) => typeof m === 'string')) {
+        detail = 'The request payload failed validation';
+        invalidParams = message.map((msg) => ({
+          name: '(body)',
+          reason: msg,
+        }));
+      } else if (typeof message === 'string') {
+        detail = message;
+      }
+    } else if (typeof body === 'string') {
+      detail = body;
     }
 
-    const detail = hasStringProp(body, 'message')
-      ? body.message
-      : typeof body === 'string'
-        ? body
-        : exception.message;
-
-    return { status, code, detail };
+    return {
+      status,
+      code,
+      detail,
+      ...(invalidParams !== undefined ? { invalidParams } : {}),
+    };
   }
 }

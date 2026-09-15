@@ -24,7 +24,9 @@ for (const [key, value] of Object.entries(PLACEHOLDER_ENV)) {
 const { NestFactory } = await import('@nestjs/core');
 const { DocumentBuilder, SwaggerModule } = await import('@nestjs/swagger');
 const { VersioningType } = await import('@nestjs/common');
+const { cleanupOpenApiDoc } = await import('nestjs-zod');
 const { AppModule } = await import('./app.module.js');
+const { ACCESS_TOKEN_SECURITY_SCHEME } = await import('./modules/auth/auth.openapi.js');
 
 async function exportOpenApi(): Promise<void> {
   const app = await NestFactory.create(AppModule, { logger: false });
@@ -32,15 +34,23 @@ async function exportOpenApi(): Promise<void> {
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
   const options = new DocumentBuilder()
-    .setTitle('Boilerplate API')
+    .setTitle('OCOPify API')
     .setDescription(
       'Success responses are wrapped in `{ data, meta? }`; errors follow RFC 9457 Problem Details with `application/problem+json`.',
     )
     .setVersion('1.0.0')
-    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'access-token')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Paste the access token only. Swagger adds the Bearer prefix.',
+      },
+      ACCESS_TOKEN_SECURITY_SCHEME,
+    )
     .build();
 
-  const document = SwaggerModule.createDocument(app, options);
+  const document = cleanupOpenApiDoc(SwaggerModule.createDocument(app, options));
   const outputPath = resolve(process.cwd(), '../../packages/api-contract/openapi.json');
 
   await writeFile(outputPath, `${JSON.stringify(document, undefined, 2)}\n`);
