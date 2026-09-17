@@ -7,7 +7,7 @@ import { getApiHealth } from '@/lib/http/health';
 type StatusState =
   { kind: 'loading' } | { kind: 'healthy'; health: HealthStatus } | { kind: 'error' };
 
-export function StatusPage(): React.JSX.Element {
+export function StatusPage() {
   const [state, setState] = useState<StatusState>({ kind: 'loading' });
 
   useEffect(() => {

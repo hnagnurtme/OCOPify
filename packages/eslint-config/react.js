@@ -70,6 +70,12 @@ export const reactConfig = tseslint.config(
     },
   },
   {
+    // React components return JSX by convention; keeping the annotation on every
+    // component adds noise while TypeScript still checks the rendered tree.
+    files: ['src/**/*.tsx'],
+    rules: { '@typescript-eslint/explicit-module-boundary-types': 'off' },
+  },
+  {
     // ---- D1: every API call goes through lib/http ----
     files: ['src/features/**', 'src/entities/**', 'src/shared/**'],
     rules: {

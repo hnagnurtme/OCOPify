@@ -54,6 +54,23 @@ features/products/
 
 `shared/ui/Button.tsx` không được biết tới `Product`. Component nào nhắc tên thực thể nghiệp vụ thì thuộc về `features/` hoặc `entities/`.
 
+### A5. Shared primitive trước, feature compose sau 👀
+
+Nếu nhiều feature hoặc nhiều component cùng lặp lại một hình dạng UI, tạo primitive ở `shared/ui` hoặc asset ở `shared/icons` rồi để feature truyền text, icon và handler vào.
+
+```tsx
+// ❌ Feature tự copy cùng một button style ở nhiều nơi
+<button className="border-border bg-card text-foreground hover:bg-muted ...">Google</button>
+
+// ✅ Shared primitive giữ hình dạng; feature giữ nội dung/nghiệp vụ
+<Button variant="outline" size="xs">
+  <GoogleIcon />
+  {t('form.customer.fastAuthGoogle')}
+</Button>
+```
+
+`shared/icons` chỉ chứa icon/brand asset không biết nghiệp vụ. Màu hard-code chỉ được chấp nhận trong brand asset cố định như logo Google; màu UI còn lại phải đi qua token trong `@theme`.
+
 ---
 
 ## Phần B. Component
@@ -64,7 +81,15 @@ features/products/
 
 Component quá **200 dòng** ➔ tách. Quá **5 mức JSX lồng nhau** ➔ tách.
 
-### B3. Tách logic ra custom hook khi JSX bị lấp 👀
+### B3. Một component đáng kể, một file 👀
+
+**Quy tắc:** mỗi component được export, được reuse, có props riêng, hoặc vượt khoảng **40 dòng** nên nằm trong file riêng đặt tên theo vai trò: `login-form.tsx`, `password-input.tsx`, `product-card.tsx`.
+
+Component helper rất nhỏ, không export và chỉ phục vụ đúng một component cha có thể đặt cùng file, nhưng khi file bắt đầu có nhiều component có tên riêng thì tách ra để review và test dễ hơn.
+
+**Lưu ý:** tách file giúp đọc hiểu và ownership rõ hơn, **không** phải tối ưu render performance. Performance đến từ state đúng chỗ, selector hẹp, code-splitting, virtualization và đo bằng profiler.
+
+### B4. Tách logic ra custom hook khi JSX bị lấp 👀
 
 ```tsx
 // ❌ 80 dòng logic rồi mới tới return
@@ -76,7 +101,7 @@ function ProductList() {
 }
 ```
 
-### B4. Props có type tường minh, không dùng `React.FC` 🤖
+### B5. Props tường minh, để TS suy return của component 👀
 
 ```tsx
 // ❌ const Card: React.FC<Props> = ({ title }) => ...
@@ -85,13 +110,17 @@ interface ProductCardProps { product: Product; onSelect?: (id: string) => void }
 export function ProductCard({ product, onSelect }: ProductCardProps) { ... }
 ```
 
-### B5. Cấm `index` làm `key` khi danh sách thay đổi thứ tự 🤖
+Không dùng `React.FC`. Với component `.tsx`, ưu tiên để TypeScript suy return type thay vì viết `React.JSX.Element` ở mọi nơi; annotation này thường chỉ thêm nhiễu và khiến diff nặng hơn khi component chuyển sang trả `null`, `string`, `children` hoặc fragment.
+
+Ngoại lệ: hook, util, service, factory và hàm export trong file `.ts` vẫn khai báo return type tường minh theo [01-typescript.md](./01-typescript.md#c4-suy-ra-kiểu-ở-nơi-hiển-nhiên-khai-báo-tường-minh-ở-ranh-giới). Component wrapper/pass-through dùng `ReactNode` cho prop `children`, không dùng nó làm return type trừ khi thật sự trả trực tiếp `children`.
+
+### B6. Cấm `index` làm `key` khi danh sách thay đổi thứ tự 🤖
 
 **Vì sao:** React ghép nhầm state giữa các phần tử — người dùng gõ vào ô này, chữ nhảy sang dòng khác sau khi sắp xếp lại.
 
 **Cưỡng chế:** 🤖 `react/no-array-index-key`.
 
-### B6. Mỗi trạng thái đều phải có giao diện 👀
+### B7. Mỗi trạng thái đều phải có giao diện 👀
 
 Bốn trạng thái bắt buộc xử lý: **loading**, **empty**, **error**, **success**. Thiếu `empty` là lỗi review — màn hình trắng không giải thích gì là lỗi UX thường gặp nhất.
 
@@ -200,6 +229,22 @@ Chống double-submit tạo hai đơn hàng.
 Màu **chỉ** được lấy từ token khai trong `@theme`.
 
 **Cưỡng chế:** 🤖 `tailwindcss/no-arbitrary-value` giới hạn cho nhóm màu.
+
+### F2b. Token thay cho pixel tuỳ ý 👀
+
+Tailwind spacing mặc định như `p-4`, `h-4`, `py-2.5` đã là `rem`. Không thay chúng bằng pixel thủ công. Với kích thước chữ/spacing ngoài thang Tailwind, khai token trong `@theme` trước rồi dùng utility token.
+
+```css
+@theme {
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+```
+
+```tsx
+// ❌ <span className="text-[11px]" />
+// ✅ <span className="text-2xs" />
+```
 
 ### F3. Ghép class bằng `cn()` 🤖
 

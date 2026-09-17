@@ -1,11 +1,10 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface AuthFooterProps {
   role: 'customer' | 'vendor';
 }
 
-export function AuthFooter({ role }: AuthFooterProps): React.JSX.Element {
+export function AuthFooter({ role }: AuthFooterProps) {
   const { t } = useTranslation('auth');
 
   if (role === 'customer') {

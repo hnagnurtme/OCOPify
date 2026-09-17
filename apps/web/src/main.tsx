@@ -10,7 +10,9 @@ import { useAuthStore } from '@/entities/session/store';
 import { setTokenProvider, setUnauthorizedHandler } from '@/lib/http/client';
 
 setTokenProvider(() => useAuthStore.getState().accessToken);
-setUnauthorizedHandler(() => useAuthStore.getState().clearAuth());
+setUnauthorizedHandler(() => {
+  useAuthStore.getState().clearAuth();
+});
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element not found');

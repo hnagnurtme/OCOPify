@@ -3,12 +3,16 @@
 
 @theme {
   --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
   --color-primary: #168a5b;
   --color-primary-hover: #22a06b;
   --color-primary-active: #0b8557;
   --color-primary-light: #eaf7f0;
   --color-primary-subtle: #f3faf6;
   --color-primary-foreground: #ffffff;
+  --color-secondary: #eef4f1;
+  --color-secondary-foreground: #25352d;
   --color-background: #f7f9fc;
   --color-foreground: #151e19;
   --color-card: #ffffff;

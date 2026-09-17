@@ -1,8 +1,7 @@
-import React from 'react';
 import { AppProviders } from './providers';
 import { AppRouter } from './router';
 
-export function App(): React.JSX.Element {
+export function App() {
   return (
     <AppProviders>
       <AppRouter />

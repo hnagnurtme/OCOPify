@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { AuthHeader } from '../components/auth-header';
-import { AuthFooter } from '../components/auth-footer';
-import { LoginHeroBanner } from '../components/login-hero-banner';
-import { LoginForm } from '../components/login-form';
+import { useState } from 'react';
 
-export function LoginPage(): React.JSX.Element {
+import { AuthFooter } from '@/features/auth/components/auth-footer';
+import { AuthHeader } from '@/features/auth/components/auth-header';
+import { LoginForm } from '@/features/auth/components/login-form';
+import { LoginHeroBanner } from '@/features/auth/components/login-hero-banner';
+
+export function LoginPage() {
   const [role, setRole] = useState<'customer' | 'vendor'>('vendor');
 
   return (

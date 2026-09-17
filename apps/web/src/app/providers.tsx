@@ -1,14 +1,23 @@
-import React, { useState, type ReactNode } from 'react';
-import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { BrowserRouter } from 'react-router-dom';
 
-export function AppProviders({ children }: { children: ReactNode }): React.JSX.Element {
+import { ToastProvider } from '@/shared/ui';
+
+import { ErrorBoundary } from './components/error-boundary';
+
+const STALE_MINUTES = 60;
+const SECONDS_PER_MINUTE = 60;
+const MS_PER_SECOND = 1000;
+const STALE_TIME_MS = STALE_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
+
+export function AppProviders({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 60 * 1000,
+            staleTime: STALE_TIME_MS,
             retry: 1,
             refetchOnWindowFocus: false,
           },
@@ -17,8 +26,12 @@ export function AppProviders({ children }: { children: ReactNode }): React.JSX.E
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>{children}</BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <BrowserRouter>{children}</BrowserRouter>
+        </ToastProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

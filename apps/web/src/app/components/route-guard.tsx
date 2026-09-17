@@ -1,23 +1,24 @@
-import React, { type ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { useAuthStore } from '@/entities/session/store';
+import { type ReactNode } from 'react';
+import { Navigate } from 'react-router-dom';
+
+import { useAuthStore, type PublicUser } from '@/entities/session';
 
 interface RouteGuardProps {
+  allowedRoles?: PublicUser['role'][];
   children: ReactNode;
-  allowedRoles?: Array<'PLATFORM_ADMIN' | 'VENDOR_ADMIN' | 'VENDOR_STAFF' | 'CUSTOMER'>;
 }
 
-export function RouteGuard({ children, allowedRoles }: RouteGuardProps): React.JSX.Element {
-  const { isAuthenticated, user } = useAuthStore();
-  const location = useLocation();
+export function RouteGuard({ allowedRoles, children }: RouteGuardProps): React.ReactNode {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
     return <Navigate to="/" replace />;
   }
 
-  return <>{children}</>;
+  return children;
 }
