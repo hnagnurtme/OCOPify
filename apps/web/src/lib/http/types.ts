@@ -27,13 +27,10 @@ export type ApiRequestBody<
   M extends HttpMethod = PrimaryMethod<P>,
 > = paths[P][M] extends { requestBody: { content: { 'application/json': infer B } } } ? B : never;
 
-// eslint-disable-next-line no-magic-numbers
 type JsonResponseContent<P extends keyof paths, M extends HttpMethod> = paths[P][M] extends {
-  // eslint-disable-next-line no-magic-numbers
   responses: { 200: { content: { 'application/json': infer R } } };
 }
   ? R
-  // eslint-disable-next-line no-magic-numbers
   : paths[P][M] extends { responses: { 201: { content: { 'application/json': infer R } } } }
     ? R
     : never;
