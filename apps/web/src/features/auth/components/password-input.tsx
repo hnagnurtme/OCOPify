@@ -44,7 +44,7 @@ export function PasswordInput({
         />
         <button
           type="button"
-          aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          aria-label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
           onClick={togglePasswordVisibility}
           className="text-muted-foreground hover:text-foreground absolute right-3 top-3.5 cursor-pointer"
         >

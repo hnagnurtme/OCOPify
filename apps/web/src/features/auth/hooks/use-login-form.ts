@@ -56,7 +56,7 @@ export function useLoginForm({ role }: UseLoginFormProps): UseLoginFormReturn {
               showToast({ type: 'error', message: error.message });
             }
           } else {
-            showToast({ type: 'error', message: 'Đăng nhập thất bại. Vui lòng thử lại.' });
+            showToast({ type: 'error', message: t('errors.default') });
           }
         },
       },
