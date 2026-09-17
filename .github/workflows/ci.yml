@@ -26,24 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
-      - id: gitleaks-mode
-        name: Select secret scan mode
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && ! git rev-parse --verify "$BEFORE^" >/dev/null 2>&1; then
-            echo "history_scan=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "history_scan=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Scan full history when the base commit has no parent
-        if: steps.gitleaks-mode.outputs.history_scan == 'true'
-        run: |
-          docker run --rm --volume "$GITHUB_WORKSPACE:/repo:ro" \
-            gitleaks/gitleaks:8.30.1 \
-            detect --source=/repo --config=/repo/.gitleaks.toml --redact --no-banner
       - uses: gitleaks/gitleaks-action@v3
-        if: steps.gitleaks-mode.outputs.history_scan != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
