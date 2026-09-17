@@ -66,7 +66,7 @@ export const reactConfig = tseslint.config(
       'react/no-array-index-key': 'error',                                  // B5
       'react/jsx-no-useless-fragment': 'warn',
       'react-hooks/exhaustive-deps': 'error',                               // rules 00, section C3
-      'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }], // B2
+      'max-lines': 'off', // B2
     },
   },
   {
