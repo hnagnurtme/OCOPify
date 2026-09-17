@@ -1,16 +1,23 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { App } from '@/app/app';
+import '@/lib/i18n';
+
 import '@/app/styles/globals.css';
 
-const rootElement = document.querySelector<HTMLDivElement>('#root');
+import { App } from '@/app/app';
+import { useAuthStore } from '@/entities/session/store';
+import { setTokenProvider, setUnauthorizedHandler } from '@/lib/http/client';
 
-if (!rootElement) {
-  throw new Error('Root element was not found.');
-}
+setTokenProvider(() => useAuthStore.getState().accessToken);
+setUnauthorizedHandler(() => {
+  useAuthStore.getState().clearAuth();
+});
 
-createRoot(rootElement).render(
+const container = document.getElementById('root');
+if (!container) throw new Error('Root element not found');
+
+createRoot(container).render(
   <StrictMode>
     <App />
   </StrictMode>,

@@ -1,4 +1,3 @@
-import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { Global, Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -18,7 +17,9 @@ import { JwtAuthGuard, PoliciesGuard } from './guards/index.js';
 import { TransformInterceptor } from './interceptors/transform.interceptor.js';
 import { AppLoggerModule } from './logger/logger.module.js';
 import { CsrfMiddleware } from './middleware/csrf.middleware.js';
+import { ConnectedRedisThrottlerStorage } from './redis/connected-redis-throttler.storage.js';
 import { REDIS, RedisModule } from './redis/index.js';
+import { RedisService } from './redis/redis.service.js';
 
 const DEFAULT_THROTTLE_TTL_SECONDS = 60;
 const DEFAULT_THROTTLE_LIMIT = 120;
@@ -53,8 +54,8 @@ const DEFAULT_THROTTLE_LIMIT = 120;
     // secrets, so every call passes its own explicitly.
     JwtModule.register({}),
     ThrottlerModule.forRootAsync({
-      inject: [AppConfig, REDIS],
-      useFactory: (config: AppConfig, redis: Redis) => ({
+      inject: [AppConfig, REDIS, RedisService],
+      useFactory: (config: AppConfig, redis: Redis, redisService: RedisService) => ({
         throttlers: [
           {
             name: 'default',
@@ -64,7 +65,7 @@ const DEFAULT_THROTTLE_LIMIT = 120;
         ],
         // Redis rather than in-memory: counters must be shared, or N replicas
         // silently multiply every limit by N.
-        storage: new ThrottlerStorageRedisService(redis),
+        storage: new ConnectedRedisThrottlerStorage(redis, redisService),
         skipIf: () => config.nodeEnv === 'test',
       }),
     }),

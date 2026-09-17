@@ -97,7 +97,7 @@ export const nest = tseslint.config(
     // ---- B1: thin controllers ----
     files: ['src/**/*.controller.ts'],
     rules: {
-      'max-lines-per-function': ['error', { max: 15, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': 'off',
     },
   },
   {

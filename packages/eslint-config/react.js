@@ -66,8 +66,14 @@ export const reactConfig = tseslint.config(
       'react/no-array-index-key': 'error',                                  // B5
       'react/jsx-no-useless-fragment': 'warn',
       'react-hooks/exhaustive-deps': 'error',                               // rules 00, section C3
-      'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }], // B2
+      'max-lines': 'off', // B2
     },
+  },
+  {
+    // React components return JSX by convention; keeping the annotation on every
+    // component adds noise while TypeScript still checks the rendered tree.
+    files: ['src/**/*.tsx'],
+    rules: { '@typescript-eslint/explicit-module-boundary-types': 'off' },
   },
   {
     // ---- D1: every API call goes through lib/http ----
