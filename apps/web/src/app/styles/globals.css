@@ -1,17 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --color-primary: #168a5b;
+  --color-primary-hover: #22a06b;
+  --color-primary-active: #0b8557;
+  --color-primary-light: #eaf7f0;
+  --color-primary-subtle: #f3faf6;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #eef4f1;
+  --color-secondary-foreground: #25352d;
+  --color-background: #f7f9fc;
+  --color-foreground: #151e19;
+  --color-card: #ffffff;
+  --color-card-foreground: #151e19;
+  --color-muted: #f1f5f3;
+  --color-muted-foreground: #66736b;
+  --color-border: #e2e8e5;
+  --color-input: #e2e8e5;
+  --color-input-focus: #168a5b;
+  --color-destructive: #d32f2f;
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-light: #fef2f2;
+}
+
 :root {
-  font-family: Arial, sans-serif;
-  color: #172033;
-  background: #f7f9fc;
+  font-family: var(--font-sans);
+  color: var(--color-foreground);
+  background-color: var(--color-background);
 }
 
 body {
   margin: 0;
-}
-
-main {
-  max-width: 48rem;
-  margin: 8rem auto;
-  padding: 0 1.5rem;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
 }

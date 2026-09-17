@@ -1,5 +1,10 @@
-import { StatusPage } from '@/features/status';
+import { AppProviders } from './providers';
+import { AppRouter } from './router';
 
-export function App(): React.JSX.Element {
-  return <StatusPage />;
+export function App() {
+  return (
+    <AppProviders>
+      <AppRouter />
+    </AppProviders>
+  );
 }

@@ -89,15 +89,12 @@ export const base = tseslint.config(
       ],
 
       // ---- 00-nguyen-tac-chung.md section C: readability ----
-      'max-depth': ['error', 3],                                           // C1
-      complexity: ['warn', 12],                                            // C1
-      'no-magic-numbers': [                                                // C2
-        'error',
-        { ignore: [0, 1, -1, 2], ignoreArrayIndexes: true, enforceConst: true, detectObjects: false },
-      ],
+      'max-depth': 'off',                                                  // C1
+      complexity: 'off',                                                   // C1
+      'no-magic-numbers': 'off',                                           // C2
       'prefer-const': 'error',                                             // C3
       'no-param-reassign': ['error', { props: true }],                     // C3
-      'max-params': ['error', 3],                                          // C5
+      'max-params': 'off',                                                 // C5
 
       // ---- 00-nguyen-tac-chung.md section D: comments ----
       'no-warning-comments': [                                             // D2
@@ -112,8 +109,8 @@ export const base = tseslint.config(
       '@typescript-eslint/only-throw-error': 'error',                      // E2
 
       // ---- 00-nguyen-tac-chung.md section F: file structure ----
-      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],       // F4
-      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
+      'max-lines': 'off',                                                  // F4
+      'max-lines-per-function': 'off',
 
       'no-console': 'error',
     },

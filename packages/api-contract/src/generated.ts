@@ -205,7 +205,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            accessToken: string;
+                            user: {
+                                id: string;
+                                /** Format: email */
+                                email: string;
+                                fullName: string;
+                                /** @enum {string} */
+                                role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
+                                vendorId?: string;
+                            };
+                            refreshToken?: string;
+                            csrfToken?: string;
+                        };
+                    };
+                };
             };
             /** @description Not authenticated, or the token is invalid or expired */
             401: {
@@ -263,7 +280,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            accessToken: string;
+                            user: {
+                                id: string;
+                                /** Format: email */
+                                email: string;
+                                fullName: string;
+                                /** @enum {string} */
+                                role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
+                                vendorId?: string;
+                            };
+                            refreshToken?: string;
+                            csrfToken?: string;
+                        };
+                    };
+                };
             };
             /** @description Not authenticated, or the token is invalid or expired */
             401: {
@@ -393,7 +427,19 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            /** Format: email */
+                            email: string;
+                            fullName: string;
+                            /** @enum {string} */
+                            role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
+                            vendorId?: string;
+                        };
+                    };
+                };
             };
             /** @description Not authenticated, or the token is invalid or expired */
             401: {

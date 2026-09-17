@@ -48,7 +48,7 @@ export class RedisService {
     await this.client.ping();
   }
 
-  private async connectIfNeeded(): Promise<void> {
+  async connectIfNeeded(): Promise<void> {
     if (this.connectionPromise !== undefined) {
       await this.connectionPromise;
       return;
