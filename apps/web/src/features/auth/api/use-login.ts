@@ -1,25 +1,17 @@
-import { useAuthStore, type PublicUser } from '@/entities/session/store';
-import { useMutation } from '@tanstack/react-query';
-import type { LoginDto } from '../types';
-import { apiClient } from '@/lib/http/client';
+import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 
-interface AuthResponse {
-  accessToken: string;
-  user: PublicUser;
-}
+import { useAuthStore } from '@/entities/session';
+import { AUTH_ENDPOINTS } from '@/features/auth/endpoints';
+import type { AuthResponse, LoginDto } from '@/features/auth/types';
+import { apiClient, type ApiError } from '@/lib/http/client';
 
-export function useLogin() {
+export function useLogin(): UseMutationResult<AuthResponse, ApiError, LoginDto> {
   const setAuth = useAuthStore((state) => state.setAuth);
 
-  return useMutation({
-    mutationFn: async (credentials: LoginDto) => {
-      return apiClient<AuthResponse>('/api/v1/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(credentials),
-      });
-    },
-    onSuccess: (data) => {
-      setAuth(data.accessToken, data.user);
+  return useMutation<AuthResponse, ApiError, LoginDto>({
+    mutationFn: (credentials: LoginDto) => apiClient.post(AUTH_ENDPOINTS.LOGIN, credentials),
+    onSuccess: ({ accessToken, user }) => {
+      setAuth(accessToken, user);
     },
   });
 }

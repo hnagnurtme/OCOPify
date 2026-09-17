@@ -1,23 +1,12 @@
-import type { components } from '@repo/api-contract';
-import type { TFunction } from 'i18next';
-import { z } from 'zod';
+import type { ApiRequestBody, ApiResponseData } from '@/lib/http/types';
 
-export type LoginDto = components['schemas']['LoginDto'];
+import type { AUTH_ENDPOINTS } from './endpoints';
 
-export function createLoginSchema(t: TFunction) {
-  return z.object({
-    email: z
-      .string()
-      .min(1, t('validation.identityRequired'))
-      .refine((val) => {
-        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-        const isPhoneOrTax = /^[0-9]{9,15}$/.test(val);
-        return isEmail || isPhoneOrTax;
-      }, t('validation.identityInvalid')),
-    password: z.string().min(1, t('validation.passwordRequired')),
-    rememberMe: z.boolean().optional(),
-    role: z.enum(['CUSTOMER', 'VENDOR']).optional(),
-  });
+export type LoginDto = ApiRequestBody<typeof AUTH_ENDPOINTS.LOGIN>;
+export type AuthResponse = ApiResponseData<typeof AUTH_ENDPOINTS.LOGIN>;
+
+export interface LoginFormValues {
+  email: string;
+  password: string;
+  rememberMe: boolean;
 }
-
-export type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;

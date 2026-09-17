@@ -21,7 +21,11 @@ import {
 } from '@/common/index.js';
 
 import { AuthCookieInterceptor } from './auth-cookie.interceptor.js';
-import { ACCESS_TOKEN_SECURITY_SCHEME } from './auth.openapi.js';
+import {
+  ACCESS_TOKEN_SECURITY_SCHEME,
+  ApiAuthBodyResponse,
+  ApiPublicUserResponse,
+} from './auth.openapi.js';
 import { AuthService } from './auth.service.js';
 import type { AuthBody, AuthResult, PublicUser } from './auth.types.js';
 import { LoginDto, RefreshDto } from './dto/index.js';
@@ -45,7 +49,7 @@ export class AuthController {
   @Throttle({ default: { limit: LOGIN_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
   @ApiOperation({ summary: 'Exchange credentials for a token pair' })
   @ApiBody({ type: LoginDto })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Authenticated' })
+  @ApiAuthBodyResponse('Authenticated')
   @ApiProblemResponses(FORBIDDEN, UNAUTHORIZED, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
   login(
     @Body() dto: LoginDto,
@@ -60,7 +64,7 @@ export class AuthController {
   @Throttle({ default: { limit: REFRESH_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
   @ApiOperation({ summary: 'Rotate a refresh token for a new pair' })
   @ApiBody({ type: RefreshDto })
-  @ApiResponse({ status: HttpStatus.OK, description: 'Rotated' })
+  @ApiAuthBodyResponse('Rotated')
   @ApiProblemResponses(UNAUTHORIZED, FORBIDDEN, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
   refresh(
     @Body() dto: RefreshDto,
@@ -98,7 +102,7 @@ export class AuthController {
   @Get('me')
   @ApiBearerAuth(ACCESS_TOKEN_SECURITY_SCHEME)
   @ApiOperation({ summary: 'The currently authenticated user' })
-  @ApiResponse({ status: HttpStatus.OK, description: 'The caller' })
+  @ApiPublicUserResponse('The caller')
   @ApiProblemResponses(UNAUTHORIZED)
   me(@CurrentUser() actor: AuthContext): Promise<PublicUser> {
     return this.auth.getProfile(actor.id);
