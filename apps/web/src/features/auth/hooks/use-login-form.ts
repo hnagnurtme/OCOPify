@@ -42,7 +42,7 @@ export function useLoginForm({ role }: UseLoginFormProps): UseLoginFormReturn {
       { email: data.email, password: data.password },
       {
         onSuccess: () => {
-          navigate(role === 'vendor' ? '/vendor' : '/', { replace: true });
+          void navigate(role === 'vendor' ? '/vendor' : '/', { replace: true });
         },
         onError: (error) => {
           if (error instanceof ApiError) {
