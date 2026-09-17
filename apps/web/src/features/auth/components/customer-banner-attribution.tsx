@@ -5,14 +5,18 @@ export function CustomerBannerAttribution() {
   const { t } = useTranslation('auth');
 
   return (
-    <div className="relative z-10 border-t border-white/15 pt-8">
+    <div className="border-primary-foreground/15 relative z-10 border-t pt-8">
       <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 backdrop-blur-sm">
-          <Building2 className="h-5 w-5 text-white" />
+        <div className="bg-primary-foreground/15 flex h-9 w-9 items-center justify-center rounded-lg backdrop-blur-sm">
+          <Building2 className="text-primary-foreground h-5 w-5" />
         </div>
         <div>
-          <p className="text-xs font-semibold text-white">{t('banner.customer.attribution')}</p>
-          <p className="text-2xs text-white/75">{t('banner.customer.attributionSub')}</p>
+          <p className="text-primary-foreground text-xs font-semibold">
+            {t('banner.customer.attribution')}
+          </p>
+          <p className="text-2xs text-primary-foreground/75">
+            {t('banner.customer.attributionSub')}
+          </p>
         </div>
       </div>
     </div>

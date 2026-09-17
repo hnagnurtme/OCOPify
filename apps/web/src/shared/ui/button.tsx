@@ -44,10 +44,12 @@ export function Button({
     <button
       type={type}
       disabled={isDisabled}
+      aria-busy={isLoading}
+      aria-disabled={isDisabled}
       className={cn(baseStyles, variants[variant], sizes[size], className)}
       {...props}
     >
-      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
       {children}
     </button>
   );

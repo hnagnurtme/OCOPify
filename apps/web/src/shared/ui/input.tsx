@@ -17,6 +17,8 @@ export function Input({ id, label, error, className, ...props }: InputProps) {
       )}
       <input
         id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error && id ? `${id}-error` : undefined}
         className={cn(
           'bg-card w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors',
           'focus:border-primary focus:ring-primary/20 focus:ring-2',
@@ -25,7 +27,11 @@ export function Input({ id, label, error, className, ...props }: InputProps) {
         )}
         {...props}
       />
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && (
+        <p id={id ? `${id}-error` : undefined} role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
