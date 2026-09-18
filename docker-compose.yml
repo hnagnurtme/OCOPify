@@ -33,6 +33,28 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: boilerplate-api
+    profiles: ['app', 'full']
+    restart: unless-stopped
+    ports:
+      - '${PORT:-3000}:3000'
+    env_file:
+      - .env
+    environment:
+      PORT: '3000'
+      NODE_ENV: 'development'
+      DATABASE_URL: 'postgres://postgres:postgres@postgres:5432/boilerplate_dev'
+      REDIS_URL: 'redis://redis:6379'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   postgres-data:
   redis-data:

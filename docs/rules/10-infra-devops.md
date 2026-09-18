@@ -66,7 +66,11 @@ USER app
 
 ### C1. Một artifact, nhiều môi trường 👀
 
-Build một lần, promote qua staging rồi production. Build lại cho từng môi trường nghĩa là thứ đã test không phải thứ đang chạy.
+- **Frontend (`apps/web`)**: Phân phối và hosting trực tiếp qua Cloudflare Pages (tự động theo dõi git branch).
+- **Backend & AI Worker (`apps/api`, `apps/ai-worker`)**: Build Docker image một lần và phát hành lên **GitHub Container Registry (GHCR)** qua `.github/workflows/cd.yml`.
+  - Merge `develop`: tag `develop`, `sha-<commit>` (Staging).
+  - Merge `main` / Tag `v*`: tag `latest`, `<version>`, `sha-<commit>` (Production).
+- Build một lần, promote artifact qua staging rồi production. Build lại cho từng môi trường nghĩa là thứ đã test không phải thứ đang chạy.
 
 ### C2. Rolling deploy, zero-downtime 👀
 

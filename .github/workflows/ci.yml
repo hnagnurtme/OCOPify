@@ -25,13 +25,83 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@v6
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
 
-  # 09 section B: commits must follow Conventional Commits
+  # Path & Branch change detection
+  changes:
+    name: Detect Changes & Scope
+    runs-on: ubuntu-latest
+    outputs:
+      is_main: ${{ steps.branch.outputs.is_main }}
+      docs_only: ${{ steps.filter.outputs.docs_only }}
+      ts_any: ${{ steps.evaluate.outputs.ts_any }}
+      api_any: ${{ steps.evaluate.outputs.api_any }}
+      worker_any: ${{ steps.evaluate.outputs.worker_any }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: branch
+        run: |
+          if [ "${{ github.base_ref }}" = "main" ] || [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "is_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_main=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            docs_only:
+              - 'docs/**'
+              - '*.md'
+              - 'LICENSE'
+              - 'AGENTS.md'
+              - '.github/ISSUE_TEMPLATE/**'
+              - '.github/pull_request_template.md'
+            shared:
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'turbo.json'
+              - 'tsconfig.json'
+              - '.github/workflows/ci.yml'
+            api:
+              - 'apps/api/**'
+            web:
+              - 'apps/web/**'
+            worker:
+              - 'apps/ai-worker/**'
+      - id: evaluate
+        run: |
+          is_main="${{ steps.branch.outputs.is_main }}"
+          shared="${{ steps.filter.outputs.shared }}"
+          api="${{ steps.filter.outputs.api }}"
+          web="${{ steps.filter.outputs.web }}"
+          worker="${{ steps.filter.outputs.worker }}"
+
+          if [ "$is_main" = "true" ] || [ "$shared" = "true" ] || [ "$api" = "true" ] || [ "$web" = "true" ]; then
+            echo "ts_any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ts_any=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "$is_main" = "true" ] || [ "$shared" = "true" ] || [ "$api" = "true" ]; then
+            echo "api_any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api_any=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [ "$is_main" = "true" ] || [ "$worker" = "true" ]; then
+            echo "worker_any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "worker_any=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # 09 section B: commits must follow Conventional Commits (lightweight, no pnpm install)
   commitlint:
     name: Commit Message
     runs-on: ubuntu-latest
@@ -41,70 +111,91 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@v6
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+      - uses: wagoid/commitlint-github-action@v6
+        with:
+          configFile: commitlint.config.mjs
+
+  # Parallel Node/TS job 1: Format & Lint
+  quality:
+    name: Code Quality (Format & Lint)
+    needs: changes
+    if: needs.changes.outputs.ts_any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
-        with: { version: '9.15.4' }
+        with:
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-quality-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-quality-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.sha }}
+      - run: pnpm format:check
+      - run: pnpm turbo run lint -- --max-warnings=0
 
-  verify:
-    name: Lint · Typecheck · Build · Test
+  # Parallel Node/TS job 2: Typecheck
+  typecheck:
+    name: Typecheck
+    needs: changes
+    if: needs.changes.outputs.ts_any == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
-        with: { version: '9.15.4' }
+        with:
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-typecheck-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-typecheck-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run typecheck
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Format check
-        run: pnpm format:check
-
-      - name: Lint (includes architectural boundary checks)
-        run: pnpm turbo run lint -- --max-warnings=0
-
-      - name: Typecheck
-        run: pnpm turbo run typecheck
-
-      - name: Build
-        run: pnpm turbo run build
-
-      - name: Unit tests
-        run: pnpm turbo run test
-
-      - name: Dependency audit
-        run: pnpm audit:ci
-
-  # Only spin up the RLS infrastructure once the first SQL migration exists.
-  detect-integration:
-    name: Detect RLS Integration Scope
+  # Parallel Node/TS job 3: Unit tests & Audit
+  test-unit:
+    name: Unit Tests & Dependency Audit
+    needs: changes
+    if: needs.changes.outputs.ts_any == 'true'
     runs-on: ubuntu-latest
-    outputs:
-      enabled: ${{ steps.detect.outputs.enabled }}
     steps:
       - uses: actions/checkout@v6
-      - id: detect
-        run: |
-          if find apps/api/drizzle -type f -name '*.sql' -print -quit 2>/dev/null | grep -q .; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-test-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-test-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run test
+      - run: pnpm audit:ci
 
   # 08-testing.md sections C+D: RLS and integration tests need a real Postgres
   integration:
     name: Integration & RLS
-    needs: detect-integration
-    if: needs.detect-integration.outputs.enabled == 'true'
+    needs: changes
+    if: needs.changes.outputs.api_any == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -124,8 +215,6 @@ jobs:
           --health-cmd "redis-cli ping" --health-interval 10s
           --health-timeout 5s --health-retries 5
     env:
-      # Migrations use a privileged connection (create the role, then SET ROLE to owner);
-      # the application uses the app role — see rules/03 section F6
       MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/boilerplate_test
       DATABASE_URL: postgres://boilerplate_app:app@localhost:5432/boilerplate_test
       REDIS_URL: redis://localhost:6379
@@ -133,16 +222,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
-        with: { version: '9.15.4' }
+        with:
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # Generated on the fly rather than stored in a file: a single-use secret should
-      # not live in the repo even when harmless, and the secret scanner should not have
-      # to learn to ignore it. The env schema requires the two values to differ.
       - name: Generate throwaway JWT secrets
         run: |
           {
@@ -150,23 +237,35 @@ jobs:
             echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)"
           } >> "$GITHUB_ENV"
 
+      - name: Check if SQL migrations exist
+        id: check-migrations
+        run: |
+          if find apps/api/drizzle -type f -name '*.sql' -print -quit 2>/dev/null | grep -q .; then
+            echo "has_migrations=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_migrations=false" >> "$GITHUB_OUTPUT"
+            echo "No SQL migrations found in apps/api/drizzle. Skipping DB migration and RLS tests."
+          fi
+
       - name: Run migrations (privileged connection, SET ROLE boilerplate_owner)
+        if: steps.check-migrations.outputs.has_migrations == 'true'
         run: pnpm db:migrate
 
       - name: Integration tests (app role, RLS in effect)
+        if: steps.check-migrations.outputs.has_migrations == 'true'
         run: pnpm test:integration
 
-      # The check for "tables with vendor_id that do not have RLS enabled" (docs/02
-      # section 2.6) lives inside the integration suite above and is not repeated via
-      # psql: the runner has no psql installed, and keeping it in the tests turns the
-      # failure red on the developer's own machine instead of only in CI.
+  # Python AI Worker checks
   python:
     name: AI Worker (Python)
+    needs: changes
+    if: needs.changes.outputs.worker_any == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
+        with:
+          python-version: '3.12'
       - uses: astral-sh/setup-uv@v5
       - name: Install
         working-directory: apps/ai-worker
@@ -187,11 +286,14 @@ jobs:
   # 06-api-design.md section F2: a regenerated spec must produce no diff
   openapi-drift:
     name: OpenAPI Contract Drift
+    needs: changes
+    if: needs.changes.outputs.api_any == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
-        with: { version: '9.15.4' }
+        with:
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -205,3 +307,32 @@ jobs:
             git diff --stat
             exit 1
           fi
+
+  # Aggregator Gate: Single required check for GitHub Branch Protection
+  ci-gate:
+    name: CI Gate
+    needs:
+      - secret-scan
+      - commitlint
+      - changes
+      - quality
+      - typecheck
+      - test-unit
+      - openapi-drift
+      - integration
+      - python
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate pipeline results
+        run: |
+          results='${{ toJSON(needs) }}'
+          echo "CI Status Evaluation: $results"
+
+          failed=$(echo "$results" | jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key')
+          if [ -n "$failed" ]; then
+            echo "::error::The following required CI jobs failed: $failed"
+            exit 1
+          fi
+
+          echo "All checks passed or appropriately skipped based on scope."
