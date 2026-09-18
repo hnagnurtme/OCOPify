@@ -15,6 +15,10 @@ env:
   NODE_VERSION: '24'
   PNPM_VERSION: '9.15.4'
 
+permissions:
+  contents: read
+  pull-requests: read
+
 jobs:
   # E1: secret scan — runs first so it fails fast
   secret-scan:
@@ -36,6 +40,9 @@ jobs:
   changes:
     name: Detect Changes & Scope
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       is_main: ${{ steps.branch.outputs.is_main }}
       docs_only: ${{ steps.filter.outputs.docs_only }}
@@ -54,6 +61,7 @@ jobs:
       - uses: dorny/paths-filter@v3
         id: filter
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           filters: |
             docs_only:
               - 'docs/**'
