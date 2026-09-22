@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "OCOPify",
+    "status": {
+      "title": "Platform status",
+      "checking": "Checking API status",
+      "healthy": "API is healthy",
+      "unavailable": "API is unavailable",
+      "retry": "Retry"
+    }
+  }
+}
