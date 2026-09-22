@@ -1,0 +1,107 @@
+# Production / Staging deployment compose stack
+# Enforces docs/rules/10-infra-devops.md
+name: ocopify-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ocopify-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ocopify}
+    # 10-infra-devops.md F1: Postgres NEVER exposed to Internet
+    expose:
+      - '5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ocopify}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal-net
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '50m'
+        max-file: '3'
+
+  redis:
+    image: redis:7-alpine
+    container_name: ocopify-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD:-redis}']
+    # 10-infra-devops.md F1: Redis NEVER exposed to Internet
+    expose:
+      - '6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD:-redis}', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - internal-net
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '50m'
+        max-file: '3'
+
+  api:
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_REPO:-ocopify}/api:${TAG:-latest}
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: ocopify-api
+    restart: unless-stopped
+    stop_grace_period: 30s # 10-infra-devops.md C5: Graceful shutdown
+    ports:
+      - '${PORT:-3000}:3000'
+    env_file:
+      - path: .env.production
+        required: false
+      - path: .env
+        required: false
+    environment:
+      PORT: '3000'
+      NODE_ENV: '${NODE_ENV:-production}'
+      COOKIE_SECURE: '${COOKIE_SECURE:-true}'
+      COOKIE_DOMAIN: '${COOKIE_DOMAIN:-localhost}'
+      JWT_ACCESS_SECRET: '${JWT_ACCESS_SECRET:-production_access_secret_32_characters_minimum_len}'
+      JWT_REFRESH_SECRET: '${JWT_REFRESH_SECRET:-production_refresh_secret_32_characters_minimum_len}'
+      MIGRATION_DATABASE_URL: '${MIGRATION_DATABASE_URL:-postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ocopify}}'
+      DATABASE_URL: '${DATABASE_URL:-postgres://${APP_DB_USER:-boilerplate_app}:${APP_DB_PASSWORD:-app}@postgres:5432/${POSTGRES_DB:-ocopify}}'
+      REDIS_URL: '${REDIS_URL:-redis://:${REDIS_PASSWORD:-redis}@redis:6379}'
+      WEB_ORIGIN: '${WEB_ORIGIN:-http://localhost:5173}'
+      CORS_ORIGINS: '${CORS_ORIGINS:-http://localhost:5173}'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/healthz || exit 1']
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - internal-net
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '50m'
+        max-file: '3'
+
+networks:
+  internal-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:

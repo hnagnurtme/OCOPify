@@ -12,6 +12,16 @@ up:
 down:
   docker compose down
 
+# Production/Staging container stack (Postgres, Redis, API, AI-Worker from GHCR)
+prod-up:
+  docker compose -f docker-compose.prod.yml up -d
+
+prod-down:
+  docker compose -f docker-compose.prod.yml down
+
+prod-pull:
+  docker compose -f docker-compose.prod.yml pull
+
 # Stop docker containers and kill running dev servers (api, web, mobile, ai)
 stop:
   docker compose stop
