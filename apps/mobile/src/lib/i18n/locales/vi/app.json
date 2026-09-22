@@ -1,0 +1,12 @@
+{
+  "app": {
+    "name": "OCOPify",
+    "status": {
+      "title": "Tình trạng nền tài",
+      "checking": "Đang kiểm tra API",
+      "healthy": "API hoạt động bình thường",
+      "unavailable": "Không thể kết nối API",
+      "retry": "Thử lại"
+    }
+  }
+}

@@ -1,15 +1,9 @@
-import { getHealthPath } from '@repo/api-contract';
-import type { ApiResponse, HealthStatus } from '@repo/shared-types';
+import type { HealthStatus } from '@repo/shared-types';
 
-const apiUrl = 'http://localhost:3000';
+import { apiClient } from './client';
+import { SYSTEM_ENDPOINTS } from './constants';
 
-export async function fetchHealth(): Promise<HealthStatus | undefined> {
-  try {
-    const response = await fetch(`${apiUrl}${getHealthPath()}`);
-    if (!response.ok) return undefined;
-    const payload: unknown = await response.json();
-    return (payload as ApiResponse<HealthStatus>).data;
-  } catch {
-    return undefined;
-  }
+export async function fetchHealth(): Promise<HealthStatus> {
+  const result = await apiClient.get(SYSTEM_ENDPOINTS.HEALTH);
+  return result;
 }

@@ -4,5 +4,5 @@
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] }
   },
-  "include": ["App.tsx", "index.ts", "src"]
+  "include": ["src", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }
