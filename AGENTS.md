@@ -357,3 +357,24 @@ ADR constraints in brief:
 - File uploads use presigned URLs (client → API for URL → client uploads directly to R2). Files must not pass through the API body. Magic bytes verify file type, not extension.
 - Idempotency-Key is required for: orders, payments, refunds, AI worker calls, bulk notifications.
 - Run `just secrets` to check for leaked credentials (`brew install gitleaks` required).
+
+## 19. Git Commit Policy
+
+When making commits on behalf of the user (e.g. via `git-master` skill or any omo workflow):
+
+- **Never add** `Co-authored-by:` trailers or `Ultraworked with [Sisyphus]` footers to commit messages.
+- **Never add** any AI attribution lines to commit bodies.
+- Commit messages must contain only: subject line, optional body, and conventional commit fields.
+- The commit author is always the human developer — not the AI agent.
+
+<!-- CODEGRAPH_START -->
+
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+<!-- CODEGRAPH_END -->
