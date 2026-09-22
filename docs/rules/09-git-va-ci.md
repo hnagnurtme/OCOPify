@@ -130,32 +130,32 @@ Format đã có Prettier lo. Review dành cho: tính đúng đắn, bảo mật,
 
 ### E1. Các cổng bắt buộc 🤖
 
+Pipeline được cấu hình chạy song song, phân vùng theo phạm vi thay đổi (Path Filtering) và nhánh:
+
 ```yaml
 jobs:
-  verify:
-    steps:
-      - Install (--frozen-lockfile)
-      - Lint # gồm cả kiểm tra ranh giới kiến trúc
-      - Typecheck # tsc --noEmit toàn monorepo
-      - Build # bắt lỗi chỉ xuất hiện lúc build
-      - Unit test
-      - Integration test # có service postgres + redis
-      - RLS coverage # query quét bảng quên bật RLS
-      - Python checks # ruff + mypy + pytest cho apps/ai-worker
-      - Secret scan # gitleaks
-      - Dependency audit # pnpm audit --audit-level=high
-      - OpenAPI drift # sinh lại spec, phải không có diff
+  secret-scan: # Gitleaks fail-fast
+  changes: # dorny/paths-filter phân tích vùng thay đổi
+  commitlint: # Conventional Commits trên PR (không cần install monorepo)
+  quality: # Format check + Lint kiến trúc (chạy song song)
+  typecheck: # tsc --noEmit (chạy song song)
+  test-unit: # Vitest unit test + pnpm audit:ci (chạy song song)
+  integration: # Postgres 16 + Redis test RLS & migrations
+  python: # uv, ruff, mypy, pytest, pip-audit cho apps/ai-worker
+  openapi-drift: # Sinh lại OpenAPI spec, kiểm tra không có git diff
+  ci-gate: # Cổng tổng hợp trạng thái cho GitHub Branch Protection
 ```
-
-> **Khoảng trống hiện tại:** CI ở [06-observability-va-ci-cd.md](../06-observability-va-ci-cd.md) mới có Lint / Typecheck / Test. Bảy cổng còn lại chưa có và cần bổ sung.
 
 ### E2. CI đỏ là dừng mọi việc 👀
 
 `main` đỏ ➔ ưu tiên cao nhất là làm nó xanh. Không merge chồng lên nhánh đang đỏ.
 
-### E3. CI dưới 10 phút 💡
+### E3. CI dưới 10 phút & Phân vùng thông minh 💡
 
-Lâu hơn thì người ta bắt đầu tìm cách lách. Dùng Turborepo remote cache và chạy song song.
+- Dùng GitHub Actions cache cho `.turbo` và `pnpm store`.
+- **PR vào `develop`**: Lọc đường dẫn thông minh — sửa tài liệu/docs thì bỏ qua build code; sửa Frontend Web thì không kích hoạt DB test hoặc Python worker.
+- **PR vào `main`**: Bắt buộc chạy 100% test suite không skip.
+- **Branch Protection**: Chỉ cần chọn duy nhất check `CI Gate`.
 
 ### E4. Không có bước nào được phép "cho phép thất bại" 🤖
 
