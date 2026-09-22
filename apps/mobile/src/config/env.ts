@@ -21,8 +21,9 @@ function parseEnv(): z.infer<typeof envSchema> {
   });
 
   if (!result.success) {
-    console.error('Invalid environment variables:', result.error.flatten().fieldErrors);
-    throw new Error('Invalid environment variables');
+    throw new Error(
+      `Invalid environment variables: ${JSON.stringify(result.error.flatten().fieldErrors)}`,
+    );
   }
 
   const parsed = result.data;
