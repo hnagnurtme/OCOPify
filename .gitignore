@@ -25,3 +25,13 @@ __pycache__/
 # MCP configuration & credentials
 .agents/mcp_config.json
 
+# AI agent tool directories (local developer tooling)
+.claude/
+.codex/
+.cursor/
+.gemini/
+.kiro/
+.omo/
+.vscode/
+.mcp.json
+
