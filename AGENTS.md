@@ -358,6 +358,15 @@ ADR constraints in brief:
 - Idempotency-Key is required for: orders, payments, refunds, AI worker calls, bulk notifications.
 - Run `just secrets` to check for leaked credentials (`brew install gitleaks` required).
 
+## 19. Git Commit Policy
+
+When making commits on behalf of the user (e.g. via `git-master` skill or any omo workflow):
+
+- **Never add** `Co-authored-by:` trailers or `Ultraworked with [Sisyphus]` footers to commit messages.
+- **Never add** any AI attribution lines to commit bodies.
+- Commit messages must contain only: subject line, optional body, and conventional commit fields.
+- The commit author is always the human developer — not the AI agent.
+
 <!-- CODEGRAPH_START -->
 
 ## CodeGraph
