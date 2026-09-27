@@ -1,9 +1,11 @@
-import type { ApiRequestBody, ApiResponseData } from '@/lib/http/types';
+import type { components, operations } from '@repo/api-contract';
 
-import type { AUTH_ENDPOINTS } from './endpoints';
-
-export type LoginDto = ApiRequestBody<typeof AUTH_ENDPOINTS.LOGIN>;
-export type AuthResponse = ApiResponseData<typeof AUTH_ENDPOINTS.LOGIN>;
+export type LoginDto = components['schemas']['LoginDto'];
+export type AuthResponse = operations['AuthController_login_v1']['responses'][200] extends {
+  content?: { 'application/json': { data: infer D } };
+}
+  ? D
+  : never;
 
 export interface LoginFormValues {
   email: string;

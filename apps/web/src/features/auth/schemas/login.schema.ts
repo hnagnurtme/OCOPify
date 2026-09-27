@@ -1,13 +1,10 @@
 import { z } from 'zod';
+import type { LoginFormValues } from '@/features/auth/types';
 
-export function createLoginSchema(t: (key: string) => string): z.ZodObject<{
-  email: z.ZodString;
-  password: z.ZodString;
-  rememberMe: z.ZodBoolean;
-}> {
+export function createLoginSchema(t: (key: string) => string): z.ZodType<LoginFormValues> {
   return z.object({
-    email: z.string().min(1, t('validation.emailRequired')).email(t('validation.emailInvalid')),
-    password: z.string().min(8, t('validation.passwordMinLength')),
+    email: z.string().min(1, t('validation.identityRequired')),
+    password: z.string().min(1, t('validation.passwordRequired')),
     rememberMe: z.boolean(),
   });
 }
