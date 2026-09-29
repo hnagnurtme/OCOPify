@@ -20,7 +20,11 @@ export function LoginPage() {
 
           {/* Form đăng nhập căn giữa với khoảng đệm thoải mái */}
           <main className="my-auto flex flex-1 items-center justify-center py-6">
-            <LoginForm onForgotPassword={() => setIsForgotModalOpen(true)} />
+            <LoginForm
+              onForgotPassword={() => {
+                setIsForgotModalOpen(true);
+              }}
+            />
           </main>
 
           {/* Khoảng trống cân bằng phía dưới */}
@@ -37,7 +41,12 @@ export function LoginPage() {
       <AuthFooter />
 
       {/* 3. Modal Quên mật khẩu */}
-      <ForgotPasswordModal isOpen={isForgotModalOpen} onClose={() => setIsForgotModalOpen(false)} />
+      <ForgotPasswordModal
+        isOpen={isForgotModalOpen}
+        onClose={() => {
+          setIsForgotModalOpen(false);
+        }}
+      />
     </div>
   );
 }

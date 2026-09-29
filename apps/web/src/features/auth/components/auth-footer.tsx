@@ -1,5 +1,6 @@
 import { MapPin, Phone, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
 import { HeaderBrand } from './header-brand';
 
 export function AuthFooter() {

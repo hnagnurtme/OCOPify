@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useLogin } from '@/features/auth/api/use-login';
 import { createLoginSchema } from '@/features/auth/schemas/login.schema';
-import type { LoginDto, LoginFormValues } from '@/features/auth/types';
+import type { LoginFormValues } from '@/features/auth/types';
 import { ApiError } from '@/lib/http/client';
 import { useToast } from '@/shared/ui';
 
@@ -52,7 +52,7 @@ export function useLoginForm(): UseLoginFormReturn {
             if (error.invalidParams && error.invalidParams.length > 0) {
               error.invalidParams.forEach((param) => {
                 if (param.name === 'email' || param.name === 'password') {
-                  form.setError(param.name as keyof LoginDto, { message: param.reason });
+                  form.setError(param.name, { message: param.reason });
                 }
               });
             } else {

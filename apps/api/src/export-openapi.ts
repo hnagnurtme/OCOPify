@@ -29,7 +29,7 @@ const { AppModule } = await import('./app.module.js');
 const { ACCESS_TOKEN_SECURITY_SCHEME } = await import('./modules/auth/auth.openapi.js');
 
 async function exportOpenApi(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
   app.setGlobalPrefix('api', { exclude: ['healthz', 'readyz'] });
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 

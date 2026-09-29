@@ -1,8 +1,10 @@
 import { Lock, Eye, EyeOff } from 'lucide-react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+
 import type { LoginFormValues } from '@/features/auth/types';
 import { Input } from '@/shared/ui';
+
 import { PasswordHeader } from './password-header';
 
 interface PasswordInputProps {

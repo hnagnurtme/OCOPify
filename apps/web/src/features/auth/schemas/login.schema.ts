@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import type { LoginFormValues } from '@/features/auth/types';
 
 export function createLoginSchema(t: (key: string) => string): z.ZodType<LoginFormValues> {

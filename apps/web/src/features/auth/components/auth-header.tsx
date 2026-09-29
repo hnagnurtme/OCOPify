@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+
 import { cn } from '@/lib/utils';
+
 import { HeaderBrand } from './header-brand';
 
 interface AuthHeaderProps {

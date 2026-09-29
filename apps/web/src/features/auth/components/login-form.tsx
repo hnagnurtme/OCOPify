@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+
 import { useLoginForm } from '@/features/auth/hooks/use-login-form';
 
 import { FastAuthButtons } from './fast-auth-buttons';
