@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+
 import { useLoginForm } from '@/features/auth/hooks/use-login-form';
 
 import { FastAuthButtons } from './fast-auth-buttons';
@@ -5,43 +8,44 @@ import { LoginFormHeader } from './login-form-header';
 import { LoginIdentityInput } from './login-identity-input';
 import { LoginSubmitButton } from './login-submit-button';
 import { PasswordInput } from './password-input';
-import { RememberMeField } from './remember-me-field';
-import { RoleSelector } from './role-selector';
-import { TrustBadge } from './trust-badge';
 
 interface LoginFormProps {
-  role: 'customer' | 'vendor';
-  onRoleChange: (role: 'customer' | 'vendor') => void;
+  onForgotPassword: () => void;
 }
 
-export function LoginForm({ role, onRoleChange }: LoginFormProps) {
-  const { form, showPassword, togglePasswordVisibility, isSubmitting, onSubmit } = useLoginForm({
-    role,
-  });
-
-  const isCustomer = role === 'customer';
+export function LoginForm({ onForgotPassword }: LoginFormProps) {
+  const { t } = useTranslation('auth');
+  const { form, showPassword, togglePasswordVisibility, isSubmitting, onSubmit } = useLoginForm();
 
   return (
-    <div className="w-full max-w-md space-y-6 p-6 sm:p-8">
-      <RoleSelector role={role} onRoleChange={onRoleChange} />
-      <LoginFormHeader isCustomer={isCustomer} />
+    <div className="mx-auto w-full max-w-[420px] space-y-6">
+      <LoginFormHeader />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
-        <LoginIdentityInput form={form} isCustomer={isCustomer} />
+        <LoginIdentityInput form={form} />
 
         <PasswordInput
           form={form}
-          isCustomer={isCustomer}
           showPassword={showPassword}
           togglePasswordVisibility={togglePasswordVisibility}
+          onForgotPassword={onForgotPassword}
         />
 
-        <RememberMeField form={form} isCustomer={isCustomer} />
-        <LoginSubmitButton isCustomer={isCustomer} isSubmitting={isSubmitting} />
+        <LoginSubmitButton isSubmitting={isSubmitting} />
       </form>
 
-      <FastAuthButtons role={role} />
-      <TrustBadge role={role} />
+      <FastAuthButtons />
+
+      {/* Link chuyển sang đăng ký */}
+      <p className="text-muted-foreground mt-4 text-center text-sm">
+        {t('form.noAccountPrompt')}
+        <Link
+          to="/register"
+          className="text-primary hover:text-primary-hover font-semibold transition-colors"
+        >
+          {t('form.registerAction')}
+        </Link>
+      </p>
     </div>
   );
 }

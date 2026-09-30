@@ -17,9 +17,11 @@ export const users = pgTable(
     /** Argon2id digest. The plaintext never leaves the request handler. */
     passwordHash: text('password_hash').notNull(),
     fullName: text('full_name').notNull(),
+    phoneNumber: text('phone_number'),
     role: text('role').notNull().default('CUSTOMER'),
     vendorId: uuid('vendor_id').references(() => vendors.id, { onDelete: 'restrict' }),
     isActive: boolean('is_active').notNull().default(true),
+    isEmailVerified: boolean('is_email_verified').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

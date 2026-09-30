@@ -29,6 +29,15 @@ export interface TelemetrySettings {
   otlpEndpoint: string | undefined;
 }
 
+export interface SmtpSettings {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  from: string;
+}
+
 /**
  * Typed façade over the validated environment. Injecting this instead of
  * reading `process.env` keeps the variable list discoverable and turns a typo
@@ -109,6 +118,17 @@ export class AppConfig {
     return {
       serviceName: this.env.OTEL_SERVICE_NAME,
       otlpEndpoint: this.env.OTEL_EXPORTER_OTLP_ENDPOINT,
+    };
+  }
+
+  get smtp(): SmtpSettings {
+    return {
+      host: this.env.SMTP_HOST,
+      port: this.env.SMTP_PORT,
+      secure: this.env.SMTP_SECURE,
+      user: this.env.SMTP_USER,
+      pass: this.env.SMTP_PASS,
+      from: this.env.SMTP_FROM,
     };
   }
 }
