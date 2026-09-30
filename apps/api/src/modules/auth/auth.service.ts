@@ -66,7 +66,7 @@ export class AuthService {
     const otp = await this.otpService.generateAndStoreOtp(user.email);
 
     // Send email to verify
-    this.mailService.sendOtpMail({
+    void this.mailService.sendOtpMail({
       toEmail: user.email,
       recipientName: user.fullName,
       otp,
@@ -107,7 +107,7 @@ export class AuthService {
     const otp = await this.otpService.generateAndStoreOtp(user.email);
 
     // Send email to verify
-    this.mailService.sendOtpMail({
+    void this.mailService.sendOtpMail({
       toEmail: user.email,
       recipientName: user.fullName,
       otp,
