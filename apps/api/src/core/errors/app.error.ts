@@ -129,3 +129,32 @@ export class ServiceUnavailableError extends AppError {
     super(`Dependency "${dependency}" is unavailable`, { dependency });
   }
 }
+
+export class InvalidOtpError extends AppError {
+  readonly code = ERROR_CODES.VALIDATION_FAILED;
+  readonly status = HttpStatus.BAD_REQUEST;
+
+  constructor(message = 'Invalid or expired OTP code') {
+    super(message);
+  }
+}
+
+export class OtpCooldownActiveError extends AppError {
+  readonly code = ERROR_CODES.RATE_LIMIT_EXCEEDED;
+  readonly status = HttpStatus.TOO_MANY_REQUESTS;
+
+  constructor(secondsRemaining: number) {
+    super(`Please wait ${String(secondsRemaining)} seconds before requesting another OTP`, {
+      secondsRemaining,
+    });
+  }
+}
+
+export class AccountNotVerifiedError extends AppError {
+  readonly code = ERROR_CODES.FORBIDDEN;
+  readonly status = HttpStatus.FORBIDDEN;
+
+  constructor() {
+    super('Account not activated. Please verify your email to log in.');
+  }
+}

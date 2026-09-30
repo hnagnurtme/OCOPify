@@ -16,6 +16,7 @@ import { GlobalExceptionFilter } from './filters/global-exception.filter.js';
 import { JwtAuthGuard, PoliciesGuard } from './guards/index.js';
 import { TransformInterceptor } from './interceptors/transform.interceptor.js';
 import { AppLoggerModule } from './logger/logger.module.js';
+import { MailModule } from './mail/mail.module.js';
 import { CsrfMiddleware } from './middleware/csrf.middleware.js';
 import { ConnectedRedisThrottlerStorage } from './redis/connected-redis-throttler.storage.js';
 import { REDIS, RedisModule } from './redis/index.js';
@@ -50,6 +51,7 @@ const DEFAULT_THROTTLE_LIMIT = 120;
     AppLoggerModule,
     RedisModule,
     DrizzleModule,
+    MailModule,
     // No default secret: access and refresh tokens are signed with different
     // secrets, so every call passes its own explicitly.
     JwtModule.register({}),
@@ -88,6 +90,7 @@ const DEFAULT_THROTTLE_LIMIT = 120;
     TransformInterceptor,
     PoliciesGuard,
     JwtModule,
+    MailModule,
   ],
 })
 export class CoreModule implements NestModule {

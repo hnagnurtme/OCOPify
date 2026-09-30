@@ -1,22 +1,23 @@
 import { useTranslation } from 'react-i18next';
 
 interface PasswordHeaderProps {
-  isCustomer: boolean;
+  onForgotPassword: () => void;
 }
 
-export function PasswordHeader({ isCustomer }: PasswordHeaderProps) {
+export function PasswordHeader({ onForgotPassword }: PasswordHeaderProps) {
   const { t } = useTranslation('auth');
 
   return (
     <div className="flex items-center justify-between">
-      <label htmlFor="auth-password" className="text-foreground text-xs font-semibold">
-        {isCustomer ? t('form.customer.passwordLabel') : t('form.vendor.passwordLabel')}
+      <label htmlFor="auth-password" className="text-foreground text-sm font-medium">
+        {t('form.passwordLabel')}
       </label>
       <button
         type="button"
-        className="text-primary cursor-pointer text-xs font-medium hover:underline"
+        onClick={onForgotPassword}
+        className="text-primary hover:text-primary-hover cursor-pointer text-xs font-semibold transition-colors"
       >
-        {isCustomer ? t('form.customer.forgotPassword') : t('form.vendor.forgotPassword')}
+        {t('form.forgotPassword')}
       </button>
     </div>
   );

@@ -3,6 +3,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
 import {
+  NewUser,
   sessions,
   users,
   type NewSession,
@@ -21,6 +22,16 @@ import {
  */
 @Injectable()
 export class AuthRepository {
+  async findUserByEmail(tx: Tx, email: string): Promise<User | undefined> {
+    const [row] = await tx
+      .select()
+      .from(users)
+      .where(and(eq(users.email, email), isNull(users.deletedAt)))
+      .limit(1);
+
+    return row;
+  }
+
   async findActiveUserByEmail(tx: Tx, email: string): Promise<User | undefined> {
     const [row] = await tx
       .select()
@@ -39,6 +50,55 @@ export class AuthRepository {
       .limit(1);
 
     return row;
+  }
+
+  // Register User
+  async createUser(tx: Tx, values: NewUser): Promise<User> {
+    const [row] = await tx.insert(users).values(values).returning();
+    if (row === undefined) throw new Error('Unable to create a new account.');
+    return row;
+  }
+
+  async updateUnverifiedUser(
+    tx: Tx,
+    userId: string,
+    values: Pick<NewUser, 'fullName' | 'phoneNumber' | 'passwordHash'>,
+  ): Promise<User> {
+    const [row] = await tx
+      .update(users)
+      .set({
+        fullName: values.fullName,
+        phoneNumber: values.phoneNumber,
+        passwordHash: values.passwordHash,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(users.id, userId), eq(users.isEmailVerified, false), isNull(users.deletedAt)))
+      .returning();
+
+    if (row === undefined) throw new Error('Not found accout unverified to update');
+    return row;
+  }
+
+  async verifyUserEmail(tx: Tx, email: string): Promise<User> {
+    const [row] = await tx
+      .update(users)
+      .set({
+        isEmailVerified: true,
+        isActive: true,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(users.email, email), isNull(users.deletedAt)))
+      .returning();
+
+    if (row === undefined) throw new Error('Not found account to verify email.');
+    return row;
+  }
+
+  async updateUserPassword(tx: Tx, userId: string, passwordHash: string): Promise<void> {
+    await tx
+      .update(users)
+      .set({ passwordHash, updatedAt: sql`now()` })
+      .where(and(eq(users.id, userId), isNull(users.deletedAt)));
   }
 
   async insertSession(tx: Tx, values: NewSession): Promise<Session> {
