@@ -1,12 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import type { User } from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
-import { InvalidCredentialsError } from '@/core/errors/index.js';
+import {
+  InvalidCredentialsError,
+  ResourceConflictError,
+  ResourceNotFoundError,
+} from '@/core/errors/index.js';
 
 import { AuthRepository } from './auth.repository.js';
 import type { PublicUser } from './auth.types.js';
 import { CredentialsService } from './credentials.service.js';
-import type { LoginDto } from './dto/index.js';
+import type { LoginDto, RegisterDto } from './dto/index.js';
 
 /**
  * User lookups for the auth flow.
@@ -48,6 +53,128 @@ export class UserDirectory {
     );
 
     return user === undefined ? undefined : toPublicUser(user);
+  }
+
+  async findByEmail(email: string): Promise<User | undefined> {
+    return this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:find-by-email' },
+      async (tx) => this.repository.findUserByEmail(tx, email),
+    );
+  }
+
+  /**
+   * Account register flow
+   * 1. Check email exist:
+   * - If email exists and is verified => throw Conflict error
+   * - If email exists but is not verified => update existing account
+   * - If email does not exist => create new account
+   *
+   */
+  async registerUser(dto: RegisterDto): Promise<PublicUser> {
+    const passwordHash = await this.credentials.hash(dto.password);
+
+    const user = await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:register-user' },
+      async (tx) => {
+        const existing = await this.repository.findUserByEmail(tx, dto.email);
+
+        if (existing !== undefined) {
+          // Case 1: Account is already verified => throw error duplicate
+          if (existing.isEmailVerified) {
+            throw new ResourceConflictError('**This email address is already registered.');
+          }
+
+          // Case 2: The account was registered but the OTP has not been verified yet -> Update the account information.
+          return this.repository.updateUnverifiedUser(tx, existing.id, {
+            fullName: dto.fullName,
+            phoneNumber: dto.phoneNumber,
+            passwordHash,
+          });
+        }
+
+        // Case 3: Account does not exist => Create new account
+        return this.repository.createUser(tx, {
+          email: dto.email,
+          passwordHash,
+          fullName: dto.fullName,
+          phoneNumber: dto.phoneNumber,
+          role: 'CUSTOMER',
+          isActive: false,
+          isEmailVerified: false,
+        });
+      },
+    );
+
+    return toPublicUser(user);
+  }
+
+  /**
+   * Activate accoung by email and
+   */
+  async activateEmail(email: string): Promise<PublicUser> {
+    const user = await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:activate-email' },
+      async (tx) => {
+        const existing = await this.repository.findUserByEmail(tx, email);
+        if (!existing) {
+          throw new ResourceNotFoundError('Account', email);
+        }
+        if (existing.isEmailVerified) {
+          throw new ResourceConflictError('Account is already verified.');
+        }
+
+        return this.repository.verifyUserEmail(tx, email);
+      },
+    );
+
+    return toPublicUser(user);
+  }
+
+  /**
+   * Reset password for an account (called after OTP is verified)
+   */
+  async resetPassword(email: string, newPassword: string): Promise<string> {
+    const user = await this.findByEmail(email);
+    if (!user) {
+      throw new ResourceNotFoundError('Account', email);
+    }
+
+    const passwordHash = await this.credentials.hash(newPassword);
+
+    await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:reset-password' },
+      async (tx) => this.repository.updateUserPassword(tx, user.id, passwordHash),
+    );
+
+    return user.id;
+  }
+
+  /**
+   * Change password for currently authenticated user
+   */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:change-password-check' },
+      async (tx) => this.repository.findActiveUserById(tx, userId),
+    );
+
+    if (!user) throw new ResourceNotFoundError('Account');
+
+    const isMatched = await this.credentials.matches(user.passwordHash, currentPassword);
+    if (!isMatched) {
+      throw new InvalidCredentialsError();
+    }
+
+    const newPasswordHash = await this.credentials.hash(newPassword);
+
+    await this.transactions.run(
+      { accessMode: 'admin', reason: 'auth:change-password-save' },
+      async (tx) => this.repository.updateUserPassword(tx, userId, newPasswordHash),
+    );
   }
 }
 

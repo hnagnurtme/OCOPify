@@ -10,4 +10,7 @@ export {
   ServiceUnavailableError,
   TokenReuseDetectedError,
   UnauthenticatedError,
+  InvalidOtpError,
+  OtpCooldownActiveError,
+  AccountNotVerifiedError,
 } from './app.error.js';

@@ -1,13 +1,12 @@
-import { CustomerBanner } from './customer-banner';
-import { VendorBanner } from './vendor-banner';
-
-interface LoginHeroBannerProps {
-  role: 'customer' | 'vendor';
-}
-
-export function LoginHeroBanner({ role }: LoginHeroBannerProps) {
-  if (role === 'customer') {
-    return <CustomerBanner />;
-  }
-  return <VendorBanner />;
+export function LoginHeroBanner() {
+  return (
+    <div className="relative hidden h-full w-full overflow-hidden lg:block">
+      <img
+        src="/images/auth-banner.png"
+        alt="OCOP Vietnam"
+        className="h-full w-full object-cover object-[center_35%]"
+        loading="eager"
+      />
+    </div>
+  );
 }

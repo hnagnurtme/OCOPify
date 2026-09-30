@@ -1,26 +1,32 @@
-import { Sprout } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+
+import { cn } from '@/lib/utils';
 
 interface HeaderBrandProps {
-  role: 'customer' | 'vendor';
+  className?: string;
 }
 
-export function HeaderBrand({ role }: HeaderBrandProps) {
+export function HeaderBrand({ className }: HeaderBrandProps) {
   const { t } = useTranslation('auth');
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="bg-primary text-primary-foreground shadow-primary/20 flex h-10 w-10 items-center justify-center rounded-xl shadow-md">
-        <Sprout className="h-6 w-6" />
-      </div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-foreground text-xl font-bold tracking-tight">OCOPify</span>
-        {role === 'vendor' && (
-          <span className="bg-primary-light text-primary rounded-md px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider">
-            {t('header.vendor.tag')}
-          </span>
-        )}
-      </div>
-    </div>
+    <Link
+      to="/"
+      className={cn(
+        'focus-visible:outline-hidden focus-visible:ring-ring group inline-flex items-center gap-2 rounded-md transition-opacity hover:opacity-90 focus-visible:ring-2',
+        className,
+      )}
+      aria-label={t('header.brandAlt')}
+    >
+      <img
+        src="/images/logo-ocopify.png"
+        alt={t('header.brandAlt')}
+        className="h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] sm:h-12"
+        width={157}
+        height={60}
+        loading="eager"
+      />
+    </Link>
   );
 }

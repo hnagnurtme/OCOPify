@@ -10,10 +10,6 @@ import type { LoginFormValues } from '@/features/auth/types';
 import { ApiError } from '@/lib/http/client';
 import { useToast } from '@/shared/ui';
 
-interface UseLoginFormProps {
-  role: 'customer' | 'vendor';
-}
-
 export interface UseLoginFormReturn {
   form: UseFormReturn<LoginFormValues>;
   showPassword: boolean;
@@ -22,7 +18,7 @@ export interface UseLoginFormReturn {
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
 }
 
-export function useLoginForm({ role }: UseLoginFormProps): UseLoginFormReturn {
+export function useLoginForm(): UseLoginFormReturn {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -41,8 +37,15 @@ export function useLoginForm({ role }: UseLoginFormProps): UseLoginFormReturn {
     loginMutation.mutate(
       { email: data.email, password: data.password },
       {
-        onSuccess: () => {
-          void navigate(role === 'vendor' ? '/vendor' : '/', { replace: true });
+        onSuccess: ({ user }) => {
+          // Tự động điều hướng theo vai trò thực tế của user từ backend
+          if (user.role === 'VENDOR_ADMIN' || user.role === 'VENDOR_STAFF') {
+            void navigate('/vendor', { replace: true });
+          } else if (user.role === 'PLATFORM_ADMIN') {
+            void navigate('/admin', { replace: true });
+          } else {
+            void navigate('/', { replace: true });
+          }
         },
         onError: (error) => {
           if (error instanceof ApiError) {
@@ -56,7 +59,7 @@ export function useLoginForm({ role }: UseLoginFormProps): UseLoginFormReturn {
               showToast({ type: 'error', message: error.message });
             }
           } else {
-            showToast({ type: 'error', message: t('errors.default') });
+            showToast({ type: 'error', message: t('validation.defaultError') });
           }
         },
       },
