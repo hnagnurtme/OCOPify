@@ -15,6 +15,13 @@
       "when": 1790609536423,
       "tag": "0001_loud_rumiko_fujikawa",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790958736586,
+      "tag": "0002_panoramic_sunset_bain",
+      "breakpoints": true
     }
   ]
 }

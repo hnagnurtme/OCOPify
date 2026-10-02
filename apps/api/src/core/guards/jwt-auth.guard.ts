@@ -2,8 +2,11 @@ import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@ne
 import { Reflector } from '@nestjs/core';
 import { ClsService } from 'nestjs-cls';
 
+import type { UserContext } from '@repo/shared-types';
+
 import { IS_PUBLIC_KEY, type AuthContext } from '@/common/index.js';
 import { AccessTokenService, type AccessTokenPayload } from '@/core/auth/access-token.service.js';
+import { AuthorizationContextService } from '@/core/auth/authorization-context.service.js';
 import { CLS_KEYS, type AccessContext, type AppClsStore } from '@/core/database/request-context.js';
 import { UnauthenticatedError } from '@/core/errors/index.js';
 
@@ -21,16 +24,19 @@ interface RequestLike {
  * actions a role may attempt, and this decides how much of the table Postgres
  * will show them in the first place.
  */
-export function accessContextFor(payload: AccessTokenPayload): AccessContext {
+export function accessContextFor(
+  payload: AccessTokenPayload,
+  userContext?: UserContext,
+): AccessContext {
   if (payload.role === 'PLATFORM_ADMIN') {
     return { accessMode: 'admin', reason: `platform-admin:${payload.sub}` };
   }
 
-  if (payload.vendorId !== undefined && payload.vendorId !== '') {
-    return { accessMode: 'vendor', vendorId: payload.vendorId };
+  if (userContext?.activeVendorId) {
+    return { accessMode: 'vendor', vendorId: userContext.activeVendorId };
   }
 
-  return { accessMode: 'public' };
+  return { accessMode: 'customer', userId: payload.sub };
 }
 
 /**
@@ -44,6 +50,8 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AccessTokenService) private readonly accessTokens: AccessTokenService,
+    @Inject(AuthorizationContextService)
+    private readonly authorizationContext: AuthorizationContextService,
     @Inject(ClsService) private readonly cls: ClsService<AppClsStore>,
   ) {}
 
@@ -58,8 +66,13 @@ export class JwtAuthGuard implements CanActivate {
     const payload = token === undefined ? undefined : await this.accessTokens.verify(token);
 
     if (payload !== undefined) {
-      bindIdentity(request, payload);
-      this.rememberIdentity(payload);
+      const userContext = await this.authorizationContext.resolveUserContext(
+        payload.sub,
+        payload.role,
+        payload.vendorId,
+      );
+      bindIdentity(request, payload, userContext);
+      this.rememberIdentity(payload, userContext);
       return true;
     }
 
@@ -75,11 +88,11 @@ export class JwtAuthGuard implements CanActivate {
     );
   }
 
-  private rememberIdentity(payload: AccessTokenPayload): void {
+  private rememberIdentity(payload: AccessTokenPayload, userContext: UserContext): void {
     this.cls.set(CLS_KEYS.userId, payload.sub);
-    this.cls.set(CLS_KEYS.vendorId, payload.vendorId);
-    this.cls.set(CLS_KEYS.accessContext, accessContextFor(payload));
-    this.cls.set(CLS_KEYS.authContext, toAuthContext(payload));
+    this.cls.set(CLS_KEYS.vendorId, userContext.activeVendorId);
+    this.cls.set(CLS_KEYS.accessContext, accessContextFor(payload, userContext));
+    this.cls.set(CLS_KEYS.authContext, { ...toAuthContext(payload), ...userContext });
   }
 }
 
@@ -93,13 +106,19 @@ function toAuthContext(payload: AccessTokenPayload): AuthContext {
     id: payload.sub,
     email: payload.email,
     role: payload.role,
-    vendorId: payload.vendorId,
     jti: payload.jti,
   };
 }
 
 /** Written through a local alias so the parameter itself is never reassigned. */
-function bindIdentity(request: RequestLike, payload: AccessTokenPayload): void {
+function bindIdentity(
+  request: RequestLike,
+  payload: AccessTokenPayload,
+  userContext: UserContext,
+): void {
   const target = request;
-  target.user = toAuthContext(payload);
+  target.user = { ...toAuthContext(payload), ...userContext };
+  // Prefer the DB-resolved active vendor over the raw token claim; token vendorId
+  // is only a hint and must not be trusted for RLS/CASL without membership check.
+  if (userContext.activeVendorId) target.user.vendorId = userContext.activeVendorId;
 }

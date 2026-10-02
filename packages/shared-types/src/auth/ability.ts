@@ -5,22 +5,18 @@ import {
   type MongoAbility,
 } from '@casl/ability';
 
+import type { VendorMembershipRole } from '../domain/enums.js';
+
 export type Action = 'manage' | 'create' | 'read' | 'update' | 'delete';
 
-/**
- * The attributes CASL is allowed to write conditions against.
- *
- * They exist as types only — CASL never reads a record itself, it compares
- * these fields on whatever object `subject('Product', product)` wraps. Keeping
- * them declared here is what makes `can('manage', 'Product', { vendorId })` a
- * compile error when the field name drifts.
- */
 export interface SubjectShapes {
   User: { id: string; vendorId?: string };
-  Vendor: { id: string; isActive: boolean };
+  Vendor: { id: string; isActive?: boolean };
   Product: { id: string; vendorId: string; isPublished: boolean };
   Order: { id: string; vendorId: string; customerId: string };
   Payout: { id: string; vendorId: string };
+  VendorApplication: { id: string; applicantUserId: string; status: string };
+  VendorDocument: { id: string; applicationId: string; applicantUserId: string };
 }
 
 export type Subject = keyof SubjectShapes;
@@ -34,66 +30,57 @@ type AbilitySubject =
 export type AppAbility = MongoAbility<[Action, AbilitySubject]>;
 
 export const USER_ROLES = ['PLATFORM_ADMIN', 'VENDOR_ADMIN', 'VENDOR_STAFF', 'CUSTOMER'] as const;
-
 export type UserRole = (typeof USER_ROLES)[number];
+
+export interface VendorMembershipSummary {
+  vendorId: string;
+  role: VendorMembershipRole;
+  status: 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
+}
 
 export interface UserContext {
   id: string;
   role: UserRole;
   vendorId?: string | undefined;
+  isCustomer?: boolean;
+  activeVendorId?: string | undefined;
+  activeVendorRole?: VendorMembershipRole | undefined;
+  memberships?: VendorMembershipSummary[];
 }
 
-/**
- * The single authorization ruleset, shared by the API and by the web/mobile
- * clients so a button is never shown for an action the server will reject.
- *
- * Caution: `ability.can('update', 'Product')` with a bare type string ignores
- * every condition below and answers `true` if any Product rule exists at all.
- * Ownership must be checked against a real record with
- * `subject('Product', product)` — see docs/03-auth-flow-va-casl-abac.md 3.1.
- */
 export function defineAbilityFor(user: UserContext): AppAbility {
   const { can, build } = new AbilityBuilder<AppAbility>(createMongoAbility);
-  // A vendor role with no vendorId is a data bug; '' matches no row, which
-  // fails closed instead of matching every row.
-  const vendorId = user.vendorId ?? '';
 
-  switch (user.role) {
-    case 'PLATFORM_ADMIN': {
-      can('manage', 'all');
-      break;
-    }
-    case 'VENDOR_ADMIN': {
-      can('manage', 'Product', { vendorId });
-      can('manage', 'Order', { vendorId });
-      can('manage', 'Payout', { vendorId });
-      can('read', 'Vendor', { id: vendorId });
-      can('update', 'Vendor', { id: vendorId });
-      can('read', 'User', { vendorId });
-      break;
-    }
-    case 'VENDOR_STAFF': {
-      can('read', 'Product', { vendorId });
-      can('create', 'Product', { vendorId });
-      can('update', 'Product', { vendorId });
-      can('read', 'Order', { vendorId });
-      break;
-    }
-    default: {
-      // CUSTOMER. The `isPublished` condition is load-bearing: without it a
-      // shopper can read every vendor's unpublished drafts.
-      can('read', 'Product', { isPublished: true });
-      can('read', 'Vendor', { isActive: true });
-      can('create', 'Order');
-      can('read', 'Order', { customerId: user.id });
-      break;
-    }
+  // 1. Quản trị viên sàn toàn quyền
+  if (user.role === 'PLATFORM_ADMIN') {
+    can('manage', 'all');
+    return build();
+  }
+
+  // 2. Quyền Customer mặc định: Quản lý hồ sơ đăng ký vendor của chính mình
+  can(['read', 'create', 'update'], 'VendorApplication', { applicantUserId: user.id });
+  can(['read', 'create', 'delete'], 'VendorDocument', { applicantUserId: user.id });
+  can('read', 'Product', { isPublished: true });
+  can('read', 'Vendor', { isActive: true });
+  can('create', 'Order');
+  can('read', 'Order', { customerId: user.id });
+
+  // 3. Quyền Vendor Owner động: Gắn với gian hàng đang thao tác (chỉ khi membership ACTIVE đã xác thực)
+  const vendorId = user.activeVendorId ?? '';
+  const vendorRole = user.activeVendorRole;
+
+  if (vendorId && vendorRole === 'OWNER') {
+    can('manage', 'Product', { vendorId });
+    can('manage', 'Order', { vendorId });
+    can('manage', 'Payout', { vendorId });
+    can('read', 'Vendor', { id: vendorId });
+    can('update', 'Vendor', { id: vendorId });
+    can('read', 'User', { vendorId });
   }
 
   return build();
 }
 
-/** Ability for a caller with no session. Never leave the context null. */
 export function defineAnonymousAbility(): AppAbility {
   return new AbilityBuilder<AppAbility>(createMongoAbility).build();
 }

@@ -9,6 +9,7 @@ import { ClsMiddleware, ClsModule } from 'nestjs-cls';
 import { AppConfig } from '@/config/index.js';
 
 import { AccessTokenService } from './auth/access-token.service.js';
+import { AuthorizationContextService } from './auth/authorization-context.service.js';
 import { DrizzleModule } from './database/drizzle.module.js';
 import { CLS_KEYS } from './database/request-context.js';
 import { TransactionManager } from './database/transaction.manager.js';
@@ -75,6 +76,7 @@ const DEFAULT_THROTTLE_LIMIT = 120;
   providers: [
     AppConfig,
     AccessTokenService,
+    AuthorizationContextService,
     TransactionManager,
     GlobalExceptionFilter,
     TransformInterceptor,
@@ -85,6 +87,7 @@ const DEFAULT_THROTTLE_LIMIT = 120;
   exports: [
     AppConfig,
     AccessTokenService,
+    AuthorizationContextService,
     TransactionManager,
     GlobalExceptionFilter,
     TransformInterceptor,
