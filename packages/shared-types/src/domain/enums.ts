@@ -20,9 +20,6 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const VENDOR_OPERATIONAL_STATUSES = ['ONBOARDING', 'READY_FOR_SALE', 'OFFLINE'] as const;
 export type VendorOperationalStatus = (typeof VENDOR_OPERATIONAL_STATUSES)[number];
 
-export const VENDOR_MEMBERSHIP_ROLES = ['OWNER', 'ADMIN', 'STAFF'] as const;
-export type VendorMembershipRole = (typeof VENDOR_MEMBERSHIP_ROLES)[number];
-
 export const VENDOR_MEMBERSHIP_STATUSES = ['ACTIVE', 'SUSPENDED', 'REVOKED'] as const;
 export type VendorMembershipStatus = (typeof VENDOR_MEMBERSHIP_STATUSES)[number];
 

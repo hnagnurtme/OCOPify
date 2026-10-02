@@ -67,8 +67,4 @@ export class VendorApplicationAccessDeniedError extends AppError {
 export class InvalidVendorDocumentError extends AppError {
   readonly code = ERROR_CODES.INVALID_VENDOR_DOCUMENT;
   readonly status = HttpStatus.UNPROCESSABLE_ENTITY;
-
-  constructor(message: string) {
-    super(message);
-  }
 }

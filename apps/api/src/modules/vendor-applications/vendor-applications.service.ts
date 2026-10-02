@@ -272,7 +272,7 @@ export class VendorApplicationsService {
       if (app.applicantUserId !== userId) throw new VendorApplicationAccessDeniedError();
 
       const product = await this.repo.findProductById(productId, tx);
-      if (!product || product.applicationId !== id) {
+      if (product?.applicationId !== id) {
         throw new VendorApplicationNotFoundError(productId);
       }
 
@@ -292,7 +292,7 @@ export class VendorApplicationsService {
       if (app.applicantUserId !== userId) throw new VendorApplicationAccessDeniedError();
 
       const product = await this.repo.findProductById(productId, tx);
-      if (!product || product.applicationId !== id) {
+      if (product?.applicationId !== id) {
         throw new VendorApplicationNotFoundError(productId);
       }
 

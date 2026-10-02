@@ -1,8 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import type { AppConfig } from '@/config/index.js';
-
-import { R2StorageService } from '../r2-storage.service.js';
+import { R2StorageService } from '@/integrations/storage/r2-storage.service.js';
 
 // 1. Mock hàm sinh Presigned URL từ SDK
 vi.mock('@aws-sdk/s3-request-presigner', () => ({

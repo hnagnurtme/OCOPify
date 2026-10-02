@@ -5,8 +5,6 @@ import {
   type MongoAbility,
 } from '@casl/ability';
 
-import type { VendorMembershipRole } from '../domain/enums.js';
-
 export type Action = 'manage' | 'create' | 'read' | 'update' | 'delete';
 
 export interface SubjectShapes {
@@ -31,6 +29,9 @@ export type AppAbility = MongoAbility<[Action, AbilitySubject]>;
 
 export const USER_ROLES = ['PLATFORM_ADMIN', 'VENDOR_ADMIN', 'VENDOR_STAFF', 'CUSTOMER'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+export const VENDOR_MEMBERSHIP_ROLES = ['OWNER', 'ADMIN', 'STAFF'] as const;
+export type VendorMembershipRole = (typeof VENDOR_MEMBERSHIP_ROLES)[number];
 
 export interface VendorMembershipSummary {
   vendorId: string;

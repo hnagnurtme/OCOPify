@@ -9,6 +9,7 @@ import {
 } from '@/core/database/schema/vendor-application-documents.js';
 import {
   NewVendorApplicationEvent,
+  VendorApplicationEvent,
   vendorApplicationEvents,
 } from '@/core/database/schema/vendor-application-events.js';
 import {
@@ -26,6 +27,16 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { QueryVendorApplicationsDto } from './dto/query-vendor-applications.dto.js';
 
 type LoosePartial<T> = { [K in keyof T]?: T[K] | undefined };
+
+export interface AdminVendorApplicationsList {
+  items: VendorApplication[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
 
 @Injectable()
 export class VendorApplicationsRepository {
@@ -188,7 +199,10 @@ export class VendorApplicationsRepository {
     await tx.insert(vendorApplicationEvents).values(data);
   }
 
-  async findEventsByApplicationId(applicationId: string, tx: Tx) {
+  async findEventsByApplicationId(
+    applicationId: string,
+    tx: Tx,
+  ): Promise<VendorApplicationEvent[]> {
     return tx
       .select()
       .from(vendorApplicationEvents)
@@ -197,7 +211,10 @@ export class VendorApplicationsRepository {
   }
 
   // -- ADMIN LIST QUERY ---
-  async listForAdmin(query: QueryVendorApplicationsDto, tx: Tx) {
+  async listForAdmin(
+    query: QueryVendorApplicationsDto,
+    tx: Tx,
+  ): Promise<AdminVendorApplicationsList> {
     const { page, limit, status, search } = query;
     const offset = (page - 1) * limit;
 

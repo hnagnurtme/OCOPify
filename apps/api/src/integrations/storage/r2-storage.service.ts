@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -6,10 +8,9 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { Injectable, Logger, Inject } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { AppConfig } from '@/config/index.js';
-import { randomUUID } from 'node:crypto';
 
 import type {
   StorageProvider,
@@ -67,10 +68,11 @@ export class R2StorageService implements StorageProvider {
   async generatePresignedUploadUrl(options: StorageUploadOptions): Promise<StorageUploadResult> {
     let storageKey = options.path.replace(/^\/+|\/+$/g, '');
     // Nếu path là thư mục prefix và có originalFileName, tự sinh unique filename kèm extension
-    if (options.originalFileName && !storageKey.match(/\.[a-zA-Z0-9]+$/)) {
-      const ext = options.originalFileName.includes('.')
-        ? `.${options.originalFileName.split('.').pop()}`
+    if (options.originalFileName && !/\.[a-zA-Z0-9]+$/.exec(storageKey)) {
+      const fileExt = options.originalFileName.includes('.')
+        ? (options.originalFileName.split('.').pop() ?? '')
         : '';
+      const ext = fileExt ? `.${fileExt}` : '';
       storageKey = `${storageKey}/${randomUUID()}${ext}`;
     }
     if (
