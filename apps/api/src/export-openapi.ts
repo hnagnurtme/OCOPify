@@ -15,6 +15,10 @@ const PLACEHOLDER_ENV: Record<string, string> = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'openapi-placeholder-access-secret-0000',
   JWT_REFRESH_SECRET: 'openapi-placeholder-refresh-secret-000',
+  R2_ACCOUNT_ID: 'openapi-placeholder-account-id',
+  R2_ACCESS_KEY_ID: 'openapi-placeholder-access-key-id',
+  R2_SECRET_ACCESS_KEY: 'openapi-placeholder-secret-access-key',
+  R2_BUCKET_NAME: 'openapi-placeholder-bucket',
 };
 
 for (const [key, value] of Object.entries(PLACEHOLDER_ENV)) {

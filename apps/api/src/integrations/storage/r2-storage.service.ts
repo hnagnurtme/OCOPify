@@ -49,23 +49,37 @@ export class R2StorageService implements StorageProvider {
     this.publicDomain = storageConfig.publicDomain;
 
     const accountId = storageConfig.accountId;
-    if (!accountId || !storageConfig.accessKeyId || !storageConfig.secretAccessKey) {
-      throw new Error('Cloudflare R2 credentials are not fully configured in environment.');
+    const isConfigured = Boolean(
+      accountId && storageConfig.accessKeyId && storageConfig.secretAccessKey,
+    );
+
+    if (!isConfigured) {
+      this.logger.warn(
+        'Cloudflare R2 credentials are not fully configured in environment. Storage operations will fail until configured.',
+      );
     }
 
     this.s3Client = new S3Client({
       region: 'auto',
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      endpoint: `https://${accountId ?? 'placeholder'}.r2.cloudflarestorage.com`,
       credentials: {
-        accessKeyId: storageConfig.accessKeyId,
-        secretAccessKey: storageConfig.secretAccessKey,
+        accessKeyId: storageConfig.accessKeyId ?? 'placeholder',
+        secretAccessKey: storageConfig.secretAccessKey ?? 'placeholder',
       },
     });
 
     this.logger.log(`Initialized Cloudflare R2 Storage Provider (Bucket: ${this.bucketName})`);
   }
 
+  private ensureConfigured(): void {
+    const storageConfig = this.config.storage;
+    if (!storageConfig.accountId || !storageConfig.accessKeyId || !storageConfig.secretAccessKey) {
+      throw new Error('Cloudflare R2 credentials are not fully configured in environment.');
+    }
+  }
+
   async generatePresignedUploadUrl(options: StorageUploadOptions): Promise<StorageUploadResult> {
+    this.ensureConfigured();
     let storageKey = options.path.replace(/^\/+|\/+$/g, '');
     // Nếu path là thư mục prefix và có originalFileName, tự sinh unique filename kèm extension
     if (options.originalFileName && !/\.[a-zA-Z0-9]+$/.exec(storageKey)) {
@@ -107,6 +121,7 @@ export class R2StorageService implements StorageProvider {
   }
 
   async generateSignedDownloadUrl(storageKey: string, expiresInSeconds = 900): Promise<string> {
+    this.ensureConfigured();
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: storageKey,
@@ -124,6 +139,7 @@ export class R2StorageService implements StorageProvider {
   }
 
   async checkObjectExists(storageKey: string): Promise<boolean> {
+    this.ensureConfigured();
     try {
       await this.s3Client.send(
         new HeadObjectCommand({
@@ -144,6 +160,7 @@ export class R2StorageService implements StorageProvider {
   }
 
   async deleteObject(storageKey: string): Promise<void> {
+    this.ensureConfigured();
     await this.s3Client.send(
       new DeleteObjectCommand({
         Bucket: this.bucketName,
