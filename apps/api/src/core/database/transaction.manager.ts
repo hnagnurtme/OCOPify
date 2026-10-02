@@ -10,6 +10,7 @@ import {
   ACCESS_MODE_SETTING,
   CLS_KEYS,
   VENDOR_SETTING,
+  USER_SETTING,
   type AccessContext,
   type AppClsStore,
 } from './request-context.js';
@@ -47,11 +48,13 @@ export class TransactionManager {
     }
 
     const vendorId = context.accessMode === 'vendor' ? context.vendorId : '';
+    const userId = context.accessMode === 'customer' ? context.userId : '';
 
     return this.db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT set_config(${ACCESS_MODE_SETTING}, ${context.accessMode}, true),
-                   set_config(${VENDOR_SETTING}, ${vendorId}, true)`,
+                   set_config(${VENDOR_SETTING}, ${vendorId}, true),
+                   set_config(${USER_SETTING}, ${userId}, true)`,
       );
       return fn(tx);
     });
@@ -63,6 +66,21 @@ export class TransactionManager {
     if (context === undefined) throw new MissingAccessContextError();
 
     return this.run(context, fn);
+  }
+
+  /** Run `fn` under the access context as customer */
+  async runAsCustomer<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.run({ accessMode: 'customer', userId }, fn);
+  }
+
+  /** Run `fn` in an admin-mode transaction */
+  async runAsAdmin<T>(reason: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.run({ accessMode: 'admin', reason }, fn);
+  }
+
+  /** Run `fn` for a vendor */
+  async runInVendorContext<T>(vendorId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.run({ accessMode: 'vendor', vendorId }, fn);
   }
 
   /**

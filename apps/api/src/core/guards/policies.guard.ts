@@ -45,6 +45,6 @@ export class PoliciesGuard implements CanActivate {
     const auth = this.cls.get(CLS_KEYS.authContext);
     if (auth === undefined) return defineAnonymousAbility();
 
-    return defineAbilityFor({ id: auth.id, role: auth.role, vendorId: auth.vendorId });
+    return defineAbilityFor(auth);
   }
 }

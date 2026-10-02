@@ -38,6 +38,15 @@ export interface SmtpSettings {
   from: string;
 }
 
+export interface StorageSettings {
+  driver: 'local' | 'r2';
+  accountId?: string | undefined;
+  accessKeyId?: string | undefined;
+  secretAccessKey?: string | undefined;
+  bucketName: string;
+  publicDomain?: string | undefined;
+}
+
 /**
  * Typed façade over the validated environment. Injecting this instead of
  * reading `process.env` keeps the variable list discoverable and turns a typo
@@ -129,6 +138,17 @@ export class AppConfig {
       user: this.env.SMTP_USER,
       pass: this.env.SMTP_PASS,
       from: this.env.SMTP_FROM,
+    };
+  }
+
+  get storage(): StorageSettings {
+    return {
+      driver: this.env.STORAGE_DRIVER,
+      accountId: this.env.R2_ACCOUNT_ID,
+      accessKeyId: this.env.R2_ACCESS_KEY_ID,
+      secretAccessKey: this.env.R2_SECRET_ACCESS_KEY,
+      bucketName: this.env.R2_BUCKET_NAME,
+      publicDomain: this.env.R2_PUBLIC_DOMAIN,
     };
   }
 }
