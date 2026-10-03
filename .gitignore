@@ -35,3 +35,13 @@ __pycache__/
 .vscode/
 .mcp.json
 
+
+# Compiled output emitted next to sources (build goes to dist/)
+packages/*/src/**/*.js
+packages/*/src/**/*.js.map
+packages/*/src/**/*.d.ts
+packages/*/src/**/*.d.ts.map
+packages/*/test/**/*.js
+packages/*/test/**/*.js.map
+packages/*/test/**/*.d.ts
+packages/*/test/**/*.d.ts.map

@@ -39,9 +39,10 @@ export function useLoginForm(): UseLoginFormReturn {
       {
         onSuccess: ({ user }) => {
           // Tự động điều hướng theo vai trò thực tế của user từ backend
-          if (user.role === 'VENDOR_ADMIN' || user.role === 'VENDOR_STAFF') {
+          const role = (user as typeof user | undefined)?.role;
+          if (role === 'VENDOR_ADMIN' || role === 'VENDOR_STAFF') {
             void navigate('/vendor', { replace: true });
-          } else if (user.role === 'PLATFORM_ADMIN') {
+          } else if (role === 'PLATFORM_ADMIN') {
             void navigate('/admin', { replace: true });
           } else {
             void navigate('/', { replace: true });

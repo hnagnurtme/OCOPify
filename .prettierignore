@@ -7,3 +7,4 @@ pnpm-lock.yaml
 packages/api-contract/openapi.json
 packages/api-contract/src/generated.ts
 apps/api/drizzle
+**/*.d.ts

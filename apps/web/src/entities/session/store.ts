@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import type { SessionContext, UserContext } from '@repo/shared-types';
+
 export interface PublicUser {
   id: string;
   email: string;
@@ -8,26 +10,48 @@ export interface PublicUser {
   vendorId?: string | null;
 }
 
+export type SessionStatus = 'initializing' | 'authenticated' | 'anonymous';
+
 interface AuthState {
+  status: SessionStatus;
   accessToken: string | null;
   user: PublicUser | null;
+  sessionContext: SessionContext | null;
   isAuthenticated: boolean;
-  setAuth: (accessToken: string, user: PublicUser) => void;
+  setAuth: (accessToken: string, user: PublicUser, sessionContext?: SessionContext | null) => void;
   setUser: (user: PublicUser) => void;
   clearAuth: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
+  status: 'initializing',
   accessToken: null,
   user: null,
-  isAuthenticated: false,
-  setAuth: (accessToken, user) => {
-    set({ accessToken, user, isAuthenticated: true });
+  sessionContext: null,
+  get isAuthenticated() {
+    return get().status === 'authenticated';
+  },
+  setAuth: (accessToken, user, sessionContext = null) => {
+    set({ status: 'authenticated', accessToken, user, sessionContext });
   },
   setUser: (user) => {
     set({ user });
   },
   clearAuth: () => {
-    set({ accessToken: null, user: null, isAuthenticated: false });
+    set({ status: 'anonymous', accessToken: null, user: null, sessionContext: null });
   },
 }));
+
+export function selectUserContext(state: AuthState): UserContext | null {
+  if (!state.user) return null;
+
+  return {
+    id: state.user.id,
+    role: state.user.role,
+    vendorId: state.user.vendorId ?? undefined,
+    isCustomer: state.user.role === 'CUSTOMER',
+    activeVendorId: state.sessionContext?.activeVendorId ?? undefined,
+    activeVendorRole: state.sessionContext?.activeVendorRole ?? undefined,
+    memberships: state.sessionContext?.memberships ?? [],
+  };
+}

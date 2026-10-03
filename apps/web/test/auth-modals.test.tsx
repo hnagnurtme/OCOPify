@@ -104,7 +104,7 @@ describe('OtpModal', () => {
 
     const inputs = screen.getAllByRole('textbox');
     for (let i = 0; i < 6; i++) {
-      fireEvent.change(inputs[i], { target: { value: String(i + 1) } });
+      fireEvent.change(inputs[i]!, { target: { value: String(i + 1) } });
     }
 
     expect(screen.getByRole('button', { name: /Xác nhận/ })).toBeEnabled();
@@ -114,7 +114,7 @@ describe('OtpModal', () => {
     renderWithProviders(<OtpModal isOpen={true} onClose={vi.fn()} email={defaultEmail} />);
 
     const inputs = screen.getAllByRole('textbox');
-    fireEvent.paste(inputs[0], {
+    fireEvent.paste(inputs[0]!, {
       clipboardData: {
         getData: () => '654321',
       },

@@ -1,0 +1,207 @@
+{
+  "$schema": "./schema.json",
+  "project": "OCOPify",
+  "title": "Mục Lục Kế Hoạch Sửa Lỗi Tồn Đọng & Tối Ưu Hóa Frontend",
+  "description": "Index mục lục định tuyến đến từng file kế hoạch chi tiết của từng giai đoạn (Phase) kèm tiêu chí Definition of Done (DoD).",
+  "version": "1.0.0",
+  "updatedAt": "2026-10-03T13:48:00+07:00",
+  "status": "READY_FOR_EXECUTION",
+  "phases": [
+    {
+      "id": "PHASE-01",
+      "order": 1,
+      "file": "01-auth-lifecycle-and-token.md",
+      "title": "Quản lý Phiên đăng nhập & Token Lifecycle",
+      "priority": "CRITICAL",
+      "status": "PLANNED",
+      "summary": "Khôi phục phiên khi F5 qua cookie httpOnly, 401 Interceptor dùng chung hàm refreshSession() single-flight + navigator.locks (tránh TOKEN_REUSE_DETECTED), store có trạng thái initializing, đồng bộ phiên giữa các tab.",
+      "definitionOfDone": [
+        "DoD-01.1: F5 không mất phiên, kể cả tại route được bảo vệ.",
+        "DoD-01.2: Đang khởi tạo phiên → PageLoader, RouteGuard không redirect.",
+        "DoD-01.3: Chưa đăng nhập/hết hạn → về khách êm; 429/5xx/lỗi mạng không đăng xuất.",
+        "DoD-01.4: Refresh gọi đúng 1 lần với 3 request 401 đồng thời, StrictMode, init + query 401, 2 tab F5 cùng lúc.",
+        "DoD-01.5: Refresh thất bại → mọi request chờ đều reject, logout đúng 1 lần; TOKEN_REUSE_DETECTED có cảnh báo riêng.",
+        "DoD-01.6: Refresh gửi x-csrf-token; request retry dùng CSRF cookie mới.",
+        "DoD-01.7: Đăng xuất ở 1 tab đồng bộ sang các tab khác.",
+        "DoD-01.8: lib/http không import entities/features (lint boundaries xanh)."
+      ],
+      "affectedFiles": [
+        "apps/web/src/lib/http/client.ts",
+        "apps/web/src/lib/http/refresh.ts",
+        "apps/web/src/lib/http/types.ts",
+        "apps/web/src/entities/session/store.ts",
+        "apps/web/src/entities/session/sync.ts",
+        "apps/web/src/entities/session/index.ts",
+        "apps/web/src/main.tsx",
+        "apps/web/src/app/app.tsx",
+        "apps/web/src/app/components/route-guard.tsx",
+        "apps/web/src/features/auth/api/use-init-auth-session.ts",
+        "apps/web/test/http-client-refresh.test.ts",
+        "apps/web/test/auth-rehydration.test.tsx",
+        "apps/web/test/session-sync.test.ts"
+      ],
+      "dependsOn": ["PHASE-05 (Bước 0)"]
+    },
+    {
+      "id": "PHASE-02",
+      "order": 2,
+      "file": "02-casl-abac-authorization.md",
+      "title": "Tích hợp Phân quyền Chi tiết (CASL / ABAC)",
+      "priority": "HIGH",
+      "status": "PLANNED",
+      "summary": "Tích hợp @casl/react theo contract-first với type SessionContext: AbilityContext ở lib/auth, AbilityProvider ở entities/session, <CanAction /> ABAC theo instance, RouteGuard checkAbility. Không bị chặn bởi backend; trước khi Phase 2A merge, sessionContext = null (không có quyền vendor).",
+      "definitionOfDone": [
+        "DoD-02.0: Store và Provider dùng type SessionContext; sessionContext = null cho ability không có quyền vendor, app không lỗi (P6).",
+        "DoD-02.1: @casl/react cài xong, chỉ 1 version @casl/ability, build và typecheck xanh.",
+        "DoD-02.2: AbilityProvider cập nhật cùng instance qua ability.update khi user/sessionContext đổi.",
+        "DoD-02.3: Owner vendor A sửa được Product của A, không sửa được Product của B.",
+        "DoD-02.4: <CanAction /> hide không render DOM; disable có disabled + tooltip khi hover và focus.",
+        "DoD-02.6: Rule CASL có unit test cho Anonymous, Customer, Vendor Owner, Vendor Staff, Platform Admin, nhiều membership (A1–A6).",
+        "DoD-02.6: Rule CASL có unit test cho Anonymous, Customer, Vendor Owner, Vendor Staff, Platform Admin.",
+        "DoD-02.7: Lint boundaries xanh: lib/auth không import entities; shared/ui chỉ import lib/config.",
+        "DoD-02.8 (sau khi Phase 2A merge): login/refresh ghi body.context vào store; owner thấy nút quản lý với dữ liệu thật."
+      ],
+      "affectedFiles": [
+        "apps/web/package.json",
+        "apps/web/src/entities/session/store.ts",
+        "apps/web/src/entities/session/ability-provider.tsx",
+        "apps/web/src/entities/session/index.ts",
+        "apps/web/src/lib/auth/ability-context.ts",
+        "apps/web/src/lib/auth/index.ts",
+        "apps/web/src/shared/ui/can-action.tsx",
+        "apps/web/src/shared/ui/index.ts",
+        "apps/web/src/app/providers.tsx",
+        "apps/web/src/app/components/route-guard.tsx",
+        "packages/shared-types/test/ability.test.ts",
+        "apps/web/test/ability-provider.test.tsx",
+        "apps/web/test/route-guard.test.tsx"
+      ],
+      "dependsOn": ["PHASE-01", "PHASE-02A (Bước 1: type SessionContext)"]
+    },
+    {
+      "id": "PHASE-02A",
+      "order": 2.5,
+      "file": "02a-backend-session-context.md",
+      "title": "Backend trả Session Context cho Client",
+      "owner": "Backend",
+      "priority": "HIGH",
+      "status": "PLANNED",
+      "dependsOn": [],
+      "runsInParallelWith": ["PHASE-01"],
+      "summary": "Thêm field context (activeVendorId, activeVendorRole, memberships) vào response /auth/login, /auth/refresh, /auth/me, tính bằng resolveUserContext(user.id, user.role, user.vendorId) — cùng hàm và đầu vào với JwtAuthGuard. Tương thích ngược. Chuyển gian hàng nằm ngoài phạm vi.",
+      "definitionOfDone": [
+        "DoD-02A.1: Type SessionContext có trong @repo/shared-types, merge trước thay đổi backend.",
+        "DoD-02A.2: /auth/login, /auth/refresh, /auth/me trả context; field cũ giữ nguyên.",
+        "DoD-02A.3: context tính bằng resolveUserContext(user.id, user.role, user.vendorId), không có logic chọn vendor thứ hai.",
+        "DoD-02A.4: Test C1–C7 và integration test refresh pass.",
+        "DoD-02A.5: just contract đã chạy, packages/api-contract khớp OpenAPI, just verify xanh."
+      ],
+      "affectedFiles": [
+        "packages/shared-types/src/auth/session-context.ts",
+        "packages/shared-types/src/index.ts",
+        "apps/api/src/modules/auth/auth.types.ts",
+        "apps/api/src/modules/auth/auth.service.ts",
+        "apps/api/src/modules/auth/auth.controller.ts",
+        "apps/api/src/modules/auth/auth.openapi.ts",
+        "apps/api/src/modules/auth/auth.module.ts",
+        "apps/api/src/modules/auth/__tests__/auth.service.spec.ts",
+        "packages/api-contract"
+      ]
+    },
+    {
+      "id": "PHASE-03",
+      "order": 3,
+      "file": "03-ui-cleanup-and-dead-code.md",
+      "title": "Dọn dẹp Mock UI, Dead Links & Xử lý Component Mồ côi",
+      "priority": "MEDIUM",
+      "status": "PLANNED",
+      "summary": "Thay thế dead link #support bằng SupportModal, xử lý phản hồi trực quan cho nút Google Social Login, dọn dẹp hoặc tích hợp các component mồ côi (RoleSelector, Banner).",
+      "definitionOfDone": [
+        "DoD-03.1: Loại bỏ 100% các liên kết chết href='#' hoặc href='#support'.",
+        "DoD-03.2: Bấm nút 'Cần hỗ trợ?' mở SupportModal với hotline và email CSKH OCOPify.",
+        "DoD-03.3: Nút Đăng nhập Google có phản hồi trực quan (toast thông báo hoặc trạng thái disabled rõ ràng).",
+        "DoD-03.4: Trang đăng ký có đường dẫn rõ ràng phân biệt giữa Khách hàng và Đối tác HTX OCOP.",
+        "DoD-03.5: Các component mồ côi được giải quyết triệt để, không phát sinh warning linter."
+      ],
+      "affectedFiles": [
+        "apps/web/src/features/auth/components/auth-header.tsx",
+        "apps/web/src/features/auth/components/support-modal.tsx",
+        "apps/web/src/features/auth/components/fast-auth-buttons.tsx",
+        "apps/web/src/features/auth/components/register-form.tsx",
+        "apps/web/src/features/auth/components/role-selector.tsx",
+        "apps/web/src/features/auth/pages/register-page.tsx",
+        "apps/web/src/features/auth/index.ts",
+        "apps/web/test/auth-modals.test.tsx"
+      ]
+    },
+    {
+      "id": "PHASE-04",
+      "order": 4,
+      "file": "04-routing-and-onboarding-structure.md",
+      "title": "Cấu trúc Tuyến đường & Khung Layout Onboarding",
+      "priority": "HIGH",
+      "status": "PLANNED",
+      "summary": "Đăng ký tuyến đường /vendor/apply cho người dùng CUSTOMER nộp hồ sơ đối tác HTX OCOP, tạo khung VendorLayout và AdminLayout thay thế text tạm 'Coming Soon'.",
+      "definitionOfDone": [
+        "DoD-04.1: Tuyến đường /vendor/apply được đăng ký và bảo vệ bởi RouteGuard.",
+        "DoD-04.2: Có nút bấm 'Đăng ký bán hàng OCOP' dẫn trực tiếp vào /vendor/apply.",
+        "DoD-04.3: Khung VendorLayout hoàn thiện chuẩn tone màu OCOPify (#168a5b) và hỗ trợ responsive.",
+        "DoD-04.4: Khung AdminLayout phân quyền chỉ PLATFORM_ADMIN mới được truy cập.",
+        "DoD-04.5: Các liên kết trong Sidebar/Header sử dụng React Router Link/NavLink, chuyển trang mượt mà không reload trang."
+      ],
+      "affectedFiles": [
+        "apps/web/src/app/router.tsx",
+        "apps/web/src/features/vendor-dashboard/layouts/vendor-layout.tsx",
+        "apps/web/src/features/admin-dashboard/layouts/admin-layout.tsx",
+        "apps/web/src/features/home/pages/home-page.tsx",
+        "apps/web/src/entities/session/store.ts"
+      ]
+    },
+    {
+      "id": "PHASE-05",
+      "order": 5,
+      "file": "05-testing-and-verification.md",
+      "title": "Hạ tầng Kiểm thử & Cổng Nghiệm thu Tích hợp",
+      "priority": "HIGH",
+      "status": "PLANNED",
+      "summary": "Dựng hạ tầng test (typecheck/lint cho test/, coverage, cách ly state, fixture typed) trước Phase 1; định nghĩa ma trận test bắt buộc cho Phase 1-4; E2E smoke cho F5/cross-tab/single-flight refresh; cổng nghiệm thu just verify.",
+      "definitionOfDone": [
+        "DoD-05.1: Bước 0 hoàn tất trước Phase 1: test/ được typecheck và lint, just lint dùng --max-warnings=0 như CI, fetch chưa mock làm test fail.",
+        "DoD-05.2: Toàn bộ case trong ma trận test (R*, H*, S*, A*, P*, G*, U*, O*) tồn tại và pass, mã case gắn trong tên test.",
+        "DoD-05.3: Coverage đạt ngưỡng cho lib/http, lib/auth, route-guard, features/auth/api.",
+        "DoD-05.4: just verify exit code 0 local và CI xanh.",
+        "DoD-05.5: Không any, @ts-ignore, ép kiểu as unknown as trong src/ và test/, kiểm chứng bằng lint.",
+        "DoD-05.6: Suite chạy 3 lần liên tiếp đều xanh, chạy riêng từng file cũng xanh.",
+        "DoD-05.7: 5 kịch bản E2E smoke pass (hoặc checklist thủ công đính kèm PR).",
+        "DoD-05.8: Test cũ vẫn pass mà không nới lỏng assertion."
+      ],
+      "affectedFiles": [
+        "apps/web/package.json",
+        "apps/web/tsconfig.test.json",
+        "apps/web/eslint.config.js",
+        "apps/web/vite.config.ts",
+        "apps/web/test/setup.ts",
+        "apps/web/test/fixtures/auth.ts",
+        "apps/web/test/utils/render-app.tsx",
+        "apps/web/src/lib/http/client.ts",
+        "apps/web/test/http-client-refresh.test.ts",
+        "apps/web/test/auth-rehydration.test.tsx",
+        "apps/web/test/session-sync.test.ts",
+        "packages/shared-types/test/ability.test.ts",
+        "apps/web/test/ability-provider.test.tsx",
+        "apps/web/test/route-guard.test.tsx",
+        "apps/web/test/auth-modals.test.tsx",
+        "apps/web/test/vendor-onboarding-routing.test.tsx"
+      ]
+    }
+  ],
+  "backlog": [
+    {
+      "id": "BACKLOG-VENDOR-SWITCH",
+      "title": "Chuyển gian hàng cho user thuộc nhiều vendor",
+      "summary": "POST /api/v1/auth/active-vendor { vendorId } cấp lại access token với claim vendorId mới; menu chọn gian hàng trong VendorLayout; invalidate cache React Query sau khi chuyển.",
+      "trigger": "Khi có user thật thuộc ≥ 2 vendor.",
+      "reference": "02a-backend-session-context.md#6"
+    }
+  ]
+}

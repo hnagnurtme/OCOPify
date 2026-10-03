@@ -1,0 +1,112 @@
+import { subject } from '@casl/ability';
+import { describe, expect, it } from 'vitest';
+
+import { defineAbilityFor, defineAnonymousAbility, type UserContext } from '@repo/shared-types';
+
+describe('CASL Ability Definition (A1-A6)', () => {
+  it('A1: defineAnonymousAbility() generates empty ability without throwing', () => {
+    const ability = defineAnonymousAbility();
+    expect(ability.can('read', 'Product')).toBe(false);
+    expect(ability.can('manage', 'all')).toBe(false);
+  });
+
+  it('A2: PLATFORM_ADMIN has manage all permissions', () => {
+    const user: UserContext = {
+      id: 'admin-1',
+      role: 'PLATFORM_ADMIN',
+    };
+    const ability = defineAbilityFor(user);
+    expect(ability.can('manage', 'all')).toBe(true);
+    expect(ability.can('delete', 'Product')).toBe(true);
+  });
+
+  it('A3: CUSTOMER can read published products and own orders, but cannot update products', () => {
+    const user: UserContext = {
+      id: 'user-1',
+      role: 'CUSTOMER',
+      isCustomer: true,
+    };
+    const ability = defineAbilityFor(user);
+
+    const publishedProduct = subject('Product', {
+      id: 'p1',
+      vendorId: 'v1',
+      isPublished: true,
+    });
+    const draftProduct = subject('Product', {
+      id: 'p2',
+      vendorId: 'v1',
+      isPublished: false,
+    });
+    const ownOrder = subject('Order', {
+      id: 'o1',
+      vendorId: 'v1',
+      customerId: 'user-1',
+    });
+    const otherOrder = subject('Order', {
+      id: 'o2',
+      vendorId: 'v1',
+      customerId: 'user-2',
+    });
+
+    expect(ability.can('read', publishedProduct)).toBe(true);
+    expect(ability.can('read', draftProduct)).toBe(false);
+    expect(ability.can('update', publishedProduct)).toBe(false);
+
+    expect(ability.can('create', 'Order')).toBe(true);
+    expect(ability.can('read', ownOrder)).toBe(true);
+    expect(ability.can('read', otherOrder)).toBe(false);
+  });
+
+  it('A4 & A5: VENDOR owner has manage rights for active vendor resources only', () => {
+    const user: UserContext = {
+      id: 'vendor-user-1',
+      role: 'VENDOR_ADMIN',
+      activeVendorId: 'v1',
+      activeVendorRole: 'OWNER',
+    };
+    const ability = defineAbilityFor(user);
+
+    const v1Product = subject('Product', {
+      id: 'p1',
+      vendorId: 'v1',
+      isPublished: false,
+    });
+    const v2Product = subject('Product', {
+      id: 'p2',
+      vendorId: 'v2',
+      isPublished: false,
+    });
+
+    expect(ability.can('manage', v1Product)).toBe(true);
+    expect(ability.can('update', v1Product)).toBe(true);
+    expect(ability.can('manage', v2Product)).toBe(false);
+    expect(ability.can('update', v2Product)).toBe(false);
+  });
+
+  it('A6: User without activeVendorRole or activeVendorId gets no vendor permissions', () => {
+    const userWithoutRole: UserContext = {
+      id: 'vendor-user-2',
+      role: 'VENDOR_ADMIN',
+      activeVendorId: 'v1',
+      activeVendorRole: undefined,
+    };
+    const abilityWithoutRole = defineAbilityFor(userWithoutRole);
+
+    const v1Product = subject('Product', {
+      id: 'p1',
+      vendorId: 'v1',
+      isPublished: false,
+    });
+    expect(abilityWithoutRole.can('manage', v1Product)).toBe(false);
+
+    const userWithoutVendor: UserContext = {
+      id: 'vendor-user-3',
+      role: 'VENDOR_ADMIN',
+      activeVendorId: undefined,
+      activeVendorRole: 'OWNER',
+    };
+    const abilityWithoutVendor = defineAbilityFor(userWithoutVendor);
+    expect(abilityWithoutVendor.can('manage', v1Product)).toBe(false);
+  });
+});
