@@ -2,9 +2,11 @@ import type { paths } from '@repo/api-contract';
 
 import { env } from '@/config/env';
 
+import { refreshSession, resetRefreshForTests } from './refresh';
 import type { ApiRequestBody, ApiResponseData, InvalidParam, Rfc9457ProblemDetails } from './types';
 
 let tokenProvider: (() => string | null) | null = null;
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 let unauthorizedHandler: (() => void) | null = null;
 
 const CSRF_COOKIE_NAME = 'csrf_token';
@@ -16,6 +18,8 @@ export function setTokenProvider(provider: () => string | null): void {
 }
 
 export function setUnauthorizedHandler(handler: () => void): void {
+  // Handler is called by refreshSession flow in main.tsx
+  // This function exists for consistency with main.tsx setup
   unauthorizedHandler = handler;
 }
 
@@ -30,6 +34,8 @@ export const HTTP_STATUS = {
 
 export interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
+  skipAuthRefresh?: boolean;
+  isRetry?: boolean;
 }
 
 export interface ApiErrorOptions {
@@ -135,9 +141,8 @@ function handleError(status: number, payload: unknown): never {
   const errorCode = problem.code ?? 'UNKNOWN_ERROR';
   const errorMessage = problem.detail ?? problem.title ?? 'Unknown error occurred';
 
-  if (status === HTTP_STATUS.UNAUTHORIZED) {
-    unauthorizedHandler?.();
-  }
+  // Note: 401 handling moved to interceptor in rawRequest
+  // unauthorizedHandler is now called by refreshHandler, not here
 
   throw new ApiError(errorMessage, {
     status,
@@ -147,8 +152,13 @@ function handleError(status: number, payload: unknown): never {
   });
 }
 
+/**
+ * Raw HTTP request with 401 interceptor and automatic token refresh.
+ *
+ * @throws {ApiError} on non-2xx responses
+ */
 export async function rawRequest<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { params, headers, body, ...restOptions } = options;
+  const { params, headers, body, skipAuthRefresh, isRetry, ...restOptions } = options;
   const url = buildUrl(endpoint, params);
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const requestHeaders = buildHeaders(headers, isFormData, restOptions.method);
@@ -163,6 +173,19 @@ export async function rawRequest<T>(endpoint: string, options: RequestOptions = 
   }
 
   const response = await fetch(url, fetchOptions);
+
+  // 401 Interceptor: attempt refresh and retry once
+  if (response.status === HTTP_STATUS.UNAUTHORIZED && !skipAuthRefresh && !isRetry) {
+    const outcome = await refreshSession();
+
+    if (outcome.kind === 'refreshed') {
+      // Retry with new token and CSRF (buildHeaders reads fresh cookies)
+      return rawRequest<T>(endpoint, { ...options, isRetry: true });
+    }
+
+    // Refresh failed: logout is handled by refreshHandler registered in main.tsx
+    // Do NOT call unauthorizedHandler here to avoid calling it multiple times for concurrent requests
+  }
 
   const payload = await parsePayload(response);
 
@@ -212,3 +235,13 @@ export const apiClient = {
   ): Promise<ApiResponseData<P, 'delete'>> =>
     rawRequest<ApiResponseData<P, 'delete'>>(endpoint, { ...options, method: 'DELETE' }),
 };
+
+/**
+ * Reset HTTP client state for tests.
+ * @internal
+ */
+export function resetHttpClientForTests(): void {
+  tokenProvider = null;
+  unauthorizedHandler = null;
+  resetRefreshForTests();
+}

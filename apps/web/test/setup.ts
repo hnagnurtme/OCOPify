@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 
 import { useAuthStore } from '@/entities/session/store';
+import { resetHttpClientForTests } from '@/lib/http/client';
 
 // Stub fetch to fail by default — tests must explicitly mock endpoints
 const defaultFetchStub = vi.fn((url: string) => {
@@ -26,10 +27,13 @@ afterEach(() => {
   const initialState = getState();
   setState({
     ...initialState,
+    status: 'initializing',
     accessToken: null,
     user: null,
-    isAuthenticated: false,
   });
+
+  // Reset HTTP client (includes refresh state)
+  resetHttpClientForTests();
 
   // Clear all mocks
   vi.clearAllMocks();

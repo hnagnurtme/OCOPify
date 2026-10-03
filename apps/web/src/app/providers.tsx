@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ComponentProps } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
 
 import { ToastProvider } from '@/shared/ui';
 
@@ -11,11 +10,7 @@ const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
 const STALE_TIME_MS = STALE_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
-export function AppProviders({
-  children,
-}: {
-  children?: ComponentProps<typeof BrowserRouter>['children'];
-}) {
+export function AppProviders({ children }: { children?: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -32,9 +27,7 @@ export function AppProviders({
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <ToastProvider>
-          <BrowserRouter>{children}</BrowserRouter>
-        </ToastProvider>
+        <ToastProvider>{children}</ToastProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

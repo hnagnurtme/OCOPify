@@ -8,7 +8,10 @@ export interface PublicUser {
   vendorId?: string | null;
 }
 
+export type SessionStatus = 'initializing' | 'authenticated' | 'anonymous';
+
 interface AuthState {
+  status: SessionStatus;
   accessToken: string | null;
   user: PublicUser | null;
   isAuthenticated: boolean;
@@ -17,17 +20,20 @@ interface AuthState {
   clearAuth: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
+  status: 'initializing',
   accessToken: null,
   user: null,
-  isAuthenticated: false,
+  get isAuthenticated() {
+    return get().status === 'authenticated';
+  },
   setAuth: (accessToken, user) => {
-    set({ accessToken, user, isAuthenticated: true });
+    set({ status: 'authenticated', accessToken, user });
   },
   setUser: (user) => {
     set({ user });
   },
   clearAuth: () => {
-    set({ accessToken: null, user: null, isAuthenticated: false });
+    set({ status: 'anonymous', accessToken: null, user: null });
   },
 }));

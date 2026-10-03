@@ -15,6 +15,7 @@ export {
   type UseRegisterFormReturn,
 } from './hooks/use-register-form';
 
+export { useInitAuthSession } from './api/use-init-auth-session';
 export { useLogin } from './api/use-login';
 export { useRegister } from './api/use-register';
 export { useVerifyEmail } from './api/use-verify-email';
