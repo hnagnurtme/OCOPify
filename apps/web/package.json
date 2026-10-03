@@ -13,6 +13,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@casl/ability": "^7.0.1",
+    "@casl/react": "^7.0.1",
     "@hookform/resolvers": "^5.9.1",
     "@repo/api-contract": "workspace:*",
     "@repo/shared-types": "workspace:*",

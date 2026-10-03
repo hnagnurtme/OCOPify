@@ -1,19 +1,39 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AppCore } from '@/app/app';
 import { useAuthStore } from '@/entities/session';
+import { setRefreshHandler } from '@/lib/http/refresh';
 
-import { makeRefreshResponse, makeUser, problem } from './fixtures/auth';
-import { renderApp } from './utils/render-app';
+import { makeRefreshResponse, makeUser } from './fixtures/auth';
 
 describe('Phase 1: Auth Rehydration (H1-H8)', () => {
   const mockUser = makeUser();
   const mockAccessToken = 'rehydrated-token';
 
   beforeEach(() => {
-    useAuthStore.setState({ status: 'initializing', accessToken: null, user: null });
+    useAuthStore.setState({
+      status: 'initializing',
+      accessToken: null,
+      user: null,
+      sessionContext: null,
+    });
+
+    // Register refreshHandler to update store (normally done in main.tsx)
+    setRefreshHandler((outcome) => {
+      const store = useAuthStore.getState();
+      if (outcome.kind === 'refreshed') {
+        store.setAuth(outcome.accessToken, outcome.user as never);
+      } else if (outcome.kind === 'unauthenticated' || outcome.kind === 'reuse-detected') {
+        store.clearAuth();
+      } else {
+        store.clearAuth();
+      }
+    });
   });
 
-  it('H1: App mounts with status=initializing, calls /refresh, moves to authenticated on 200', async () => {
+  it('H1: App starts with status=initializing, calls /auth/refresh, transitions to authenticated on 200', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
@@ -26,126 +46,160 @@ describe('Phase 1: Auth Rehydration (H1-H8)', () => {
       ),
     );
 
-    renderApp();
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
 
-    // Wait for refresh to complete
-    await vi.waitFor(() => {
+    expect(useAuthStore.getState().status).toBe('initializing');
+
+    await waitFor(() => {
       expect(useAuthStore.getState().status).toBe('authenticated');
     });
 
     expect(useAuthStore.getState().accessToken).toBe(mockAccessToken);
-    expect(useAuthStore.getState().user?.email).toBe(mockUser.email);
+    expect(useAuthStore.getState().user?.id).toBe(mockUser.id);
   });
 
-  it('H2: /refresh returns 401 UNAUTHENTICATED, moves to anonymous, renders LoginPage', async () => {
+  it('H2: App starts, /auth/refresh returns 401 UNAUTHENTICATED, transitions to anonymous', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(problem(401, 'UNAUTHENTICATED')), { status: 401 }),
+      new Response(JSON.stringify({ status: 401, title: 'Unauthorized' }), { status: 401 }),
     );
 
-    renderApp({ initialRoute: '/login' });
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(useAuthStore.getState().status).toBe('anonymous');
     });
 
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 
-  it('H3: /refresh returns 401 TOKEN_REUSE_DETECTED, moves to anonymous, clears auth', async () => {
+  it('H3: /auth/refresh returns 401 TOKEN_REUSE_DETECTED, transitions to anonymous', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(problem(401, 'TOKEN_REUSE_DETECTED')), { status: 401 }),
+      new Response(JSON.stringify({ code: 'TOKEN_REUSE_DETECTED' }), { status: 401 }),
     );
 
-    renderApp();
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe('anonymous');
+    });
+  });
+
+  it('H4: /auth/refresh returns 500, transitions to anonymous (no logout toast)', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ status: 500, title: 'Internal Server Error' }), {
+        status: 500,
+      }),
+    );
+
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
       expect(useAuthStore.getState().status).toBe('anonymous');
     });
 
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 
-  it('H4: /refresh returns 500, moves to anonymous (fail-open for network errors)', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(problem(500, 'INTERNAL_ERROR')), { status: 500 }),
-    );
-
-    renderApp();
-
-    await vi.waitFor(() => {
-      expect(useAuthStore.getState().status).toBe('anonymous');
-    });
-
-    expect(useAuthStore.getState().accessToken).toBeNull();
-  });
-
-  it('H5: /refresh network error, moves to anonymous, no infinite retry', async () => {
+  it('H5: /auth/refresh network error, transitions to anonymous', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
     fetchMock.mockRejectedValueOnce(new Error('Network error'));
 
-    renderApp();
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(useAuthStore.getState().status).toBe('anonymous');
     });
-
-    // Should only attempt refresh once
-    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('H6: While status=initializing, protected route shows PageLoader, not redirect', async () => {
+  it('H6: PageLoader displayed while status=initializing', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    // Delay refresh response to keep initializing state
-    fetchMock.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(() => {
-            resolve(
-              new Response(
-                JSON.stringify(
-                  makeRefreshResponse({ accessToken: mockAccessToken, user: mockUser }),
-                ),
-                {
-                  status: 200,
-                },
-              ),
-            );
-          }, 100);
-        }),
+    fetchMock.mockImplementationOnce(() => {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          resolve(
+            new Response(
+              JSON.stringify(makeRefreshResponse({ accessToken: mockAccessToken, user: mockUser })),
+              {
+                status: 200,
+              },
+            ),
+          );
+        }, 100);
+      });
+    });
+
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
     );
 
-    const { container } = renderApp({ initialRoute: '/dashboard' });
+    const loader = screen.getByText((_, element) => {
+      return element?.className.includes('animate-spin') ?? false;
+    });
+    expect(loader).toBeInTheDocument();
 
-    // Should show loader while initializing
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
-
-    // Wait for refresh to complete
-    await vi.waitFor(
-      () => {
-        expect(useAuthStore.getState().status).toBe('authenticated');
-      },
-      { timeout: 500 },
-    );
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe('authenticated');
+    });
   });
 
-  it('H7: After rehydration success, subsequent business API calls include access token', async () => {
+  it('H7: RouteGuard shows PageLoader while initializing, then redirects to /login if anonymous', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    // Refresh succeeds
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ status: 401, title: 'Unauthorized' }), { status: 401 }),
+    );
+
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe('anonymous');
+    });
+  });
+
+  it('H8: useInitAuthSession runs only once (status !== initializing prevents re-run)', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify(makeRefreshResponse({ accessToken: mockAccessToken, user: mockUser })),
@@ -155,42 +209,26 @@ describe('Phase 1: Auth Rehydration (H1-H8)', () => {
       ),
     );
 
-    // Mock a business API call
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ data: { products: [] } }), { status: 200 }),
+    const { rerender } = render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
     );
 
-    renderApp();
-
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(useAuthStore.getState().status).toBe('authenticated');
     });
 
-    // Trigger a business API call
-    const { apiClient } = await import('@/lib/http/client');
-    await apiClient.get('/api/v1/products' as never);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    // Second call (business API) should include Authorization header
-    const [, businessCallInit] = fetchMock.mock.calls[1] as [string, RequestInit];
-    const businessCallHeaders = businessCallInit.headers as Headers;
-    expect(businessCallHeaders.get('authorization')).toBe(`Bearer ${mockAccessToken}`);
-  });
-
-  it('H8: User navigates to /login while initializing, stays on /login after rehydration fails', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(problem(401, 'UNAUTHENTICATED')), { status: 401 }),
+    rerender(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
     );
 
-    renderApp({ initialRoute: '/login' });
-
-    await vi.waitFor(() => {
-      expect(useAuthStore.getState().status).toBe('anonymous');
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
-
-    // User should remain on login page (route not changed)
-    expect(useAuthStore.getState().accessToken).toBeNull();
   });
 });

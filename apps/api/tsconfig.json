@@ -11,7 +11,9 @@
       "@/common/*": ["src/common/*"],
       "@/core/*": ["src/core/*"],
       "@/integrations/*": ["src/integrations/*"],
-      "@/modules/*": ["src/modules/*"]
+      "@/modules/*": ["src/modules/*"],
+      "@repo/shared-types": ["../../packages/shared-types/src"],
+      "@repo/api-contract": ["../../packages/api-contract/src"]
     }
   },
   "include": ["src/**/*.ts"],

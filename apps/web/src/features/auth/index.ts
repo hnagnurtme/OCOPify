@@ -15,6 +15,9 @@ export {
   type UseRegisterFormReturn,
 } from './hooks/use-register-form';
 
+export { AbilityProvider, useAbility } from './ability/ability-context';
+export { CanAction, type CanActionProps } from './ability/can-action';
+
 export { useInitAuthSession } from './api/use-init-auth-session';
 export { useLogin } from './api/use-login';
 export { useRegister } from './api/use-register';

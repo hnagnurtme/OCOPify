@@ -6,7 +6,15 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@repo/shared-types': fileURLToPath(
+        new URL('../../packages/shared-types/src', import.meta.url),
+      ),
+      '@repo/api-contract': fileURLToPath(
+        new URL('../../packages/api-contract/src', import.meta.url),
+      ),
+    },
   },
   test: {
     globals: true,
