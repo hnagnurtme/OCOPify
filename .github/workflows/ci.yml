@@ -259,6 +259,12 @@ jobs:
         if: steps.check-migrations.outputs.has_migrations == 'true'
         run: pnpm db:migrate
 
+      # Deploys re-run migrate.ts against a database that already has roles and
+      # tables; a non-idempotent step here broke production once.
+      - name: Re-run migrations (must be idempotent)
+        if: steps.check-migrations.outputs.has_migrations == 'true'
+        run: pnpm db:migrate
+
       - name: Integration tests (app role, RLS in effect)
         if: steps.check-migrations.outputs.has_migrations == 'true'
         run: pnpm test:integration
