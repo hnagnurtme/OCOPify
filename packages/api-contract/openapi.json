@@ -870,6 +870,324 @@
           "auth"
         ]
       }
+    },
+    "/api/v1/vendor-applications": {
+      "post": {
+        "operationId": "VendorApplicationsController_getOrCreateDraft_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khởi tạo hoặc lấy hồ sơ nháp DRAFT của người dùng",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/me": {
+      "get": {
+        "operationId": "VendorApplicationsController_getMyApplication_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy thông tin hồ sơ hiện tại của tài khoản đang đăng nhập",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}": {
+      "put": {
+        "operationId": "VendorApplicationsController_updateDraft_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật thông tin bản nháp hồ sơ",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/documents/presigned-url": {
+      "post": {
+        "operationId": "VendorApplicationsController_getPresignedUploadUrl_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy Cloudflare R2 Presigned URL để upload file trực tiếp",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/documents/confirm": {
+      "post": {
+        "operationId": "VendorApplicationsController_confirmDocumentUpload_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xác nhận file đã upload lên R2 và lưu metadata",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/documents/{docId}": {
+      "delete": {
+        "operationId": "VendorApplicationsController_deleteDocument_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa tài liệu đính kèm",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/products": {
+      "post": {
+        "operationId": "VendorApplicationsController_addProduct_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thêm sản phẩm OCOP đăng ký sơ bộ",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/products/{productId}": {
+      "put": {
+        "operationId": "VendorApplicationsController_updateProduct_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật thông tin sản phẩm sơ bộ",
+        "tags": [
+          "vendor-applications"
+        ]
+      },
+      "delete": {
+        "operationId": "VendorApplicationsController_deleteProduct_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa sản phẩm sơ bộ khỏi hồ sơ",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/submit": {
+      "post": {
+        "operationId": "VendorApplicationsController_submitApplication_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Nộp hồ sơ xét duyệt chính thức",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/vendor-applications/{id}/withdraw": {
+      "post": {
+        "operationId": "VendorApplicationsController_withdrawApplication_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rút hồ sơ xét duyệt",
+        "tags": [
+          "vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-applications": {
+      "get": {
+        "operationId": "AdminVendorApplicationsController_listApplications_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin tìm kiếm và lọc danh sách hồ sơ đăng ký vendor",
+        "tags": [
+          "admin/vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-applications/{id}": {
+      "get": {
+        "operationId": "AdminVendorApplicationsController_getApplicationDetails_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin xem chi tiết hồ sơ (kèm CCCD gốc và signed URLs)",
+        "tags": [
+          "admin/vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-applications/{id}/request-info": {
+      "post": {
+        "operationId": "AdminVendorApplicationsController_requestInfo_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin yêu cầu ứng viên bổ sung thông tin hoặc chứng từ",
+        "tags": [
+          "admin/vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-applications/{id}/reject": {
+      "post": {
+        "operationId": "AdminVendorApplicationsController_rejectApplication_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin từ chối hồ sơ kèm lý do",
+        "tags": [
+          "admin/vendor-applications"
+        ]
+      }
+    },
+    "/api/v1/admin/vendor-applications/{id}/accept": {
+      "post": {
+        "operationId": "AdminVendorApplicationsController_acceptApplication_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin phê duyệt hồ sơ và kích hoạt Vendor + Owner ReBAC",
+        "tags": [
+          "admin/vendor-applications"
+        ]
+      }
     }
   },
   "info": {

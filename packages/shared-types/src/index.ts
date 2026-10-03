@@ -1,12 +1,7 @@
-export { defineAbilityFor, defineAnonymousAbility, USER_ROLES } from './auth/ability.js';
-export type {
-  Action,
-  AppAbility,
-  Subject,
-  SubjectShapes,
-  UserContext,
-  UserRole,
-} from './auth/ability.js';
+export * from './auth/ability.js';
+export * from './auth/session-context.js';
+export * from './domain/enums.js';
+
 export { PROBLEM_CONTENT_TYPE } from './http/api-response.js';
 export type {
   ApiResponse,

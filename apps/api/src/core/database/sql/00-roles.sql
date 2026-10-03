@@ -26,7 +26,16 @@ $$;
 -- The connection running this is privileged (the `postgres` superuser locally
 -- and in CI). It needs membership in boilerplate_owner so migrate.ts can
 -- `SET ROLE boilerplate_owner` and have the migration's tables owned by it.
-GRANT boilerplate_owner TO CURRENT_USER;
+-- Guarded: on managed Postgres (Neon, PG16+) re-running a GRANT that already
+-- exists fails with "permission denied to grant role", which broke every
+-- migration run after the first.
+DO $$
+BEGIN
+  IF NOT pg_has_role(current_user, 'boilerplate_owner', 'MEMBER') THEN
+    GRANT boilerplate_owner TO CURRENT_USER;
+  END IF;
+END
+$$;
 
 ALTER SCHEMA public OWNER TO boilerplate_owner;
 
