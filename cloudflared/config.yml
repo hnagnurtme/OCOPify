@@ -1,0 +1,6 @@
+# Named tunnel "ocopify". Credentials come from TUNNEL_CRED_CONTENTS (.env.tunnel), not a file.
+tunnel: c6fad6c1-ee51-4f90-81c6-a643da85e0f1
+ingress:
+  - hostname: api.trunganh.tech
+    service: http://api:3000
+  - service: http_status:404
