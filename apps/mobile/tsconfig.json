@@ -2,7 +2,11 @@
   "extends": "@repo/tsconfig/react-native.json",
   "compilerOptions": {
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": {
+      "@/*": ["src/*"],
+      "@repo/shared-types": ["../../packages/shared-types/src"],
+      "@repo/api-contract": ["../../packages/api-contract/src"]
+    }
   },
   "include": ["src", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

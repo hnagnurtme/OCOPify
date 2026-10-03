@@ -72,3 +72,47 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy-api:
+    name: Deploy api to Azure VM
+    needs: publish-images
+    # Only production branch deploys; develop just publishes images.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure SSH
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  StrictHostKeyChecking yes\n' \
+            "${{ secrets.VM_HOST }}" "${{ secrets.VM_USER }}" > ~/.ssh/config
+
+      - name: Upload compose file and deploy script
+        run: |
+          ssh vm 'mkdir -p ~/ocopify/cloudflared'
+          scp docker-compose.prod.yml scripts/deploy.sh vm:~/ocopify/
+          scp cloudflared/config.yml vm:~/ocopify/cloudflared/
+
+      - name: Log in to GHCR on the VM
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GH_TOKEN" | ssh vm "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+
+      - name: Deploy
+        run: |
+          repo="$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          ssh vm "cd ~/ocopify && TAG=sha-${GITHUB_SHA::7} IMAGE_REPO=$repo ./deploy.sh"

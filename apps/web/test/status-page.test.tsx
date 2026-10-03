@@ -1,31 +1,26 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { App } from '@/app/app';
+import { useAuthStore } from '@/entities/session';
 
-function renderStatusPage(): void {
-  window.history.pushState({}, '', '/status');
-  render(<App />);
-}
+import { renderApp } from './utils/render-app';
 
 describe('status page', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    window.history.pushState({}, '', '/');
-  });
-
   it('shows a loading state while the health request is pending', async () => {
+    useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null });
+
     vi.stubGlobal(
       'fetch',
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
 
-    renderStatusPage();
+    const { findByRole } = renderApp({ initialRoute: '/status' });
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Checking API status');
+    expect(await findByRole('status')).toHaveTextContent('Checking API status');
   });
 
   it('shows a healthy API state', async () => {
+    useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null });
+
     vi.stubGlobal(
       'fetch',
       vi
@@ -35,16 +30,18 @@ describe('status page', () => {
         ),
     );
 
-    renderStatusPage();
+    const { findByText } = renderApp({ initialRoute: '/status' });
 
-    expect(await screen.findByText('API is healthy')).toBeInTheDocument();
+    expect(await findByText('API is healthy')).toBeInTheDocument();
   });
 
   it('shows an error state when the API cannot be reached', async () => {
+    useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null });
+
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network error')));
 
-    renderStatusPage();
+    const { findByText } = renderApp({ initialRoute: '/status' });
 
-    expect(await screen.findByText('API is unavailable')).toBeInTheDocument();
+    expect(await findByText('API is unavailable')).toBeInTheDocument();
   });
 });

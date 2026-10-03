@@ -1,0 +1,102 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+
+import { CurrentUser, type AuthContext } from '@/common/index.js';
+import type { Vendor, VendorApplicationEvent } from '@/core/database/schema/index.js';
+import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
+
+import {
+  NeedInfoVendorApplicationDto,
+  QueryVendorApplicationsDto,
+  RejectVendorApplicationDto,
+} from './dto/index.js';
+import { VendorApplicationReviewService } from './vendor-application-review.service.js';
+import type { MappedApplication } from './vendor-application.mapper.js';
+
+interface AdminApplicationDetailsResponse extends MappedApplication {
+  events: VendorApplicationEvent[];
+}
+
+interface AdminAcceptApplicationResponse {
+  application: MappedApplication;
+  vendor: Vendor;
+}
+
+interface AdminListApplicationsResponse {
+  items: MappedApplication[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+@ApiTags('admin/vendor-applications')
+@ApiBearerAuth()
+@UseGuards(PoliciesGuard)
+@CheckPolicies((ability) => ability.can('manage', 'all'))
+@Controller({ path: 'admin/vendor-applications', version: '1' })
+export class AdminVendorApplicationsController {
+  constructor(
+    @Inject(VendorApplicationReviewService)
+    private readonly reviewService: VendorApplicationReviewService,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Admin tìm kiếm và lọc danh sách hồ sơ đăng ký vendor' })
+  listApplications(
+    @Query() query: QueryVendorApplicationsDto,
+  ): Promise<AdminListApplicationsResponse> {
+    return this.reviewService.listApplications(query);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Admin xem chi tiết hồ sơ (kèm CCCD gốc và signed URLs)' })
+  getApplicationDetails(@Param('id') id: string): Promise<AdminApplicationDetailsResponse> {
+    return this.reviewService.getApplicationDetails(id);
+  }
+
+  @Post(':id/request-info')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Admin yêu cầu ứng viên bổ sung thông tin hoặc chứng từ' })
+  requestInfo(
+    @Param('id') id: string,
+    @CurrentUser() admin: AuthContext,
+    @Body() dto: NeedInfoVendorApplicationDto,
+  ): Promise<MappedApplication> {
+    return this.reviewService.requestInfo(id, admin.id, dto);
+  }
+
+  @Post(':id/reject')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Admin từ chối hồ sơ kèm lý do' })
+  rejectApplication(
+    @Param('id') id: string,
+    @CurrentUser() admin: AuthContext,
+    @Body() dto: RejectVendorApplicationDto,
+  ): Promise<MappedApplication> {
+    return this.reviewService.rejectApplication(id, admin.id, dto);
+  }
+
+  @Post(':id/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Admin phê duyệt hồ sơ và kích hoạt Vendor + Owner ReBAC' })
+  acceptApplication(
+    @Param('id') id: string,
+    @CurrentUser() admin: AuthContext,
+  ): Promise<AdminAcceptApplicationResponse> {
+    return this.reviewService.acceptApplication(id, admin.id);
+  }
+}

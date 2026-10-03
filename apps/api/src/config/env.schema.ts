@@ -79,6 +79,14 @@ export const envSchema = z
     SMTP_USER: z.string().default(''),
     SMTP_PASS: z.string().default(''),
     SMTP_FROM: z.string().default('OCOPify <no-reply@ocopify.vn>'),
+
+    // Storage (Cloudflare R2)
+    STORAGE_DRIVER: z.enum(['local', 'r2']).default('r2'),
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_ACCESS_KEY_ID: z.string().optional(),
+    R2_SECRET_ACCESS_KEY: z.string().optional(),
+    R2_BUCKET_NAME: z.string().default('ocopify-storage'),
+    R2_PUBLIC_DOMAIN: z.string().url().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

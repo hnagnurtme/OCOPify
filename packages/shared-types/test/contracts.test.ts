@@ -1,11 +1,12 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import { describe, expect, it } from 'vitest';
 
-import { createHealthStatus } from '../src/index.js';
+import { createHealthStatus } from '@repo/shared-types';
 
-test('creates a healthy status payload', () => {
-  assert.deepEqual(createHealthStatus('api'), {
-    service: 'api',
-    status: 'ok',
+describe('Health Status', () => {
+  it('creates a healthy status payload', () => {
+    expect(createHealthStatus('api')).toEqual({
+      service: 'api',
+      status: 'ok',
+    });
   });
 });

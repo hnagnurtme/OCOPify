@@ -1,1 +1,2 @@
-export { useAuthStore, type PublicUser } from './store';
+export { useAuthStore, selectUserContext, type PublicUser, type SessionStatus } from './store';
+export { useSessionSync, broadcastLogout, broadcastRefreshed } from './sync';
