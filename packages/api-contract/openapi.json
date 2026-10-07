@@ -871,6 +871,169 @@
         ]
       }
     },
+    "/api/v1/categories": {
+      "get": {
+        "description": "Chỉ trả về các danh mục đang kích hoạt (active), hỗ trợ ảnh icon/thumbnail.",
+        "operationId": "CatalogController_getCategories_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách danh mục công khai"
+          }
+        },
+        "summary": "Lấy danh mục nông sản OCOP công khai trên trang chủ",
+        "tags": [
+          "Catalog (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/regions": {
+      "get": {
+        "description": "Phục vụ bản đồ đặc sản OCOP theo vùng miền.",
+        "operationId": "CatalogController_getRegions_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách vùng miền"
+          }
+        },
+        "summary": "Lấy danh sách các vùng miền địa lý Việt Nam",
+        "tags": [
+          "Catalog (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/provinces": {
+      "get": {
+        "description": "Hỗ trợ lọc theo mã vùng miền (regionCode).",
+        "operationId": "CatalogController_getProvinces_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách tỉnh thành"
+          }
+        },
+        "summary": "Lấy danh sách 63 tỉnh/thành phố",
+        "tags": [
+          "Catalog (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/admin/categories": {
+      "get": {
+        "operationId": "AdminCatalogController_getCategories_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách danh mục đầy đủ"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin lấy danh sách tất cả danh mục (bao gồm cả danh mục ẩn)",
+        "tags": [
+          "Admin Catalog"
+        ]
+      },
+      "post": {
+        "operationId": "AdminCatalogController_createCategory_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Tạo thành công"
+          },
+          "409": {
+            "description": "Trùng slug"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin tạo danh mục OCOP mới",
+        "tags": [
+          "Admin Catalog"
+        ]
+      }
+    },
+    "/api/v1/admin/categories/{id}": {
+      "get": {
+        "operationId": "AdminCatalogController_getCategoryById_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Chi tiết danh mục"
+          },
+          "404": {
+            "description": "Không tìm thấy danh mục"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin lấy chi tiết một danh mục",
+        "tags": [
+          "Admin Catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "AdminCatalogController_updateCategory_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy danh mục"
+          },
+          "409": {
+            "description": "Trùng slug"
+          },
+          "422": {
+            "description": "Vòng lặp quan hệ phụ thuộc cha-con"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin cập nhật thông tin danh mục",
+        "tags": [
+          "Admin Catalog"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminCatalogController_deleteCategory_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Xóa thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy danh mục"
+          },
+          "409": {
+            "description": "Danh mục đang chứa danh mục con"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin xóa mềm danh mục (Archive)",
+        "tags": [
+          "Admin Catalog"
+        ]
+      }
+    },
     "/api/v1/admin/media/uploads": {
       "post": {
         "description": "Yêu cầu quyền Platform Admin. Tạo bản ghi PENDING và trả về Presigned PUT URL để client upload trực tiếp lên R2.",

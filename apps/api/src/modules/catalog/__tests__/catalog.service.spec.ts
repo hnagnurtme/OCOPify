@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { type Tx } from '@/core/database/drizzle.module.js';
+import { type TransactionManager } from '@/core/database/transaction.manager.js';
+import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
+import { type CatalogRepository } from '@/modules/catalog/catalog.repository.js';
+import { CatalogService } from '@/modules/catalog/catalog.service.js';
+import {
+  CategoryCyclicDependencyError,
+  CategoryHasChildrenError,
+  CategoryNotFoundError,
+  CategorySlugConflictError,
+} from '@/modules/catalog/errors/catalog.errors.js';
+
+describe('CatalogService', () => {
+  let service: CatalogService;
+  let mockRepo: Partial<CatalogRepository>;
+  let mockTxManager: Partial<TransactionManager>;
+  let mockStorage: Partial<StorageProvider>;
+
+  const mockUserId = '11111111-1111-1111-1111-111111111111';
+  const mockCatId = '22222222-2222-2222-2222-222222222222';
+  const dummyTx = {} as unknown as Tx;
+
+  beforeEach(() => {
+    mockRepo = {
+      findPublicCategories: vi.fn(),
+      findAllCategoriesForAdmin: vi.fn(),
+      findById: vi.fn(),
+      findBySlug: vi.fn(),
+      countActiveChildren: vi.fn(),
+      insertCategory: vi.fn(),
+      updateCategory: vi.fn(),
+      softDeleteCategory: vi.fn(),
+      findPublicRegions: vi.fn(),
+      findPublicProvinces: vi.fn(),
+    };
+
+    mockTxManager = {
+      runAsPublic: vi
+        .fn()
+        .mockImplementation((callback: (tx: Tx) => Promise<unknown>) => callback(dummyTx)),
+      runAsAdmin: vi
+        .fn()
+        .mockImplementation((_userId: string, callback: (tx: Tx) => Promise<unknown>) =>
+          callback(dummyTx),
+        ),
+    };
+
+    mockStorage = {
+      getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.vn/media/public/cat.png'),
+    };
+
+    service = new CatalogService(
+      mockRepo as CatalogRepository,
+      mockTxManager as TransactionManager,
+      mockStorage as StorageProvider,
+    );
+  });
+
+  it('phải lấy được danh sách categories public', async () => {
+    (mockRepo.findPublicCategories as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        category: {
+          id: mockCatId,
+          slug: 'tra-ocop',
+          name: 'Trà OCOP',
+          parentId: null,
+          sortOrder: 1,
+        },
+        mediaAsset: {
+          storageKey: 'media/public/cat.png',
+          width: 200,
+          height: 200,
+        },
+      },
+    ]);
+
+    const result = await service.getPublicCategories();
+    expect(result).toHaveLength(1);
+    expect(result[0]?.name).toBe('Trà OCOP');
+    expect(result[0]?.image?.url).toBe('https://cdn.ocopify.vn/media/public/cat.png');
+  });
+
+  it('phải ném lỗi CategorySlugConflictError khi tạo danh mục trùng slug', async () => {
+    (mockRepo.findBySlug as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'some-id' });
+
+    await expect(
+      service.createCategory(mockUserId, {
+        name: 'Trà Đặc Sản',
+        slug: 'tra-ocop',
+        sortOrder: 0,
+        isActive: true,
+      }),
+    ).rejects.toThrow(CategorySlugConflictError);
+  });
+
+  it('phải ném lỗi CategoryCyclicDependencyError khi chọn chính nó làm cha', async () => {
+    (mockRepo.findById as ReturnType<typeof vi.fn>).mockResolvedValue({
+      category: { id: mockCatId, slug: 'tra-ocop' },
+    });
+
+    await expect(
+      service.updateCategory(mockCatId, mockUserId, {
+        parentId: mockCatId,
+      }),
+    ).rejects.toThrow(CategoryCyclicDependencyError);
+  });
+
+  it('phải ném lỗi CategoryHasChildrenError khi xóa danh mục đang có con', async () => {
+    (mockRepo.findById as ReturnType<typeof vi.fn>).mockResolvedValue({
+      category: { id: mockCatId },
+    });
+    (mockRepo.countActiveChildren as ReturnType<typeof vi.fn>).mockResolvedValue(2);
+
+    await expect(service.deleteCategory(mockCatId, mockUserId)).rejects.toThrow(
+      CategoryHasChildrenError,
+    );
+  });
+
+  it('phải ném lỗi CategoryNotFoundError khi tìm category không tồn tại', async () => {
+    (mockRepo.findById as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+
+    await expect(service.getCategoryByIdForAdmin('non-existent-id', mockUserId)).rejects.toThrow(
+      CategoryNotFoundError,
+    );
+  });
+});
