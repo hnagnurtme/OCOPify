@@ -4,6 +4,7 @@ import { CoreModule } from './core/core.module.js';
 import { StorageModule } from './integrations/storage/storage.module.js';
 import { AuthModule } from './modules/auth/index.js';
 import { HealthModule } from './modules/health/index.js';
+import { MediaModule } from './modules/media/media.module.js';
 import { VendorApplicationsModule } from './modules/vendor-applications/vendor-applications.module.js';
 
 /**
@@ -12,6 +13,13 @@ import { VendorApplicationsModule } from './modules/vendor-applications/vendor-a
  * module that injects them.
  */
 @Module({
-  imports: [CoreModule, HealthModule, StorageModule, AuthModule, VendorApplicationsModule],
+  imports: [
+    CoreModule,
+    HealthModule,
+    StorageModule,
+    AuthModule,
+    MediaModule,
+    VendorApplicationsModule,
+  ],
 })
 export class AppModule {}

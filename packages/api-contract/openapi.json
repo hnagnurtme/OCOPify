@@ -871,6 +871,107 @@
         ]
       }
     },
+    "/api/v1/admin/media/uploads": {
+      "post": {
+        "description": "Yêu cầu quyền Platform Admin. Tạo bản ghi PENDING và trả về Presigned PUT URL để client upload trực tiếp lên R2.",
+        "operationId": "AdminMediaController_createUpload_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Khởi tạo upload thành công kèm presigned URL"
+          },
+          "401": {
+            "description": "Chưa xác thực danh tính"
+          },
+          "403": {
+            "description": "Không có quyền Platform Admin"
+          },
+          "422": {
+            "description": "Tham số không hợp lệ (MIME hoặc dung lượng)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khởi tạo upload media lên Cloudflare R2",
+        "tags": [
+          "admin/media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/{id}/confirmation": {
+      "post": {
+        "description": "Kiểm tra file vật lý trên R2 và chuyển trạng thái asset từ PENDING sang VERIFIED.",
+        "operationId": "AdminMediaController_confirmUpload_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Xác nhận thành công"
+          },
+          "404": {
+            "description": "Asset không tồn tại"
+          },
+          "409": {
+            "description": "File chưa tồn tại trên R2"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xác nhận hoàn tất upload media lên Cloudflare R2",
+        "tags": [
+          "admin/media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/{id}": {
+      "get": {
+        "operationId": "AdminMediaController_getById_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Thông tin media"
+          },
+          "404": {
+            "description": "Không tìm thấy asset"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy metadata chi tiết của media asset",
+        "tags": [
+          "admin/media"
+        ]
+      },
+      "delete": {
+        "operationId": "AdminMediaController_deleteById_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Đã xóa thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy asset"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa mềm media asset (Archive)",
+        "tags": [
+          "admin/media"
+        ]
+      }
+    },
     "/api/v1/vendor-applications": {
       "post": {
         "operationId": "VendorApplicationsController_getOrCreateDraft_v1",
