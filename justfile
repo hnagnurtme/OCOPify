@@ -42,6 +42,14 @@ typecheck:
 test:
   pnpm test
 
+# Integration tests require a separate, migrated test database.
+test-integration:
+  pnpm --filter @repo/api test:integration
+
+# Update the lockfile after intentional dependency changes.
+install-update:
+  pnpm install --no-frozen-lockfile
+
 build:
   pnpm build
 

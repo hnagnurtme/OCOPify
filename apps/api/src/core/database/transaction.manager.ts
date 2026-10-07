@@ -13,6 +13,7 @@ import {
   USER_SETTING,
   type AccessContext,
   type AppClsStore,
+  VISITOR_SETTING,
 } from './request-context.js';
 
 /**
@@ -43,19 +44,28 @@ export class TransactionManager {
    */
   async run<T>(context: AccessContext, fn: (tx: Tx) => Promise<T>): Promise<T> {
     if (context.accessMode === 'admin') {
-      // Every crossing of the isolation boundary leaves a trail.
       this.logger.warn({ reason: context.reason }, 'Executing cross-vendor operation');
     }
 
     const vendorId = context.accessMode === 'vendor' ? context.vendorId : '';
+
     const userId = context.accessMode === 'customer' ? context.userId : '';
 
+    const visitorId = context.accessMode === 'visitor' ? context.visitorId : '';
+
     return this.db.transaction(async (tx) => {
+      if (context.accessMode === 'public') {
+        await tx.execute(sql`SET TRANSACTION READ ONLY`);
+      }
+
       await tx.execute(
-        sql`SELECT set_config(${ACCESS_MODE_SETTING}, ${context.accessMode}, true),
-                   set_config(${VENDOR_SETTING}, ${vendorId}, true),
-                   set_config(${USER_SETTING}, ${userId}, true)`,
+        sql`SELECT
+        set_config(${ACCESS_MODE_SETTING}, ${context.accessMode}, true),
+        set_config(${VENDOR_SETTING}, ${vendorId}, true),
+        set_config(${USER_SETTING}, ${userId}, true),
+        set_config(${VISITOR_SETTING}, ${visitorId}, true)`,
       );
+
       return fn(tx);
     });
   }
@@ -68,9 +78,19 @@ export class TransactionManager {
     return this.run(context, fn);
   }
 
-  /** Run `fn` under the access context as customer */
+  /** Run `fn` as customer */
   async runAsCustomer<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
     return this.run({ accessMode: 'customer', userId }, fn);
+  }
+
+  /** Run `fn` as public */
+  async runAsPublic<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.run({ accessMode: 'public' }, fn);
+  }
+
+  /** Run `fn` as visitor */
+  async runAsVisitor<T>(visitorId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.run({ accessMode: 'visitor', visitorId }, fn);
   }
 
   /** Run `fn` in an admin-mode transaction */

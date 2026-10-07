@@ -25,3 +25,54 @@ export type {
   VendorApplicationEvent,
   NewVendorApplicationEvent,
 } from './vendor-application-events.js';
+
+export { categories } from './categories.js';
+export type { Category, NewCategory } from './categories.js';
+
+export { regions } from './regions.js';
+export type { NewRegion, Region } from './regions.js';
+
+export { provinces } from './provinces.js';
+export type { NewProvince, Province } from './provinces.js';
+
+export { mediaAssets } from './media-assets.js';
+export type {
+  MediaAsset,
+  MediaAssetStatus,
+  MediaAssetVisibility,
+  NewMediaAsset,
+} from './media-assets.js';
+
+export { products } from './products.js';
+export type { NewProduct, Product, ProductStatus } from './products.js';
+
+export { productVariants } from './product-variants.js';
+export type { NewProductVariant, ProductVariant } from './product-variants.js';
+
+export { productImages } from './product-images.js';
+export type { NewProductImage, ProductImage } from './product-images.js';
+
+export { productCertifications } from './product-certifications.js';
+export type {
+  NewProductCertification,
+  ProductCertification,
+  ProductCertificationStatus,
+} from './product-certifications.js';
+
+export { flashSales } from './flash-sales.js';
+export type { FlashSale, FlashSaleStatus, NewFlashSale } from './flash-sales.js';
+
+export { flashSaleProducts } from './flash-sale-products.js';
+export type { FlashSaleProduct, NewFlashSaleProduct } from './flash-sale-products.js';
+
+export { banners } from './banners.js';
+export type {
+  Banner,
+  BannerStatus,
+  BannerTargetType,
+  BannerTargetValue,
+  NewBanner,
+} from './banners.js';
+
+export { stories } from './stories.js';
+export type { NewStory, Story, StoryStatus } from './stories.js';
