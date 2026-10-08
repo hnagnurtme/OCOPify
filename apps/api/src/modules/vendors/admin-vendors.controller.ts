@@ -9,6 +9,8 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
@@ -39,8 +41,9 @@ export class AdminVendorsController {
 
   @Get()
   @ApiGetAdminVendors()
+  @ApiQuery({ type: QueryAdminVendorsDto })
   async listVendors(
-    @Query() query: QueryAdminVendorsDto,
+    @Query(new ZodValidationPipe(QueryAdminVendorsDto)) query: QueryAdminVendorsDto,
     @CurrentUser() user: AuthContext,
   ): Promise<PaginatedResult<AdminVendorDetail>> {
     return this.service.getVendorsForAdmin(query, user.id);
@@ -48,44 +51,51 @@ export class AdminVendorsController {
 
   @Get(':id')
   @ApiGetAdminVendorById()
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async getVendorById(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-  ): Promise<{ data: AdminVendorDetail }> {
+  ): Promise<AdminVendorDetail> {
     const data = await this.service.getVendorByIdForAdmin(id, user.id);
-    return { data };
+    return data;
   }
 
   @Patch(':id/profile')
   @ApiUpdateVendorProfile()
+  @ApiBody({ type: UpdateVendorProfileDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async updateProfile(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body() dto: UpdateVendorProfileDto,
-  ): Promise<{ data: AdminVendorDetail }> {
+    @Body(new ZodValidationPipe(UpdateVendorProfileDto)) dto: UpdateVendorProfileDto,
+  ): Promise<AdminVendorDetail> {
     const data = await this.service.updateProfile(id, user.id, dto);
-    return { data };
+    return data;
   }
 
   @Patch(':id/operation')
   @ApiUpdateVendorOperation()
+  @ApiBody({ type: UpdateVendorOperationDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async updateOperation(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body() dto: UpdateVendorOperationDto,
-  ): Promise<{ data: AdminVendorDetail }> {
+    @Body(new ZodValidationPipe(UpdateVendorOperationDto)) dto: UpdateVendorOperationDto,
+  ): Promise<AdminVendorDetail> {
     const data = await this.service.updateOperation(id, user.id, dto);
-    return { data };
+    return data;
   }
 
   @Patch(':id/featured')
   @ApiUpdateVendorFeatured()
+  @ApiBody({ type: UpdateVendorFeaturedDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async updateFeatured(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body() dto: UpdateVendorFeaturedDto,
-  ): Promise<{ data: AdminVendorDetail }> {
+    @Body(new ZodValidationPipe(UpdateVendorFeaturedDto)) dto: UpdateVendorFeaturedDto,
+  ): Promise<AdminVendorDetail> {
     const data = await this.service.updateFeatured(id, user.id, dto);
-    return { data };
+    return data;
   }
 }

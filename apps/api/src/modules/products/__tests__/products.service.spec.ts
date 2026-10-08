@@ -3,17 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
+import type { MediaService } from '@/modules/media/index.js';
 import {
   ProductNotFoundError,
   ProductSlugConflictError,
 } from '@/modules/products/errors/product.errors.js';
 import { type ProductCertificationService } from '@/modules/products/product-certification.service.js';
 import { type ProductPublicationService } from '@/modules/products/product-publication.service.js';
+import type { ProductsPublicRepository } from '@/modules/products/products-public.repository.js';
 import { type ProductsRepository } from '@/modules/products/products.repository.js';
 import { ProductsService } from '@/modules/products/products.service.js';
 
 describe('ProductsService', () => {
   let service: ProductsService;
+  let mockPublicRepo: Partial<ProductsPublicRepository>;
   let mockRepo: Partial<ProductsRepository>;
   let mockPublicationService: Partial<ProductPublicationService>;
   let mockCertificationService: Partial<ProductCertificationService>;
@@ -26,14 +29,21 @@ describe('ProductsService', () => {
   const dummyTx = {} as unknown as Tx;
 
   beforeEach(() => {
-    mockRepo = {
+    mockPublicRepo = {
+      findPublicVariantsByIds: vi.fn(),
+      findPublicVendorBySlug: vi.fn(),
       findPublicProducts: vi.fn(),
       findPublicBySlug: vi.fn(),
+      countLiveProductsByVendor: vi.fn(),
+      findThumbnailsByProductIds: vi.fn(),
+    };
+    mockRepo = {
+      lockProduct: vi.fn(),
+      auditMutation: vi.fn(),
+      validateReferences: vi.fn(),
       findImagesByProductId: vi.fn(),
       findVariantsByProductId: vi.fn(),
       findCertificationsByProductId: vi.fn(),
-      findThumbnailsByProductIds: vi.fn(),
-      countLiveProductsByVendor: vi.fn(),
       findById: vi.fn(),
       findBySlug: vi.fn(),
       findAllForAdmin: vi.fn(),
@@ -75,11 +85,13 @@ describe('ProductsService', () => {
       mockCertificationService as ProductCertificationService,
       mockTxManager as TransactionManager,
       mockStorage as StorageProvider,
+      { requirePublicImages: vi.fn() } as unknown as MediaService,
+      mockPublicRepo as ProductsPublicRepository,
     );
   });
 
   it('phải lấy được danh sách sản phẩm OCOP công khai trên trang chủ kèm phân trang', async () => {
-    (mockRepo.findPublicProducts as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (mockPublicRepo.findPublicProducts as ReturnType<typeof vi.fn>).mockResolvedValue({
       items: [
         {
           product: {
@@ -135,18 +147,18 @@ describe('ProductsService', () => {
       sortOrder: 'desc',
     });
 
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0]?.name).toBe('Chè Shan Tuyết Tà Xùa');
-    expect(result.data[0]?.ocopStarRating).toBe(5);
-    expect(result.data[0]?.priceMinor).toBe(250000);
-    expect(result.data[0]?.soldCount).toBe(0);
-    expect(result.data[0]?.ratingAverage).toBeNull();
-    expect(result.data[0]?.thumbnail?.url).toBe('https://cdn.ocopify.vn/media/public/product.png');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.name).toBe('Chè Shan Tuyết Tà Xùa');
+    expect(result.items[0]?.ocopStarRating).toBe(5);
+    expect(result.items[0]?.priceMinor).toBe(250000);
+    expect(result.items[0]?.soldCount).toBe(0);
+    expect(result.items[0]?.ratingAverage).toBeNull();
+    expect(result.items[0]?.thumbnail?.url).toBe('https://cdn.ocopify.vn/media/public/product.png');
     expect(result.meta.total).toBe(1);
   });
 
   it('phải ném lỗi ProductNotFoundError khi slug không tồn tại', async () => {
-    (mockRepo.findPublicBySlug as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (mockPublicRepo.findPublicBySlug as ReturnType<typeof vi.fn>).mockResolvedValue(null);
 
     await expect(service.getPublicProductBySlug('non-existent')).rejects.toThrow(
       ProductNotFoundError,
@@ -154,7 +166,7 @@ describe('ProductsService', () => {
   });
 
   it('phải lấy được chi tiết sản phẩm công khai kèm biến thể và chứng nhận', async () => {
-    (mockRepo.findPublicBySlug as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (mockPublicRepo.findPublicBySlug as ReturnType<typeof vi.fn>).mockResolvedValue({
       product: {
         id: mockProductId,
         slug: 'mat-ong-rung',
@@ -234,7 +246,7 @@ describe('ProductsService', () => {
   });
 
   it('phải lấy được số lượng sản phẩm thật của HTX cho Vendors module', async () => {
-    (mockRepo.countLiveProductsByVendor as ReturnType<typeof vi.fn>).mockResolvedValue({
+    (mockPublicRepo.countLiveProductsByVendor as ReturnType<typeof vi.fn>).mockResolvedValue({
       publishedCount: 12,
       fiveStarCount: 3,
     });

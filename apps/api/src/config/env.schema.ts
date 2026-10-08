@@ -86,6 +86,8 @@ export const envSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET_NAME: z.string().default('ocopify-storage'),
+    R2_MEDIA_PRIVATE_BUCKET_NAME: z.string().min(1).optional(),
+    R2_MEDIA_PUBLIC_BUCKET_NAME: z.string().min(1).optional(),
     R2_PUBLIC_DOMAIN: z.string().url().optional(),
   })
   .superRefine((env, ctx) => {

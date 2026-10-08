@@ -1,14 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 
+import type { PaginationMeta } from '@repo/shared-types';
+
+import type { Tx } from '@/core/database/drizzle.module.js';
 import { categories } from '@/core/database/schema/categories.js';
 import { provinces } from '@/core/database/schema/provinces.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 import {
   STORAGE_PROVIDER,
   type StorageProvider,
 } from '@/integrations/storage/storage.interface.js';
+import { MediaService } from '@/modules/media/index.js';
 
 import {
   type CreateProductCertificationDto,
@@ -33,20 +38,17 @@ import {
   toProductCard,
   toProductDetail,
   type AdminProductDetail,
+  type AdminProductSummary,
   type ProductCard,
   type ProductDetail,
   type PublicImage,
 } from './product.mapper.js';
+import { ProductsPublicRepository } from './products-public.repository.js';
 import { ProductsRepository } from './products.repository.js';
 
 export interface PaginatedResult<T> {
-  data: T[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+  items: T[];
+  meta: PaginationMeta;
 }
 
 @Injectable()
@@ -59,12 +61,71 @@ export class ProductsService {
     private readonly certificationService: ProductCertificationService,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+    @Inject(MediaService) private readonly media: MediaService,
+    @Inject(ProductsPublicRepository) private readonly publicRepo: ProductsPublicRepository,
   ) {}
+
+  /** Internal batch API. Caller retains its transaction; eligibility is always checked. */
+  async getPublicCardsByIds(ids: string[], tx: Tx): Promise<ProductCard[]> {
+    if (ids.length === 0) return [];
+    const uniqueIds = [...new Set(ids)];
+    const { items } = await this.publicRepo.findPublicProducts(
+      {
+        page: 1,
+        limit: uniqueIds.length,
+        sortBy: 'publishedAt',
+        sortOrder: 'desc',
+      },
+      tx,
+      undefined,
+      uniqueIds,
+    );
+    return items.map((row) =>
+      toProductCard(
+        row,
+        row.thumbnailAsset ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey) : undefined,
+      ),
+    );
+  }
+
+  async getPublicVariantsByIds(
+    ids: string[],
+    tx: Tx,
+  ): Promise<
+    {
+      variantId: string;
+      variantName: string;
+      priceMinor: number;
+      currencyCode: string;
+      product: ProductCard;
+    }[]
+  > {
+    const variants = await this.publicRepo.findPublicVariantsByIds(ids, tx);
+    const cards = await this.getPublicCardsByIds(
+      variants.map((variant) => variant.productId),
+      tx,
+    );
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    return variants.flatMap((variant) => {
+      const product = byId.get(variant.productId);
+      return product
+        ? [
+            {
+              variantId: variant.id,
+              variantName: variant.name,
+              priceMinor: Number(variant.priceMinor),
+              currencyCode: variant.currencyCode,
+              product,
+            },
+          ]
+        : [];
+    });
+  }
 
   /** Lấy danh sách sản phẩm công khai trên Storefront (Trang chủ / Danh mục / Bộ lọc) */
   async getPublicProducts(dto: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
     return this.txManager.runAsPublic(async (tx) => {
-      const { items, total } = await this.repo.findPublicProducts(dto, tx);
+      const { items, total } = await this.publicRepo.findPublicProducts(dto, tx);
 
       const data = items.map((row) => {
         const thumbUrl = row.thumbnailAsset
@@ -74,7 +135,7 @@ export class ProductsService {
       });
 
       return {
-        data,
+        items: data,
         meta: {
           page: dto.page,
           limit: dto.limit,
@@ -88,7 +149,7 @@ export class ProductsService {
   /** Xem chi tiết sản phẩm công khai theo Slug */
   async getPublicProductBySlug(slug: string): Promise<ProductDetail> {
     return this.txManager.runAsPublic(async (tx) => {
-      const row = await this.repo.findPublicBySlug(slug, tx);
+      const row = await this.publicRepo.findPublicBySlug(slug, tx);
       if (!row) {
         throw new ProductNotFoundError(slug);
       }
@@ -122,10 +183,11 @@ export class ProductsService {
     dto: QueryProductsDto,
   ): Promise<PaginatedResult<ProductCard>> {
     return this.txManager.runAsPublic(async (tx) => {
-      const { items, total } = await this.repo.findPublicProducts(dto, tx);
-      const vendorItems = items.filter((i) => i.vendor.slug === vendorSlug);
+      if (!(await this.publicRepo.findPublicVendorBySlug(vendorSlug, tx)))
+        throw new ResourceNotFoundError('Vendor', vendorSlug);
+      const { items, total } = await this.publicRepo.findPublicProducts(dto, tx, vendorSlug);
 
-      const data = vendorItems.map((row) => {
+      const data = items.map((row) => {
         const thumbUrl = row.thumbnailAsset
           ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
           : undefined;
@@ -133,7 +195,7 @@ export class ProductsService {
       });
 
       return {
-        data,
+        items: data,
         meta: {
           page: dto.page,
           limit: dto.limit,
@@ -149,7 +211,7 @@ export class ProductsService {
     vendorId: string,
   ): Promise<{ publishedProductCount: number; fiveStarProductCount: number }> {
     return this.txManager.runAsPublic(async (tx) => {
-      const { publishedCount, fiveStarCount } = await this.repo.countLiveProductsByVendor(
+      const { publishedCount, fiveStarCount } = await this.publicRepo.countLiveProductsByVendor(
         vendorId,
         tx,
       );
@@ -164,45 +226,22 @@ export class ProductsService {
   async getProductsForAdmin(
     dto: QueryAdminProductsDto,
     userId: string,
-  ): Promise<PaginatedResult<ProductCard>> {
+  ): Promise<PaginatedResult<AdminProductSummary>> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
       const { items, total } = await this.repo.findAllForAdmin(dto, tx);
 
-      const productIds = items.map((p) => p.id);
-      const thumbnails = await this.repo.findThumbnailsByProductIds(productIds, tx);
-
-      const data: ProductCard[] = items.map((p) => {
-        const thumb = thumbnails.get(p.id);
-        const thumbnail: PublicImage | null = thumb?.asset
-          ? {
-              url: this.storage.getPublicUrl(thumb.asset.storageKey),
-              altText: thumb.altText ?? p.name,
-              width: thumb.asset.width,
-              height: thumb.asset.height,
-            }
-          : null;
-
-        return {
-          id: p.id,
-          slug: p.slug,
-          name: p.name,
-          summary: p.summary ?? '',
-          thumbnail,
-          origin: null,
-          vendor: { id: p.vendorId, slug: '', displayName: '' },
-          ocopStarRating: 3,
-          defaultVariantId: '',
-          defaultVariantName: '',
-          priceMinor: 0,
-          currencyCode: 'VND',
-          soldCount: 0,
-          ratingAverage: null,
-          ratingCount: 0,
-        };
-      });
+      const data: AdminProductSummary[] = items.map((product) => ({
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        vendorId: product.vendorId,
+        status: product.status,
+        isFeatured: product.isFeatured,
+        updatedAt: product.updatedAt.toISOString(),
+      }));
 
       return {
-        data,
+        items: data,
         meta: {
           page: dto.page,
           limit: dto.limit,
@@ -215,57 +254,62 @@ export class ProductsService {
 
   /** Admin xem chi tiết quản trị sản phẩm */
   async getProductByIdForAdmin(id: string, userId: string): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
-      const product = await this.repo.findById(id, tx);
-      if (!product) throw new ProductNotFoundError(id);
+    return this.txManager.runAsAdmin(userId, (tx) => this.readAdminDetail(id, tx));
+  }
 
-      const variants = await this.repo.findVariantsByProductId(id, tx);
-      const images = await this.repo.findImagesByProductId(id, tx);
-      const certifications = await this.repo.findCertificationsByProductId(id, tx);
+  private async readAdminDetail(id: string, tx: Tx): Promise<AdminProductDetail> {
+    const product = await this.repo.findById(id, tx);
+    if (!product) throw new ProductNotFoundError(id);
 
-      const [vendor] = await tx
-        .select({
-          id: vendors.id,
-          slug: vendors.slug,
-          name: vendors.name,
-          displayName: vendors.displayName,
-        })
-        .from(vendors)
-        .where(eq(vendors.id, product.vendorId));
+    const variants = await this.repo.findVariantsByProductId(id, tx);
+    const images = await this.repo.findImagesByProductId(id, tx);
+    const certifications = await this.repo.findCertificationsByProductId(id, tx);
 
-      const [category] = await tx
-        .select({
-          id: categories.id,
-          slug: categories.slug,
-          name: categories.name,
-        })
-        .from(categories)
-        .where(eq(categories.id, product.categoryId));
+    const [vendor] = await tx
+      .select({
+        id: vendors.id,
+        slug: vendors.slug,
+        name: vendors.name,
+        displayName: vendors.displayName,
+      })
+      .from(vendors)
+      .where(eq(vendors.id, product.vendorId));
 
-      const [province] = await tx
-        .select({
-          id: provinces.id,
-          code: provinces.code,
-          name: provinces.name,
-        })
-        .from(provinces)
-        .where(eq(provinces.id, product.originProvinceId));
+    const [category] = await tx
+      .select({
+        id: categories.id,
+        slug: categories.slug,
+        name: categories.name,
+      })
+      .from(categories)
+      .where(eq(categories.id, product.categoryId));
 
-      const mappedImages = images.map((img) => ({
-        ...img,
-        url: img.asset ? this.storage.getPublicUrl(img.asset.storageKey) : undefined,
-      }));
+    const [province] = await tx
+      .select({
+        id: provinces.id,
+        code: provinces.code,
+        name: provinces.name,
+      })
+      .from(provinces)
+      .where(eq(provinces.id, product.originProvinceId));
 
-      return toAdminProductDetail(
-        product,
-        vendor ?? { id: product.vendorId, slug: '', name: 'N/A', displayName: null },
-        category ?? { id: product.categoryId, name: 'N/A', slug: '' },
-        province ?? { id: product.originProvinceId, code: '', name: 'N/A' },
-        variants,
-        mappedImages,
-        certifications,
-      );
-    });
+    const mappedImages = images.map((img) => ({
+      ...img,
+      url:
+        img.asset?.visibility === 'PUBLIC' && img.asset.status === 'PUBLISHED'
+          ? this.storage.getPublicUrl(img.asset.storageKey)
+          : undefined,
+    }));
+
+    return toAdminProductDetail(
+      product,
+      vendor ?? { id: product.vendorId, slug: '', name: 'N/A', displayName: null },
+      category ?? { id: product.categoryId, name: 'N/A', slug: '' },
+      province ?? { id: product.originProvinceId, code: '', name: 'N/A' },
+      variants,
+      mappedImages,
+      certifications,
+    );
   }
 
   /** Admin tạo mới sản phẩm cho một HTX */
@@ -280,8 +324,10 @@ export class ProductsService {
         throw new ProductSlugConflictError(dto.slug);
       }
 
+      await this.repo.validateReferences(vendorId, dto.categoryId, dto.originProvinceId, tx);
       const created = await this.repo.createProduct(vendorId, dto, tx);
-      return this.getProductByIdForAdmin(created.id, userId);
+      await this.repo.auditMutation(userId, created.id, 'PRODUCT_CREATED', tx);
+      return this.readAdminDetail(created.id, tx);
     });
   }
 
@@ -292,6 +338,7 @@ export class ProductsService {
     userId: string,
   ): Promise<AdminProductDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lockProduct(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) throw new ProductNotFoundError(id);
 
@@ -300,18 +347,27 @@ export class ProductsService {
         if (existing) throw new ProductSlugConflictError(dto.slug);
       }
 
+      await this.repo.validateReferences(
+        current.vendorId,
+        dto.categoryId ?? current.categoryId,
+        dto.originProvinceId ?? current.originProvinceId,
+        tx,
+      );
       await this.repo.updateProduct(id, dto, tx);
-      return this.getProductByIdForAdmin(id, userId);
+      await this.repo.auditMutation(userId, id, 'PRODUCT_UPDATED', tx);
+      return this.readAdminDetail(id, tx);
     });
   }
 
   /** Admin lưu kho / xóa mềm sản phẩm */
   async archiveProduct(id: string, userId: string): Promise<void> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lockProduct(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) throw new ProductNotFoundError(id);
 
       await this.repo.archiveProduct(id, tx);
+      await this.repo.auditMutation(userId, id, 'PRODUCT_ARCHIVED', tx);
     });
   }
 
@@ -322,11 +378,13 @@ export class ProductsService {
     userId: string,
   ): Promise<AdminProductDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lockProduct(productId, tx);
       const product = await this.repo.findById(productId, tx);
       if (!product) throw new ProductNotFoundError(productId);
 
       await this.repo.createVariant(productId, product.vendorId, dto, tx);
-      return this.getProductByIdForAdmin(productId, userId);
+      await this.repo.auditMutation(userId, productId, 'PRODUCT_VARIANT_CREATED', tx);
+      return this.readAdminDetail(productId, tx);
     });
   }
 
@@ -341,7 +399,8 @@ export class ProductsService {
       if (!current) throw new ProductVariantNotFoundError(variantId);
 
       await this.repo.updateVariant(variantId, dto, tx);
-      return this.getProductByIdForAdmin(current.productId, userId);
+      await this.repo.auditMutation(userId, current.productId, 'PRODUCT_VARIANT_UPDATED', tx);
+      return this.readAdminDetail(current.productId, tx);
     });
   }
 
@@ -351,7 +410,9 @@ export class ProductsService {
       const current = await this.repo.findVariantById(variantId, tx);
       if (!current) throw new ProductVariantNotFoundError(variantId);
 
+      await this.repo.lockProduct(current.productId, tx);
       await this.repo.archiveVariant(variantId, tx);
+      await this.repo.auditMutation(userId, current.productId, 'PRODUCT_VARIANT_ARCHIVED', tx);
     });
   }
 
@@ -362,11 +423,17 @@ export class ProductsService {
     userId: string,
   ): Promise<AdminProductDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lockProduct(productId, tx);
       const product = await this.repo.findById(productId, tx);
       if (!product) throw new ProductNotFoundError(productId);
 
+      await this.media.requirePublicImages(
+        dto.images.map((image) => image.assetId),
+        tx,
+      );
       await this.repo.replaceImages(productId, dto.images, tx);
-      return this.getProductByIdForAdmin(productId, userId);
+      await this.repo.auditMutation(userId, productId, 'PRODUCT_IMAGES_UPDATED', tx);
+      return this.readAdminDetail(productId, tx);
     });
   }
 
@@ -377,8 +444,10 @@ export class ProductsService {
     userId: string,
   ): Promise<AdminProductDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lockProduct(productId, tx);
       await this.certificationService.createCertification(productId, dto, tx);
-      return this.getProductByIdForAdmin(productId, userId);
+      await this.repo.auditMutation(userId, productId, 'PRODUCT_CERTIFICATION_CREATED', tx);
+      return this.readAdminDetail(productId, tx);
     });
   }
 
@@ -411,7 +480,8 @@ export class ProductsService {
   async publishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
       await this.publicationService.publishProduct(productId, tx);
-      return this.getProductByIdForAdmin(productId, userId);
+      await this.repo.auditMutation(userId, productId, 'PRODUCT_PUBLISHED', tx);
+      return this.readAdminDetail(productId, tx);
     });
   }
 
@@ -419,7 +489,8 @@ export class ProductsService {
   async unpublishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
       await this.publicationService.unpublishProduct(productId, tx);
-      return this.getProductByIdForAdmin(productId, userId);
+      await this.repo.auditMutation(userId, productId, 'PRODUCT_UNPUBLISHED', tx);
+      return this.readAdminDetail(productId, tx);
     });
   }
 }

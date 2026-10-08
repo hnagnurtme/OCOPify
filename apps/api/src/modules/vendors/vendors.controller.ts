@@ -1,4 +1,6 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import { ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -19,14 +21,18 @@ export class VendorsController {
 
   @Get()
   @ApiGetPublicVendors()
-  async getVendors(@Query() query: QueryPublicVendorsDto): Promise<PaginatedResult<VendorCard>> {
+  @ApiQuery({ type: QueryPublicVendorsDto })
+  async getVendors(
+    @Query(new ZodValidationPipe(QueryPublicVendorsDto)) query: QueryPublicVendorsDto,
+  ): Promise<PaginatedResult<VendorCard>> {
     return this.service.getPublicVendors(query);
   }
 
   @Get(':slug')
   @ApiGetPublicVendorBySlug()
-  async getVendorBySlug(@Param('slug') slug: string): Promise<{ data: VendorCard }> {
+  @ApiParam({ name: 'slug', type: String, required: true })
+  async getVendorBySlug(@Param('slug') slug: string): Promise<VendorCard> {
     const data = await this.service.getPublicVendorBySlug(slug);
-    return { data };
+    return data;
   }
 }

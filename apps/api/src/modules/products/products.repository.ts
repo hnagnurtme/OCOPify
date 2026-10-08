@@ -1,20 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gt,
-  gte,
-  ilike,
-  inArray,
-  isNull,
-  lte,
-  type SQL,
-} from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, type SQL, sql } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
+import { auditLogs } from '@/core/database/schema/audit-logs.js';
 import { categories } from '@/core/database/schema/categories.js';
 import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { productCertifications } from '@/core/database/schema/product-certifications.js';
@@ -22,15 +10,14 @@ import { productImages } from '@/core/database/schema/product-images.js';
 import { productVariants } from '@/core/database/schema/product-variants.js';
 import { products } from '@/core/database/schema/products.js';
 import { provinces } from '@/core/database/schema/provinces.js';
-import { regions } from '@/core/database/schema/regions.js';
 import { vendors } from '@/core/database/schema/vendors.js';
+import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 
 import {
   type CreateProductCertificationDto,
   type CreateProductDto,
   type CreateProductVariantDto,
   type QueryAdminProductsDto,
-  type QueryProductsDto,
   type UpdateProductCertificationDto,
   type UpdateProductDto,
   type UpdateProductVariantDto,
@@ -41,240 +28,63 @@ import {
   type ProductEntity,
   type ProductImageEntity,
   type ProductVariantEntity,
-  type PublicProductRow,
 } from './product.mapper.js';
 
 @Injectable()
 export class ProductsRepository {
-  /** Điều kiện SQL bất biến cho sản phẩm hiển thị công khai trên Storefront */
-  private buildPublicEligibilityConditions(now: Date): SQL[] {
-    return [
-      eq(products.status, 'PUBLISHED'),
-      isNull(products.deletedAt),
-      eq(vendors.isActive, true),
-      eq(vendors.operationalStatus, 'READY_FOR_SALE'),
-      isNull(vendors.deletedAt),
-      eq(categories.isActive, true),
-      isNull(categories.deletedAt),
-      eq(productVariants.isDefault, true),
-      eq(productVariants.isActive, true),
-      isNull(productVariants.deletedAt),
-      eq(productCertifications.isCurrent, true),
-      eq(productCertifications.status, 'VERIFIED'),
-      isNull(productCertifications.deletedAt),
-      lte(productCertifications.issuedAt, now),
-      gt(productCertifications.expiresAt, now),
-    ];
+  async auditMutation(actorId: string, resourceId: string, action: string, tx: Tx): Promise<void> {
+    await tx.insert(auditLogs).values({ actorId, resourceId, resourceType: 'Product', action });
   }
-
-  /** Lấy danh sách sản phẩm công khai với bộ lọc và phân trang */
-  async findPublicProducts(
-    dto: QueryProductsDto,
-    tx: Tx,
-  ): Promise<{ items: PublicProductRow[]; total: number }> {
-    const now = new Date();
-    const conditions = this.buildPublicEligibilityConditions(now);
-
-    if (dto.search) {
-      conditions.push(ilike(products.name, `%${dto.search}%`));
-    }
-    if (dto.categorySlug) {
-      conditions.push(eq(categories.slug, dto.categorySlug));
-    }
-    if (dto.regionCode) {
-      conditions.push(eq(regions.code, dto.regionCode));
-    }
-    if (dto.provinceCode) {
-      conditions.push(eq(provinces.code, dto.provinceCode));
-    }
-    if (dto.ocopStarRating) {
-      conditions.push(eq(productCertifications.starRating, dto.ocopStarRating));
-    }
-    if (dto.isFeatured !== undefined) {
-      conditions.push(eq(products.isFeatured, dto.isFeatured));
-    }
-    if (dto.minPriceMinor !== undefined) {
-      conditions.push(gte(productVariants.priceMinor, BigInt(dto.minPriceMinor)));
-    }
-    if (dto.maxPriceMinor !== undefined) {
-      conditions.push(lte(productVariants.priceMinor, BigInt(dto.maxPriceMinor)));
-    }
-
-    const whereClause = and(...conditions);
-
-    const [totalResult] = await tx
-      .select({ val: count() })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(whereClause);
-
-    const total = totalResult?.val ?? 0;
-
-    const sortOrderFn = dto.sortOrder === 'asc' ? asc : desc;
-    let primarySort = desc(products.publishedAt);
-    if (dto.sortBy === 'price') {
-      primarySort = sortOrderFn(productVariants.priceMinor);
-    } else if (dto.sortBy === 'featuredOrder') {
-      primarySort = sortOrderFn(products.featuredSortOrder);
-    } else {
-      primarySort = sortOrderFn(products.publishedAt);
-    }
-
-    const offset = (dto.page - 1) * dto.limit;
-
-    const rows = await tx
-      .select({
-        product: products,
-        vendor: vendors,
-        category: categories,
-        province: provinces,
-        region: regions,
-        defaultVariant: productVariants,
-        currentCertification: productCertifications,
-      })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(whereClause)
-      .orderBy(primarySort, asc(products.id))
-      .limit(dto.limit)
-      .offset(offset);
-
-    if (rows.length === 0) {
-      return { items: [], total };
-    }
-
-    const productIds = rows.map((r) => r.product.id);
-    const thumbnails = await this.findThumbnailsByProductIds(productIds, tx);
-
-    const items: PublicProductRow[] = rows.map((r) => {
-      const thumb = thumbnails.get(r.product.id);
-      return {
-        ...r,
-        thumbnailAsset: thumb?.asset ?? null,
-        thumbnailAltText: thumb?.altText ?? null,
-      };
-    });
-
-    return { items, total };
-  }
-
-  /** Lấy chi tiết sản phẩm công khai theo Slug */
-  async findPublicBySlug(slug: string, tx: Tx): Promise<PublicProductRow | null> {
-    const now = new Date();
-    const conditions = [...this.buildPublicEligibilityConditions(now), eq(products.slug, slug)];
-
-    const [row] = await tx
-      .select({
-        product: products,
-        vendor: vendors,
-        category: categories,
-        province: provinces,
-        region: regions,
-        defaultVariant: productVariants,
-        currentCertification: productCertifications,
-      })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(and(...conditions))
-      .limit(1);
-
-    if (!row) return null;
-
-    const thumbnails = await this.findThumbnailsByProductIds([row.product.id], tx);
-    const thumb = thumbnails.get(row.product.id);
-
-    return {
-      ...row,
-      thumbnailAsset: thumb?.asset ?? null,
-      thumbnailAltText: thumb?.altText ?? null,
-    };
-  }
-
-  /** Đếm số sản phẩm đang mở bán thật của một Vendor */
-  async countLiveProductsByVendor(
+  async validateReferences(
     vendorId: string,
+    categoryId: string,
+    provinceId: string,
     tx: Tx,
-  ): Promise<{ publishedCount: number; fiveStarCount: number }> {
-    const now = new Date();
-    const baseConditions = this.buildPublicEligibilityConditions(now);
-    baseConditions.push(eq(products.vendorId, vendorId));
-
-    const [pubResult] = await tx
-      .select({ val: count() })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(and(...baseConditions));
-
-    const [fiveStarResult] = await tx
-      .select({ val: count() })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(and(...baseConditions, eq(productCertifications.starRating, 5)));
-
-    return {
-      publishedCount: pubResult?.val ?? 0,
-      fiveStarCount: fiveStarResult?.val ?? 0,
-    };
+  ): Promise<void> {
+    const [vendor] = await tx
+      .select({ id: vendors.id })
+      .from(vendors)
+      .where(and(eq(vendors.id, vendorId), isNull(vendors.deletedAt)))
+      .for('share');
+    if (!vendor) throw new ResourceNotFoundError('Vendor', vendorId);
+    const [category] = await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .where(and(eq(categories.id, categoryId), isNull(categories.deletedAt)))
+      .for('share');
+    if (!category) throw new ResourceNotFoundError('Category', categoryId);
+    const [province] = await tx
+      .select({ id: provinces.id })
+      .from(provinces)
+      .where(eq(provinces.id, provinceId));
+    if (!province) throw new ResourceNotFoundError('Province', provinceId);
   }
 
-  /** Lấy thumbnail đại diện cho một danh sách ID sản phẩm */
-  async findThumbnailsByProductIds(
-    productIds: string[],
+  async auditCertification(
+    actorId: string,
+    certification: ProductCertificationEntity,
+    action: string,
     tx: Tx,
-  ): Promise<Map<string, { asset: MediaAssetEntity; altText: string | null }>> {
-    const map = new Map<string, { asset: MediaAssetEntity; altText: string | null }>();
-    if (productIds.length === 0) return map;
+  ): Promise<void> {
+    await tx.insert(auditLogs).values({
+      actorId,
+      vendorId: certification.vendorId,
+      action,
+      resourceType: 'ProductCertification',
+      resourceId: certification.id,
+      afterState: { status: certification.status, isCurrent: certification.isCurrent },
+    });
+  }
 
-    const rows = await tx
-      .select({
-        productId: productImages.productId,
-        altText: productImages.altText,
-        asset: mediaAssets,
-      })
-      .from(productImages)
-      .innerJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
-      .where(
-        and(
-          inArray(productImages.productId, productIds),
-          isNull(productImages.deletedAt),
-          eq(mediaAssets.visibility, 'PUBLIC'),
-          isNull(mediaAssets.deletedAt),
-        ),
-      )
-      .orderBy(asc(productImages.sortOrder), asc(productImages.createdAt));
+  async isPubliclyEligible(id: string, tx: Tx): Promise<boolean> {
+    const result = await tx.execute<{ eligible: boolean }>(
+      sql`SELECT public.catalog_product_is_public(${id}::uuid) AS eligible`,
+    );
+    return result.rows[0]?.eligible === true;
+  }
 
-    for (const r of rows) {
-      if (!map.has(r.productId)) {
-        map.set(r.productId, { asset: r.asset, altText: r.altText });
-      }
-    }
-
-    return map;
+  async lockProduct(id: string, tx: Tx): Promise<void> {
+    await tx.select({ id: products.id }).from(products).where(eq(products.id, id)).for('update');
   }
 
   /** Lấy toàn bộ album ảnh hợp lệ của một sản phẩm */
@@ -290,7 +100,7 @@ export class ProductsRepository {
       .from(productImages)
       .leftJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
       .where(and(eq(productImages.productId, productId), isNull(productImages.deletedAt)))
-      .orderBy(asc(productImages.sortOrder), asc(productImages.createdAt));
+      .orderBy(asc(productImages.sortOrder), asc(productImages.id));
   }
 
   /** Lấy danh sách biến thể của sản phẩm */
@@ -361,8 +171,10 @@ export class ProductsRepository {
     if (dto.search) {
       conditions.push(ilike(products.name, `%${dto.search}%`));
     }
-    if (dto.vendorId) {
-      conditions.push(eq(products.vendorId, dto.vendorId));
+    if (dto.vendorSlug) {
+      conditions.push(
+        sql`EXISTS(SELECT 1 FROM public.vendors v WHERE v.id = ${products.vendorId} AND v.slug = ${dto.vendorSlug})`,
+      );
     }
     if (dto.categoryId) {
       conditions.push(eq(products.categoryId, dto.categoryId));
@@ -468,6 +280,7 @@ export class ProductsRepository {
     dto: CreateProductVariantDto,
     tx: Tx,
   ): Promise<ProductVariantEntity> {
+    await this.lockProduct(productId, tx);
     if (dto.isDefault) {
       await this.unsetDefaultVariants(productId, tx);
     }
@@ -504,9 +317,11 @@ export class ProductsRepository {
     dto: UpdateProductVariantDto,
     tx: Tx,
   ): Promise<ProductVariantEntity | null> {
+    const initial = await this.findVariantById(id, tx);
+    if (!initial) return null;
+    await this.lockProduct(initial.productId, tx);
     const current = await this.findVariantById(id, tx);
     if (!current) return null;
-
     if (dto.isDefault) {
       await this.unsetDefaultVariants(current.productId, tx);
     }
@@ -579,9 +394,6 @@ export class ProductsRepository {
     dto: CreateProductCertificationDto,
     tx: Tx,
   ): Promise<ProductCertificationEntity> {
-    if (dto.isCurrent) {
-      await this.unsetCurrentCertifications(productId, tx);
-    }
     const [created] = await tx
       .insert(productCertifications)
       .values({
@@ -593,7 +405,7 @@ export class ProductsRepository {
         issuedAt: dto.issuedAt,
         expiresAt: dto.expiresAt,
         documentAssetId: dto.documentAssetId,
-        isCurrent: dto.isCurrent,
+        isCurrent: false,
         status: 'PENDING',
       })
       .returning();
@@ -635,10 +447,6 @@ export class ProductsRepository {
     const current = await this.findCertificationById(id, tx);
     if (!current) return null;
 
-    if (dto.isCurrent) {
-      await this.unsetCurrentCertifications(current.productId, tx);
-    }
-
     const [updated] = await tx
       .update(productCertifications)
       .set({
@@ -648,7 +456,6 @@ export class ProductsRepository {
         ...(dto.issuingAuthority !== undefined && {
           issuingAuthority: dto.issuingAuthority,
         }),
-        ...(dto.isCurrent !== undefined && { isCurrent: dto.isCurrent }),
         updatedAt: new Date(),
       })
       .where(and(eq(productCertifications.id, id), isNull(productCertifications.deletedAt)))
@@ -667,8 +474,8 @@ export class ProductsRepository {
       .update(productCertifications)
       .set({
         status,
-        verifiedByUserId: userId,
-        verifiedAt: new Date(),
+        ...(status === 'VERIFIED' && { verifiedByUserId: userId, verifiedAt: new Date() }),
+        isCurrent: status === 'VERIFIED',
         updatedAt: new Date(),
       })
       .where(and(eq(productCertifications.id, id), isNull(productCertifications.deletedAt)))

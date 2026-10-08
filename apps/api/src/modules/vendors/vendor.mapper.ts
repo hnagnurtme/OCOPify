@@ -1,68 +1,34 @@
+import type { z } from 'zod';
+
 import { type mediaAssets } from '@/core/database/schema/media-assets.js';
 import { type provinces } from '@/core/database/schema/provinces.js';
 import { type regions } from '@/core/database/schema/regions.js';
 import { type vendors } from '@/core/database/schema/vendors.js';
+
+import type {
+  PublicImageSchema,
+  LocationSummarySchema,
+  VendorCardSchema,
+  AdminVendorDetailSchema,
+} from './vendors.response.js';
 
 export type VendorEntity = typeof vendors.$inferSelect;
 export type MediaAssetEntity = typeof mediaAssets.$inferSelect;
 export type ProvinceEntity = typeof provinces.$inferSelect;
 export type RegionEntity = typeof regions.$inferSelect;
 
-export interface PublicImage {
-  url: string;
-  altText: string;
-  width: number | null;
-  height: number | null;
-}
+export type PublicImage = z.infer<typeof PublicImageSchema>;
 
-export interface LocationSummary {
-  provinceCode: string;
-  provinceName: string;
-  regionCode: string;
-  regionName: string;
-}
+export type LocationSummary = z.infer<typeof LocationSummarySchema>;
 
-export interface VendorCard {
-  id: string;
-  slug: string;
-  displayName: string;
-  description: string;
-  logo: PublicImage | null;
-  cover: PublicImage | null;
-  location: LocationSummary | null;
-  publishedProductCount: number;
-  fiveStarProductCount: number;
-  ratingAverage: number | null;
-  ratingCount: number;
-}
+export type VendorCard = z.infer<typeof VendorCardSchema>;
 
-export interface AdminVendorDetail {
-  id: string;
-  name: string;
-  displayName: string | null;
-  slug: string;
-  entityType: string | null;
-  taxId: string | null;
-  hotline: string | null;
-  legalRepresentativeName: string | null;
-  addressProvince: string | null;
-  addressDistrict: string | null;
-  addressWard: string | null;
-  addressDetail: string | null;
-  description: string | null;
-  operationalStatus: string;
-  isFeatured: boolean;
-  featuredSortOrder: number;
-  isActive: boolean;
-  logo: PublicImage | null;
-  cover: PublicImage | null;
-  location: LocationSummary | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type AdminVendorDetail = z.infer<typeof AdminVendorDetailSchema>;
 
 export interface VendorQueryResult {
   vendor: VendorEntity;
+  publishedProductCount?: number;
+  fiveStarProductCount?: number;
   logoAsset: MediaAssetEntity | null;
   coverAsset: MediaAssetEntity | null;
   province: ProvinceEntity | null;
@@ -110,8 +76,8 @@ export function toVendorCard(
     logo: buildPublicImage(row.logoAsset, logoUrl, displayName),
     cover: buildPublicImage(row.coverAsset, coverUrl, displayName),
     location: buildLocation(row.province, row.region),
-    publishedProductCount: 0,
-    fiveStarProductCount: 0,
+    publishedProductCount: row.publishedProductCount ?? 0,
+    fiveStarProductCount: row.fiveStarProductCount ?? 0,
     ratingAverage: null,
     ratingCount: 0,
   };

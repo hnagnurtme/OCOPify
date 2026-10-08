@@ -1,10 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import type { PaginationMeta } from '@repo/shared-types';
+
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { ResourceConflictError } from '@/core/errors/app.error.js';
 import {
   STORAGE_PROVIDER,
   type StorageProvider,
 } from '@/integrations/storage/storage.interface.js';
+import { MediaService } from '@/modules/media/index.js';
 
 import {
   type QueryAdminVendorsDto,
@@ -24,13 +28,8 @@ import {
 import { VendorsRepository } from './vendors.repository.js';
 
 export interface PaginatedResult<T> {
-  data: T[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+  items: T[];
+  meta: PaginationMeta;
 }
 
 @Injectable()
@@ -39,16 +38,21 @@ export class VendorsService {
     @Inject(VendorsRepository) private readonly repo: VendorsRepository,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+    @Inject(MediaService) private readonly media: MediaService,
   ) {}
 
   private resolveUrls(row: VendorQueryResult): {
     logoUrl?: string | undefined;
     coverUrl?: string | undefined;
   } {
-    const logoUrl = row.logoAsset ? this.storage.getPublicUrl(row.logoAsset.storageKey) : undefined;
-    const coverUrl = row.coverAsset
-      ? this.storage.getPublicUrl(row.coverAsset.storageKey)
-      : undefined;
+    const logoUrl =
+      row.logoAsset?.visibility === 'PUBLIC' && row.logoAsset.status === 'PUBLISHED'
+        ? this.storage.getPublicUrl(row.logoAsset.storageKey)
+        : undefined;
+    const coverUrl =
+      row.coverAsset?.visibility === 'PUBLIC' && row.coverAsset.status === 'PUBLISHED'
+        ? this.storage.getPublicUrl(row.coverAsset.storageKey)
+        : undefined;
     return { logoUrl, coverUrl };
   }
 
@@ -61,7 +65,7 @@ export class VendorsService {
         return toVendorCard(row, logoUrl, coverUrl);
       });
       return {
-        data,
+        items: data,
         meta: {
           page: dto.page,
           limit: dto.limit,
@@ -96,7 +100,7 @@ export class VendorsService {
         return toAdminVendorDetail(row, logoUrl, coverUrl);
       });
       return {
-        data,
+        items: data,
         meta: {
           page: dto.page,
           limit: dto.limit,
@@ -126,11 +130,34 @@ export class VendorsService {
     dto: UpdateVendorProfileDto,
   ): Promise<AdminVendorDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lock(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) {
         throw new VendorNotFoundError(id);
       }
+      if (current.vendor.operationalStatus === 'READY_FOR_SALE') {
+        const provinceId =
+          dto.provinceId === undefined ? current.vendor.provinceId : dto.provinceId;
+        const logoAssetId =
+          dto.logoAssetId === undefined ? current.vendor.logoAssetId : dto.logoAssetId;
+        const coverAssetId =
+          dto.coverAssetId === undefined ? current.vendor.coverAssetId : dto.coverAssetId;
+        const description =
+          dto.description === undefined ? current.vendor.description : dto.description;
+        if (!provinceId || !logoAssetId || !coverAssetId || !description?.trim()) {
+          throw new ResourceConflictError(
+            'Chuyển vendor OFFLINE trước khi bỏ thông tin hồ sơ bắt buộc',
+          );
+        }
+      }
+      const assets = [dto.logoAssetId, dto.coverAssetId].filter(
+        (id): id is string => typeof id === 'string',
+      );
+      await this.media.requirePublicImages(assets, tx);
+      if (dto.provinceId && !(await this.repo.isProvinceActive(dto.provinceId, tx)))
+        throw new ResourceConflictError('Địa phương không hoạt động');
       await this.repo.updateProfile(id, dto, tx);
+      await this.repo.audit(userId, id, 'VENDOR_PROFILE_UPDATED', tx);
       const updatedRow = await this.repo.findById(id, tx);
       if (!updatedRow) throw new VendorNotFoundError(id);
       const { logoUrl, coverUrl } = this.resolveUrls(updatedRow);
@@ -145,11 +172,31 @@ export class VendorsService {
     dto: UpdateVendorOperationDto,
   ): Promise<AdminVendorDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lock(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) {
         throw new VendorNotFoundError(id);
       }
+      if (dto.operationalStatus === 'READY_FOR_SALE') {
+        const vendor = current.vendor;
+        if (
+          !(dto.isActive ?? vendor.isActive) ||
+          !(await this.repo.hasAcceptedApplication(id, tx)) ||
+          !vendor.displayName?.trim() ||
+          !vendor.description?.trim() ||
+          !vendor.provinceId ||
+          !vendor.logoAssetId ||
+          !vendor.coverAssetId ||
+          !(await this.repo.isProvinceActive(vendor.provinceId, tx))
+        ) {
+          throw new ResourceConflictError(
+            'Vendor cần hồ sơ onboarding ACCEPTED, active, tên hiển thị, mô tả, logo, cover và địa phương hoạt động trước khi READY_FOR_SALE',
+          );
+        }
+        await this.media.requirePublicImages([vendor.logoAssetId, vendor.coverAssetId], tx);
+      }
       await this.repo.updateOperation(id, dto, tx);
+      await this.repo.audit(userId, id, 'VENDOR_OPERATION_UPDATED', tx);
       const updatedRow = await this.repo.findById(id, tx);
       if (!updatedRow) throw new VendorNotFoundError(id);
       const { logoUrl, coverUrl } = this.resolveUrls(updatedRow);
@@ -164,11 +211,13 @@ export class VendorsService {
     dto: UpdateVendorFeaturedDto,
   ): Promise<AdminVendorDetail> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.repo.lock(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) {
         throw new VendorNotFoundError(id);
       }
       await this.repo.updateFeatured(id, dto, tx);
+      await this.repo.audit(userId, id, 'VENDOR_FEATURED_UPDATED', tx);
       const updatedRow = await this.repo.findById(id, tx);
       if (!updatedRow) throw new VendorNotFoundError(id);
       const { logoUrl, coverUrl } = this.resolveUrls(updatedRow);

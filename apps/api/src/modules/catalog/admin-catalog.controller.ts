@@ -12,7 +12,10 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiParam, ApiBody } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'nestjs-zod';
 
+import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 
@@ -38,48 +41,52 @@ export class AdminCatalogController {
 
   @Get()
   @ApiGetAdminCategories()
-  async getCategories(
-    @CurrentUser() user: AuthContext,
-  ): Promise<{ data: AdminCategoryResponse[] }> {
+  async getCategories(@CurrentUser() user: AuthContext): Promise<AdminCategoryResponse[]> {
     const data = await this.service.getCategoriesForAdmin(user.id);
-    return { data };
+    return data;
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @ResourceLocation({ path: '/api/v1/admin/categories' })
   @ApiCreateAdminCategory()
+  @ApiBody({ type: CreateCategoryDto })
   async createCategory(
     @CurrentUser() user: AuthContext,
-    @Body() dto: CreateCategoryDto,
-  ): Promise<{ data: AdminCategoryResponse }> {
+    @Body(new ZodValidationPipe(CreateCategoryDto)) dto: CreateCategoryDto,
+  ): Promise<AdminCategoryResponse> {
     const data = await this.service.createCategory(user.id, dto);
-    return { data };
+    return data;
   }
 
   @Get(':id')
   @ApiGetAdminCategoryById()
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async getCategoryById(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-  ): Promise<{ data: AdminCategoryResponse }> {
+  ): Promise<AdminCategoryResponse> {
     const data = await this.service.getCategoryByIdForAdmin(id, user.id);
-    return { data };
+    return data;
   }
 
   @Patch(':id')
   @ApiUpdateAdminCategory()
+  @ApiBody({ type: UpdateCategoryDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async updateCategory(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body() dto: UpdateCategoryDto,
-  ): Promise<{ data: AdminCategoryResponse }> {
+    @Body(new ZodValidationPipe(UpdateCategoryDto)) dto: UpdateCategoryDto,
+  ): Promise<AdminCategoryResponse> {
     const data = await this.service.updateCategory(id, user.id, dto);
-    return { data };
+    return data;
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiDeleteAdminCategory()
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
   async deleteCategory(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,

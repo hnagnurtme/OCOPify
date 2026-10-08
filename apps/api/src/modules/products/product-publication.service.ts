@@ -21,6 +21,7 @@ export class ProductPublicationService {
   async publishProduct(productId: string, tx: Tx): Promise<ProductEntity> {
     const now = new Date();
 
+    await this.repo.lockProduct(productId, tx);
     const product = await this.repo.findById(productId, tx);
     if (!product) {
       throw new ProductNotFoundError(productId);
@@ -80,7 +81,7 @@ export class ProductPublicationService {
     const hasValidImage = images.some(
       (img) =>
         img.asset?.visibility === 'PUBLIC' &&
-        ['VERIFIED', 'PUBLISHED'].includes(img.asset.status) &&
+        img.asset.status === 'PUBLISHED' &&
         !img.asset.deletedAt,
     );
 
@@ -107,6 +108,11 @@ export class ProductPublicationService {
     }
 
     await this.repo.setPublicationStatus(productId, 'PUBLISHED', now, tx);
+    if (!(await this.repo.isPubliclyEligible(productId, tx))) {
+      throw new ProductPublicationEligibilityError(
+        'Sản phẩm chưa đủ điều kiện công khai; kiểm tra danh mục cha, vùng miền, hình ảnh và chứng nhận.',
+      );
+    }
     const updated = await this.repo.findById(productId, tx);
     if (!updated) {
       throw new ProductNotFoundError(productId);
@@ -116,6 +122,7 @@ export class ProductPublicationService {
 
   /** Rút sản phẩm về bản thảo (DRAFT) */
   async unpublishProduct(productId: string, tx: Tx): Promise<ProductEntity> {
+    await this.repo.lockProduct(productId, tx);
     const product = await this.repo.findById(productId, tx);
     if (!product) {
       throw new ProductNotFoundError(productId);

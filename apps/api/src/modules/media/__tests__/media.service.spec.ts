@@ -22,6 +22,7 @@ describe('MediaService', () => {
 
   beforeEach(() => {
     mockRepo = {
+      audit: vi.fn(),
       insert: vi.fn(),
       findById: vi.fn(),
       updateStatus: vi.fn(),
@@ -37,11 +38,11 @@ describe('MediaService', () => {
     };
 
     mockStorage = {
-      generatePresignedUploadUrl: vi.fn().mockResolvedValue({
+      createMediaUpload: vi.fn().mockResolvedValue({
         uploadUrl: 'https://r2.cloudflarestorage.com/mock-upload',
         storageKey: 'media/public/uuid.jpg',
       }),
-      checkObjectExists: vi.fn(),
+      finalizeMediaUpload: vi.fn(),
       getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.vn/media/public/uuid.jpg'),
     };
 
@@ -83,6 +84,7 @@ describe('MediaService', () => {
     expect(result.uploadUrl).toBe('https://r2.cloudflarestorage.com/mock-upload');
     expect(result.asset.id).toBe(mockAssetId);
     expect(result.asset.status).toBe('PENDING');
+    expect(result.asset.publicUrl).toBeUndefined();
   });
 
   it('phải ném lỗi nếu xác nhận upload mà file chưa tồn tại trên R2', async () => {
@@ -91,14 +93,16 @@ describe('MediaService', () => {
       storageKey: 'media/public/mock.jpg',
       status: 'PENDING',
     });
-    (mockStorage.checkObjectExists as ReturnType<typeof vi.fn>).mockResolvedValue(false);
+    (mockStorage.finalizeMediaUpload as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error('Invalid image'),
+    );
 
     await expect(service.confirmUpload(mockAssetId, mockUserId, {})).rejects.toThrow(
       MediaUploadNotVerifiedError,
     );
   });
 
-  it('phải xác nhận thành công và đổi status sang VERIFIED nếu file tồn tại trên R2', async () => {
+  it('phải xác nhận thành công và xuất bản ảnh với metadata từ bytes thay vì kích thước client khai báo', async () => {
     (mockRepo.findById as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: mockAssetId,
       storageKey: 'media/public/mock.jpg',
@@ -107,7 +111,13 @@ describe('MediaService', () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    (mockStorage.checkObjectExists as ReturnType<typeof vi.fn>).mockResolvedValue(true);
+    (mockStorage.finalizeMediaUpload as ReturnType<typeof vi.fn>).mockResolvedValue({
+      storageKey: 'media/public/final.webp',
+      mimeType: 'image/webp',
+      sizeBytes: 512,
+      width: 600,
+      height: 300,
+    });
     (mockRepo.updateStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
       id: mockAssetId,
       storageKey: 'media/public/mock.jpg',
@@ -117,7 +127,7 @@ describe('MediaService', () => {
       width: 1200,
       height: 600,
       visibility: 'PUBLIC',
-      status: 'VERIFIED',
+      status: 'PUBLISHED',
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -127,11 +137,17 @@ describe('MediaService', () => {
       height: 600,
     });
 
-    expect(result.status).toBe('VERIFIED');
+    expect(result.status).toBe('PUBLISHED');
     expect(mockRepo.updateStatus).toHaveBeenCalledWith(
       mockAssetId,
-      'VERIFIED',
-      { width: 1200, height: 600 },
+      'PUBLISHED',
+      {
+        storageKey: 'media/public/final.webp',
+        mimeType: 'image/webp',
+        sizeBytes: 512,
+        width: 600,
+        height: 300,
+      },
       expect.anything(),
     );
   });

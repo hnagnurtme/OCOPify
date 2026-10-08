@@ -38,3 +38,11 @@ export class CategoryHasChildrenError extends AppError {
     super('Không thể xóa danh mục đang chứa các danh mục con');
   }
 }
+
+export class CategoryHasProductsError extends AppError {
+  readonly code = ERROR_CODES.CATEGORY_HAS_PRODUCTS;
+  readonly status = HttpStatus.CONFLICT;
+  constructor() {
+    super('Không thể xóa danh mục đang chứa sản phẩm');
+  }
+}

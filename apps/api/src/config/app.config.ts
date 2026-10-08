@@ -45,6 +45,8 @@ export interface StorageSettings {
   secretAccessKey?: string | undefined;
   bucketName: string;
   publicDomain?: string | undefined;
+  mediaPrivateBucketName?: string | undefined;
+  mediaPublicBucketName?: string | undefined;
 }
 
 /**
@@ -149,6 +151,8 @@ export class AppConfig {
       secretAccessKey: this.env.R2_SECRET_ACCESS_KEY,
       bucketName: this.env.R2_BUCKET_NAME,
       publicDomain: this.env.R2_PUBLIC_DOMAIN,
+      mediaPrivateBucketName: this.env.R2_MEDIA_PRIVATE_BUCKET_NAME,
+      mediaPublicBucketName: this.env.R2_MEDIA_PUBLIC_BUCKET_NAME,
     };
   }
 }

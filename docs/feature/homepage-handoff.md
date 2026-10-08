@@ -1,168 +1,203 @@
 ---
-title: Bàn giao triển khai HomePage OCOPify sau schema 2C
+title: Bàn giao HomePage OCOPify đến Phase 6
 status: active
-updated: 2026-10-07
+updated: 2026-10-08
 ---
 
-# Bàn giao HomePage cho người dùng và Antigravity
+# Bàn giao backend HomePage đến Phase 6
 
-## 1. Đọc trước khi tiếp tục
+## 1. Phạm vi đã chốt
 
-- Quy chuẩn: `AGENTS.md`, `docs/rules/`, `docs/adr/`.
-- Contract và nghiệp vụ: [homepage-backend.md](homepage-backend.md).
-- Toàn bộ lộ trình: [homepage-backend-plan.md](homepage-backend-plan.md).
-- Repo thật là OCOPify, không thực hiện thay đổi tại repo boilerplate.
-- Người dùng mặc định tự code; chỉ apply khi người dùng yêu cầu. Lượt bàn giao
-  này được phép tạo hai tests 2C và cập nhật docs; không tự triển khai API.
-- Antigravity phụ trách frontend; backend theo các lát cắt bên dưới.
-- Không in secrets hoặc nội dung `.env`/MCP credentials khi thu thập context.
+Theo yêu cầu mới nhất, đợt này **dừng code ở Phase 6**. Phase 7–10 chỉ được thiết kế
+và bàn giao; không coi chúng là đã triển khai. Phần Promotions/Content và migration
+0007 tạo thử trong quá trình làm đã được gỡ trước khi apply migration.
 
-## 2. Hiện trạng
+Đọc theo thứ tự:
 
-| Phần                              | Trạng thái                                   |
-| --------------------------------- | -------------------------------------------- |
-| 1 — DB runtime/context            | Đã triển khai; có tests transaction và RLS   |
-| 2A — Media/catalog schema         | Migration 0003 và catalog-schema tests       |
-| 2B — Products/vendor schema       | Migration 0004 và product-schema tests       |
-| 2C — Promotions/content schema    | Migration 0005; hai tests mới trong lượt này |
-| 2D — Visitor/interactions schema  | Chưa triển khai                              |
-| Module API Media/Catalog/HomePage | Chưa nghiệm thu; không coi schema là API     |
+1. AGENTS.md, docs/rules/, docs/adr/.
+2. [Contract nghiệp vụ](homepage-backend.md).
+3. [Bảng lộ trình](homepage-backend-plan.md).
+4. [Hướng dẫn triển khai các phase tiếp theo](homepage-next-phases.md).
 
-Không sửa lại các migration đã apply. Các thiếu sót phát hiện sau này phải fix
-forward. Không cần generate contract chỉ vì bổ sung tests/schema.
+Mọi thao tác dùng just. Không đổi runtime sang tài khoản owner/postgres để tránh
+lỗi RLS. Không sửa migration đã apply. Không chỉnh hai file generated contract.
 
-### Test files
+## 2. Trạng thái thực tế
 
-- `catalog-schema.integration.spec.ts`: nền media, category, region, province.
-- `product-schema.integration.spec.ts`: sản phẩm, variant, ảnh, chứng nhận.
-- `promotions-schema.integration.spec.ts`: chiến dịch, giá sale, liên kết variant,
-  RLS, grants, timestamps, exclusion constraint và transaction đồng thời.
-- `content-schema.integration.spec.ts`: banner/story, CTA storage, quan hệ,
-  nullability, constraints, timestamps và RLS.
+| Nhóm                  | Đầu ra                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Phase 0–1             | Contract nghiệp vụ, runtime DB role/context, TransactionManager                                                     |
+| Schema 2A–2C          | Migrations 0003–0005, constraints và tests schema                                                                   |
+| Phase 3               | Media upload staging riêng tư; decode/re-encode ảnh; finalize trạng thái; chống archive asset đang tham chiếu       |
+| Phase 4               | Public catalog/geography; admin category CRUD; kiểm tra chu trình, category có con/sản phẩm, ảnh hợp lệ             |
+| Phase 5               | Public/admin vendor; kiểm tra chuyển READY_FOR_SALE; counts thật; mapper public không PII                           |
+| Phase 6               | Product/variant/image/certification admin; publication; public list/detail/vendor products; batch projection nội bộ |
+| Migration 0006        | Mở RLS public cho catalog sản phẩm bằng predicates tránh recursion                                                  |
+| Phase 7/8             | Có schema; **chưa có module/API**                                                                                   |
+| Schema 2D, Phase 9/10 | **Chưa triển khai**                                                                                                 |
 
-Hai tests mới dùng DATABASE_URL runtime để kiểm tra. Fixture thông thường nằm
-trong transaction rollback. Test concurrency có campaign commit thật, chỉ dùng
-MIGRATION_DATABASE_URL để xóa đúng UUID fixture trong finally. Chạy trên database
-kiểm thử riêng đã migrate; không chạy integration trên production.
+**Code hoàn tất không đồng nghĩa dữ liệu vận hành đã sẵn sàng.** Chưa nghiệm thu
+upload bằng R2 thật vì môi trường hiện chỉ có một bucket. Chưa nhập bộ địa danh và
+nội dung thương mại đã được chủ dự án xác nhận. Không tạo dữ liệu giả để lấp chỗ trống.
 
-## 3. Những điều chưa hoàn thành dù schema tests pass
+## 3. Các điểm quan trọng đã sửa
 
-1. Tám bảng 2B/2C hiện chỉ cho admin context. Không dùng admin context cho GET
-   public để né policy. Thiết kế migration mở quyền cùng tests khi làm module.
-2. RLS không được tạo vòng products → certifications/variants → products.
-   Phải chốt hướng phụ thuộc policy trước khi mở public; đây là công việc còn mở.
-3. Product public phải kiểm tra vendor active/READY_FOR_SALE/chưa xóa, category
-   và tổ tiên hợp lệ, cert VERIFIED/current/còn hạn, variant mặc định active/giá
-   dương, thumbnail public hợp lệ. Kiểm tra khi đọc, không chỉ lúc publish.
-4. Giá sale phải nhỏ hơn giá variant, currency khớp; kiểm tra lại lúc đọc nếu giá
-   variant thay đổi. CHECK hiện tại chỉ bảo vệ giá dương và phạm vi số nguyên.
-5. Banner JSONB CHECK chỉ kiểm tra object và tổ hợp CTA. Cần Zod strict theo từng
-   target type, kiểm tra đích và không cho URL/scheme tùy ý.
-6. Story Markdown cần validation và renderer an toàn; không tin nội dung DB là
-   HTML an toàn. Reading time được tính, không nhập số mẫu.
-7. Không có đơn hàng, thanh toán, reviews, shipping hay giỏ hàng hoạt động.
-8. Chứng nhận OCOP 3/4/5 sao độc lập với rating người mua. Sold=0, rating=null,
-   ratingCount=0, không cam kết giao 24h nếu chưa có dữ liệu thật.
+- Controller HomePage trả payload hoặc { items, meta }; global interceptor tạo
+  đúng một envelope { data, meta? }.
+- ZodValidationPipe được khai báo rõ ở Body/Query. Không phụ thuộc decorator
+  metadata khi chạy tsx/Vitest. ApiBody/ApiQuery đi cùng để contract có request schema.
+- Response schema Zod nằm trong các file *.response.ts; mapper types suy ra từ
+  schema. Swagger responses có schema thật, frontend không phải tự viết DTO.
+- API admin dùng security scheme access-token. POST 201 có Location của
+  representation trả về; publication trả 200 và DELETE 204 không có body.
+- Sửa read-after-write: đọc kết quả bằng **cùng tx**, không mở transaction thứ hai.
+- Sửa vendor filter trước pagination/count; admin product summary không dùng
+  OCOP 3 sao/giá 0/variant ID rỗng làm dữ liệu thay thế.
+- Tách products-public.repository.ts khỏi products.repository.ts.
+  Hai repository đều nội bộ module, không export qua index.ts.
+- Default variant/current certification được thay trong transaction, khóa product.
+  Chứng nhận mới luôn PENDING/not-current; verify chuyển VERIFIED/current.
+  Verify chỉ áp dụng PENDING trong thời hạn hiệu lực với tài liệu PRIVATE/VERIFIED.
+  Revoke thay status + isCurrent cùng một UPDATE, giữ thông tin người duyệt.
+  Không tái duyệt REVOKED. PATCH chứng nhận không nhận isCurrent.
+- Audit cùng transaction cho thay đổi quản trị catalog, media, vendor, product
+  và quyết định duyệt/thu hồi chứng nhận.
+- Ảnh gắn category/vendor/product phải PUBLIC/PUBLISHED. Shared row lock trên
+  asset và exclusive lock khi archive bảo vệ thao tác kiểm tra/gắn ảnh.
+- Vendor chuyển READY_FOR_SALE phải có hồ sơ ACCEPTED gắn approvedVendorId, active,
+  tên hiển thị, mô tả, logo/cover hợp lệ và địa phương hoạt động.
+  Không yêu cầu đã có sản phẩm published, tránh phụ thuộc vòng.
+- Hạng OCOP, rating người mua và sold count độc lập. Hiện soldCount=0,
+  ratingAverage=null, ratingCount=0.
 
-## 4. Thứ tự ưu tiên tiếp theo
+## 4. RLS 0006 và cách mở rộng
 
-**3 Media → 4 Catalog → 5 Vendors → 6 Products → 7 Promotions / 8 Content →
-2D schema → 9 Browsing sessions → 10 Recommendations.**
+catalog_category_is_public(uuid) kiểm tra category và toàn bộ tổ tiên, có cycle
+guard. catalog_product_is_public(uuid) kiểm tra vendor ready/active, product
+published, category/tổ tiên, province/region active, default variant giá dương,
+chứng nhận hiện hành trong hạn và ảnh public/published.
 
-Authorization, audit, OpenAPI, tests và bàn giao frontend thực hiện cùng từng
-module; không để cuối dự án. Không thêm schema 2D trước chỉ vì muốn đủ các bảng.
+Hai hàm trả **boolean**, SECURITY DEFINER với search_path cố định và quan hệ được
+qualify đầy đủ. EXECUTE bị revoke khỏi PUBLIC, chỉ cấp runtime app. Policy vẫn
+**một policy/table** với ENABLE/FORCE RLS. Migration owner có nhánh đọc tin cậy
+để predicates không tự lặp qua RLS. WITH CHECK runtime vẫn chỉ cho admin.
 
-### Phase 3 — Media: việc cần làm ngay tiếp theo
+Không cấp owner membership, BYPASSRLS, superuser hoặc CREATE schema cho runtime.
+Không tạo helper SECURITY DEFINER trả raw row/PII. Test phải xác nhận app không
+phải owner/member, public thấy đúng sản phẩm hợp lệ và không ghi được.
 
-Đọc `integrations/storage/storage.interface.ts`, `r2-storage.service.ts`, các
-call sites onboarding, `media-assets.ts`, env schema, AppConfig và storage tests.
-Adapter hiện tại dùng một bucket; `isPublic` chủ yếu quyết định có trả public URL.
-Không coi cờ này là cơ chế phân quyền object.
+GET public chạy runAsPublic (transaction READ ONLY), không dùng runAsAdmin.
+Các modes customer/visitor/vendor không tự động có quyền catalog SQL: endpoint
+catalog vẫn chọn public context có chủ đích.
 
-- Chốt private/staging và public storage thực tế, cấu hình env/example tương ứng.
-- Giữ tương thích onboarding và tài liệu pháp lý hiện có.
-- Bổ sung metadata/size/read để xác minh magic bytes và kích thước ảnh thật.
-- Không coi presigned PUT hoặc MIME header là bằng chứng upload hợp lệ.
-- Thiết kế promote sang object public không thể bị ghi đè bằng URL upload cũ.
-  Dùng key đích riêng và cơ chế chống thay đổi object giữa xác minh/publish.
-- Không gọi I/O R2 dài trong transaction DB. Recheck trạng thái khi commit.
-- Xử lý confirmation lặp, upload chưa tồn tại, sai loại/kích thước, object orphan.
-- Archive asset phải kiểm tra tham chiếu từ catalog, vendor, product và content.
+## 5. API và service đã có
 
-Files module dự kiến: `media.module.ts`, `admin-media.controller.ts`,
-`media.service.ts`, `media.repository.ts`, `media.mapper.ts`, `media.openapi.ts`,
-`dto/`, `errors/`, `__tests__/`, `index.ts`. Không export repository.
+Public HTTP:
 
-Endpoints theo plan:
+```text
+GET /api/v1/categories
+GET /api/v1/regions
+GET /api/v1/provinces?regionCode=...
+GET /api/v1/vendors?isFeatured=true&page=1&limit=3
+GET /api/v1/vendors/:slug
+GET /api/v1/products?ocopStarRating=5&isFeatured=true&page=1&limit=4
+GET /api/v1/products/:slug
+GET /api/v1/vendors/:slug/products?page=1&limit=20
+```
 
-- POST `/api/v1/admin/media/uploads`.
-- POST `/api/v1/admin/media/:id/confirmation`.
-- GET `/api/v1/admin/media/:id`.
-- DELETE `/api/v1/admin/media/:id`.
+Admin routes của Media/Catalog/Vendors/Products xem OpenAPI. Admin list products
+lọc vendor bằng vendorSlug; không thêm vendorId vào request DTO. Vendor gán cho
+product mới lấy từ URL admin sau kiểm tra quyền.
 
-Nghiệm thu: upload ảnh thật trực tiếp R2, xác minh, public URL dùng được; file
-sai bị từ chối; tài liệu private không public; không làm hỏng onboarding.
+Public service của Products:
 
-### Phase 4 — Catalog
+```typescript
+getPublicCardsByIds(ids: string[], tx: Tx): Promise<ProductCard[]>
+getPublicVariantsByIds(ids: string[], tx: Tx): Promise<{
+  variantId: string;
+  variantName: string;
+  priceMinor: number;
+  currencyCode: string;
+  product: ProductCard;
+}[]>
+getVendorLiveProductCounts(vendorId: string): Promise<{
+  publishedProductCount: number;
+  fiveStarProductCount: number;
+}>
+```
 
-- GET categories/regions/provinces; admin quản lý category.
-- Chuẩn hóa nguồn địa danh; không seed địa giới phỏng đoán.
-- Chặn chu trình cây, kiểm tra tổ tiên active, xử lý category đang có product.
-- Response không chứa Tailwind class hoặc React component.
+Hai batch methods không mở transaction khác; caller truyền tx đang quản lý.
+IDs không còn eligibility bị loại; caller ghép lại thứ tự theo IDs của mình.
+Không giả định kết quả đủ số lượng hoặc giữ nguyên thứ tự đầu vào.
+Giới hạn số IDs ở caller; không truyền toàn bộ catalog không giới hạn.
 
-### Phase 5 — Vendors
+Antigravity dùng types từ @repo/api-contract, API client apps/web/src/lib/http/client.ts,
+TanStack Query cho server state, URL cho filter/page. Giữ meta khi client unwrap data.
+Rating null nghĩa là chưa có đánh giá, không đổi thành rating 0 sao.
+Không thêm checkout/COD/giao 24h với hành vi giả.
 
-- Profile public, logo/cover, tỉnh, featured và ready-for-sale.
-- Giữ các cột địa chỉ cũ theo expand/contract.
-- READY_FOR_SALE không yêu cầu đã có product published để tránh vòng điều kiện.
-- Featured vendor công khai cần có product đủ điều kiện; whitelist response,
-  không trả thông tin pháp lý private từ row vendor.
+## 6. R2: cấu hình thực tế còn phải làm
 
-### Phase 6 — Products
+```dotenv
+R2_MEDIA_PRIVATE_BUCKET_NAME=<private-bucket>
+R2_MEDIA_PUBLIC_BUCKET_NAME=<public-bucket>
+R2_PUBLIC_DOMAIN=https://<domain-cua-public-bucket>
+```
 
-- Admin CRUD, variant/gallery/certification, publication, public cards/detail.
-- Service mở transaction; repository nhận tx; đổi default/current phải khóa
-  product và thực hiện nguyên tử, không để hai request vượt điều kiện.
-- Không dùng khả năng CASL manage Product dạng string để suy ra Platform Admin.
-- Chứng nhận VERIFIED không được sửa âm thầm bằng chứng; thay thế và xác minh lại.
-- Chốt public RLS không đệ quy trước API, test cả private/draft/expired/revoked.
-- Mapper bigint → JSON number có kiểm tra safe integer; frontend dùng contract.
+Hai bucket phải khác nhau; thiếu cấu hình thì luồng media mới từ chối hoạt động.
+Không cần thay docker-compose. Không đưa access key/secret vào frontend.
 
-### Phase 7 — Promotions / Phase 8 — Content
+1. Kiểm kê bucket đang có: public domain/r2.dev, tài liệu onboarding và ảnh cũ.
+   Prefix private không phải ACL.
+2. Private bucket phải tắt public access. Public domain chỉ gắn public bucket.
+   R2_BUCKET_NAME vẫn phục vụ onboarding cũ; code không tự di chuyển hay thay
+   chính sách truy cập object cũ.
+3. Cấu hình CORS PUT cho private staging theo origin web được phép.
+   Presigned PUT có TTL 15 phút.
+4. Client upload staging rồi gọi confirmation. Backend đọc tối đa 10 MiB, decode
+   JPEG/PNG/WebP tĩnh với giới hạn 40 triệu pixels, loại metadata và encode WebP.
+   Tên file cuối ngẫu nhiên mới, không phải key presigned cũ.
+5. PUBLIC được ghi sang public bucket và PUBLISHED; PRIVATE giữ private bucket
+   và VERIFIED. Width/height/size/MIME cuối lấy từ ảnh đã xử lý.
+   Width/height client gửi chỉ là metadata tương thích, không được tin cậy.
+6. Media mới hỗ trợ **ảnh tĩnh**, kể cả bản scan chứng nhận. Chưa có luồng PDF;
+   không mở MIME PDF chỉ bằng kiểm tra tên file.
+7. Cấu hình lifecycle xóa staging cũ sau khoảng thời gian vượt TTL upload.
+   Dọn object final không được DB tham chiếu bằng đối soát có grace period;
+   không xóa toàn bucket/prefix. DB commit lỗi/confirm cạnh tranh có thể để lại
+   object normalized không được tham chiếu.
+8. Nếu đổi domain/bucket chứa ảnh cũ, chỉ di chuyển asset đã xác minh PUBLIC;
+   private documents không được copy vào public bucket.
 
-- Promotions: chiến dịch hiện hành, countdown serverTime, danh sách variant sale.
-- Dùng exclusion constraint làm chốt chống lịch chồng. Hai ghi cạnh tranh có thể
-  gặp deadlock `40P01`; cần thiết kế thứ tự khóa hoặc retry toàn transaction có
-  giới hạn. Lỗi chồng lịch `23P01` map domain conflict, không retry vô hạn.
-- Content: admin/public banners và stories; validation CTA/Markdown; xác minh
-  ảnh public; lịch banner `[starts_at, ends_at)`, ends_at NULL là không hết hạn.
-- Catalog CTA chỉ nhận các filter trong contract đã chốt.
+Nghiệm thu thật: upload ảnh, thử file giả MIME, sửa staging sau confirmation không
+làm đổi ảnh final, URL công khai của tài liệu private phải không truy cập được.
+Unit tests storage mock SDK/bytes không thay thế nghiệm thu cấu hình Cloudflare.
 
-### Phase 2D / 9 / 10 — Cá nhân hóa
+## 7. Dữ liệu và kiểm chứng trước frontend
 
-- Visitor token lưu hash, TTL 30 ngày; hành vi giữ 90 ngày.
-- Chủ thể event là user XOR visitor; event idempotency theo chủ thể.
-- Phiên/hành vi phải có policy sở hữu riêng, không áp public read-only để ghi.
-- Snapshot gợi ý 5 phút; personalization dựa hành vi thật, có fallback khi mới vào.
-- Không xây AI Worker/LLM ở lượt đầu; lọc lại public eligibility khi trả kết quả.
+- Nạp địa danh từ nguồn được team chốt/version hóa; không hardcode số tỉnh từ
+  Figma, không suy mã hành chính từ nhãn. API chỉ đọc rows active.
+- Vendor phải qua onboarding. Admin nhập category → media → vendor profile/
+  operation → draft product → variant/image → certification → publication.
+- Sản phẩm chưa đủ điều kiện cần sửa dữ liệu, không tắt RLS.
+- Kiểm tra R2, PostgreSQL và Redis thật trong môi trường triển khai.
+- Không chạy integration trên production: test HTTP có fixture commit và
+  cleanup đúng UUID; test RLS dùng runtime role và rollback.
 
-## 5. Bàn giao cho Antigravity
+```bash
+just db-migrate
+just contract
+just test-integration
+just verify
+```
 
-- DTO chỉ từ `@repo/api-contract`; không viết response types thủ công.
-- Frontend dùng shared design system Figma, semantic tokens, cn/variants, i18n.
-- Server state TanStack Query; Zustand cho client state; React Hook Form cho form.
-- HTTP qua client chung; giữ meta pagination khi unwrap response.
-- Chưa có API thì ghi rõ trạng thái tích hợp; không coi mock là dữ liệu thật.
-- Bàn giao mỗi API: route, auth, request/response generated, pagination, domain
-  errors, empty/loading/error states và ví dụ dữ liệu hợp lệ.
-- Product card tách sao chứng nhận OCOP khỏi sao review. Không bịa sold/rating.
+just verify không bao gồm integration. Bộ HTTP mới:
+apps/api/test/homepage-products.integration.spec.ts.
+Bộ RLS public mới:
+apps/api/src/core/database/**tests**/storefront-access.integration.spec.ts.
 
-## 6. Commands và tiêu chí nghiệm thu
+## 8. Lượt làm việc tiếp theo
 
-- Mọi lệnh build/test/migration qua `just`.
-- Schema đổi: generate → review + RLS/triggers → migrate DB dev/test.
-- API/DTO đổi: `just contract`, giữ cả openapi.json và generated.ts.
-- TS đổi: `just lint`, `just typecheck`.
-- Nghiệm thu: `just test-integration`, `just verify`.
-- Đánh dấu phase hoàn thành theo bằng chứng; schema hoàn thành không có nghĩa
-  public APIs và nghiệp vụ tương ứng đã hoàn thành.
+Đọc homepage-next-phases.md, kiểm tra git status/migrations thực tế, sau đó làm
+Phase 7 hoặc Phase 8 theo từng lát cắt. Không đánh dấu toàn HomePage hoàn tất
+khi mới có Products. Không apply bước tương lai nếu người dùng chỉ yêu cầu tài liệu.

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
+import type { MediaService } from '@/modules/media/index.js';
 import { VendorNotFoundError } from '@/modules/vendors/errors/vendor.errors.js';
 import { type VendorsRepository } from '@/modules/vendors/vendors.repository.js';
 import { VendorsService } from '@/modules/vendors/vendors.service.js';
@@ -19,6 +20,11 @@ describe('VendorsService', () => {
 
   beforeEach(() => {
     mockRepo = {
+      audit: vi.fn(),
+      lock: vi.fn(),
+      hasAcceptedApplication: vi.fn().mockResolvedValue(true),
+      isProvinceActive: vi.fn().mockResolvedValue(true),
+
       findPublicVendors: vi.fn(),
       findPublicBySlug: vi.fn(),
       findAllForAdmin: vi.fn(),
@@ -47,6 +53,7 @@ describe('VendorsService', () => {
       mockRepo as VendorsRepository,
       mockTxManager as TransactionManager,
       mockStorage as StorageProvider,
+      { requirePublicImages: vi.fn() } as unknown as MediaService,
     );
   });
 
@@ -79,9 +86,9 @@ describe('VendorsService', () => {
     });
 
     const result = await service.getPublicVendors({ page: 1, limit: 3, isFeatured: true });
-    expect(result.data).toHaveLength(1);
-    expect(result.data[0]?.displayName).toBe('HTX Nông Nghiệp A');
-    expect(result.data[0]?.location?.provinceName).toBe('Hà Nội');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.displayName).toBe('HTX Nông Nghiệp A');
+    expect(result.items[0]?.location?.provinceName).toBe('Hà Nội');
     expect(result.meta.total).toBe(1);
   });
 
@@ -99,6 +106,10 @@ describe('VendorsService', () => {
         id: mockVendorId,
         name: 'HTX B',
         displayName: 'HTX B',
+        description: 'Nông sản',
+        provinceId: mockVendorId,
+        logoAssetId: mockVendorId,
+        coverAssetId: mockVendorId,
         slug: 'htx-b',
         operationalStatus: 'READY_FOR_SALE',
         isActive: true,

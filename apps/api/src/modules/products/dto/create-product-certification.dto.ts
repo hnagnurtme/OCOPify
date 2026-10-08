@@ -11,8 +11,9 @@ export const CreateProductCertificationSchema = z
     issuedAt: z.coerce.date(),
     expiresAt: z.coerce.date(),
     documentAssetId: z.string().uuid(),
-    isCurrent: z.boolean().default(false),
+    isCurrent: z.literal(false).default(false),
   })
+  .strict()
   .refine((data) => data.expiresAt > data.issuedAt, {
     message: 'Ngày hết hạn chứng nhận phải sau ngày cấp',
     path: ['expiresAt'],

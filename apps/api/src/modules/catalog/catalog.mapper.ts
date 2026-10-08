@@ -1,54 +1,32 @@
+import type { z } from 'zod';
+
 import { type categories } from '@/core/database/schema/categories.js';
 import { type mediaAssets } from '@/core/database/schema/media-assets.js';
 import { type provinces } from '@/core/database/schema/provinces.js';
 import { type regions } from '@/core/database/schema/regions.js';
+
+import type {
+  PublicImageSchema,
+  CategorySummarySchema,
+  AdminCategoryResponseSchema,
+  RegionSummarySchema,
+  ProvinceSummarySchema,
+} from './catalog.response.js';
 
 export type CategoryEntity = typeof categories.$inferSelect;
 export type MediaAssetEntity = typeof mediaAssets.$inferSelect;
 export type RegionEntity = typeof regions.$inferSelect;
 export type ProvinceEntity = typeof provinces.$inferSelect;
 
-export interface PublicImage {
-  url: string;
-  altText: string;
-  width: number | null;
-  height: number | null;
-}
+export type PublicImage = z.infer<typeof PublicImageSchema>;
 
-export interface CategorySummary {
-  id: string;
-  slug: string;
-  name: string;
-  parentId: string | null;
-  image: PublicImage | null;
-  sortOrder: number;
-}
+export type CategorySummary = z.infer<typeof CategorySummarySchema>;
 
-export interface AdminCategoryResponse {
-  id: string;
-  slug: string;
-  name: string;
-  parentId: string | null;
-  imageAssetId: string | null;
-  image: PublicImage | null;
-  sortOrder: number;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export type AdminCategoryResponse = z.infer<typeof AdminCategoryResponseSchema>;
 
-export interface RegionSummary {
-  code: string;
-  slug: string;
-  name: string;
-  sortOrder: number;
-}
+export type RegionSummary = z.infer<typeof RegionSummarySchema>;
 
-export interface ProvinceSummary {
-  code: string;
-  name: string;
-  regionCode: string;
-}
+export type ProvinceSummary = z.infer<typeof ProvinceSummarySchema>;
 
 export function toCategorySummary(
   cat: CategoryEntity,

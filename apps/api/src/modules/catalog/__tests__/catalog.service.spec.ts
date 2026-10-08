@@ -11,6 +11,7 @@ import {
   CategoryNotFoundError,
   CategorySlugConflictError,
 } from '@/modules/catalog/errors/catalog.errors.js';
+import type { MediaService } from '@/modules/media/index.js';
 
 describe('CatalogService', () => {
   let service: CatalogService;
@@ -24,6 +25,11 @@ describe('CatalogService', () => {
 
   beforeEach(() => {
     mockRepo = {
+      audit: vi.fn(),
+      lockCategory: vi.fn(),
+
+      lockTree: vi.fn(),
+      hasProducts: vi.fn().mockResolvedValue(false),
       findPublicCategories: vi.fn(),
       findAllCategoriesForAdmin: vi.fn(),
       findById: vi.fn(),
@@ -55,6 +61,7 @@ describe('CatalogService', () => {
       mockRepo as CatalogRepository,
       mockTxManager as TransactionManager,
       mockStorage as StorageProvider,
+      { requirePublicImages: vi.fn() } as unknown as MediaService,
     );
   });
 

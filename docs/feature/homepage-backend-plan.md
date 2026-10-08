@@ -2,7 +2,7 @@
 title: Kế hoạch triển khai Backend HomePage OCOPify
 description: Lộ trình schema, API quản trị, storefront và cá nhân hóa để triển khai từng phần
 status: draft
-updated: 2026-10-07
+updated: 2026-10-08
 owner: OCOPify
 ---
 
@@ -50,10 +50,10 @@ PostgreSQL local hiện có 9 bảng: `users`, `sessions`, `vendors`, `vendor_me
 |    [x]     | 2B — Schema vendor/products    | Catalog, variants, images, certifications        | 2A                           |
 |    [x]     | 2C — Schema promotions/content | Flash sale, banners, stories                     | 2B                           |
 |    [ ]     | 2D — Schema personalization    | Browsing sessions, interactions                  | 2B                           |
-|    [ ]     | 3 — Media                      | Upload/xác minh tài nguyên                       | 2A                           |
-|    [ ]     | 4 — Catalog                    | Danh mục và địa danh                             | 2A, 3 nếu dùng ảnh           |
-|    [ ]     | 5 — Vendors                    | Hồ sơ công khai, ready-for-sale                  | 2B, 3, 4                     |
-|    [ ]     | 6 — Products                   | CRUD, publication, public cards                  | 2B, 3, 4, 5                  |
+|    [x]     | 3 — Media                      | Upload/xác minh tài nguyên                       | 2A                           |
+|    [x]     | 4 — Catalog                    | Danh mục và địa danh                             | 2A, 3 nếu dùng ảnh           |
+|    [x]     | 5 — Vendors                    | Hồ sơ công khai, ready-for-sale                  | 2B, 3, 4                     |
+|    [x]     | 6 — Products                   | CRUD, publication, public cards                  | 2B, 3, 4, 5                  |
 |    [ ]     | 7 — Promotions                 | Flash sale thật theo lịch                        | 2C, 6                        |
 |    [ ]     | 8 — Content                    | Hero, câu chuyện                                 | 2C, 3; 6 nếu CTA tới product |
 |    [ ]     | 9 — Browsing sessions          | Nhận diện khách vãng lai                         | 1, 2D                        |
@@ -64,17 +64,21 @@ PostgreSQL local hiện có 9 bảng: `users`, `sessions`, `vendors`, `vendor_me
 |    [ ]     | 14 — Kiểm tra phát hành        | Commands, migration, verify                      | Mỗi đợt bàn giao             |
 |    [ ]     | 15 — Bàn giao frontend         | HomePage tích hợp đầy đủ                         | Bàn giao tăng dần            |
 
-**Thứ tự tiếp tục sau schema 2C:** 3 → 4 → 5 → 6 → 7/8 → 2D → 9 → 10. Đã thực hiện schema theo thứ tự 0 → 1 → 2A → 2B → 2C; ưu tiên API Media/Catalog tiếp theo thay vì tiếp tục dồn schema. Phase 11–14 là yêu cầu xuyên suốt, không chờ đến cuối mới làm bảo mật, contract hoặc test.
+**Phạm vi code đợt 2026-10-08 dừng ở Phase 6 theo yêu cầu người dùng.**
+[x] ở Phase 3–6 xác nhận phần implementation/API; nghiệm thu vận hành còn cần
+R2 private/public thật và dữ liệu địa danh/nội dung được team duyệt. Không tự
+đánh dấu toàn bộ HomePage hoàn tất.
 
-Chưa có code nào được coi là hoàn thành chỉ vì file đã được tạo. Mỗi phase phải đạt tiêu chí nghiệm thu của nó.
+**Thứ tự tiếp theo: 7 → 8 → 2D → 9 → 10.** Phase 11–14 đi cùng mỗi module.
+[Hướng dẫn từng file, API, transaction, RLS và tests các phase sau](homepage-next-phases.md).
 
-### Bàn giao và giới hạn của trạng thái hoàn thành
+### Bàn giao và giới hạn trạng thái
 
-Xem [bàn giao triển khai HomePage](homepage-handoff.md) để tiếp tục cùng Antigravity.
-Các dấu hoàn thành 2B/2C chỉ xác nhận **schema, constraints và RLS khởi tạo**;
-không xác nhận đã có API publication/public storefront. Checklist nghiệp vụ chưa
-thực hiện bên dưới vẫn giữ mở. Policy hiện tại của tám bảng 2B/2C chỉ cho admin
-context; public/vendor/customer/visitor chưa được đọc các bảng đó.
+[homepage-handoff.md](homepage-handoff.md) là điểm tiếp nhận hiện trạng.
+Migrations 0003–0005 đã có schema; 0006 mở public cho catalog sản phẩm.
+Bốn bảng Promotions/Content vẫn admin-only, chưa có module API.
+Phần 0007/Promotions/Content tạo dở đã được gỡ và chưa migrate.
+Không dùng admin context cho GET public để vượt qua policy.
 
 ## 3. Nguyên tắc bất biến
 
@@ -286,12 +290,12 @@ index.ts
 | GET    | /admin/media/:id              | Metadata quản trị                      |
 | DELETE | /admin/media/:id              | Archive khi không còn tham chiếu       |
 
-- [ ] Client upload trực tiếp R2; không qua API body.
-- [ ] Xác minh tồn tại, kích thước, magic bytes; không tin MIME header.
-- [ ] Tách staging/private khỏi public assets và tài liệu onboarding.
-- [ ] Hoàn thiện bước publish/promote asset trước khi API nội dung sử dụng URL public.
-- [ ] Không đưa URL CCCD/ĐKKD vào response storefront.
-- [ ] I/O storage ngoài transaction dài; recheck trạng thái khi commit.
+- [x] Client upload trực tiếp R2; không qua API body.
+- [x] Xác minh tồn tại, kích thước, magic bytes; không tin MIME header.
+- [x] Tách staging/private khỏi public assets và tài liệu onboarding.
+- [x] Hoàn thiện bước publish/promote asset trước khi API nội dung sử dụng URL public.
+- [x] Không đưa URL CCCD/ĐKKD vào response storefront.
+- [x] I/O storage ngoài transaction dài; recheck trạng thái khi commit.
 
 **Nghiệm thu:** upload ảnh thật, xác minh, dùng URL hợp lệ; file sai bị từ chối; private files không public.
 
@@ -320,9 +324,9 @@ index.ts
 **Admin:** GET/POST `/admin/categories`, GET/PATCH/DELETE `/admin/categories/:id`.
 
 - [ ] Import dữ liệu địa danh chuẩn có kiểm soát; chưa xây CRUD địa giới đầy đủ.
-- [ ] Public chỉ active; sortOrder + ID ổn định.
-- [ ] Category đang có sản phẩm: chặn archive hoặc yêu cầu chuyển category trước, không âm thầm làm mất dữ liệu.
-- [ ] Không trả Tailwind classes hoặc React icon component từ API.
+- [x] Public chỉ active; sortOrder + ID ổn định.
+- [x] Category đang có sản phẩm: chặn archive hoặc yêu cầu chuyển category trước, không âm thầm làm mất dữ liệu.
+- [x] Không trả Tailwind classes hoặc React icon component từ API.
 
 **Nghiệm thu:** menu có dữ liệu thật, phân cấp không chu trình, dữ liệu inactive không lộ.
 
@@ -351,12 +355,12 @@ index.ts
 
 **Admin:** GET `/admin/vendors`, GET `/admin/vendors/:id`, PATCH `/admin/vendors/:id/profile`, `/operation`, `/featured`.
 
-- [ ] Dùng vendor đã được duyệt onboarding; không thêm đường tạo vendor bỏ qua thẩm định.
-- [ ] READY_FOR_SALE yêu cầu hồ sơ được chấp thuận, active, thông tin public đầy đủ, không đình chỉ.
-- [ ] Không yêu cầu đã có product published để chuyển ready (tránh vòng điều kiện).
-- [ ] Mapper whitelist: id, slug, displayName, description, logo, cover, province, product counts, rating null/0.
-- [ ] Product counts tính thật theo điều kiện public khi Phase 6 hoàn tất; chưa bàn giao count giả.
-- [ ] Featured vendor có ít nhất một product public hợp lệ khi dùng trên HomePage.
+- [x] Dùng vendor đã được duyệt onboarding; không thêm đường tạo vendor bỏ qua thẩm định.
+- [x] READY_FOR_SALE yêu cầu hồ sơ được chấp thuận, active, thông tin public đầy đủ, không đình chỉ.
+- [x] Không yêu cầu đã có product published để chuyển ready (tránh vòng điều kiện).
+- [x] Mapper whitelist: id, slug, displayName, description, logo, cover, province, product counts, rating null/0.
+- [x] Product counts tính thật theo điều kiện public khi Phase 6 hoàn tất; chưa bàn giao count giả.
+- [x] Featured vendor có ít nhất một product public hợp lệ khi dùng trên HomePage.
 
 **Nghiệm thu:** không lộ tax/PII/address detail; vendor offline không xuất hiện; count khớp catalog.
 
@@ -370,9 +374,11 @@ products.controller.ts
 admin-products.controller.ts
 products.service.ts
 products.repository.ts
+products-public.repository.ts
 product-publication.service.ts
 product-certification.service.ts
 product.mapper.ts
+products.response.ts
 products.openapi.ts
 dto/query-products.dto.ts
 dto/create-product.dto.ts
@@ -409,12 +415,12 @@ DELETE /admin/products/:id/publication
 
 Create DTO: name, slug, summary, description, categoryId, originProvinceId. Không nhận vendorId/status/publishedAt/verifiedBy/soldCount/rating. Vendor lấy từ tài nguyên URL sau khi kiểm tra quyền admin.
 
-- [ ] Product/variant DELETE là archive.
-- [ ] Publish kiểm tra vendor ready, category active, dữ liệu đủ, ảnh hợp lệ, variant giá hợp lệ, certification VERIFIED/current/trong hạn.
-- [ ] Không cho PATCH status để bypass publication service.
-- [ ] Khóa/version check cho thao tác cạnh tranh; audit cùng transaction.
-- [ ] Thay chứng nhận hiện hành và default variant trong transaction nguyên tử.
-- [ ] Khi đọc phải kiểm tra lại hết hạn/revoked/vendor offline.
+- [x] Product/variant DELETE là archive.
+- [x] Publish kiểm tra vendor ready, category active, dữ liệu đủ, ảnh hợp lệ, variant giá hợp lệ, certification VERIFIED/current/trong hạn.
+- [x] Không cho PATCH status để bypass publication service.
+- [x] Khóa/version check cho thao tác cạnh tranh; audit cùng transaction.
+- [x] Thay chứng nhận hiện hành và default variant trong transaction nguyên tử.
+- [x] Khi đọc phải kiểm tra lại hết hạn/revoked/vendor offline.
 
 ### API public
 
@@ -428,12 +434,12 @@ Query: page, limit, search, categorySlug, regionCode, provinceCode, ocopStarRati
 
 ProductCard: id, slug, name, summary, thumbnail, origin, vendor summary, ocopStarRating, defaultVariantId, priceMinor, currencyCode, soldCount, ratingAverage, ratingCount.
 
-- [ ] soldCount=0, ratingAverage=null, ratingCount=0; ghi rõ chưa có nguồn orders/reviews.
-- [ ] Giá card là giá default variant; đổi default không làm ưu đãi gắn sai variant.
-- [ ] Tổng và danh sách dùng cùng public filters; sort phụ theo ID.
+- [x] soldCount=0, ratingAverage=null, ratingCount=0; ghi rõ chưa có nguồn orders/reviews.
+- [x] Giá card là giá default variant; đổi default không làm ưu đãi gắn sai variant.
+- [x] Tổng và danh sách dùng cùng public filters; sort phụ theo ID.
 - [ ] Search parameterized, escape LIKE wildcard khi cần; kiểm tra kế hoạch query trên dữ liệu đại diện.
-- [ ] Service public cung cấp batch cards theo product IDs/variant IDs, candidates và counts theo vendor IDs.
-- [ ] Vendors có thể gọi Products public service để lấy counts; Products không gọi ngược Vendors service. Truy vấn read projection dùng schema chung chỉ lấy trường public cần thiết, không truy cập repository module khác.
+- [x] Service public cung cấp batch cards theo product IDs/variant IDs, candidates và counts theo vendor IDs.
+- [x] Vendors có thể gọi Products public service để lấy counts; Products không gọi ngược Vendors service. Truy vấn read projection dùng schema chung chỉ lấy trường public cần thiết, không truy cập repository module khác.
 
 **Nghiệm thu:** admin tạo → chứng nhận verified → publish → public đọc; unpublish/hết hạn/offline làm mất khỏi storefront; không N+1.
 
@@ -735,3 +741,16 @@ Ghi bằng chứng khi hoàn thành một bước; không đánh dấu toàn pha
 - [ ] Không có số liệu kinh doanh hoặc lời hứa vận chuyển giả.
 - [ ] Generated contract khớp runtime, frontend tích hợp không tự viết DTO.
 - [ ] Required checks và integration pass; các giới hạn đã được bàn giao rõ.
+
+## Bản chốt implementation đến Phase 6 — 2026-10-08
+
+- Response Zod/OpenAPI, explicit input validation, RLS 0006, atomic certification,
+  same-transaction mutation readback, category cycles/references, real vendor counts.
+- R2 dùng staging private + normalized immutable key, khác bucket public; phải
+  cấu hình/kiểm chứng Cloudflare thật trước khi bật nhập dữ liệu.
+- API admin products dùng vendorSlug cho bộ lọc. Publication là endpoint riêng.
+- ProductsService có batch cards/variants nhận tx cho Promotions/Recommendations.
+- Test HTTP mới chạy luồng tạo → variant/image → certification → publish →
+  storefront → revoke, cùng negative authorization/input/media/readiness.
+- Không triển khai Phase 7–10 trong đợt này. Các bước chi tiết được bàn giao ở
+  homepage-next-phases.md; không copy SQL thử nghiệm đã bị gỡ.

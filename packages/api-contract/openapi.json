@@ -878,7 +878,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Danh sách danh mục công khai"
+            "description": "Danh sách danh mục công khai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategorySummaryListResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Lấy danh mục nông sản OCOP công khai trên trang chủ",
@@ -894,7 +901,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Danh sách vùng miền"
+            "description": "Danh sách vùng miền",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionSummaryListResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Lấy danh sách các vùng miền địa lý Việt Nam",
@@ -907,13 +921,29 @@
       "get": {
         "description": "Hỗ trợ lọc theo mã vùng miền (regionCode).",
         "operationId": "CatalogController_getProvinces_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "required": false,
+            "name": "regionCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Danh sách tỉnh thành"
+            "description": "Danh sách tỉnh thành",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvinceSummaryListResponseDto"
+                }
+              }
+            }
           }
         },
-        "summary": "Lấy danh sách 63 tỉnh/thành phố",
+        "summary": "Lấy danh sách tỉnh/thành phố đang được cấu hình",
         "tags": [
           "Catalog (Storefront)"
         ]
@@ -925,12 +955,19 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Danh sách danh mục đầy đủ"
+            "description": "Danh sách danh mục đầy đủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryResponseListResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin lấy danh sách tất cả danh mục (bao gồm cả danh mục ẩn)",
@@ -941,9 +978,26 @@
       "post": {
         "operationId": "AdminCatalogController_createCategory_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Tạo thành công"
+            "description": "Tạo thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryResponseResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "Trùng slug"
@@ -951,7 +1005,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin tạo danh mục OCOP mới",
@@ -966,7 +1020,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Chi tiết danh mục"
+            "description": "Chi tiết danh mục",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryResponseResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy danh mục"
@@ -974,7 +1035,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin lấy chi tiết một danh mục",
@@ -985,9 +1046,26 @@
       "patch": {
         "operationId": "AdminCatalogController_updateCategory_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật thành công"
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryResponseResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy danh mục"
@@ -1001,7 +1079,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật thông tin danh mục",
@@ -1025,7 +1103,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin xóa mềm danh mục (Archive)",
@@ -1039,9 +1117,26 @@
         "description": "Yêu cầu quyền Platform Admin. Tạo bản ghi PENDING và trả về Presigned PUT URL để client upload trực tiếp lên R2.",
         "operationId": "AdminMediaController_createUpload_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMediaUploadDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Khởi tạo upload thành công kèm presigned URL"
+            "description": "Khởi tạo upload thành công kèm presigned URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignedUploadResponseResponseDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Chưa xác thực danh tính"
@@ -1055,7 +1150,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Khởi tạo upload media lên Cloudflare R2",
@@ -1066,12 +1161,29 @@
     },
     "/api/v1/admin/media/{id}/confirmation": {
       "post": {
-        "description": "Kiểm tra file vật lý trên R2 và chuyển trạng thái asset từ PENDING sang VERIFIED.",
+        "description": "Kiểm tra file vật lý trên R2 và chuyển trạng thái asset từ PENDING sang PUBLISHED (ảnh công khai) hoặc VERIFIED (tài liệu riêng tư).",
         "operationId": "AdminMediaController_confirmUpload_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmMediaUploadDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Xác nhận thành công"
+            "description": "Xác nhận thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Asset không tồn tại"
@@ -1082,7 +1194,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Xác nhận hoàn tất upload media lên Cloudflare R2",
@@ -1097,7 +1209,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Thông tin media"
+            "description": "Thông tin media",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAssetResponseResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy asset"
@@ -1105,7 +1224,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Lấy metadata chi tiết của media asset",
@@ -1126,7 +1245,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Xóa mềm media asset (Archive)",
@@ -1139,10 +1258,133 @@
       "get": {
         "description": "Hỗ trợ lọc OCOP 5 sao tiêu biểu, danh mục, địa danh, khoảng giá biến thể mặc định và sắp xếp.",
         "operationId": "ProductsController_getProducts_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "categorySlug",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "regionCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "provinceCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "ocopStarRating",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "isFeatured",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "minPriceMinor",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "maxPriceMinor",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "default": "publishedAt",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Danh sách sản phẩm công khai kèm phân trang"
+            "description": "Danh sách sản phẩm công khai kèm phân trang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCardPageResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Lấy danh sách sản phẩm OCOP công khai trên Storefront",
@@ -1157,7 +1399,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Chi tiết sản phẩm kèm danh sách biến thể và chứng nhận"
+            "description": "Chi tiết sản phẩm kèm danh sách biến thể và chứng nhận",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy sản phẩm"
@@ -1172,10 +1421,133 @@
     "/api/v1/vendors/{slug}/products": {
       "get": {
         "operationId": "ProductsController_getVendorProducts_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "categorySlug",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "regionCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "provinceCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "ocopStarRating",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "isFeatured",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "minPriceMinor",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "maxPriceMinor",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "default": "publishedAt",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Danh sách sản phẩm của HTX"
+            "description": "Danh sách sản phẩm của HTX",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCardPageResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Lấy danh sách sản phẩm công khai của một Hợp tác xã",
@@ -1187,15 +1559,90 @@
     "/api/v1/admin/products": {
       "get": {
         "operationId": "AdminProductsController_listProducts_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "vendorSlug",
+            "in": "query",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "isFeatured",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Danh sách sản phẩm quản trị"
+            "description": "Danh sách sản phẩm quản trị",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductSummaryPageResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin tra cứu danh sách toàn bộ sản phẩm",
@@ -1210,7 +1657,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Chi tiết quản trị sản phẩm"
+            "description": "Chi tiết quản trị sản phẩm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy sản phẩm"
@@ -1218,7 +1672,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin lấy chi tiết quản trị sản phẩm theo ID",
@@ -1229,9 +1683,26 @@
       "patch": {
         "operationId": "AdminProductsController_updateProduct_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật thành công"
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy sản phẩm"
@@ -1239,7 +1710,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật thông tin sản phẩm",
@@ -1257,7 +1728,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin lưu kho / xóa mềm sản phẩm (ARCHIVED)",
@@ -1270,9 +1741,26 @@
       "post": {
         "operationId": "AdminProductsController_createProduct_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Tạo sản phẩm thành công"
+            "description": "Tạo sản phẩm thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           },
           "409": {
             "description": "Đường dẫn slug đã tồn tại"
@@ -1280,7 +1768,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin tạo bản thảo sản phẩm mới (DRAFT) cho một HTX",
@@ -1293,14 +1781,31 @@
       "post": {
         "operationId": "AdminProductsController_createVariant_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductVariantDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Thêm biến thể thành công"
+            "description": "Thêm biến thể thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin thêm biến thể quy cách mới cho sản phẩm",
@@ -1313,14 +1818,31 @@
       "patch": {
         "operationId": "AdminProductsController_updateVariant_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductVariantDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật thành công"
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật thông tin biến thể sản phẩm",
@@ -1338,7 +1860,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin xóa mềm biến thể sản phẩm",
@@ -1351,14 +1873,31 @@
       "put": {
         "operationId": "AdminProductsController_updateImages_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductImagesDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật ảnh thành công"
+            "description": "Cập nhật ảnh thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật toàn bộ album ảnh của sản phẩm",
@@ -1371,14 +1910,31 @@
       "post": {
         "operationId": "AdminProductsController_createCertification_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductCertificationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": "Khai báo chứng nhận thành công"
+            "description": "Khai báo chứng nhận thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin khai báo chứng nhận OCOP mới cho sản phẩm",
@@ -1391,6 +1947,16 @@
       "patch": {
         "operationId": "AdminProductsController_updateCertification_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductCertificationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Cập nhật thành công"
@@ -1401,7 +1967,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật chứng nhận OCOP (khi còn ở trạng thái PENDING)",
@@ -1421,7 +1987,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin duyệt thẩm định chứng nhận OCOP (VERIFIED)",
@@ -1439,7 +2005,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin thu hồi chứng nhận OCOP (REVOKED)",
@@ -1454,7 +2020,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Xuất bản thành công"
+            "description": "Xuất bản thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           },
           "422": {
             "description": "Sản phẩm chưa đủ điều kiện xuất bản"
@@ -1462,7 +2035,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin thẩm định 7 điều kiện và xuất bản sản phẩm ra Storefront",
@@ -1475,12 +2048,19 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Rút về bản thảo thành công"
+            "description": "Rút về bản thảo thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductDetailResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin rút sản phẩm về bản thảo (DRAFT)",
@@ -1811,10 +2391,67 @@
       "get": {
         "description": "Chỉ trả về các HTX có trạng thái READY_FOR_SALE và isActive=true.",
         "operationId": "VendorsController_getVendors_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "isFeatured",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "provinceCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Danh sách HTX công khai"
+            "description": "Danh sách HTX công khai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorCardPageResponseDto"
+                }
+              }
+            }
           }
         },
         "summary": "Lấy danh sách HTX tiêu biểu hoặc danh sách HTX công khai trên trang chủ",
@@ -1829,7 +2466,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Thông tin hồ sơ gian hàng"
+            "description": "Thông tin hồ sơ gian hàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorCardResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy HTX"
@@ -1844,15 +2488,80 @@
     "/api/v1/admin/vendors": {
       "get": {
         "operationId": "AdminVendorsController_listVendors_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "operationalStatus",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "isFeatured",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "isActive",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Danh sách quản trị HTX"
+            "description": "Danh sách quản trị HTX",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVendorDetailPageResponseDto"
+                }
+              }
+            }
           }
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin tra cứu danh sách toàn bộ gian hàng HTX",
@@ -1867,7 +2576,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Chi tiết quản trị HTX"
+            "description": "Chi tiết quản trị HTX",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVendorDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy HTX"
@@ -1875,7 +2591,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin lấy chi tiết một HTX theo ID",
@@ -1888,9 +2604,26 @@
       "patch": {
         "operationId": "AdminVendorsController_updateProfile_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVendorProfileDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật thành công"
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVendorDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy HTX"
@@ -1898,7 +2631,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật thông tin hiển thị (logo, cover, mô tả) của HTX",
@@ -1911,9 +2644,26 @@
       "patch": {
         "operationId": "AdminVendorsController_updateOperation_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVendorOperationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật thành công"
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVendorDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy HTX"
@@ -1921,7 +2671,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin cập nhật trạng thái vận hành của HTX",
@@ -1934,9 +2684,26 @@
       "patch": {
         "operationId": "AdminVendorsController_updateFeatured_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVendorFeaturedDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Cập nhật thành công"
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVendorDetailResponseDto"
+                }
+              }
+            }
           },
           "404": {
             "description": "Không tìm thấy HTX"
@@ -1944,7 +2711,7 @@
         },
         "security": [
           {
-            "bearer": []
+            "access-token": []
           }
         ],
         "summary": "Admin thiết lập HTX tiêu biểu trên trang chủ",
@@ -2113,6 +2880,2775 @@
         "required": [
           "currentPassword",
           "newPassword"
+        ]
+      },
+      "CategorySummaryListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "parentId": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "image": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "sortOrder": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "parentId",
+                "image",
+                "sortOrder"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RegionSummaryListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "code",
+                "slug",
+                "name",
+                "sortOrder"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ProvinceSummaryListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "regionCode": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "regionCode"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminCategoryResponseListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "parentId": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "imageAssetId": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "image": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "sortOrder": {
+                  "type": "number"
+                },
+                "isActive": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "parentId",
+                "imageAssetId",
+                "image",
+                "sortOrder",
+                "isActive",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imageAssetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false,
+            "default": 0
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ]
+      },
+      "AdminCategoryResponseResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "parentId": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "imageAssetId": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "image": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "altText": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      },
+                      "height": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "altText",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "sortOrder": {
+                "type": "number"
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "parentId",
+              "imageAssetId",
+              "image",
+              "sortOrder",
+              "isActive",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "parentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "imageAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateMediaUploadDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "pattern": "^image\\/(jpeg|png|webp)$"
+          },
+          "fileSizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 10485760,
+            "exclusiveMaximum": false
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ],
+            "default": "PUBLIC"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "PresignedUploadResponseResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "asset": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "storageKey": {
+                    "type": "string"
+                  },
+                  "originalFileName": {
+                    "type": "string"
+                  },
+                  "mimeType": {
+                    "type": "string"
+                  },
+                  "sizeBytes": {
+                    "type": "number"
+                  },
+                  "width": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {}
+                    ]
+                  },
+                  "height": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {}
+                    ]
+                  },
+                  "visibility": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "publicUrl": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {}
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "storageKey",
+                  "originalFileName",
+                  "mimeType",
+                  "sizeBytes",
+                  "width",
+                  "height",
+                  "visibility",
+                  "status",
+                  "createdAt",
+                  "updatedAt"
+                ]
+              },
+              "uploadUrl": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "asset",
+              "uploadUrl"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ConfirmMediaUploadDto": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        }
+      },
+      "MediaAssetResponseResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "storageKey": {
+                "type": "string"
+              },
+              "originalFileName": {
+                "type": "string"
+              },
+              "mimeType": {
+                "type": "string"
+              },
+              "sizeBytes": {
+                "type": "number"
+              },
+              "width": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {}
+                ]
+              },
+              "height": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {}
+                ]
+              },
+              "visibility": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "publicUrl": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "storageKey",
+              "originalFileName",
+              "mimeType",
+              "sizeBytes",
+              "width",
+              "height",
+              "visibility",
+              "status",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ProductCardPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "thumbnail": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "origin": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provinceCode": {
+                          "type": "string"
+                        },
+                        "provinceName": {
+                          "type": "string"
+                        },
+                        "regionCode": {
+                          "type": "string"
+                        },
+                        "regionName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provinceCode",
+                        "provinceName",
+                        "regionCode",
+                        "regionName"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "vendor": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "slug",
+                    "displayName"
+                  ]
+                },
+                "ocopStarRating": {
+                  "oneOf": [
+                    {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 3
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 4,
+                      "maximum": 4
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 5,
+                      "maximum": 5
+                    }
+                  ]
+                },
+                "defaultVariantId": {
+                  "type": "string"
+                },
+                "defaultVariantName": {
+                  "type": "string"
+                },
+                "priceMinor": {
+                  "type": "number"
+                },
+                "currencyCode": {
+                  "type": "string"
+                },
+                "soldCount": {
+                  "type": "number"
+                },
+                "ratingAverage": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
+                "ratingCount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "name",
+                "summary",
+                "thumbnail",
+                "origin",
+                "vendor",
+                "ocopStarRating",
+                "defaultVariantId",
+                "defaultVariantName",
+                "priceMinor",
+                "currencyCode",
+                "soldCount",
+                "ratingAverage",
+                "ratingCount"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ProductDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "altText": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      },
+                      "height": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "altText",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "origin": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "provinceCode": {
+                        "type": "string"
+                      },
+                      "provinceName": {
+                        "type": "string"
+                      },
+                      "regionCode": {
+                        "type": "string"
+                      },
+                      "regionName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "provinceCode",
+                      "provinceName",
+                      "regionCode",
+                      "regionName"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "vendor": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "slug",
+                  "displayName"
+                ]
+              },
+              "ocopStarRating": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": 3,
+                    "maximum": 3
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 4
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 5
+                  }
+                ]
+              },
+              "defaultVariantId": {
+                "type": "string"
+              },
+              "defaultVariantName": {
+                "type": "string"
+              },
+              "priceMinor": {
+                "type": "number"
+              },
+              "currencyCode": {
+                "type": "string"
+              },
+              "soldCount": {
+                "type": "number"
+              },
+              "ratingAverage": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {}
+                ]
+              },
+              "ratingCount": {
+                "type": "number"
+              },
+              "description": {
+                "type": "string"
+              },
+              "category": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "parentId": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {}
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "slug",
+                  "name",
+                  "parentId"
+                ]
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "altText": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {}
+                      ]
+                    },
+                    "height": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "altText",
+                    "width",
+                    "height"
+                  ]
+                }
+              },
+              "variants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "sku": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceMinor": {
+                      "type": "number"
+                    },
+                    "currencyCode": {
+                      "type": "string"
+                    },
+                    "isDefault": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "sku",
+                    "name",
+                    "priceMinor",
+                    "currencyCode",
+                    "isDefault"
+                  ]
+                }
+              },
+              "certification": {
+                "type": "object",
+                "properties": {
+                  "starRating": {
+                    "oneOf": [
+                      {
+                        "type": "number",
+                        "minimum": 3,
+                        "maximum": 3
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 4,
+                        "maximum": 4
+                      },
+                      {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 5
+                      }
+                    ]
+                  },
+                  "certificateNumber": {
+                    "type": "string"
+                  },
+                  "issuingAuthority": {
+                    "type": "string"
+                  },
+                  "issuedAt": {
+                    "type": "string"
+                  },
+                  "expiresAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "starRating",
+                  "certificateNumber",
+                  "issuingAuthority",
+                  "issuedAt",
+                  "expiresAt"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "summary",
+              "thumbnail",
+              "origin",
+              "vendor",
+              "ocopStarRating",
+              "defaultVariantId",
+              "defaultVariantName",
+              "priceMinor",
+              "currencyCode",
+              "soldCount",
+              "ratingAverage",
+              "ratingCount",
+              "description",
+              "category",
+              "images",
+              "variants",
+              "certification"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminProductSummaryPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "vendorId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "isFeatured": {
+                  "type": "boolean"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "vendorId",
+                "status",
+                "isFeatured",
+                "updatedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AdminProductDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "vendorId": {
+                "type": "string"
+              },
+              "categoryId": {
+                "type": "string"
+              },
+              "originProvinceId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "summary": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "description": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "publishedAt": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "isFeatured": {
+                "type": "boolean"
+              },
+              "featuredSortOrder": {
+                "type": "number"
+              },
+              "vendor": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "displayName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "slug",
+                  "displayName"
+                ]
+              },
+              "category": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "slug"
+                ]
+              },
+              "originProvince": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "name"
+                ]
+              },
+              "variants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "sku": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceMinor": {
+                      "type": "number"
+                    },
+                    "currencyCode": {
+                      "type": "string"
+                    },
+                    "isDefault": {
+                      "type": "boolean"
+                    },
+                    "isActive": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "sku",
+                    "name",
+                    "priceMinor",
+                    "currencyCode",
+                    "isDefault",
+                    "isActive",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                }
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "assetId": {
+                      "type": "string"
+                    },
+                    "altText": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {}
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "number"
+                    },
+                    "image": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "altText": {
+                              "type": "string"
+                            },
+                            "width": {
+                              "oneOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {}
+                              ]
+                            },
+                            "height": {
+                              "oneOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {}
+                              ]
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "altText",
+                            "width",
+                            "height"
+                          ]
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "assetId",
+                    "altText",
+                    "sortOrder",
+                    "image"
+                  ]
+                }
+              },
+              "certifications": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "starRating": {
+                      "oneOf": [
+                        {
+                          "type": "number",
+                          "minimum": 3,
+                          "maximum": 3
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 4,
+                          "maximum": 4
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 5,
+                          "maximum": 5
+                        }
+                      ]
+                    },
+                    "certificateNumber": {
+                      "type": "string"
+                    },
+                    "issuingAuthority": {
+                      "type": "string"
+                    },
+                    "issuedAt": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    },
+                    "documentAssetId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "isCurrent": {
+                      "type": "boolean"
+                    },
+                    "verifiedByUserId": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {}
+                      ]
+                    },
+                    "verifiedAt": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {}
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "starRating",
+                    "certificateNumber",
+                    "issuingAuthority",
+                    "issuedAt",
+                    "expiresAt",
+                    "documentAssetId",
+                    "status",
+                    "isCurrent",
+                    "verifiedByUserId",
+                    "verifiedAt",
+                    "createdAt"
+                  ]
+                }
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "vendorId",
+              "categoryId",
+              "originProvinceId",
+              "name",
+              "slug",
+              "summary",
+              "description",
+              "status",
+              "publishedAt",
+              "isFeatured",
+              "featuredSortOrder",
+              "vendor",
+              "category",
+              "originProvince",
+              "variants",
+              "images",
+              "certifications",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originProvinceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "categoryId",
+          "originProvinceId"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000,
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originProvinceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isFeatured": {
+            "type": "boolean"
+          },
+          "featuredSortOrder": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false
+          }
+        }
+      },
+      "CreateProductVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "priceMinor": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false,
+            "maximum": 9007199254740991,
+            "exclusiveMaximum": false
+          },
+          "isDefault": {
+            "type": "boolean",
+            "default": false
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "sku",
+          "name",
+          "priceMinor"
+        ]
+      },
+      "UpdateProductVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "priceMinor": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false,
+            "maximum": 9007199254740991,
+            "exclusiveMaximum": false
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateProductImagesDto": {
+        "type": "object",
+        "properties": {
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "altText": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": false,
+                  "default": 0
+                }
+              },
+              "required": [
+                "assetId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "images"
+        ]
+      },
+      "CreateProductCertificationDto": {
+        "type": "object",
+        "properties": {
+          "starRating": {
+            "description": "Hạng sao OCOP: 3, 4 hoặc 5",
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 3,
+                "maximum": 3
+              },
+              {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 4
+              },
+              {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 5
+              }
+            ]
+          },
+          "certificateNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "issuingAuthority": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "issuedAt": {},
+          "expiresAt": {},
+          "documentAssetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "starRating",
+          "certificateNumber",
+          "issuingAuthority",
+          "issuedAt",
+          "expiresAt",
+          "documentAssetId"
+        ]
+      },
+      "UpdateProductCertificationDto": {
+        "type": "object",
+        "properties": {
+          "certificateNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "issuingAuthority": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "isCurrent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VendorCardPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "logo": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "cover": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "location": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provinceCode": {
+                          "type": "string"
+                        },
+                        "provinceName": {
+                          "type": "string"
+                        },
+                        "regionCode": {
+                          "type": "string"
+                        },
+                        "regionName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provinceCode",
+                        "provinceName",
+                        "regionCode",
+                        "regionName"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "publishedProductCount": {
+                  "type": "number"
+                },
+                "fiveStarProductCount": {
+                  "type": "number"
+                },
+                "ratingAverage": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
+                "ratingCount": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "slug",
+                "displayName",
+                "description",
+                "logo",
+                "cover",
+                "location",
+                "publishedProductCount",
+                "fiveStarProductCount",
+                "ratingAverage",
+                "ratingCount"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "VendorCardResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "logo": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "altText": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      },
+                      "height": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "altText",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "cover": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "altText": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      },
+                      "height": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "altText",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "location": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "provinceCode": {
+                        "type": "string"
+                      },
+                      "provinceName": {
+                        "type": "string"
+                      },
+                      "regionCode": {
+                        "type": "string"
+                      },
+                      "regionName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "provinceCode",
+                      "provinceName",
+                      "regionCode",
+                      "regionName"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "publishedProductCount": {
+                "type": "number"
+              },
+              "fiveStarProductCount": {
+                "type": "number"
+              },
+              "ratingAverage": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {}
+                ]
+              },
+              "ratingCount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "displayName",
+              "description",
+              "logo",
+              "cover",
+              "location",
+              "publishedProductCount",
+              "fiveStarProductCount",
+              "ratingAverage",
+              "ratingCount"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminVendorDetailPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "entityType": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "taxId": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "hotline": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "legalRepresentativeName": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "addressProvince": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "addressDistrict": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "addressWard": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "addressDetail": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "description": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "operationalStatus": {
+                  "type": "string"
+                },
+                "isFeatured": {
+                  "type": "boolean"
+                },
+                "featuredSortOrder": {
+                  "type": "number"
+                },
+                "isActive": {
+                  "type": "boolean"
+                },
+                "logo": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "cover": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "location": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provinceCode": {
+                          "type": "string"
+                        },
+                        "provinceName": {
+                          "type": "string"
+                        },
+                        "regionCode": {
+                          "type": "string"
+                        },
+                        "regionName": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "provinceCode",
+                        "provinceName",
+                        "regionCode",
+                        "regionName"
+                      ]
+                    },
+                    {}
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "displayName",
+                "slug",
+                "entityType",
+                "taxId",
+                "hotline",
+                "legalRepresentativeName",
+                "addressProvince",
+                "addressDistrict",
+                "addressWard",
+                "addressDetail",
+                "description",
+                "operationalStatus",
+                "isFeatured",
+                "featuredSortOrder",
+                "isActive",
+                "logo",
+                "cover",
+                "location",
+                "createdAt",
+                "updatedAt"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AdminVendorDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "displayName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "slug": {
+                "type": "string"
+              },
+              "entityType": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "taxId": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "hotline": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "legalRepresentativeName": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "addressProvince": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "addressDistrict": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "addressWard": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "addressDetail": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "description": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {}
+                ]
+              },
+              "operationalStatus": {
+                "type": "string"
+              },
+              "isFeatured": {
+                "type": "boolean"
+              },
+              "featuredSortOrder": {
+                "type": "number"
+              },
+              "isActive": {
+                "type": "boolean"
+              },
+              "logo": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "altText": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      },
+                      "height": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "altText",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "cover": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string"
+                      },
+                      "altText": {
+                        "type": "string"
+                      },
+                      "width": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      },
+                      "height": {
+                        "oneOf": [
+                          {
+                            "type": "number"
+                          },
+                          {}
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "altText",
+                      "width",
+                      "height"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "location": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "provinceCode": {
+                        "type": "string"
+                      },
+                      "provinceName": {
+                        "type": "string"
+                      },
+                      "regionCode": {
+                        "type": "string"
+                      },
+                      "regionName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "provinceCode",
+                      "provinceName",
+                      "regionCode",
+                      "regionName"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "displayName",
+              "slug",
+              "entityType",
+              "taxId",
+              "hotline",
+              "legalRepresentativeName",
+              "addressProvince",
+              "addressDistrict",
+              "addressWard",
+              "addressDetail",
+              "description",
+              "operationalStatus",
+              "isFeatured",
+              "featuredSortOrder",
+              "isActive",
+              "logo",
+              "cover",
+              "location",
+              "createdAt",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "UpdateVendorProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "nullable": true
+          },
+          "hotline": {
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "logoAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "coverAssetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "provinceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateVendorOperationDto": {
+        "type": "object",
+        "properties": {
+          "operationalStatus": {
+            "type": "string",
+            "enum": [
+              "ONBOARDING",
+              "READY_FOR_SALE",
+              "OFFLINE"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operationalStatus"
+        ]
+      },
+      "UpdateVendorFeaturedDto": {
+        "type": "object",
+        "properties": {
+          "isFeatured": {
+            "type": "boolean"
+          },
+          "featuredSortOrder": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false,
+            "default": 0
+          }
+        },
+        "required": [
+          "isFeatured"
         ]
       }
     }

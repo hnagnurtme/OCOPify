@@ -40,9 +40,10 @@ export class ProductCertificationService {
       .select()
       .from(mediaAssets)
       .where(and(eq(mediaAssets.id, dto.documentAssetId), isNull(mediaAssets.deletedAt)))
-      .limit(1);
+      .limit(1)
+      .for('share');
 
-    if (!docAsset) {
+    if (docAsset?.visibility !== 'PRIVATE' || docAsset.status !== 'VERIFIED') {
       throw new ProductPublicationEligibilityError(
         'Tài liệu chứng nhận OCOP (documentAssetId) không tồn tại hoặc đã bị xóa',
       );
@@ -57,6 +58,9 @@ export class ProductCertificationService {
     dto: UpdateProductCertificationDto,
     tx: Tx,
   ): Promise<ProductCertificationEntity> {
+    const initial = await this.repo.findCertificationById(id, tx);
+    if (!initial) throw new ProductCertificationNotFoundError(id);
+    await this.repo.lockProduct(initial.productId, tx);
     const current = await this.repo.findCertificationById(id, tx);
     if (!current) {
       throw new ProductCertificationNotFoundError(id);
@@ -81,11 +85,33 @@ export class ProductCertificationService {
     adminUserId: string,
     tx: Tx,
   ): Promise<ProductCertificationEntity> {
+    const initial = await this.repo.findCertificationById(id, tx);
+    if (!initial) throw new ProductCertificationNotFoundError(id);
+    await this.repo.lockProduct(initial.productId, tx);
     const current = await this.repo.findCertificationById(id, tx);
     if (!current) {
       throw new ProductCertificationNotFoundError(id);
     }
 
+    if (current.status !== 'PENDING') {
+      throw new ProductPublicationEligibilityError('Chỉ được xác minh chứng nhận PENDING');
+    }
+    const now = new Date();
+    if (current.issuedAt > now || current.expiresAt <= now) {
+      throw new ProductPublicationEligibilityError(
+        'Chứng nhận hiện hành phải nằm trong thời hạn hiệu lực',
+      );
+    }
+    const [document] = await tx
+      .select()
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.id, current.documentAssetId), isNull(mediaAssets.deletedAt)))
+      .for('share');
+    if (document?.visibility !== 'PRIVATE' || document.status !== 'VERIFIED') {
+      throw new ProductPublicationEligibilityError(
+        'Tài liệu chứng nhận phải là PRIVATE và VERIFIED',
+      );
+    }
     await this.repo.unsetCurrentCertifications(current.productId, tx);
 
     const verified = await this.repo.setCertificationVerification(id, 'VERIFIED', adminUserId, tx);
@@ -93,11 +119,11 @@ export class ProductCertificationService {
       throw new ProductCertificationNotFoundError(id);
     }
 
-    await this.repo.updateCertification(id, { isCurrent: true }, tx);
     const updated = await this.repo.findCertificationById(id, tx);
     if (!updated) {
       throw new ProductCertificationNotFoundError(id);
     }
+    await this.repo.auditCertification(adminUserId, updated, 'PRODUCT_CERTIFICATION_VERIFIED', tx);
     return updated;
   }
 
@@ -107,20 +133,23 @@ export class ProductCertificationService {
     adminUserId: string,
     tx: Tx,
   ): Promise<ProductCertificationEntity> {
+    const initial = await this.repo.findCertificationById(id, tx);
+    if (!initial) throw new ProductCertificationNotFoundError(id);
+    await this.repo.lockProduct(initial.productId, tx);
     const current = await this.repo.findCertificationById(id, tx);
     if (!current) {
       throw new ProductCertificationNotFoundError(id);
     }
 
+    if (current.status !== 'VERIFIED')
+      throw new ProductPublicationEligibilityError('Chỉ được thu hồi chứng nhận VERIFIED');
     const revoked = await this.repo.setCertificationVerification(id, 'REVOKED', adminUserId, tx);
     if (!revoked) {
       throw new ProductCertificationNotFoundError(id);
     }
 
-    await this.repo.updateCertification(id, { isCurrent: false }, tx);
-
     const product = await this.repo.findById(current.productId, tx);
-    if (product?.status === 'PUBLISHED') {
+    if (current.isCurrent && product?.status === 'PUBLISHED') {
       await this.publicationService.unpublishProduct(product.id, tx);
     }
 
@@ -128,6 +157,7 @@ export class ProductCertificationService {
     if (!updated) {
       throw new ProductCertificationNotFoundError(id);
     }
+    await this.repo.auditCertification(adminUserId, updated, 'PRODUCT_CERTIFICATION_REVOKED', tx);
     return updated;
   }
 }

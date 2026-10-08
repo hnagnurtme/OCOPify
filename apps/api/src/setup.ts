@@ -28,6 +28,7 @@ export function setupSecurity(app: INestApplication, env: EnvConfig): void {
     credentials: true,
     exposedHeaders: [
       TRACE_ID_HEADER,
+      'Location',
       'RateLimit-Limit',
       'RateLimit-Remaining',
       'RateLimit-Reset',

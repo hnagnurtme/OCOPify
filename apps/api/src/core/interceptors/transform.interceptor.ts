@@ -11,6 +11,10 @@ import { map, type Observable } from 'rxjs';
 
 import type { ApiResponse, PaginationMeta } from '@repo/shared-types';
 
+import {
+  RESOURCE_LOCATION_KEY,
+  type ResourceLocationOptions,
+} from '@/common/decorators/resource-location.decorator.js';
 import { NO_ENVELOPE_KEY, TRACE_ID_HEADER } from '@/common/index.js';
 import { getActiveTraceId } from '@/core/telemetry/trace.util.js';
 
@@ -63,6 +67,25 @@ export class TransformInterceptor<T> implements NestInterceptor<T, ApiResponse<u
         // A 204 has no body by definition; wrapping it would make it a 200.
         if (skip || body === undefined || response.statusCode === NO_CONTENT || isStream(body)) {
           return body;
+        }
+
+        const location = this.reflector.getAllAndOverride<ResourceLocationOptions | undefined>(
+          RESOURCE_LOCATION_KEY,
+          [context.getHandler()],
+        );
+        if (response.statusCode === 201 && location) {
+          let resource: unknown = body;
+          if (location.nestedProperty && typeof resource === 'object' && resource !== null) {
+            resource = Reflect.get(resource, location.nestedProperty);
+          }
+          if (
+            typeof resource === 'object' &&
+            resource !== null &&
+            'id' in resource &&
+            typeof resource.id === 'string'
+          ) {
+            response.setHeader('Location', `${location.path}/${encodeURIComponent(resource.id)}`);
+          }
         }
 
         if (isPaginated(body)) return { data: body.items, meta: body.meta };

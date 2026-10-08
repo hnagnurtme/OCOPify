@@ -43,6 +43,13 @@
       "when": 1791386358423,
       "tag": "0005_spotty_jane_foster",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791474559998,
+      "tag": "0006_storefront_access",
+      "breakpoints": true
     }
   ]
 }

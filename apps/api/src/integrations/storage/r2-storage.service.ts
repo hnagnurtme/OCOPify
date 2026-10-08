@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 
 import {
   DeleteObjectCommand,
@@ -9,10 +10,12 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import sharp from 'sharp';
 
 import { AppConfig } from '@/config/index.js';
 
 import type {
+  VerifiedMedia,
   StorageProvider,
   StorageUploadOptions,
   StorageUploadResult,
@@ -78,6 +81,90 @@ export class R2StorageService implements StorageProvider {
     }
   }
 
+  private mediaBuckets(): { privateBucket: string; publicBucket: string } {
+    this.ensureConfigured();
+    const { mediaPrivateBucketName, mediaPublicBucketName, publicDomain } = this.config.storage;
+    if (
+      !mediaPrivateBucketName ||
+      !mediaPublicBucketName ||
+      !publicDomain ||
+      mediaPrivateBucketName === mediaPublicBucketName
+    ) {
+      throw new Error(
+        'Configure distinct private/public media buckets and R2_PUBLIC_DOMAIN first.',
+      );
+    }
+    return { privateBucket: mediaPrivateBucketName, publicBucket: mediaPublicBucketName };
+  }
+
+  async createMediaUpload(storageKey: string, mimeType: string): Promise<StorageUploadResult> {
+    const { privateBucket } = this.mediaBuckets();
+    const uploadUrl = await getSignedUrl(
+      this.s3Client,
+      new PutObjectCommand({
+        Bucket: privateBucket,
+        Key: storageKey,
+        ContentType: mimeType,
+      }),
+      { expiresIn: 900 },
+    );
+    return { storageKey, uploadUrl };
+  }
+
+  async finalizeMediaUpload(storageKey: string, isPublic: boolean): Promise<VerifiedMedia> {
+    const { privateBucket, publicBucket } = this.mediaBuckets();
+    if (!storageKey.startsWith('media/staging/')) {
+      throw new Error('Only staged media uploads can be finalized.');
+    }
+    const response = await this.s3Client.send(
+      new GetObjectCommand({
+        Bucket: privateBucket,
+        Key: storageKey,
+      }),
+    );
+    const maxBytes = 10 * 1024 * 1024;
+    if (!(response.Body instanceof Readable) || (response.ContentLength ?? 0) > maxBytes) {
+      throw new Error('Missing or oversized uploaded image.');
+    }
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const rawChunk of response.Body) {
+      const chunk: unknown = rawChunk;
+      if (!(chunk instanceof Uint8Array)) throw new Error('Invalid image stream.');
+      size += chunk.byteLength;
+      if (size > maxBytes) throw new Error('Uploaded image exceeds 10 MiB.');
+      chunks.push(chunk);
+    }
+    const input = Buffer.concat(chunks);
+    const decoder = sharp(input, { limitInputPixels: 40_000_000, failOn: 'warning' });
+    const metadata = await decoder.metadata();
+    if (!['jpeg', 'png', 'webp'].includes(metadata.format) || (metadata.pages ?? 1) !== 1) {
+      throw new Error('Only static JPEG, PNG and WebP images are supported.');
+    }
+    // Decode all pixels and re-encode without EXIF. Never publish client-controlled bytes.
+    const { data, info } = await decoder
+      .rotate()
+      .webp({ quality: 90 })
+      .toBuffer({ resolveWithObject: true });
+    if (data.byteLength > maxBytes) throw new Error('Normalized image exceeds 10 MiB.');
+    const key = `media/${isPublic ? 'public' : 'private'}/${randomUUID()}.webp`;
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: isPublic ? publicBucket : privateBucket,
+        Key: key,
+        Body: data,
+        ContentType: 'image/webp',
+      }),
+    );
+    return {
+      storageKey: key,
+      mimeType: 'image/webp',
+      sizeBytes: data.byteLength,
+      width: info.width,
+      height: info.height,
+    };
+  }
+
   async generatePresignedUploadUrl(options: StorageUploadOptions): Promise<StorageUploadResult> {
     this.ensureConfigured();
     let storageKey = options.path.replace(/^\/+|\/+$/g, '');
@@ -123,7 +210,9 @@ export class R2StorageService implements StorageProvider {
   async generateSignedDownloadUrl(storageKey: string, expiresInSeconds = 900): Promise<string> {
     this.ensureConfigured();
     const command = new GetObjectCommand({
-      Bucket: this.bucketName,
+      Bucket: storageKey.startsWith('media/private/')
+        ? this.mediaBuckets().privateBucket
+        : this.bucketName,
       Key: storageKey,
     });
 

@@ -2,7 +2,7 @@
 title: Đặc tả Backend HomePage OCOPify
 description: Contract, mô hình dữ liệu và quy tắc nghiệp vụ cho backend HomePage
 status: agreed
-updated: 2026-10-06
+updated: 2026-10-08
 owner: OCOPify
 ---
 
@@ -489,11 +489,13 @@ Active/expired suy ra từ lịch, không nhập tay.
 ### Media
 
 ```text
-PENDING → VERIFIED → PUBLISHED
-        → REJECTED
+PUBLIC:  PENDING → PUBLISHED (sau xác minh và promote)
+PRIVATE: PENDING → VERIFIED
 ```
 
 - Tài liệu private có thể sử dụng ở trạng thái VERIFIED.
+- Confirmation thất bại giữ PENDING để retry; REJECTED chưa có workflow quản trị.
+- Ảnh được decode/re-encode ở staging private trước khi ghi sang key cuối mới.
 - Ảnh storefront phải được phép public.
 - Không publish tài liệu pháp lý chỉ để product đủ điều kiện bán.
 
@@ -853,24 +855,26 @@ Phase 11–12 phải bảo đảm traceId nhất quán giữa log, header và bo
 - Kiểm thử phải gọi TransactionManager thật; test chỉ tự SET context bằng pg không đủ xác nhận implementation.
 - Phase 1 chưa có schema mới nên không cần db-generate; db-migrate vẫn cần để chạy lại 99-grants.sql.
 
-## Trạng thái triển khai và bàn giao — 2026-10-07
+## Trạng thái triển khai và bàn giao — 2026-10-08
 
-- Schema 2A: migration `0003_medical_micromax.sql`.
-- Schema 2B: migration `0004_classy_spiral.sql`.
-- Schema 2C: migration `0005_spotty_jane_foster.sql`.
-- Đây là nền dữ liệu, chưa phải các endpoint HomePage đã sẵn sàng.
-- Tám bảng 2B/2C hiện dùng policy khởi tạo admin-only; phải mở public bằng
-  migration mới, có integration tests, khi triển khai module tương ứng.
-- `banners.target_value` là JSONB object; CTA không có thì label/type/value đều
-  SQL NULL. Banners cần starts_at; ends_at NULL nghĩa không đặt ngày kết thúc.
-- JSONB CHECK chưa kiểm tra payload theo từng loại CTA; module Content phải
-  dùng discriminated union strict, whitelist và kiểm tra đích.
-- Lịch flash sale PUBLISHED chưa xóa được bảo vệ bằng exclusion constraint
-  `ex_flash_sales_published_schedule`, khoảng `[starts_at, ends_at)`.
-- Giá sale nhỏ hơn giá variant, media public hợp lệ, chứng nhận còn hạn và
-  Markdown an toàn là các điều kiện nghiệp vụ vẫn cần triển khai.
-- Không thêm số bán/rating mẫu: soldCount=0, ratingAverage=null, ratingCount=0
-  cho đến khi có nguồn giao dịch/review thật.
+- Schema 2A/2B/2C: migrations 0003/0004/0005.
+- Media/Catalog/Vendors/Products đã có API; phạm vi code chốt tới Phase 6.
+- Migration 0006_storefront_access mở public catalog qua boolean predicates
+  SECURITY DEFINER hẹp, tránh policy recursion; runtime không có owner membership.
+- Bốn bảng Promotions/Content vẫn admin-only; Phase 7/8 phải mở bằng migration
+  mới có integration tests. Không có migration 0007 đã apply trong đợt này.
+- Exclusion constraint ex_flash_sales_published_schedule đã có từ 0005; Phase 7
+  giữ nguyên và bổ sung kiểm tra giá/variant/eligibility cùng policy public.
+- Banner target JSONB cần discriminated union strict ở Phase 8; Markdown cần
+  renderer an toàn. Chưa coi schema 2C là API có thể gọi.
+- Admin product list dùng AdminProductSummary với trạng thái thật, không dùng
+  ProductCard giả hạng sao/giá. Admin filter dùng vendorSlug.
+- Certification create không tự đặt current; verify PENDING còn hạn sẽ thay
+  current nguyên tử. PATCH không nhận isCurrent; REVOKED không tái duyệt.
+- Public API vẫn soldCount=0, ratingAverage=null, ratingCount=0; không giao 24h giả.
+- OpenAPI generated là contract runtime cho Phase 3–6; phần API các phase sau
+  trong tài liệu này là mục tiêu, chưa sinh vào client.
+- R2 thật và địa danh/nội dung thật còn cần nghiệm thu/nhập liệu trước vận hành.
 
-Chi tiết thứ tự, tiêu chí nghiệm thu và công việc tiếp theo nằm trong
-[homepage-handoff.md](homepage-handoff.md).
+Đọc [bàn giao hiện trạng](homepage-handoff.md) và
+[hướng dẫn triển khai phần còn lại](homepage-next-phases.md).

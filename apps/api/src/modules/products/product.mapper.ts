@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 import { type categories } from '@/core/database/schema/categories.js';
 import { type mediaAssets } from '@/core/database/schema/media-assets.js';
 import { type productCertifications } from '@/core/database/schema/product-certifications.js';
@@ -7,6 +9,22 @@ import { type products } from '@/core/database/schema/products.js';
 import { type provinces } from '@/core/database/schema/provinces.js';
 import { type regions } from '@/core/database/schema/regions.js';
 import { type vendors } from '@/core/database/schema/vendors.js';
+
+import type {
+  PublicImageSchema,
+  LocationSummarySchema,
+  VendorSummarySchema,
+  ProductCardSchema,
+  ProductVariantSummarySchema,
+  PublicCertificationSchema,
+  CategorySummarySchema,
+  ProductDetailSchema,
+  AdminProductVariantSchema,
+  AdminProductImageSchema,
+  AdminProductCertificationSchema,
+  AdminProductDetailSchema,
+  AdminProductSummarySchema,
+} from './products.response.js';
 
 export type ProductEntity = typeof products.$inferSelect;
 export type ProductVariantEntity = typeof productVariants.$inferSelect;
@@ -18,133 +36,29 @@ export type ProvinceEntity = typeof provinces.$inferSelect;
 export type RegionEntity = typeof regions.$inferSelect;
 export type MediaAssetEntity = typeof mediaAssets.$inferSelect;
 
-export interface PublicImage {
-  url: string;
-  altText: string;
-  width: number | null;
-  height: number | null;
-}
+export type PublicImage = z.infer<typeof PublicImageSchema>;
 
-export interface LocationSummary {
-  provinceCode: string;
-  provinceName: string;
-  regionCode: string;
-  regionName: string;
-}
+export type LocationSummary = z.infer<typeof LocationSummarySchema>;
 
-export interface VendorSummary {
-  id: string;
-  slug: string;
-  displayName: string;
-}
+export type VendorSummary = z.infer<typeof VendorSummarySchema>;
 
-export interface ProductCard {
-  id: string;
-  slug: string;
-  name: string;
-  summary: string;
-  thumbnail: PublicImage | null;
-  origin: LocationSummary | null;
-  vendor: VendorSummary;
-  ocopStarRating: 3 | 4 | 5;
-  defaultVariantId: string;
-  defaultVariantName: string;
-  priceMinor: number;
-  currencyCode: string;
-  soldCount: number;
-  ratingAverage: number | null;
-  ratingCount: number;
-}
+export type ProductCard = z.infer<typeof ProductCardSchema>;
 
-export interface ProductVariantSummary {
-  id: string;
-  sku: string;
-  name: string;
-  priceMinor: number;
-  currencyCode: string;
-  isDefault: boolean;
-}
+export type ProductVariantSummary = z.infer<typeof ProductVariantSummarySchema>;
 
-export interface PublicCertification {
-  starRating: 3 | 4 | 5;
-  certificateNumber: string;
-  issuingAuthority: string;
-  issuedAt: string;
-  expiresAt: string;
-}
+export type PublicCertification = z.infer<typeof PublicCertificationSchema>;
 
-export interface CategorySummary {
-  id: string;
-  slug: string;
-  name: string;
-  parentId: string | null;
-}
+export type CategorySummary = z.infer<typeof CategorySummarySchema>;
 
-export interface ProductDetail extends ProductCard {
-  description: string;
-  category: CategorySummary;
-  images: PublicImage[];
-  variants: ProductVariantSummary[];
-  certification: PublicCertification;
-}
+export type ProductDetail = z.infer<typeof ProductDetailSchema>;
 
-export interface AdminProductVariant {
-  id: string;
-  sku: string;
-  name: string;
-  priceMinor: number;
-  currencyCode: string;
-  isDefault: boolean;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export type AdminProductVariant = z.infer<typeof AdminProductVariantSchema>;
 
-export interface AdminProductImage {
-  id: string;
-  assetId: string;
-  altText: string | null;
-  sortOrder: number;
-  image: PublicImage | null;
-}
+export type AdminProductImage = z.infer<typeof AdminProductImageSchema>;
 
-export interface AdminProductCertification {
-  id: string;
-  starRating: 3 | 4 | 5;
-  certificateNumber: string;
-  issuingAuthority: string;
-  issuedAt: string;
-  expiresAt: string;
-  documentAssetId: string;
-  status: string;
-  isCurrent: boolean;
-  verifiedByUserId: string | null;
-  verifiedAt: string | null;
-  createdAt: string;
-}
+export type AdminProductCertification = z.infer<typeof AdminProductCertificationSchema>;
 
-export interface AdminProductDetail {
-  id: string;
-  vendorId: string;
-  categoryId: string;
-  originProvinceId: string;
-  name: string;
-  slug: string;
-  summary: string | null;
-  description: string | null;
-  status: string;
-  publishedAt: string | null;
-  isFeatured: boolean;
-  featuredSortOrder: number;
-  vendor: VendorSummary;
-  category: { id: string; name: string; slug: string };
-  originProvince: { id: string; code: string; name: string };
-  variants: AdminProductVariant[];
-  images: AdminProductImage[];
-  certifications: AdminProductCertification[];
-  createdAt: string;
-  updatedAt: string;
-}
+export type AdminProductDetail = z.infer<typeof AdminProductDetailSchema>;
 
 export interface PublicProductRow {
   product: ProductEntity;
@@ -329,3 +243,5 @@ export function toAdminProductDetail(
     updatedAt: product.updatedAt.toISOString(),
   };
 }
+
+export type AdminProductSummary = z.infer<typeof AdminProductSummarySchema>;

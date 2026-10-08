@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
+import { auditLogs } from '@/core/database/schema/audit-logs.js';
 import { categories } from '@/core/database/schema/categories.js';
 import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { provinces } from '@/core/database/schema/provinces.js';
@@ -28,6 +29,32 @@ export interface ProvinceWithRegion {
 
 @Injectable()
 export class CatalogRepository {
+  async lockCategory(id: string, tx: Tx): Promise<void> {
+    await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.id, id))
+      .for('update');
+  }
+  async audit(actorId: string, id: string, action: string, tx: Tx): Promise<void> {
+    await tx
+      .insert(auditLogs)
+      .values({ actorId, resourceId: id, resourceType: 'Category', action });
+  }
+
+  async lockTree(tx: Tx): Promise<void> {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended('catalog-category-tree', 0))`,
+    );
+  }
+
+  async hasProducts(id: string, tx: Tx): Promise<boolean> {
+    const result = await tx.execute(
+      sql`SELECT 1 FROM public.products WHERE category_id = ${id} AND deleted_at IS NULL LIMIT 1`,
+    );
+    return result.rows.length > 0;
+  }
+
   /** Lấy danh mục public (active, chưa xoá) kèm ảnh */
   async findPublicCategories(tx: Tx): Promise<CategoryWithMedia[]> {
     const rows = await tx

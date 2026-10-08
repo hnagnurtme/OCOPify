@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, ilike, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
+import { auditLogs } from '@/core/database/schema/audit-logs.js';
 import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { provinces } from '@/core/database/schema/provinces.js';
 import { regions } from '@/core/database/schema/regions.js';
+import { vendorApplications } from '@/core/database/schema/vendor-applications.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 
 import {
@@ -19,6 +21,34 @@ import { type VendorEntity, type VendorQueryResult } from './vendor.mapper.js';
 
 @Injectable()
 export class VendorsRepository {
+  async lock(id: string, tx: Tx): Promise<void> {
+    await tx.select({ id: vendors.id }).from(vendors).where(eq(vendors.id, id)).for('update');
+  }
+  async hasAcceptedApplication(id: string, tx: Tx): Promise<boolean> {
+    const rows = await tx
+      .select({ id: vendorApplications.id })
+      .from(vendorApplications)
+      .where(
+        and(eq(vendorApplications.approvedVendorId, id), eq(vendorApplications.status, 'ACCEPTED')),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+  async isProvinceActive(id: string, tx: Tx): Promise<boolean> {
+    const rows = await tx
+      .select({ id: provinces.id })
+      .from(provinces)
+      .innerJoin(regions, eq(regions.id, provinces.regionId))
+      .where(and(eq(provinces.id, id), eq(provinces.isActive, true), eq(regions.isActive, true)))
+      .limit(1);
+    return rows.length > 0;
+  }
+  async audit(actorId: string, id: string, action: string, tx: Tx): Promise<void> {
+    await tx
+      .insert(auditLogs)
+      .values({ actorId, vendorId: id, resourceId: id, resourceType: 'Vendor', action });
+  }
+
   private readonly logoAlias = alias(mediaAssets, 'logo_asset');
   private readonly coverAlias = alias(mediaAssets, 'cover_asset');
 
@@ -31,6 +61,7 @@ export class VendorsRepository {
       eq(vendors.isActive, true),
       eq(vendors.operationalStatus, 'READY_FOR_SALE'),
       isNull(vendors.deletedAt),
+      sql`(NOT ${vendors.isFeatured} OR EXISTS (SELECT 1 FROM public.products p WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id)))`,
     ];
     if (dto.isFeatured !== undefined) {
       conditions.push(eq(vendors.isFeatured, dto.isFeatured));
@@ -55,6 +86,8 @@ export class VendorsRepository {
     const rows = await tx
       .select({
         vendor: vendors,
+        publishedProductCount: sql<number>`(SELECT count(*)::int FROM public.products p WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
+        fiveStarProductCount: sql<number>`(SELECT count(*)::int FROM public.products p JOIN public.product_certifications c ON c.product_id = p.id AND c.is_current AND c.star_rating = 5 WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
         logoAsset: this.logoAlias,
         coverAsset: this.coverAlias,
         province: provinces,
@@ -66,7 +99,7 @@ export class VendorsRepository {
       .leftJoin(provinces, eq(vendors.provinceId, provinces.id))
       .leftJoin(regions, eq(provinces.regionId, regions.id))
       .where(whereClause)
-      .orderBy(asc(vendors.featuredSortOrder), desc(vendors.createdAt))
+      .orderBy(asc(vendors.featuredSortOrder), desc(vendors.createdAt), asc(vendors.id))
       .limit(dto.limit)
       .offset(offset);
     return { items: rows, total };
@@ -77,6 +110,8 @@ export class VendorsRepository {
     const rows = await tx
       .select({
         vendor: vendors,
+        publishedProductCount: sql<number>`(SELECT count(*)::int FROM public.products p WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
+        fiveStarProductCount: sql<number>`(SELECT count(*)::int FROM public.products p JOIN public.product_certifications c ON c.product_id = p.id AND c.is_current AND c.star_rating = 5 WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
         logoAsset: this.logoAlias,
         coverAsset: this.coverAlias,
         province: provinces,
@@ -125,6 +160,8 @@ export class VendorsRepository {
     const rows = await tx
       .select({
         vendor: vendors,
+        publishedProductCount: sql<number>`(SELECT count(*)::int FROM public.products p WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
+        fiveStarProductCount: sql<number>`(SELECT count(*)::int FROM public.products p JOIN public.product_certifications c ON c.product_id = p.id AND c.is_current AND c.star_rating = 5 WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
         logoAsset: this.logoAlias,
         coverAsset: this.coverAlias,
         province: provinces,
@@ -136,7 +173,7 @@ export class VendorsRepository {
       .leftJoin(provinces, eq(vendors.provinceId, provinces.id))
       .leftJoin(regions, eq(provinces.regionId, regions.id))
       .where(whereClause)
-      .orderBy(desc(vendors.createdAt))
+      .orderBy(desc(vendors.createdAt), asc(vendors.id))
       .limit(dto.limit)
       .offset(offset);
     return { items: rows, total };
@@ -147,6 +184,8 @@ export class VendorsRepository {
     const rows = await tx
       .select({
         vendor: vendors,
+        publishedProductCount: sql<number>`(SELECT count(*)::int FROM public.products p WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
+        fiveStarProductCount: sql<number>`(SELECT count(*)::int FROM public.products p JOIN public.product_certifications c ON c.product_id = p.id AND c.is_current AND c.star_rating = 5 WHERE p.vendor_id = ${vendors.id} AND public.catalog_product_is_public(p.id))`,
         logoAsset: this.logoAlias,
         coverAsset: this.coverAlias,
         province: provinces,

@@ -273,7 +273,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lấy danh sách 63 tỉnh/thành phố
+         * Lấy danh sách tỉnh/thành phố đang được cấu hình
          * @description Hỗ trợ lọc theo mã vùng miền (regionCode).
          */
         get: operations["CatalogController_getProvinces_v1"];
@@ -353,7 +353,7 @@ export interface paths {
         put?: never;
         /**
          * Xác nhận hoàn tất upload media lên Cloudflare R2
-         * @description Kiểm tra file vật lý trên R2 và chuyển trạng thái asset từ PENDING sang VERIFIED.
+         * @description Kiểm tra file vật lý trên R2 và chuyển trạng thái asset từ PENDING sang PUBLISHED (ảnh công khai) hoặc VERIFIED (tài liệu riêng tư).
          */
         post: operations["AdminMediaController_confirmUpload_v1"];
         delete?: never;
@@ -1029,6 +1029,573 @@ export interface components {
         ChangePasswordDto: {
             currentPassword: string;
             newPassword: string;
+        };
+        CategorySummaryListResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                name: string;
+                parentId: string | unknown;
+                image: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                sortOrder: number;
+            }[];
+        };
+        RegionSummaryListResponseDto: {
+            data: {
+                code: string;
+                slug: string;
+                name: string;
+                sortOrder: number;
+            }[];
+        };
+        ProvinceSummaryListResponseDto: {
+            data: {
+                code: string;
+                name: string;
+                regionCode: string;
+            }[];
+        };
+        AdminCategoryResponseListResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                name: string;
+                parentId: string | unknown;
+                imageAssetId: string | unknown;
+                image: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                sortOrder: number;
+                isActive: boolean;
+                createdAt: string;
+                updatedAt: string;
+            }[];
+        };
+        CreateCategoryDto: {
+            name: string;
+            slug: string;
+            /** Format: uuid */
+            parentId?: string;
+            /** Format: uuid */
+            imageAssetId?: string;
+            /** @default 0 */
+            sortOrder: number;
+            /** @default true */
+            isActive: boolean;
+        };
+        AdminCategoryResponseResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                name: string;
+                parentId: string | unknown;
+                imageAssetId: string | unknown;
+                image: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                sortOrder: number;
+                isActive: boolean;
+                createdAt: string;
+                updatedAt: string;
+            };
+        };
+        UpdateCategoryDto: {
+            name?: string;
+            slug?: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: uuid */
+            imageAssetId?: string | null;
+            sortOrder?: number;
+            isActive?: boolean;
+        };
+        CreateMediaUploadDto: {
+            fileName: string;
+            mimeType: string;
+            fileSizeBytes: number;
+            /**
+             * @default PUBLIC
+             * @enum {string}
+             */
+            visibility: "PUBLIC" | "PRIVATE";
+            width?: number;
+            height?: number;
+        };
+        PresignedUploadResponseResponseDto: {
+            data: {
+                asset: {
+                    id: string;
+                    storageKey: string;
+                    originalFileName: string;
+                    mimeType: string;
+                    sizeBytes: number;
+                    width: number | unknown;
+                    height: number | unknown;
+                    visibility: string;
+                    status: string;
+                    publicUrl?: string | unknown;
+                    createdAt: string;
+                    updatedAt: string;
+                };
+                uploadUrl: string;
+            };
+        };
+        ConfirmMediaUploadDto: {
+            width?: number;
+            height?: number;
+        };
+        MediaAssetResponseResponseDto: {
+            data: {
+                id: string;
+                storageKey: string;
+                originalFileName: string;
+                mimeType: string;
+                sizeBytes: number;
+                width: number | unknown;
+                height: number | unknown;
+                visibility: string;
+                status: string;
+                publicUrl?: string | unknown;
+                createdAt: string;
+                updatedAt: string;
+            };
+        };
+        ProductCardPageResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                name: string;
+                summary: string;
+                thumbnail: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                origin: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    regionName: string;
+                } | unknown;
+                vendor: {
+                    id: string;
+                    slug: string;
+                    displayName: string;
+                };
+                ocopStarRating: number;
+                defaultVariantId: string;
+                defaultVariantName: string;
+                priceMinor: number;
+                currencyCode: string;
+                soldCount: number;
+                ratingAverage: number | unknown;
+                ratingCount: number;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        ProductDetailResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                name: string;
+                summary: string;
+                thumbnail: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                origin: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    regionName: string;
+                } | unknown;
+                vendor: {
+                    id: string;
+                    slug: string;
+                    displayName: string;
+                };
+                ocopStarRating: number;
+                defaultVariantId: string;
+                defaultVariantName: string;
+                priceMinor: number;
+                currencyCode: string;
+                soldCount: number;
+                ratingAverage: number | unknown;
+                ratingCount: number;
+                description: string;
+                category: {
+                    id: string;
+                    slug: string;
+                    name: string;
+                    parentId: string | unknown;
+                };
+                images: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                }[];
+                variants: {
+                    id: string;
+                    sku: string;
+                    name: string;
+                    priceMinor: number;
+                    currencyCode: string;
+                    isDefault: boolean;
+                }[];
+                certification: {
+                    starRating: number;
+                    certificateNumber: string;
+                    issuingAuthority: string;
+                    issuedAt: string;
+                    expiresAt: string;
+                };
+            };
+        };
+        AdminProductSummaryPageResponseDto: {
+            data: {
+                id: string;
+                name: string;
+                slug: string;
+                vendorId: string;
+                status: string;
+                isFeatured: boolean;
+                updatedAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        AdminProductDetailResponseDto: {
+            data: {
+                id: string;
+                vendorId: string;
+                categoryId: string;
+                originProvinceId: string;
+                name: string;
+                slug: string;
+                summary: string | unknown;
+                description: string | unknown;
+                status: string;
+                publishedAt: string | unknown;
+                isFeatured: boolean;
+                featuredSortOrder: number;
+                vendor: {
+                    id: string;
+                    slug: string;
+                    displayName: string;
+                };
+                category: {
+                    id: string;
+                    name: string;
+                    slug: string;
+                };
+                originProvince: {
+                    id: string;
+                    code: string;
+                    name: string;
+                };
+                variants: {
+                    id: string;
+                    sku: string;
+                    name: string;
+                    priceMinor: number;
+                    currencyCode: string;
+                    isDefault: boolean;
+                    isActive: boolean;
+                    createdAt: string;
+                    updatedAt: string;
+                }[];
+                images: {
+                    id: string;
+                    assetId: string;
+                    altText: string | unknown;
+                    sortOrder: number;
+                    image: {
+                        url: string;
+                        altText: string;
+                        width: number | unknown;
+                        height: number | unknown;
+                    } | unknown;
+                }[];
+                certifications: {
+                    id: string;
+                    starRating: number;
+                    certificateNumber: string;
+                    issuingAuthority: string;
+                    issuedAt: string;
+                    expiresAt: string;
+                    documentAssetId: string;
+                    status: string;
+                    isCurrent: boolean;
+                    verifiedByUserId: string | unknown;
+                    verifiedAt: string | unknown;
+                    createdAt: string;
+                }[];
+                createdAt: string;
+                updatedAt: string;
+            };
+        };
+        CreateProductDto: {
+            name: string;
+            slug: string;
+            summary?: string;
+            description?: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: uuid */
+            originProvinceId: string;
+        };
+        UpdateProductDto: {
+            name?: string;
+            slug?: string;
+            summary?: string | null;
+            description?: string | null;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            originProvinceId?: string;
+            isFeatured?: boolean;
+            featuredSortOrder?: number;
+        };
+        CreateProductVariantDto: {
+            sku: string;
+            name: string;
+            priceMinor: number;
+            /** @default false */
+            isDefault: boolean;
+            /** @default true */
+            isActive: boolean;
+        };
+        UpdateProductVariantDto: {
+            sku?: string;
+            name?: string;
+            priceMinor?: number;
+            isDefault?: boolean;
+            isActive?: boolean;
+        };
+        UpdateProductImagesDto: {
+            images: {
+                /** Format: uuid */
+                assetId: string;
+                altText?: string;
+                /** @default 0 */
+                sortOrder: number;
+            }[];
+        };
+        CreateProductCertificationDto: {
+            /** @description Hạng sao OCOP: 3, 4 hoặc 5 */
+            starRating: number;
+            certificateNumber: string;
+            issuingAuthority: string;
+            issuedAt: unknown;
+            expiresAt: unknown;
+            /** Format: uuid */
+            documentAssetId: string;
+            /** @default false */
+            isCurrent: boolean;
+        };
+        UpdateProductCertificationDto: {
+            certificateNumber?: string;
+            issuingAuthority?: string;
+            isCurrent?: boolean;
+        };
+        VendorCardPageResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                displayName: string;
+                description: string;
+                logo: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                location: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    regionName: string;
+                } | unknown;
+                publishedProductCount: number;
+                fiveStarProductCount: number;
+                ratingAverage: number | unknown;
+                ratingCount: number;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        VendorCardResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                displayName: string;
+                description: string;
+                logo: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                location: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    regionName: string;
+                } | unknown;
+                publishedProductCount: number;
+                fiveStarProductCount: number;
+                ratingAverage: number | unknown;
+                ratingCount: number;
+            };
+        };
+        AdminVendorDetailPageResponseDto: {
+            data: {
+                id: string;
+                name: string;
+                displayName: string | unknown;
+                slug: string;
+                entityType: string | unknown;
+                taxId: string | unknown;
+                hotline: string | unknown;
+                legalRepresentativeName: string | unknown;
+                addressProvince: string | unknown;
+                addressDistrict: string | unknown;
+                addressWard: string | unknown;
+                addressDetail: string | unknown;
+                description: string | unknown;
+                operationalStatus: string;
+                isFeatured: boolean;
+                featuredSortOrder: number;
+                isActive: boolean;
+                logo: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                location: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    regionName: string;
+                } | unknown;
+                createdAt: string;
+                updatedAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        AdminVendorDetailResponseDto: {
+            data: {
+                id: string;
+                name: string;
+                displayName: string | unknown;
+                slug: string;
+                entityType: string | unknown;
+                taxId: string | unknown;
+                hotline: string | unknown;
+                legalRepresentativeName: string | unknown;
+                addressProvince: string | unknown;
+                addressDistrict: string | unknown;
+                addressWard: string | unknown;
+                addressDetail: string | unknown;
+                description: string | unknown;
+                operationalStatus: string;
+                isFeatured: boolean;
+                featuredSortOrder: number;
+                isActive: boolean;
+                logo: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                location: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    regionName: string;
+                } | unknown;
+                createdAt: string;
+                updatedAt: string;
+            };
+        };
+        UpdateVendorProfileDto: {
+            displayName?: string;
+            description?: string | null;
+            hotline?: string | null;
+            /** Format: uuid */
+            logoAssetId?: string | null;
+            /** Format: uuid */
+            coverAssetId?: string | null;
+            /** Format: uuid */
+            provinceId?: string | null;
+        };
+        UpdateVendorOperationDto: {
+            /** @enum {string} */
+            operationalStatus: "ONBOARDING" | "READY_FOR_SALE" | "OFFLINE";
+            isActive?: boolean;
+        };
+        UpdateVendorFeaturedDto: {
+            isFeatured: boolean;
+            /** @default 0 */
+            featuredSortOrder: number;
         };
     };
     responses: never;
@@ -1729,7 +2296,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CategorySummaryListResponseDto"];
+                };
             };
         };
     };
@@ -1747,13 +2316,17 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RegionSummaryListResponseDto"];
+                };
             };
         };
     };
     CatalogController_getProvinces_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                regionCode?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1765,7 +2338,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProvinceSummaryListResponseDto"];
+                };
             };
         };
     };
@@ -1783,7 +2358,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminCategoryResponseListResponseDto"];
+                };
             };
         };
     };
@@ -1794,14 +2371,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryDto"];
+            };
+        };
         responses: {
             /** @description Tạo thành công */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminCategoryResponseResponseDto"];
+                };
             };
             /** @description Trùng slug */
             409: {
@@ -1826,7 +2409,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminCategoryResponseResponseDto"];
+                };
             };
             /** @description Không tìm thấy danh mục */
             404: {
@@ -1876,14 +2461,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminCategoryResponseResponseDto"];
+                };
             };
             /** @description Không tìm thấy danh mục */
             404: {
@@ -1915,14 +2506,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMediaUploadDto"];
+            };
+        };
         responses: {
             /** @description Khởi tạo upload thành công kèm presigned URL */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PresignedUploadResponseResponseDto"];
+                };
             };
             /** @description Chưa xác thực danh tính */
             401: {
@@ -1954,14 +2551,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmMediaUploadDto"];
+            };
+        };
         responses: {
             /** @description Xác nhận thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseResponseDto"];
+                };
             };
             /** @description Asset không tồn tại */
             404: {
@@ -1993,7 +2596,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseResponseDto"];
+                };
             };
             /** @description Không tìm thấy asset */
             404: {
@@ -2031,7 +2636,20 @@ export interface operations {
     };
     ProductsController_getProducts_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                categorySlug?: string;
+                regionCode?: string;
+                provinceCode?: string;
+                ocopStarRating?: string;
+                isFeatured?: string;
+                minPriceMinor?: number;
+                maxPriceMinor?: number;
+                sortBy?: string;
+                sortOrder?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2043,7 +2661,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProductCardPageResponseDto"];
+                };
             };
         };
     };
@@ -2061,7 +2681,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProductDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy sản phẩm */
             404: {
@@ -2074,7 +2696,20 @@ export interface operations {
     };
     ProductsController_getVendorProducts_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                categorySlug?: string;
+                regionCode?: string;
+                provinceCode?: string;
+                ocopStarRating?: string;
+                isFeatured?: string;
+                minPriceMinor?: number;
+                maxPriceMinor?: number;
+                sortBy?: string;
+                sortOrder?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2086,13 +2721,23 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProductCardPageResponseDto"];
+                };
             };
         };
     };
     AdminProductsController_listProducts_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                vendorSlug?: string;
+                categoryId?: string;
+                status?: string;
+                isFeatured?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2104,7 +2749,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductSummaryPageResponseDto"];
+                };
             };
         };
     };
@@ -2122,7 +2769,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy sản phẩm */
             404: {
@@ -2158,14 +2807,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy sản phẩm */
             404: {
@@ -2183,14 +2838,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductDto"];
+            };
+        };
         responses: {
             /** @description Tạo sản phẩm thành công */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
             /** @description Đường dẫn slug đã tồn tại */
             409: {
@@ -2208,14 +2869,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductVariantDto"];
+            };
+        };
         responses: {
             /** @description Thêm biến thể thành công */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
         };
     };
@@ -2244,14 +2911,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductVariantDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
         };
     };
@@ -2262,14 +2935,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductImagesDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật ảnh thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
         };
     };
@@ -2280,14 +2959,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductCertificationDto"];
+            };
+        };
         responses: {
             /** @description Khai báo chứng nhận thành công */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
         };
     };
@@ -2298,7 +2983,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductCertificationDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             204: {
@@ -2366,7 +3055,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
             /** @description Sản phẩm chưa đủ điều kiện xuất bản */
             422: {
@@ -2391,7 +3082,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
             };
         };
     };
@@ -2669,7 +3362,13 @@ export interface operations {
     };
     VendorsController_getVendors_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                isFeatured?: string;
+                provinceCode?: string;
+                search?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2681,7 +3380,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VendorCardPageResponseDto"];
+                };
             };
         };
     };
@@ -2699,7 +3400,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VendorCardResponseDto"];
+                };
             };
             /** @description Không tìm thấy HTX */
             404: {
@@ -2712,7 +3415,14 @@ export interface operations {
     };
     AdminVendorsController_listVendors_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                operationalStatus?: string;
+                isFeatured?: string;
+                isActive?: string;
+                search?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2724,7 +3434,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminVendorDetailPageResponseDto"];
+                };
             };
         };
     };
@@ -2742,7 +3454,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminVendorDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy HTX */
             404: {
@@ -2760,14 +3474,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorProfileDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminVendorDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy HTX */
             404: {
@@ -2785,14 +3505,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorOperationDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminVendorDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy HTX */
             404: {
@@ -2810,14 +3536,20 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorFeaturedDto"];
+            };
+        };
         responses: {
             /** @description Cập nhật thành công */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AdminVendorDetailResponseDto"];
+                };
             };
             /** @description Không tìm thấy HTX */
             404: {

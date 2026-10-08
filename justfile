@@ -100,3 +100,15 @@ db-studio:
 
 clean:
   pnpm clean
+
+# Generate a tracked migration for policies/functions without schema changes.
+db-custom name:
+  cd apps/api && pnpm exec drizzle-kit generate --custom --name {{name}}
+
+# Format only the explicitly selected files.
+format-files +files:
+  pnpm exec prettier --write {{files}}
+
+# Fix lint only for explicitly selected API files (paths relative to apps/api).
+lint-api-files +files:
+  cd apps/api && pnpm exec eslint --fix {{files}}

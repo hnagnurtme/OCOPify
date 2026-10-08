@@ -1,4 +1,6 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import { ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -20,22 +22,28 @@ export class ProductsController {
 
   @Get('products')
   @ApiGetPublicProducts()
-  async getProducts(@Query() query: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
+  @ApiQuery({ type: QueryProductsDto })
+  async getProducts(
+    @Query(new ZodValidationPipe(QueryProductsDto)) query: QueryProductsDto,
+  ): Promise<PaginatedResult<ProductCard>> {
     return this.service.getPublicProducts(query);
   }
 
   @Get('products/:slug')
   @ApiGetPublicProductBySlug()
-  async getProductBySlug(@Param('slug') slug: string): Promise<{ data: ProductDetail }> {
+  @ApiParam({ name: 'slug', type: String, required: true })
+  async getProductBySlug(@Param('slug') slug: string): Promise<ProductDetail> {
     const data = await this.service.getPublicProductBySlug(slug);
-    return { data };
+    return data;
   }
 
   @Get('vendors/:slug/products')
   @ApiGetVendorPublicProducts()
+  @ApiQuery({ type: QueryProductsDto })
+  @ApiParam({ name: 'slug', type: String, required: true })
   async getVendorProducts(
     @Param('slug') slug: string,
-    @Query() query: QueryProductsDto,
+    @Query(new ZodValidationPipe(QueryProductsDto)) query: QueryProductsDto,
   ): Promise<PaginatedResult<ProductCard>> {
     return this.service.getVendorPublicProducts(slug, query);
   }

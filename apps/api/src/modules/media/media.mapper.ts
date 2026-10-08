@@ -1,21 +1,12 @@
+import type { z } from 'zod';
+
 import { type mediaAssets } from '@/core/database/schema/media-assets.js';
+
+import type { MediaAssetResponseSchema } from './media.response.js';
 
 export type MediaAssetEntity = typeof mediaAssets.$inferSelect;
 
-export interface MediaAssetResponse {
-  id: string;
-  storageKey: string;
-  originalFileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  width: number | null;
-  height: number | null;
-  visibility: string;
-  status: string;
-  publicUrl?: string | undefined;
-  createdAt: string;
-  updatedAt: string;
-}
+export type MediaAssetResponse = z.infer<typeof MediaAssetResponseSchema>;
 
 export function toMediaAssetResponse(
   entity: MediaAssetEntity,

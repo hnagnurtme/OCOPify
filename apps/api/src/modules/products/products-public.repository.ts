@@ -1,0 +1,305 @@
+import { Injectable } from '@nestjs/common';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
+
+import { type Tx } from '@/core/database/drizzle.module.js';
+import { categories } from '@/core/database/schema/categories.js';
+import { mediaAssets } from '@/core/database/schema/media-assets.js';
+import { productCertifications } from '@/core/database/schema/product-certifications.js';
+import { productImages } from '@/core/database/schema/product-images.js';
+import { productVariants } from '@/core/database/schema/product-variants.js';
+import { products } from '@/core/database/schema/products.js';
+import { provinces } from '@/core/database/schema/provinces.js';
+import { regions } from '@/core/database/schema/regions.js';
+import { vendors } from '@/core/database/schema/vendors.js';
+
+import { type QueryProductsDto } from './dto/index.js';
+import {
+  type MediaAssetEntity,
+  type ProductVariantEntity,
+  type PublicProductRow,
+} from './product.mapper.js';
+@Injectable()
+export class ProductsPublicRepository {
+  async findPublicVariantsByIds(ids: string[], tx: Tx): Promise<ProductVariantEntity[]> {
+    if (ids.length === 0) return [];
+    return tx
+      .select()
+      .from(productVariants)
+      .where(
+        and(
+          inArray(productVariants.id, ids),
+          eq(productVariants.isActive, true),
+          isNull(productVariants.deletedAt),
+          gt(productVariants.priceMinor, 0n),
+          sql`public.catalog_product_is_public(${productVariants.productId})`,
+        ),
+      );
+  }
+
+  async findPublicVendorBySlug(slug: string, tx: Tx): Promise<{ id: string } | null> {
+    const [row] = await tx
+      .select({ id: vendors.id })
+      .from(vendors)
+      .where(
+        and(
+          eq(vendors.slug, slug),
+          eq(vendors.isActive, true),
+          eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+          isNull(vendors.deletedAt),
+        ),
+      );
+    return row ?? null;
+  }
+
+  /** Điều kiện SQL bất biến cho sản phẩm hiển thị công khai trên Storefront */
+  private buildPublicEligibilityConditions(now: Date): SQL[] {
+    return [
+      sql`public.catalog_product_is_public(${products.id})`,
+      eq(products.status, 'PUBLISHED'),
+      isNull(products.deletedAt),
+      eq(vendors.isActive, true),
+      eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+      isNull(vendors.deletedAt),
+      eq(categories.isActive, true),
+      isNull(categories.deletedAt),
+      eq(productVariants.isDefault, true),
+      eq(productVariants.isActive, true),
+      gt(productVariants.priceMinor, 0n),
+      isNull(productVariants.deletedAt),
+      eq(productCertifications.isCurrent, true),
+      eq(productCertifications.status, 'VERIFIED'),
+      isNull(productCertifications.deletedAt),
+      lte(productCertifications.issuedAt, now),
+      gt(productCertifications.expiresAt, now),
+    ];
+  }
+
+  /** Lấy danh sách sản phẩm công khai với bộ lọc và phân trang */
+  async findPublicProducts(
+    dto: QueryProductsDto,
+    tx: Tx,
+    vendorSlug?: string,
+    selectedProductIds?: string[],
+  ): Promise<{ items: PublicProductRow[]; total: number }> {
+    const now = new Date();
+    const conditions = this.buildPublicEligibilityConditions(now);
+    if (vendorSlug) conditions.push(eq(vendors.slug, vendorSlug));
+    if (selectedProductIds) conditions.push(inArray(products.id, selectedProductIds));
+
+    if (dto.search) {
+      conditions.push(ilike(products.name, `%${dto.search}%`));
+    }
+    if (dto.categorySlug) {
+      conditions.push(eq(categories.slug, dto.categorySlug));
+    }
+    if (dto.regionCode) {
+      conditions.push(eq(regions.code, dto.regionCode));
+    }
+    if (dto.provinceCode) {
+      conditions.push(eq(provinces.code, dto.provinceCode));
+    }
+    if (dto.ocopStarRating) {
+      conditions.push(eq(productCertifications.starRating, dto.ocopStarRating));
+    }
+    if (dto.isFeatured !== undefined) {
+      conditions.push(eq(products.isFeatured, dto.isFeatured));
+    }
+    if (dto.minPriceMinor !== undefined) {
+      conditions.push(gte(productVariants.priceMinor, BigInt(dto.minPriceMinor)));
+    }
+    if (dto.maxPriceMinor !== undefined) {
+      conditions.push(lte(productVariants.priceMinor, BigInt(dto.maxPriceMinor)));
+    }
+
+    const whereClause = and(...conditions);
+
+    const [totalResult] = await tx
+      .select({ val: count() })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(whereClause);
+
+    const total = totalResult?.val ?? 0;
+
+    const sortOrderFn = dto.sortOrder === 'asc' ? asc : desc;
+    let primarySort = desc(products.publishedAt);
+    if (dto.sortBy === 'price') {
+      primarySort = sortOrderFn(productVariants.priceMinor);
+    } else if (dto.sortBy === 'featuredOrder') {
+      primarySort = sortOrderFn(products.featuredSortOrder);
+    } else {
+      primarySort = sortOrderFn(products.publishedAt);
+    }
+
+    const offset = (dto.page - 1) * dto.limit;
+
+    const rows = await tx
+      .select({
+        product: products,
+        vendor: vendors,
+        category: categories,
+        province: provinces,
+        region: regions,
+        defaultVariant: productVariants,
+        currentCertification: productCertifications,
+      })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(whereClause)
+      .orderBy(primarySort, asc(products.id))
+      .limit(dto.limit)
+      .offset(offset);
+
+    if (rows.length === 0) {
+      return { items: [], total };
+    }
+
+    const productIds = rows.map((r) => r.product.id);
+    const thumbnails = await this.findThumbnailsByProductIds(productIds, tx);
+
+    const items: PublicProductRow[] = rows.map((r) => {
+      const thumb = thumbnails.get(r.product.id);
+      return {
+        ...r,
+        thumbnailAsset: thumb?.asset ?? null,
+        thumbnailAltText: thumb?.altText ?? null,
+      };
+    });
+
+    return { items, total };
+  }
+
+  /** Lấy chi tiết sản phẩm công khai theo Slug */
+  async findPublicBySlug(slug: string, tx: Tx): Promise<PublicProductRow | null> {
+    const now = new Date();
+    const conditions = [...this.buildPublicEligibilityConditions(now), eq(products.slug, slug)];
+
+    const [row] = await tx
+      .select({
+        product: products,
+        vendor: vendors,
+        category: categories,
+        province: provinces,
+        region: regions,
+        defaultVariant: productVariants,
+        currentCertification: productCertifications,
+      })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(and(...conditions))
+      .limit(1);
+
+    if (!row) return null;
+
+    const thumbnails = await this.findThumbnailsByProductIds([row.product.id], tx);
+    const thumb = thumbnails.get(row.product.id);
+
+    return {
+      ...row,
+      thumbnailAsset: thumb?.asset ?? null,
+      thumbnailAltText: thumb?.altText ?? null,
+    };
+  }
+
+  /** Đếm số sản phẩm đang mở bán thật của một Vendor */
+  async countLiveProductsByVendor(
+    vendorId: string,
+    tx: Tx,
+  ): Promise<{ publishedCount: number; fiveStarCount: number }> {
+    const now = new Date();
+    const baseConditions = this.buildPublicEligibilityConditions(now);
+    baseConditions.push(eq(products.vendorId, vendorId));
+
+    const [pubResult] = await tx
+      .select({ val: count() })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(and(...baseConditions));
+
+    const [fiveStarResult] = await tx
+      .select({ val: count() })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(and(...baseConditions, eq(productCertifications.starRating, 5)));
+
+    return {
+      publishedCount: pubResult?.val ?? 0,
+      fiveStarCount: fiveStarResult?.val ?? 0,
+    };
+  }
+
+  /** Lấy thumbnail đại diện cho một danh sách ID sản phẩm */
+  async findThumbnailsByProductIds(
+    productIds: string[],
+    tx: Tx,
+  ): Promise<Map<string, { asset: MediaAssetEntity; altText: string | null }>> {
+    const map = new Map<string, { asset: MediaAssetEntity; altText: string | null }>();
+    if (productIds.length === 0) return map;
+
+    const rows = await tx
+      .select({
+        productId: productImages.productId,
+        altText: productImages.altText,
+        asset: mediaAssets,
+      })
+      .from(productImages)
+      .innerJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
+      .where(
+        and(
+          inArray(productImages.productId, productIds),
+          isNull(productImages.deletedAt),
+          eq(mediaAssets.visibility, 'PUBLIC'),
+          eq(mediaAssets.status, 'PUBLISHED'),
+          isNull(mediaAssets.deletedAt),
+        ),
+      )
+      .orderBy(asc(productImages.sortOrder), asc(productImages.id));
+
+    for (const r of rows) {
+      if (!map.has(r.productId)) {
+        map.set(r.productId, { asset: r.asset, altText: r.altText });
+      }
+    }
+
+    return map;
+  }
+}
