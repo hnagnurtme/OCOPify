@@ -1452,6 +1452,152 @@
           "admin/vendor-applications"
         ]
       }
+    },
+    "/api/v1/vendors": {
+      "get": {
+        "description": "Chỉ trả về các HTX có trạng thái READY_FOR_SALE và isActive=true.",
+        "operationId": "VendorsController_getVendors_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách HTX công khai"
+          }
+        },
+        "summary": "Lấy danh sách HTX tiêu biểu hoặc danh sách HTX công khai trên trang chủ",
+        "tags": [
+          "Vendors (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/vendors/{slug}": {
+      "get": {
+        "operationId": "VendorsController_getVendorBySlug_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Thông tin hồ sơ gian hàng"
+          },
+          "404": {
+            "description": "Không tìm thấy HTX"
+          }
+        },
+        "summary": "Xem chi tiết hồ sơ gian hàng HTX theo đường dẫn slug",
+        "tags": [
+          "Vendors (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/admin/vendors": {
+      "get": {
+        "operationId": "AdminVendorsController_listVendors_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách quản trị HTX"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin tra cứu danh sách toàn bộ gian hàng HTX",
+        "tags": [
+          "Admin Vendors"
+        ]
+      }
+    },
+    "/api/v1/admin/vendors/{id}": {
+      "get": {
+        "operationId": "AdminVendorsController_getVendorById_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Chi tiết quản trị HTX"
+          },
+          "404": {
+            "description": "Không tìm thấy HTX"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin lấy chi tiết một HTX theo ID",
+        "tags": [
+          "Admin Vendors"
+        ]
+      }
+    },
+    "/api/v1/admin/vendors/{id}/profile": {
+      "patch": {
+        "operationId": "AdminVendorsController_updateProfile_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy HTX"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin cập nhật thông tin hiển thị (logo, cover, mô tả) của HTX",
+        "tags": [
+          "Admin Vendors"
+        ]
+      }
+    },
+    "/api/v1/admin/vendors/{id}/operation": {
+      "patch": {
+        "operationId": "AdminVendorsController_updateOperation_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy HTX"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin cập nhật trạng thái vận hành của HTX",
+        "tags": [
+          "Admin Vendors"
+        ]
+      }
+    },
+    "/api/v1/admin/vendors/{id}/featured": {
+      "patch": {
+        "operationId": "AdminVendorsController_updateFeatured_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công"
+          },
+          "404": {
+            "description": "Không tìm thấy HTX"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin thiết lập HTX tiêu biểu trên trang chủ",
+        "tags": [
+          "Admin Vendors"
+        ]
+      }
     }
   },
   "info": {
