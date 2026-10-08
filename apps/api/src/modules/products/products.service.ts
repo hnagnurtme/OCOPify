@@ -1,0 +1,425 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+
+import { categories } from '@/core/database/schema/categories.js';
+import { provinces } from '@/core/database/schema/provinces.js';
+import { vendors } from '@/core/database/schema/vendors.js';
+import { TransactionManager } from '@/core/database/transaction.manager.js';
+import {
+  STORAGE_PROVIDER,
+  type StorageProvider,
+} from '@/integrations/storage/storage.interface.js';
+
+import {
+  type CreateProductCertificationDto,
+  type CreateProductDto,
+  type CreateProductVariantDto,
+  type QueryAdminProductsDto,
+  type QueryProductsDto,
+  type UpdateProductCertificationDto,
+  type UpdateProductImagesDto,
+  type UpdateProductVariantDto,
+  type UpdateProductDto,
+} from './dto/index.js';
+import {
+  ProductNotFoundError,
+  ProductSlugConflictError,
+  ProductVariantNotFoundError,
+} from './errors/product.errors.js';
+import { ProductCertificationService } from './product-certification.service.js';
+import { ProductPublicationService } from './product-publication.service.js';
+import {
+  toAdminProductDetail,
+  toProductCard,
+  toProductDetail,
+  type AdminProductDetail,
+  type ProductCard,
+  type ProductDetail,
+  type PublicImage,
+} from './product.mapper.js';
+import { ProductsRepository } from './products.repository.js';
+
+export interface PaginatedResult<T> {
+  data: T[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+@Injectable()
+export class ProductsService {
+  constructor(
+    @Inject(ProductsRepository) private readonly repo: ProductsRepository,
+    @Inject(ProductPublicationService)
+    private readonly publicationService: ProductPublicationService,
+    @Inject(ProductCertificationService)
+    private readonly certificationService: ProductCertificationService,
+    @Inject(TransactionManager) private readonly txManager: TransactionManager,
+    @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+  ) {}
+
+  /** Lấy danh sách sản phẩm công khai trên Storefront (Trang chủ / Danh mục / Bộ lọc) */
+  async getPublicProducts(dto: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const { items, total } = await this.repo.findPublicProducts(dto, tx);
+
+      const data = items.map((row) => {
+        const thumbUrl = row.thumbnailAsset
+          ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
+          : undefined;
+        return toProductCard(row, thumbUrl);
+      });
+
+      return {
+        data,
+        meta: {
+          page: dto.page,
+          limit: dto.limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+        },
+      };
+    });
+  }
+
+  /** Xem chi tiết sản phẩm công khai theo Slug */
+  async getPublicProductBySlug(slug: string): Promise<ProductDetail> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const row = await this.repo.findPublicBySlug(slug, tx);
+      if (!row) {
+        throw new ProductNotFoundError(slug);
+      }
+
+      const imageRows = await this.repo.findImagesByProductId(row.product.id, tx);
+      const images: PublicImage[] = [];
+      for (const img of imageRows) {
+        if (img.asset?.visibility === 'PUBLIC' && !img.asset.deletedAt) {
+          images.push({
+            url: this.storage.getPublicUrl(img.asset.storageKey),
+            altText: img.entity.altText ?? row.product.name,
+            width: img.asset.width,
+            height: img.asset.height,
+          });
+        }
+      }
+
+      const variants = await this.repo.findVariantsByProductId(row.product.id, tx, true);
+
+      const thumbUrl = row.thumbnailAsset
+        ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
+        : undefined;
+
+      return toProductDetail(row, thumbUrl, images, variants, row.currentCertification);
+    });
+  }
+
+  /** Lấy danh sách sản phẩm thuộc một HTX (Storefront) */
+  async getVendorPublicProducts(
+    vendorSlug: string,
+    dto: QueryProductsDto,
+  ): Promise<PaginatedResult<ProductCard>> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const { items, total } = await this.repo.findPublicProducts(dto, tx);
+      const vendorItems = items.filter((i) => i.vendor.slug === vendorSlug);
+
+      const data = vendorItems.map((row) => {
+        const thumbUrl = row.thumbnailAsset
+          ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
+          : undefined;
+        return toProductCard(row, thumbUrl);
+      });
+
+      return {
+        data,
+        meta: {
+          page: dto.page,
+          limit: dto.limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+        },
+      };
+    });
+  }
+
+  /** Hàm phục vụ liên module: Lấy số lượng sản phẩm thật của HTX */
+  async getVendorLiveProductCounts(
+    vendorId: string,
+  ): Promise<{ publishedProductCount: number; fiveStarProductCount: number }> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const { publishedCount, fiveStarCount } = await this.repo.countLiveProductsByVendor(
+        vendorId,
+        tx,
+      );
+      return {
+        publishedProductCount: publishedCount,
+        fiveStarProductCount: fiveStarCount,
+      };
+    });
+  }
+
+  /** Admin tra cứu danh sách toàn bộ sản phẩm */
+  async getProductsForAdmin(
+    dto: QueryAdminProductsDto,
+    userId: string,
+  ): Promise<PaginatedResult<ProductCard>> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const { items, total } = await this.repo.findAllForAdmin(dto, tx);
+
+      const productIds = items.map((p) => p.id);
+      const thumbnails = await this.repo.findThumbnailsByProductIds(productIds, tx);
+
+      const data: ProductCard[] = items.map((p) => {
+        const thumb = thumbnails.get(p.id);
+        const thumbnail: PublicImage | null = thumb?.asset
+          ? {
+              url: this.storage.getPublicUrl(thumb.asset.storageKey),
+              altText: thumb.altText ?? p.name,
+              width: thumb.asset.width,
+              height: thumb.asset.height,
+            }
+          : null;
+
+        return {
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+          summary: p.summary ?? '',
+          thumbnail,
+          origin: null,
+          vendor: { id: p.vendorId, slug: '', displayName: '' },
+          ocopStarRating: 3,
+          defaultVariantId: '',
+          defaultVariantName: '',
+          priceMinor: 0,
+          currencyCode: 'VND',
+          soldCount: 0,
+          ratingAverage: null,
+          ratingCount: 0,
+        };
+      });
+
+      return {
+        data,
+        meta: {
+          page: dto.page,
+          limit: dto.limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+        },
+      };
+    });
+  }
+
+  /** Admin xem chi tiết quản trị sản phẩm */
+  async getProductByIdForAdmin(id: string, userId: string): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const product = await this.repo.findById(id, tx);
+      if (!product) throw new ProductNotFoundError(id);
+
+      const variants = await this.repo.findVariantsByProductId(id, tx);
+      const images = await this.repo.findImagesByProductId(id, tx);
+      const certifications = await this.repo.findCertificationsByProductId(id, tx);
+
+      const [vendor] = await tx
+        .select({
+          id: vendors.id,
+          slug: vendors.slug,
+          name: vendors.name,
+          displayName: vendors.displayName,
+        })
+        .from(vendors)
+        .where(eq(vendors.id, product.vendorId));
+
+      const [category] = await tx
+        .select({
+          id: categories.id,
+          slug: categories.slug,
+          name: categories.name,
+        })
+        .from(categories)
+        .where(eq(categories.id, product.categoryId));
+
+      const [province] = await tx
+        .select({
+          id: provinces.id,
+          code: provinces.code,
+          name: provinces.name,
+        })
+        .from(provinces)
+        .where(eq(provinces.id, product.originProvinceId));
+
+      const mappedImages = images.map((img) => ({
+        ...img,
+        url: img.asset ? this.storage.getPublicUrl(img.asset.storageKey) : undefined,
+      }));
+
+      return toAdminProductDetail(
+        product,
+        vendor ?? { id: product.vendorId, slug: '', name: 'N/A', displayName: null },
+        category ?? { id: product.categoryId, name: 'N/A', slug: '' },
+        province ?? { id: product.originProvinceId, code: '', name: 'N/A' },
+        variants,
+        mappedImages,
+        certifications,
+      );
+    });
+  }
+
+  /** Admin tạo mới sản phẩm cho một HTX */
+  async createProduct(
+    vendorId: string,
+    dto: CreateProductDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const existing = await this.repo.findBySlug(dto.slug, tx);
+      if (existing) {
+        throw new ProductSlugConflictError(dto.slug);
+      }
+
+      const created = await this.repo.createProduct(vendorId, dto, tx);
+      return this.getProductByIdForAdmin(created.id, userId);
+    });
+  }
+
+  /** Admin cập nhật thông tin sản phẩm */
+  async updateProduct(
+    id: string,
+    dto: UpdateProductDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const current = await this.repo.findById(id, tx);
+      if (!current) throw new ProductNotFoundError(id);
+
+      if (dto.slug && dto.slug !== current.slug) {
+        const existing = await this.repo.findBySlug(dto.slug, tx);
+        if (existing) throw new ProductSlugConflictError(dto.slug);
+      }
+
+      await this.repo.updateProduct(id, dto, tx);
+      return this.getProductByIdForAdmin(id, userId);
+    });
+  }
+
+  /** Admin lưu kho / xóa mềm sản phẩm */
+  async archiveProduct(id: string, userId: string): Promise<void> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const current = await this.repo.findById(id, tx);
+      if (!current) throw new ProductNotFoundError(id);
+
+      await this.repo.archiveProduct(id, tx);
+    });
+  }
+
+  /** Admin thêm biến thể cho sản phẩm */
+  async createVariant(
+    productId: string,
+    dto: CreateProductVariantDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const product = await this.repo.findById(productId, tx);
+      if (!product) throw new ProductNotFoundError(productId);
+
+      await this.repo.createVariant(productId, product.vendorId, dto, tx);
+      return this.getProductByIdForAdmin(productId, userId);
+    });
+  }
+
+  /** Admin cập nhật biến thể */
+  async updateVariant(
+    variantId: string,
+    dto: UpdateProductVariantDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const current = await this.repo.findVariantById(variantId, tx);
+      if (!current) throw new ProductVariantNotFoundError(variantId);
+
+      await this.repo.updateVariant(variantId, dto, tx);
+      return this.getProductByIdForAdmin(current.productId, userId);
+    });
+  }
+
+  /** Admin xóa biến thể */
+  async archiveVariant(variantId: string, userId: string): Promise<void> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const current = await this.repo.findVariantById(variantId, tx);
+      if (!current) throw new ProductVariantNotFoundError(variantId);
+
+      await this.repo.archiveVariant(variantId, tx);
+    });
+  }
+
+  /** Admin cập nhật bộ sưu tập ảnh sản phẩm */
+  async updateImages(
+    productId: string,
+    dto: UpdateProductImagesDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      const product = await this.repo.findById(productId, tx);
+      if (!product) throw new ProductNotFoundError(productId);
+
+      await this.repo.replaceImages(productId, dto.images, tx);
+      return this.getProductByIdForAdmin(productId, userId);
+    });
+  }
+
+  /** Admin khai báo chứng nhận OCOP mới */
+  async createCertification(
+    productId: string,
+    dto: CreateProductCertificationDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.certificationService.createCertification(productId, dto, tx);
+      return this.getProductByIdForAdmin(productId, userId);
+    });
+  }
+
+  /** Admin cập nhật chứng nhận OCOP */
+  async updateCertification(
+    certId: string,
+    dto: UpdateProductCertificationDto,
+    userId: string,
+  ): Promise<void> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.certificationService.updateCertification(certId, dto, tx);
+    });
+  }
+
+  /** Admin duyệt chứng nhận OCOP */
+  async verifyCertification(certId: string, userId: string): Promise<void> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.certificationService.verifyCertification(certId, userId, tx);
+    });
+  }
+
+  /** Admin thu hồi chứng nhận OCOP */
+  async revokeCertification(certId: string, userId: string): Promise<void> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.certificationService.revokeCertification(certId, userId, tx);
+    });
+  }
+
+  /** Admin duyệt xuất bản sản phẩm (PUBLISHED) */
+  async publishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.publicationService.publishProduct(productId, tx);
+      return this.getProductByIdForAdmin(productId, userId);
+    });
+  }
+
+  /** Admin rút sản phẩm về bản thảo (DRAFT) */
+  async unpublishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
+    return this.txManager.runAsAdmin(userId, async (tx) => {
+      await this.publicationService.unpublishProduct(productId, tx);
+      return this.getProductByIdForAdmin(productId, userId);
+    });
+  }
+}
