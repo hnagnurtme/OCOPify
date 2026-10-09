@@ -2,7 +2,7 @@
 title: Đặc tả Backend HomePage OCOPify
 description: Contract, mô hình dữ liệu và quy tắc nghiệp vụ cho backend HomePage
 status: agreed
-updated: 2026-10-08
+updated: 2026-10-09
 owner: OCOPify
 ---
 
@@ -858,11 +858,11 @@ Phase 11–12 phải bảo đảm traceId nhất quán giữa log, header và bo
 ## Trạng thái triển khai và bàn giao — 2026-10-08
 
 - Schema 2A/2B/2C: migrations 0003/0004/0005.
-- Media/Catalog/Vendors/Products đã có API; phạm vi code chốt tới Phase 6.
+- Media/Catalog/Vendors/Products đã có API; Promotions đã bổ sung ở Phase 7 (2026-10-09).
 - Migration 0006_storefront_access mở public catalog qua boolean predicates
   SECURITY DEFINER hẹp, tránh policy recursion; runtime không có owner membership.
-- Bốn bảng Promotions/Content vẫn admin-only; Phase 7/8 phải mở bằng migration
-  mới có integration tests. Không có migration 0007 đã apply trong đợt này.
+- Migration 0007_flash_sales_public_access mở public cho Promotions.
+  Banners/stories vẫn admin-only; Phase 8 cần migration và integration tests riêng.
 - Exclusion constraint ex_flash_sales_published_schedule đã có từ 0005; Phase 7
   giữ nguyên và bổ sung kiểm tra giá/variant/eligibility cùng policy public.
 - Banner target JSONB cần discriminated union strict ở Phase 8; Markdown cần
@@ -872,7 +872,7 @@ Phase 11–12 phải bảo đảm traceId nhất quán giữa log, header và bo
 - Certification create không tự đặt current; verify PENDING còn hạn sẽ thay
   current nguyên tử. PATCH không nhận isCurrent; REVOKED không tái duyệt.
 - Public API vẫn soldCount=0, ratingAverage=null, ratingCount=0; không giao 24h giả.
-- OpenAPI generated là contract runtime cho Phase 3–6; phần API các phase sau
+- OpenAPI generated là contract runtime cho Phase 3–7; phần API các phase sau
   trong tài liệu này là mục tiêu, chưa sinh vào client.
 - R2 thật và địa danh/nội dung thật còn cần nghiệm thu/nhập liệu trước vận hành.
 

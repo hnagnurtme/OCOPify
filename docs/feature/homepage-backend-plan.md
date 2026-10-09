@@ -2,7 +2,7 @@
 title: Kế hoạch triển khai Backend HomePage OCOPify
 description: Lộ trình schema, API quản trị, storefront và cá nhân hóa để triển khai từng phần
 status: draft
-updated: 2026-10-08
+updated: 2026-10-09
 owner: OCOPify
 ---
 
@@ -54,7 +54,7 @@ PostgreSQL local hiện có 9 bảng: `users`, `sessions`, `vendors`, `vendor_me
 |    [x]     | 4 — Catalog                    | Danh mục và địa danh                             | 2A, 3 nếu dùng ảnh           |
 |    [x]     | 5 — Vendors                    | Hồ sơ công khai, ready-for-sale                  | 2B, 3, 4                     |
 |    [x]     | 6 — Products                   | CRUD, publication, public cards                  | 2B, 3, 4, 5                  |
-|    [ ]     | 7 — Promotions                 | Flash sale thật theo lịch                        | 2C, 6                        |
+|    [x]     | 7 — Promotions                 | Flash sale thật theo lịch                        | 2C, 6                        |
 |    [ ]     | 8 — Content                    | Hero, câu chuyện                                 | 2C, 3; 6 nếu CTA tới product |
 |    [ ]     | 9 — Browsing sessions          | Nhận diện khách vãng lai                         | 1, 2D                        |
 |    [ ]     | 10 — Recommendations           | Tracking và gợi ý theo hành vi                   | 6, 9                         |
@@ -64,20 +64,20 @@ PostgreSQL local hiện có 9 bảng: `users`, `sessions`, `vendors`, `vendor_me
 |    [ ]     | 14 — Kiểm tra phát hành        | Commands, migration, verify                      | Mỗi đợt bàn giao             |
 |    [ ]     | 15 — Bàn giao frontend         | HomePage tích hợp đầy đủ                         | Bàn giao tăng dần            |
 
-**Phạm vi code đợt 2026-10-08 dừng ở Phase 6 theo yêu cầu người dùng.**
+**Đợt 2026-10-08 dừng ở Phase 6; cập nhật 2026-10-09 đã triển khai Phase 7.**
 [x] ở Phase 3–6 xác nhận phần implementation/API; nghiệm thu vận hành còn cần
 R2 private/public thật và dữ liệu địa danh/nội dung được team duyệt. Không tự
 đánh dấu toàn bộ HomePage hoàn tất.
 
-**Thứ tự tiếp theo: 7 → 8 → 2D → 9 → 10.** Phase 11–14 đi cùng mỗi module.
+**Thứ tự tiếp theo: 8 → 2D → 9 → 10.** Phase 11–14 đi cùng mỗi module.
 [Hướng dẫn từng file, API, transaction, RLS và tests các phase sau](homepage-next-phases.md).
 
 ### Bàn giao và giới hạn trạng thái
 
 [homepage-handoff.md](homepage-handoff.md) là điểm tiếp nhận hiện trạng.
 Migrations 0003–0005 đã có schema; 0006 mở public cho catalog sản phẩm.
-Bốn bảng Promotions/Content vẫn admin-only, chưa có module API.
-Phần 0007/Promotions/Content tạo dở đã được gỡ và chưa migrate.
+Promotions có module API và migration 0007_flash_sales_public_access.sql.
+Banners/stories vẫn cần module Content và migration public riêng ở Phase 8.
 Không dùng admin context cho GET public để vượt qua policy.
 
 ## 3. Nguyên tắc bất biến
@@ -469,15 +469,15 @@ index.ts
 
 **Public:** GET `/flash-sales/current`, GET `/flash-sales/:id/products?page=1&limit=5`.
 
-- [ ] Active = published + startsAt <= now < endsAt.
-- [ ] Campaign response: id, name, slug, startsAt, endsAt, serverTime.
-- [ ] Card response: product, variantId, regularPriceMinor, salePriceMinor, currencyCode, discountPercent.
-- [ ] Cả hai giá thuộc cùng variant/currency; phần trăm tính từ giá.
-- [ ] No current campaign → data:null; không cần cron để kết thúc hiển thị.
-- [ ] Chặn overlap khi publish; khóa ổn định để chống race.
-- [ ] Giá thường thay đổi phải revalidate ưu đãi; không trả giảm giá âm/sai.
-- [ ] Promotions gọi ProductsService; không tạo vòng phụ thuộc ngược.
-- [ ] Chưa quota, reservation, sold progress; checkout sau này phải revalidate và snapshot giá.
+- [x] Active = published + startsAt <= now < endsAt.
+- [x] Campaign response: id, name, slug, startsAt, endsAt, serverTime.
+- [x] Card response: product, variantId, regularPriceMinor, salePriceMinor, currencyCode, discountPercent.
+- [x] Cả hai giá thuộc cùng variant/currency; phần trăm tính từ giá.
+- [x] No current campaign → data:null; không cần cron để kết thúc hiển thị.
+- [x] Chặn overlap khi publish; khóa ổn định để chống race.
+- [x] Giá thường thay đổi phải revalidate ưu đãi; không trả giảm giá âm/sai.
+- [x] Promotions gọi ProductsService; không tạo vòng phụ thuộc ngược.
+- [x] Chưa quota, reservation, sold progress; checkout sau này phải revalidate và snapshot giá.
 
 **Nghiệm thu:** boundary-time tests pass, không lộ draft/expired, không dùng giá stale sau hết hạn.
 
@@ -752,5 +752,5 @@ Ghi bằng chứng khi hoàn thành một bước; không đánh dấu toàn pha
 - ProductsService có batch cards/variants nhận tx cho Promotions/Recommendations.
 - Test HTTP mới chạy luồng tạo → variant/image → certification → publish →
   storefront → revoke, cùng negative authorization/input/media/readiness.
-- Không triển khai Phase 7–10 trong đợt này. Các bước chi tiết được bàn giao ở
-  homepage-next-phases.md; không copy SQL thử nghiệm đã bị gỡ.
+- Ghi chú lịch sử: đợt Phase 6 chưa triển khai Promotions. Đợt 2026-10-09 đã bổ sung
+  Phase 7; tiếp tục Phase 8 theo homepage-next-phases.md.

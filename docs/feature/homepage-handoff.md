@@ -1,16 +1,17 @@
 ---
-title: Bàn giao HomePage OCOPify đến Phase 6
+title: Bàn giao HomePage OCOPify đến Phase 7
 status: active
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
-# Bàn giao backend HomePage đến Phase 6
+# Bàn giao backend HomePage đến Phase 7
 
 ## 1. Phạm vi đã chốt
 
-Theo yêu cầu mới nhất, đợt này **dừng code ở Phase 6**. Phase 7–10 chỉ được thiết kế
-và bàn giao; không coi chúng là đã triển khai. Phần Promotions/Content và migration
-0007 tạo thử trong quá trình làm đã được gỡ trước khi apply migration.
+Phase 7 Promotions đã được triển khai và bổ sung kiểm thử hồi quy HTTP/database.
+Migration `0007_flash_sales_public_access.sql` mở public cho Flash sale, giữ RLS
+và exclusion constraint từ 0005. Không sửa hoặc chạy lại SQL thử nghiệm cũ.
+Bước tiếp theo là Phase 8 Content; schema 2D và Phase 9/10 chưa triển khai.
 
 Đọc theo thứ tự:
 
@@ -33,7 +34,7 @@ lỗi RLS. Không sửa migration đã apply. Không chỉnh hai file generated 
 | Phase 5               | Public/admin vendor; kiểm tra chuyển READY_FOR_SALE; counts thật; mapper public không PII                           |
 | Phase 6               | Product/variant/image/certification admin; publication; public list/detail/vendor products; batch projection nội bộ |
 | Migration 0006        | Mở RLS public cho catalog sản phẩm bằng predicates tránh recursion                                                  |
-| Phase 7/8             | Có schema; **chưa có module/API**                                                                                   |
+| Phase 7               | Promotions admin/public, publication và RLS 0007; có HTTP integration tests                                         |
 | Schema 2D, Phase 9/10 | **Chưa triển khai**                                                                                                 |
 
 **Code hoàn tất không đồng nghĩa dữ liệu vận hành đã sẵn sàng.** Chưa nghiệm thu
@@ -199,5 +200,43 @@ apps/api/src/core/database/**tests**/storefront-access.integration.spec.ts.
 ## 8. Lượt làm việc tiếp theo
 
 Đọc homepage-next-phases.md, kiểm tra git status/migrations thực tế, sau đó làm
-Phase 7 hoặc Phase 8 theo từng lát cắt. Không đánh dấu toàn HomePage hoàn tất
+Phase 8 theo từng lát cắt. Không đánh dấu toàn HomePage hoàn tất
 khi mới có Products. Không apply bước tương lai nếu người dùng chỉ yêu cầu tài liệu.
+
+## Phase 7 — bàn giao ngày 2026-10-09
+
+- Public: GET `/api/v1/flash-sales/current` trả `{ data: campaign | null }`;
+  GET `/api/v1/flash-sales/:id/products` trả `{ data: cards, meta }`.
+- Admin: GET/POST `/api/v1/admin/flash-sales`; GET/PATCH/DELETE
+  `/api/v1/admin/flash-sales/:id`; POST `/api/v1/admin/flash-sales/:id/products`;
+  GET/PATCH/DELETE `/api/v1/admin/flash-sale-products/:entryId`.
+- POST/DELETE `/api/v1/admin/flash-sales/:id/publication` đều trả 200 và detail;
+  DELETE archive campaign/entry trả 204. POST tạo mới trả 201 kèm Location.
+- Chỉ chỉnh campaign/entry ở DRAFT. Tối đa 100 entry chưa xóa, kiểm tra sau khi
+  khóa campaign. Publish kiểm tra mọi entry, giá và eligibility; overlap là 409.
+- Current campaign và serverTime dùng `statement_timestamp()` từ cùng SELECT
+  PostgreSQL; không dùng đồng hồ Node để quyết định campaign hiện hành.
+  Mốc đầu bao gồm, mốc cuối loại trừ. Driver timestamp được decode bằng Drizzle.
+- Card lấy giá đúng variant tham gia; frontend không dùng giá default variant
+  để tính discount. OCOP stars độc lập với rating; sold=0, rating=null/count=0.
+- Test HTTP: `apps/api/test/homepage-promotions.integration.spec.ts` chạy app thật,
+  guard thật, PostgreSQL runtime RLS và Redis thật; chỉ mock URL ảnh R2.
+  Có envelope, status/Location, guest/customer/vendor, publication workflow,
+  hai publish overlap đồng thời, hai insert tại 99 entries, giá thay đổi,
+  vendor inactive, chứng nhận hết hạn và no-current-campaign.
+- Giữ SQL integration hiện có và bổ sung unit regression, không thay bằng mock
+  để khẳng định RLS. Chạy `just contract`, `just test-integration`, `just verify`.
+- Test integration cần database kiểm thử riêng đã migrate tới 0007 và Redis;
+  fixture campaign hiện hành không phù hợp chạy trên database có dữ liệu vận hành.
+- Phase 8 bắt đầu với Banner/Story DTO strict, CTA discriminated union, kiểm tra
+  media public và target eligibility, Markdown an toàn; làm theo mục 3 trong
+  `homepage-next-phases.md`. Không xem Phase 7 là đã có voucher/checkout/quota.
+
+### Kết quả kiểm chứng đợt Phase 7
+
+- `just contract`: thành công, OpenAPI và generated TypeScript được tái sinh.
+- `just test-integration`: 12 files, 381 tests pass; bao gồm 10 HTTP tests Promotions.
+- `just verify`: thành công (format, lint, typecheck, unit tests, build, audit).
+- Không thêm migration trong đợt bổ sung này; dùng migration 0007 đã có.
+- Có thể bắt đầu Phase 8. Các điều kiện vận hành R2 thật và dữ liệu được team
+  duyệt vẫn giữ nguyên, không được suy ra từ fixture integration.

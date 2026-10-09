@@ -50,6 +50,13 @@
       "when": 1791474559998,
       "tag": "0006_storefront_access",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791557029704,
+      "tag": "0007_flash_sales_public_access",
+      "breakpoints": true
     }
   ]
 }
