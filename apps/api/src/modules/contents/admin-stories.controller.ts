@@ -14,7 +14,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
@@ -45,7 +44,7 @@ export class AdminStoriesController {
   @ApiGetAdminStories()
   @ApiQuery({ type: QueryAdminStoriesDto })
   async listStories(
-    @Query(new ZodValidationPipe(QueryAdminStoriesDto)) query: QueryAdminStoriesDto,
+    @Query() query: QueryAdminStoriesDto,
     @CurrentUser() user: AuthContext,
   ): Promise<PaginatedResult<AdminStorySummary>> {
     return this.service.getAdminStories(query, user.id);
@@ -57,7 +56,7 @@ export class AdminStoriesController {
   @ApiCreateStory()
   @ApiBody({ type: CreateStoryDto })
   async createStory(
-    @Body(new ZodValidationPipe(CreateStoryDto)) dto: CreateStoryDto,
+    @Body() dto: CreateStoryDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminStoryDetail> {
     return this.service.createStory(dto, user.id);
@@ -79,7 +78,7 @@ export class AdminStoriesController {
   @ApiBody({ type: UpdateStoryDto })
   async updateStory(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(UpdateStoryDto)) dto: UpdateStoryDto,
+    @Body() dto: UpdateStoryDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminStoryDetail> {
     return this.service.updateStory(id, dto, user.id);

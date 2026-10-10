@@ -11,7 +11,6 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 import {
@@ -47,7 +46,7 @@ export class RecommendationsController {
   @HttpCode(HttpStatus.OK)
   @ApiRecordProductInteractions()
   async recordInteractions(
-    @Body(new ZodValidationPipe(RecordProductInteractionsDto))
+    @Body()
     dto: RecordProductInteractionsDto,
     @CurrentSubject() subject: BrowsingSubject = { type: 'ANONYMOUS' },
     @Ip() ip?: string,
@@ -60,7 +59,7 @@ export class RecommendationsController {
   @Header('Cache-Control', 'private, no-store')
   @ApiGetProductRecommendations()
   async getRecommendedProducts(
-    @Query(new ZodValidationPipe(QueryProductRecommendationsDto))
+    @Query()
     query: QueryProductRecommendationsDto,
     @CurrentSubject() subject: BrowsingSubject = { type: 'ANONYMOUS' },
     @Ip() ip?: string,

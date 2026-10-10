@@ -12,7 +12,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
@@ -47,7 +46,7 @@ export class AdminMediaController {
   @ApiBody({ type: CreateMediaUploadDto })
   async createUpload(
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(CreateMediaUploadDto)) dto: CreateMediaUploadDto,
+    @Body() dto: CreateMediaUploadDto,
   ): Promise<PresignedUploadResponse> {
     const result = await this.mediaService.createUpload(user.id, dto);
     return result;
@@ -61,7 +60,7 @@ export class AdminMediaController {
   async confirmUpload(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(ConfirmMediaUploadDto)) dto: ConfirmMediaUploadDto,
+    @Body() dto: ConfirmMediaUploadDto,
   ): Promise<MediaAssetResponse> {
     const result = await this.mediaService.confirmUpload(id, user.id, dto);
     return result;

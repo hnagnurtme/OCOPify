@@ -15,7 +15,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
@@ -63,7 +62,7 @@ export class AdminProductsController {
   @ApiGetAdminProducts()
   @ApiQuery({ type: QueryAdminProductsDto })
   async listProducts(
-    @Query(new ZodValidationPipe(QueryAdminProductsDto)) query: QueryAdminProductsDto,
+    @Query() query: QueryAdminProductsDto,
     @CurrentUser() user: AuthContext,
   ): Promise<PaginatedResult<AdminProductSummary>> {
     return this.service.getProductsForAdmin(query, user.id);
@@ -89,7 +88,7 @@ export class AdminProductsController {
   async createProduct(
     @Param('vendorId', ParseUUIDPipe) vendorId: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(CreateProductDto)) dto: CreateProductDto,
+    @Body() dto: CreateProductDto,
   ): Promise<AdminProductDetail> {
     const data = await this.service.createProduct(vendorId, dto, user.id);
     return data;
@@ -102,7 +101,7 @@ export class AdminProductsController {
   async updateProduct(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateProductDto)) dto: UpdateProductDto,
+    @Body() dto: UpdateProductDto,
   ): Promise<AdminProductDetail> {
     const data = await this.service.updateProduct(id, dto, user.id);
     return data;
@@ -128,7 +127,7 @@ export class AdminProductsController {
   async createVariant(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(CreateProductVariantDto)) dto: CreateProductVariantDto,
+    @Body() dto: CreateProductVariantDto,
   ): Promise<AdminProductDetail> {
     const data = await this.service.createVariant(id, dto, user.id);
     return data;
@@ -141,7 +140,7 @@ export class AdminProductsController {
   async updateVariant(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateProductVariantDto)) dto: UpdateProductVariantDto,
+    @Body() dto: UpdateProductVariantDto,
   ): Promise<AdminProductDetail> {
     const data = await this.service.updateVariant(id, dto, user.id);
     return data;
@@ -165,7 +164,7 @@ export class AdminProductsController {
   async updateImages(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateProductImagesDto)) dto: UpdateProductImagesDto,
+    @Body() dto: UpdateProductImagesDto,
   ): Promise<AdminProductDetail> {
     const data = await this.service.updateImages(id, dto, user.id);
     return data;
@@ -180,7 +179,7 @@ export class AdminProductsController {
   async createCertification(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(CreateProductCertificationDto)) dto: CreateProductCertificationDto,
+    @Body() dto: CreateProductCertificationDto,
   ): Promise<AdminProductDetail> {
     const data = await this.service.createCertification(id, dto, user.id);
     return data;
@@ -194,7 +193,7 @@ export class AdminProductsController {
   async updateCertification(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateProductCertificationDto)) dto: UpdateProductCertificationDto,
+    @Body() dto: UpdateProductCertificationDto,
   ): Promise<void> {
     await this.service.updateCertification(id, dto, user.id);
   }

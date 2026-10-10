@@ -47,6 +47,13 @@ export function setupRouting(app: INestApplication, env: EnvConfig): void {
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 }
 
+// The global pipe validates every parameter whose metatype is a ZodDto, so a
+// controller must never declare a second ZodValidationPipe for the same
+// parameter: the second pass would receive the output of the first, and a
+// schema with `.transform()` then rejects its own result (`isFeatured` turns
+// 'true' into a boolean and fails `z.enum(['true','false'])`). Validation here
+// depends on `emitDecoratorMetadata`, which esbuild cannot emit — hence the SWC
+// dev server and the SWC-backed Vitest config. See docs/rules/03-nestjs.md.
 export function setupGlobals(app: INestApplication): void {
   app.useLogger(app.get(Logger));
   app.useGlobalPipes(new ZodValidationPipe());
