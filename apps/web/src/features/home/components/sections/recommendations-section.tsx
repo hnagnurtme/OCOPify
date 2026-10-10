@@ -1,0 +1,113 @@
+import { ChevronDown, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useInfiniteRecommendations } from '@/features/home/api';
+import { ProductCard } from '@/features/home/components/shared';
+import { cn } from '@/lib/utils';
+
+export function RecommendationsSection() {
+  const { t } = useTranslation('home');
+  const [activeTab, setActiveTab] = useState<
+    'all' | 'best_seller' | 'rated_5' | 'fast_delivery' | 'ocop_5'
+  >('all');
+
+  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useInfiniteRecommendations(10);
+
+  const allProducts = data?.pages.flatMap((page) => page.data) ?? [];
+
+  const tabs = [
+    { id: 'all', label: t('recommendations.tabAll') },
+    { id: 'best_seller', label: t('recommendations.tabBestSeller') },
+    { id: 'rated_5', label: t('recommendations.tabRated5') },
+    { id: 'fast_delivery', label: t('recommendations.tabFastDelivery') },
+    { id: 'ocop_5', label: t('recommendations.tabOcop5') },
+  ] as const;
+
+  // Filter products locally if user clicks Quick Filter Tabs
+  const filteredProducts = allProducts.filter((prod) => {
+    if (activeTab === 'ocop_5') return prod.ocopStarRating === 5;
+    return true;
+  });
+
+  if (isLoading) {
+    return (
+      <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+      </section>
+    );
+  }
+
+  if (allProducts.length === 0) return null;
+
+  return (
+    <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      {/* Header with Title & Quick Filter Tabs matching Figma recommendations.png */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
+            {t('recommendations.title')}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
+            {t('recommendations.subtitle')}
+          </p>
+        </div>
+
+        {/* Quick Filter Tabs matching Figma */}
+        <div className="flex flex-wrap items-center gap-2">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveTab(tab.id);
+              }}
+              className={cn(
+                'cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all',
+                activeTab === tab.id
+                  ? 'bg-primary shadow-2xs text-white'
+                  : 'border-border text-muted-foreground hover:text-foreground border bg-white hover:border-slate-300',
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 5-Column Grid matching Figma */}
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        {filteredProducts.map((prod) => (
+          <ProductCard key={prod.id} product={prod} trackingSource="HOME_RECOMMENDATIONS" />
+        ))}
+      </div>
+
+      {/* Bottom Center Load More Button */}
+      {hasNextPage && (
+        <div className="mt-8 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              void fetchNextPage();
+            }}
+            disabled={isFetchingNextPage}
+            className="border-border text-foreground shadow-2xs hover:border-primary/40 inline-flex cursor-pointer items-center gap-2 rounded-xl border bg-white px-8 py-3 text-xs font-semibold transition-all hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+          >
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="text-primary h-4 w-4 animate-spin" />
+                <span>{t('recommendations.loadingMore')}</span>
+              </>
+            ) : (
+              <>
+                <span>{t('recommendations.loadMore')}</span>
+                <ChevronDown className="h-4 w-4" />
+              </>
+            )}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

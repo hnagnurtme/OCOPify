@@ -95,6 +95,14 @@ db-migrate:
 db-seed:
   pnpm db:seed
 
+# Master data from crawler: 34 provinces, categories, 196 vendors, 360 products, certs, stories, banners, flash sale.
+db-seed-master:
+  pnpm --filter @repo/api db:seed-master
+
+# Upload external CDN media assets to Cloudflare R2 and update database records.
+upload-r2 limit="":
+  pnpm --filter @repo/api upload:r2 {{ if limit != "" { "--limit=" + limit } else { "" } }}
+
 db-studio:
   pnpm db:studio
 

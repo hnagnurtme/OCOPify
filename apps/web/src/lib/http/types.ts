@@ -42,6 +42,11 @@ export type ApiResponseData<
   M extends HttpMethod = PrimaryMethod<P>,
 > = UnwrapApiEnvelope<JsonResponseContent<P, M>>;
 
+export type ApiResponseEnvelope<
+  P extends keyof paths,
+  M extends HttpMethod = PrimaryMethod<P>,
+> = JsonResponseContent<P, M>;
+
 export interface InvalidParam {
   name: string;
   reason: string;

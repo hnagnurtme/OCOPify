@@ -27,6 +27,8 @@ async function run(): Promise<void> {
 }
 
 run().catch((error: unknown) => {
-  console.error('Purge failed:', error);
+  process.stderr.write(
+    `Purge failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+  );
   process.exit(1);
 });

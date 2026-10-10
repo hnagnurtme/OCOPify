@@ -220,6 +220,10 @@ export class R2StorageService implements StorageProvider {
   }
 
   getPublicUrl(storageKey: string): string {
+    if (storageKey.startsWith('http://') || storageKey.startsWith('https://')) {
+      return storageKey;
+    }
+
     if (!this.publicDomain) {
       throw new Error('R2_PUBLIC_DOMAIN is not configured');
     }

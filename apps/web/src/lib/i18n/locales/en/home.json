@@ -1,0 +1,107 @@
+{
+  "header": {
+    "home": "Home",
+    "categories": "Categories",
+    "categoriesTitle": "National OCOP Categories",
+    "viewAllCategories": "View all categories →",
+    "ocop": "OCOP",
+    "regions": "Regional Specialties",
+    "regionsTitle": "6 Agricultural Ecological Regions",
+    "viewAllRegions": "Map of 34 Provinces →",
+    "deals": "Deals",
+    "standards": "OCOP Standards",
+    "stories": "Stories",
+    "searchPlaceholder": "Search OCOP products, cooperatives, provinces...",
+    "searchButton": "Search",
+    "traceQr": "Trace OCOP QR Code",
+    "cart": "Cart",
+    "login": "Login",
+    "register": "Register",
+    "account": "Account Information",
+    "profile": "Account Information",
+    "vendorPortal": "Cooperative Vendor Channel",
+    "adminPortal": "Platform Administration",
+    "logout": "Logout"
+  },
+  "hero": {
+    "topBadge": "Official OCOP Marketplace",
+    "titleLine1": "Discover Vietnamese",
+    "titleLine2": "OCOP Specialties",
+    "subtitle": "Authentic produce from local producers and cooperatives nationwide. Experience the essence of 63 provinces crafted with pride.",
+    "checkPillar1": "100% 3-5 Star OCOP",
+    "checkPillar2": "Transparent QR Traceability",
+    "checkPillar3": "Farm-Fresh Delivery",
+    "ctaExplore": "Explore Now",
+    "ctaStandards": "Learn OCOP Standards",
+    "imageAlt": "Vietnamese farmers harvesting OCOP tea"
+  },
+  "flashSale": {
+    "defaultTitle": "Seasonal Flash Sale",
+    "viewAll": "View All Flash Sales",
+    "endsIn": "Ends in:"
+  },
+  "recommendations": {
+    "title": "Recommended for You",
+    "subtitle": "Curated specialties from certified OCOP cultivation zones",
+    "tabAll": "All",
+    "tabBestSeller": "Best Sellers",
+    "tabRated5": "Rated 5★",
+    "tabFastDelivery": "24h Express Delivery",
+    "tabOcop5": "5-Star OCOP",
+    "loadMore": "Discover More OCOP Products",
+    "loadingMore": "Loading more products..."
+  },
+  "featuredProducts": {
+    "badge": "NATIONAL HERITAGE",
+    "title": "Featured 5-Star OCOP Products",
+    "viewRankings": "View 5★ Rankings",
+    "starBadge": "🎖 National 5-Star OCOP",
+    "defaultSummary": "National standard 5-star OCOP specialty with strict farming and artisan processing standards.",
+    "listedPrice": "Listed Price",
+    "viewDetail": "Details"
+  },
+  "vendors": {
+    "title": "Featured Cooperatives & Producers",
+    "subtitle": "Official storefronts of local agricultural cooperatives and indigenous artisans",
+    "viewAll": "View All Cooperatives",
+    "productsCount": "{{count}} OCOP Products",
+    "fiveStarCount": "{{count}} 5-Star Products",
+    "ratingCount": "{{count}} reviews",
+    "viewStore": "Visit Store"
+  },
+  "stories": {
+    "badge": "SOUL OF THE LAND",
+    "title": "Stories",
+    "viewAll": "Read More Agriculture Stories",
+    "readingTime": "{{minutes}} min read",
+    "readMore": "Read story →"
+  },
+  "product": {
+    "defaultAlt": "OCOP Specialty",
+    "sold": "{{count}} sold",
+    "addToCart": "Add to Cart",
+    "originFallback": "Vietnam"
+  },
+  "footer": {
+    "brandDescription": "Direct platform connecting food safety certified OCOP specialties to every household.",
+    "hotline": "Hotline: 1900 6868 (8:00 - 21:00)",
+    "email": "hotro@ocopify.vn",
+    "address": "Da Nang, Vietnam",
+    "supportHeading": "Customer Support",
+    "helpFaq": "Help Center & FAQ",
+    "orderTracking": "Order Tracking Guide",
+    "returnsPolicy": "Return & Inspection Policy",
+    "qualityCommitment": "Food Safety & OCOP Commitment",
+    "aboutHeading": "About OCOPify",
+    "aboutProgram": "National OCOP Program",
+    "terms": "Terms of Use",
+    "privacy": "Privacy Policy",
+    "news": "News & Press Releases",
+    "cooperationHeading": "Cooperation",
+    "vendorRegister": "Register Cooperative Store",
+    "ocopStandards": "OCOP Star Certification Process",
+    "certificationsHeading": "CERTIFICATIONS & PAYMENT",
+    "certificationsAlt": "Ministry of Industry and Trade certification and Visa, Mastercard, MoMo, ZaloPay, VNPay gateways",
+    "copyright": "© 2026 OCOPify. Proudly elevating Vietnamese agricultural heritage."
+  }
+}

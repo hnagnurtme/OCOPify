@@ -1,47 +1,47 @@
-import { Link } from 'react-router-dom';
-
-import { useAuthStore } from '@/entities/session';
+import { useInitBrowsingSession } from '@/features/home/api';
+import {
+  FeaturedProductsSection,
+  FlashSaleSection,
+  HeroSection,
+  RecommendationsSection,
+  StorefrontFooter,
+  StorefrontHeader,
+  StoriesSection,
+  VendorsSection,
+} from '@/features/home/components';
 
 export function HomePage() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const user = useAuthStore((s) => s.user);
-  const clearAuth = useAuthStore((s) => s.clearAuth);
+  // Tự động khởi tạo phiên duyệt web ẩn danh an toàn cho khách vãng lai
+  useInitBrowsingSession();
 
   return (
-    <div className="bg-background flex min-h-screen flex-col items-center justify-center p-6 text-center">
-      <div className="border-border bg-card max-w-md rounded-2xl border p-8 shadow-sm">
-        <h1 className="text-foreground text-2xl font-bold">Sàn Thương Mại Điện Tử OCOPify</h1>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Chào mừng bạn đến với nền tảng nông sản đặc sản OCOP Việt Nam.
-        </p>
+    <div className="text-foreground selection:bg-primary-light selection:text-primary flex min-h-screen flex-col bg-white font-sans antialiased">
+      {/* 1. Header & Navigation Bar matching Figma 2:1098 / 179:800 */}
+      <StorefrontHeader />
 
-        {isAuthenticated && user ? (
-          <div className="bg-primary-subtle mt-6 rounded-xl p-4 text-left text-xs">
-            <p className="text-primary font-semibold">Đã đăng nhập:</p>
-            <p className="text-foreground mt-1">Họ tên: {user.fullName}</p>
-            <p className="text-foreground">Email: {user.email}</p>
-            <p className="text-foreground">
-              Vai trò: <span className="font-bold">{user.role}</span>
-            </p>
-            <button
-              type="button"
-              onClick={clearAuth}
-              className="bg-destructive text-destructive-foreground mt-4 w-full cursor-pointer rounded-lg py-2 text-xs font-semibold hover:opacity-90"
-            >
-              Đăng xuất
-            </button>
-          </div>
-        ) : (
-          <div className="mt-6">
-            <Link
-              to="/login"
-              className="bg-primary text-primary-foreground hover:bg-primary-hover inline-flex w-full justify-center rounded-xl py-3 text-sm font-semibold shadow-sm"
-            >
-              Đi đến trang Đăng nhập
-            </Link>
-          </div>
-        )}
-      </div>
+      {/* 2. Main Content Sections matching Figma Container 53:398 */}
+      <main className="flex-1 pb-12">
+        {/* SECTION 1: Banner Hero tĩnh sát lề matching Figma 53:399 */}
+        <HeroSection />
+
+        {/* SECTION 3: Flash Sale Mùa Vụ matching Figma 53:529 */}
+        <FlashSaleSection />
+
+        {/* SECTION 4: Gợi Ý Cho Bạn (10 Products Grid) matching Figma 53:558 */}
+        <RecommendationsSection />
+
+        {/* SECTION 5: Sản Phẩm OCOP 5 Sao Tiêu Biểu matching Figma 53:595 */}
+        <FeaturedProductsSection />
+
+        {/* SECTION 7: Cửa Hàng Hợp Tác Xã Nổi Bật matching Figma 53:793 */}
+        <VendorsSection />
+
+        {/* SECTION 8: Câu Chuyện OCOP Bản Sắc matching Figma 53:922 */}
+        <StoriesSection />
+      </main>
+
+      {/* 3. Footer matching Figma 185:3608 / 181:1051 */}
+      <StorefrontFooter />
     </div>
   );
 }

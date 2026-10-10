@@ -3,7 +3,13 @@ import type { paths } from '@repo/api-contract';
 import { env } from '@/config/env';
 
 import { refreshSession, resetRefreshForTests } from './refresh';
-import type { ApiRequestBody, ApiResponseData, InvalidParam, Rfc9457ProblemDetails } from './types';
+import type {
+  ApiRequestBody,
+  ApiResponseData,
+  ApiResponseEnvelope,
+  InvalidParam,
+  Rfc9457ProblemDetails,
+} from './types';
 
 let tokenProvider: (() => string | null) | null = null;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -36,6 +42,7 @@ export interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
   skipAuthRefresh?: boolean;
   isRetry?: boolean;
+  preserveEnvelope?: boolean;
 }
 
 export interface ApiErrorOptions {
@@ -72,22 +79,26 @@ function buildUrl(
   params?: Record<string, string | number | boolean | undefined>,
 ): string {
   const baseUrl = env.VITE_API_URL.replace(/\/$/, '');
-  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-  let url = `${baseUrl}${cleanEndpoint}`;
+  let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
   if (params) {
     const searchParams = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined) {
-        searchParams.append(key, String(value));
+        const placeholder = `{${key}}`;
+        if (cleanEndpoint.includes(placeholder)) {
+          cleanEndpoint = cleanEndpoint.replace(placeholder, encodeURIComponent(String(value)));
+        } else {
+          searchParams.append(key, String(value));
+        }
       }
     }
     const queryString = searchParams.toString();
     if (queryString) {
-      url += `?${queryString}`;
+      return `${baseUrl}${cleanEndpoint}?${queryString}`;
     }
   }
-  return url;
+  return `${baseUrl}${cleanEndpoint}`;
 }
 
 function readCookie(name: string): string | null {
@@ -193,6 +204,10 @@ export async function rawRequest<T>(endpoint: string, options: RequestOptions = 
     handleError(response.status, payload);
   }
 
+  if (options.preserveEnvelope) {
+    return payload as T;
+  }
+
   const result = payload as { data?: T } | T;
   if (result && typeof result === 'object' && 'data' in result && result.data !== undefined) {
     return result.data;
@@ -206,6 +221,16 @@ export const apiClient = {
     options?: RequestOptions,
   ): Promise<ApiResponseData<P, 'get'>> =>
     rawRequest<ApiResponseData<P, 'get'>>(endpoint, { ...options, method: 'GET' }),
+
+  getEnvelope: <P extends keyof paths>(
+    endpoint: P,
+    options?: RequestOptions,
+  ): Promise<ApiResponseEnvelope<P, 'get'>> =>
+    rawRequest<ApiResponseEnvelope<P, 'get'>>(endpoint, {
+      ...options,
+      method: 'GET',
+      preserveEnvelope: true,
+    }),
 
   post: <P extends keyof paths>(
     endpoint: P,

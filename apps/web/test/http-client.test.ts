@@ -20,4 +20,20 @@ describe('http client', () => {
 
     expect(headers.get('x-csrf-token')).toBe('csrf-value');
   });
+
+  it('preserves envelope metadata when getEnvelope is called', async () => {
+    const mockPayload = {
+      data: [{ id: '1', name: 'Product A' }],
+      meta: { page: 1, limit: 10, total: 100, totalPages: 10 },
+    };
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(mockPayload)));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await rawRequest('/api/v1/products', {
+      method: 'GET',
+      preserveEnvelope: true,
+    });
+
+    expect(res).toEqual(mockPayload);
+  });
 });
