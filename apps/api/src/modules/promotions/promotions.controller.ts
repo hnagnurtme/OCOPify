@@ -1,6 +1,5 @@
 import { Controller, Get, Inject, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiParam, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -31,7 +30,7 @@ export class PromotionsController {
   @ApiQuery({ type: QueryFlashSaleProductsDto })
   async getProducts(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query(new ZodValidationPipe(QueryFlashSaleProductsDto)) query: QueryFlashSaleProductsDto,
+    @Query() query: QueryFlashSaleProductsDto,
   ): Promise<PaginatedResult<FlashSaleProductCard>> {
     return this.service.getPublicFlashSaleProducts(id, query);
   }

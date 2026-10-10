@@ -14,7 +14,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
@@ -45,7 +44,7 @@ export class AdminBannersController {
   @ApiGetAdminBanners()
   @ApiQuery({ type: QueryAdminBannersDto })
   async listBanners(
-    @Query(new ZodValidationPipe(QueryAdminBannersDto)) query: QueryAdminBannersDto,
+    @Query() query: QueryAdminBannersDto,
     @CurrentUser() user: AuthContext,
   ): Promise<PaginatedResult<AdminBannerSummary>> {
     return this.service.getAdminBanners(query, user.id);
@@ -57,7 +56,7 @@ export class AdminBannersController {
   @ApiCreateBanner()
   @ApiBody({ type: CreateBannerDto })
   async createBanner(
-    @Body(new ZodValidationPipe(CreateBannerDto)) dto: CreateBannerDto,
+    @Body() dto: CreateBannerDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminBannerDetail> {
     return this.service.createBanner(dto, user.id);
@@ -79,7 +78,7 @@ export class AdminBannersController {
   @ApiBody({ type: UpdateBannerDto })
   async updateBanner(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(UpdateBannerDto)) dto: UpdateBannerDto,
+    @Body() dto: UpdateBannerDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminBannerDetail> {
     return this.service.updateBanner(id, dto, user.id);
