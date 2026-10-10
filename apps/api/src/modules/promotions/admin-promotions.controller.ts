@@ -14,7 +14,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
@@ -61,7 +60,7 @@ export class AdminPromotionsController {
   @ApiGetAdminFlashSales()
   @ApiQuery({ type: QueryAdminFlashSalesDto })
   async listCampaigns(
-    @Query(new ZodValidationPipe(QueryAdminFlashSalesDto)) query: QueryAdminFlashSalesDto,
+    @Query() query: QueryAdminFlashSalesDto,
     @CurrentUser() user: AuthContext,
   ): Promise<PaginatedResult<AdminFlashSaleSummary>> {
     return this.service.getAdminCampaigns(query, user.id);
@@ -73,7 +72,7 @@ export class AdminPromotionsController {
   @ApiCreateFlashSale()
   @ApiBody({ type: CreateFlashSaleDto })
   async createCampaign(
-    @Body(new ZodValidationPipe(CreateFlashSaleDto)) dto: CreateFlashSaleDto,
+    @Body() dto: CreateFlashSaleDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminFlashSaleDetail> {
     return this.service.createCampaign(dto, user.id);
@@ -95,7 +94,7 @@ export class AdminPromotionsController {
   @ApiBody({ type: UpdateFlashSaleDto })
   async updateCampaign(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(UpdateFlashSaleDto)) dto: UpdateFlashSaleDto,
+    @Body() dto: UpdateFlashSaleDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminFlashSaleDetail> {
     return this.service.updateCampaign(id, dto, user.id);
@@ -144,7 +143,7 @@ export class AdminPromotionsController {
   @ApiBody({ type: AddFlashSaleProductDto })
   async addEntry(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(AddFlashSaleProductDto)) dto: AddFlashSaleProductDto,
+    @Body() dto: AddFlashSaleProductDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminFlashSaleEntry> {
     return this.service.addEntry(id, dto, user.id);
@@ -166,7 +165,7 @@ export class AdminPromotionsController {
   @ApiBody({ type: UpdateFlashSaleProductDto })
   async updateEntry(
     @Param('entryId', ParseUUIDPipe) entryId: string,
-    @Body(new ZodValidationPipe(UpdateFlashSaleProductDto)) dto: UpdateFlashSaleProductDto,
+    @Body() dto: UpdateFlashSaleProductDto,
     @CurrentUser() user: AuthContext,
   ): Promise<AdminFlashSaleEntry> {
     return this.service.updateEntry(entryId, dto, user.id);

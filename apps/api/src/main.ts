@@ -1,7 +1,7 @@
 // The tracer MUST be imported before anything else: auto-instrumentation
 // patches `http`, `pg` and `ioredis` at require time, and a wrong import order
 // produces empty traces with no error to tell you why.
-import '@/core/telemetry/tracer';
+import '@/core/telemetry/tracer.js';
 
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';

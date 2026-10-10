@@ -10,7 +10,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiBody, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
@@ -43,7 +42,7 @@ export class AdminVendorsController {
   @ApiGetAdminVendors()
   @ApiQuery({ type: QueryAdminVendorsDto })
   async listVendors(
-    @Query(new ZodValidationPipe(QueryAdminVendorsDto)) query: QueryAdminVendorsDto,
+    @Query() query: QueryAdminVendorsDto,
     @CurrentUser() user: AuthContext,
   ): Promise<PaginatedResult<AdminVendorDetail>> {
     return this.service.getVendorsForAdmin(query, user.id);
@@ -67,7 +66,7 @@ export class AdminVendorsController {
   async updateProfile(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateVendorProfileDto)) dto: UpdateVendorProfileDto,
+    @Body() dto: UpdateVendorProfileDto,
   ): Promise<AdminVendorDetail> {
     const data = await this.service.updateProfile(id, user.id, dto);
     return data;
@@ -80,7 +79,7 @@ export class AdminVendorsController {
   async updateOperation(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateVendorOperationDto)) dto: UpdateVendorOperationDto,
+    @Body() dto: UpdateVendorOperationDto,
   ): Promise<AdminVendorDetail> {
     const data = await this.service.updateOperation(id, user.id, dto);
     return data;
@@ -93,7 +92,7 @@ export class AdminVendorsController {
   async updateFeatured(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateVendorFeaturedDto)) dto: UpdateVendorFeaturedDto,
+    @Body() dto: UpdateVendorFeaturedDto,
   ): Promise<AdminVendorDetail> {
     const data = await this.service.updateFeatured(id, user.id, dto);
     return data;

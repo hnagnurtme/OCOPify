@@ -1,3 +1,4 @@
+import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -6,6 +7,11 @@ import { defineConfig } from 'vitest/config';
  * owner would pass while proving nothing — see docs/rules/08-testing.md C2.
  */
 export default defineConfig({
+  // Vitest transforms with esbuild, which cannot emit decorator metadata. The
+  // global ZodValidationPipe reads a parameter's ZodDto from that metadata, so
+  // without SWC every controller test would run with validation silently off
+  // and would not reflect the built app. Keep this in step with .swcrc.
+  plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     globals: true,
     include: ['src/**/*.integration.spec.ts', 'test/**/*.integration.spec.ts'],
