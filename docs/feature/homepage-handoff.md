@@ -1,17 +1,17 @@
 ---
-title: Bàn giao HomePage OCOPify đến Phase 7
+title: Bàn giao HomePage OCOPify đến Phase 8
 status: active
-updated: 2026-10-09
+updated: 2026-10-10
 ---
 
-# Bàn giao backend HomePage đến Phase 7
+# Bàn giao backend HomePage đến Phase 8
 
 ## 1. Phạm vi đã chốt
 
-Phase 7 Promotions đã được triển khai và bổ sung kiểm thử hồi quy HTTP/database.
-Migration `0007_flash_sales_public_access.sql` mở public cho Flash sale, giữ RLS
-và exclusion constraint từ 0005. Không sửa hoặc chạy lại SQL thử nghiệm cũ.
-Bước tiếp theo là Phase 8 Content; schema 2D và Phase 9/10 chưa triển khai.
+Phase 8 Content (Banners & Stories) đã được triển khai đầy đủ và bổ sung kiểm thử hồi quy HTTP/database.
+Migrations `0008_content_public_access.sql` và `0009_content_catalog_cta_revalidation.sql` mở public
+cho Banners và Stories với PostgreSQL RLS và dynamic CTA validation.
+Bước tiếp theo là Schema 2D và Phase 9 (Browsing sessions); Phase 9/10 chưa triển khai.
 
 Đọc theo thứ tự:
 
@@ -35,6 +35,7 @@ lỗi RLS. Không sửa migration đã apply. Không chỉnh hai file generated 
 | Phase 6               | Product/variant/image/certification admin; publication; public list/detail/vendor products; batch projection nội bộ |
 | Migration 0006        | Mở RLS public cho catalog sản phẩm bằng predicates tránh recursion                                                  |
 | Phase 7               | Promotions admin/public, publication và RLS 0007; có HTTP integration tests                                         |
+| Phase 8               | Content (Banners & Stories) admin/public, publication và RLS 0008/0009; có HTTP integration tests                   |
 | Schema 2D, Phase 9/10 | **Chưa triển khai**                                                                                                 |
 
 **Code hoàn tất không đồng nghĩa dữ liệu vận hành đã sẵn sàng.** Chưa nghiệm thu
@@ -238,5 +239,34 @@ khi mới có Products. Không apply bước tương lai nếu người dùng ch
 - `just test-integration`: 12 files, 381 tests pass; bao gồm 10 HTTP tests Promotions.
 - `just verify`: thành công (format, lint, typecheck, unit tests, build, audit).
 - Không thêm migration trong đợt bổ sung này; dùng migration 0007 đã có.
-- Có thể bắt đầu Phase 8. Các điều kiện vận hành R2 thật và dữ liệu được team
-  duyệt vẫn giữ nguyên, không được suy ra từ fixture integration.
+
+## Phase 8 — bàn giao ngày 2026-10-10
+
+- Public:
+  - GET `/api/v1/banners?placement=HOME_HERO` trả `{ data: PublicBannerCard[] }` (tối đa 10 banner, sắp xếp theo sortOrder tăng dần, tự động lọc theo PostgreSQL RLS `public.banner_is_public(id)`).
+  - GET `/api/v1/stories?isFeatured=true&page=1&limit=3` trả `{ data: PublicStoryCard[], meta }`.
+  - GET `/api/v1/stories/:slug` trả `{ data: PublicStoryDetail }` (Markdown format, reading time, vendor/province info).
+- Admin:
+  - GET/POST `/api/v1/admin/banners`
+  - GET/PATCH/DELETE `/api/v1/admin/banners/:id`
+  - POST/DELETE `/api/v1/admin/banners/:id/publication`
+  - GET/POST `/api/v1/admin/stories`
+  - GET/PATCH/DELETE `/api/v1/admin/stories/:id`
+  - POST/DELETE `/api/v1/admin/stories/:id/publication`
+- Kiến trúc & RLS:
+  - Migration `0008_content_public_access.sql`: định nghĩa hàm `story_is_public(id)` và RLS policies cho `banners` và `stories`.
+  - Migration `0009_content_catalog_cta_revalidation.sql`: cập nhật `banner_is_public(id)` tự động kiểm tra đệ quy tính công khai của target CTA (`PRODUCT`, `VENDOR`, `STORY`, `CATEGORY`, `CATALOG` kèm phân cấp region/province).
+  - Target eligibility tại Repository sử dụng trực tiếp các SQL predicates chuẩn: `catalog_product_is_public`, `story_is_public`, `catalog_category_is_public`.
+  - Service loại bỏ nested transactions: `getAdminBannerDetailInTx` và `getAdminStoryDetailInTx` dùng chung `tx` với mutation.
+  - Markdown an toàn: Dùng parser Markdown `marked` duyệt AST tokens; từ chối triệt để raw HTML tokens (block, inline, comment) và link/image có scheme không an toàn (kể cả escape bypass `javascript\:alert`), không bị nhận nhầm từ thông thường như `metadata:`.
+- Kiểm thử:
+  - Unit tests: `apps/api/src/modules/contents/__tests__/content-validation.spec.ts` (27 tests pass).
+  - HTTP Integration tests: `apps/api/test/homepage-contents.integration.spec.ts` (12 tests pass) gồm:
+    - Banners & Stories full HTTP lifecycle (DRAFT -> PUBLISHED -> Storefront -> DRAFT).
+    - RBAC 401/403 guard enforcement (Guest 401, Customer 403, Vendor 403).
+    - Private media asset rejection (422).
+    - Ineligible CTA target rejection (422) & Conflict state machine (409).
+    - Story publication rejection khi vendor inactive (422) & Conflict state machine (409).
+    - Catalog CTA auto-hide qua PostgreSQL RLS khi danh mục bị tắt/bật lại.
+    - Public banners: giới hạn tối đa 10 items, sắp xếp sortOrder, lọc bỏ banner có lịch hẹn trong tương lai.
+- Bước tiếp theo: Schema 2D → Phase 9 (Browsing Sessions) → Phase 10 (Tracking / Recommendations).

@@ -57,6 +57,20 @@
       "when": 1791557029704,
       "tag": "0007_flash_sales_public_access",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791559000000,
+      "tag": "0008_content_public_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791560000000,
+      "tag": "0009_content_catalog_cta_revalidation",
+      "breakpoints": true
     }
   ]
 }

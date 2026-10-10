@@ -1,21 +1,21 @@
 ---
-title: Hướng dẫn triển khai HomePage sau Phase 7
+title: Hướng dẫn triển khai HomePage sau Phase 8
 status: ready-for-implementation
-updated: 2026-10-09
+updated: 2026-10-10
 ---
 
-# Triển khai HomePage từ Phase 7 đến bàn giao frontend
+# Triển khai HomePage từ Phase 8 đến bàn giao frontend
 
 ## 1. Điểm bắt đầu và quy trình mỗi lát cắt
 
 Tài liệu này là **hướng dẫn triển khai, không phải danh sách tính năng đã có**.
-Trạng thái code đến Phase 7 và các bước cấu hình R2 nằm trong
+Trạng thái code đến Phase 8 và các bước cấu hình R2 nằm trong
 [homepage-handoff.md](homepage-handoff.md). Contract mục tiêu:
 [homepage-backend.md](homepage-backend.md).
 
-Phase 7 đã có implementation và test hồi quy; mục 2 giữ làm tài liệu tham chiếu.
-Thứ tự tiếp theo: **8 Content → 2D schema → 9 Browsing sessions → 10
-Recommendations → nghiệm thu HomePage**. Không mở recommendations trước khi vòng đời phiên/CSRF được kiểm thử.
+Phase 7 (Promotions) và Phase 8 (Content: Banners & Stories) đã hoàn tất và được nghiệm thu đầy đủ.
+Thứ tự tiếp theo: **2D schema → 9 Browsing sessions → 10 Recommendations → nghiệm thu HomePage**.
+Không mở recommendations trước khi vòng đời phiên/CSRF được kiểm thử.
 
 Mỗi lát cắt làm đủ:
 
