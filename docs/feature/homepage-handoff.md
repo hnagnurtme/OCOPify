@@ -269,4 +269,20 @@ khi mới có Products. Không apply bước tương lai nếu người dùng ch
     - Story publication rejection khi vendor inactive (422) & Conflict state machine (409).
     - Catalog CTA auto-hide qua PostgreSQL RLS khi danh mục bị tắt/bật lại.
     - Public banners: giới hạn tối đa 10 items, sắp xếp sortOrder, lọc bỏ banner có lịch hẹn trong tương lai.
-- Bước tiếp theo: Schema 2D → Phase 9 (Browsing Sessions) → Phase 10 (Tracking / Recommendations).
+
+## Schema 2D — hoàn tất ngày 2026-10-10
+
+- Cơ sở dữ liệu:
+  - Bảng `browsing_sessions`: token_hash sha256 (64 hex), expires_at (TTL tuyệt đối <= 30 ngày), created_at, revoked_at, updated_at trigger. RLS admin-only, boilerplate_app bị REVOKE DELETE (chỉ xóa qua hàm purge).
+  - Bảng `product_interactions`: append-only event stream (REVOKE UPDATE, DELETE từ boilerplate_app). Subject XOR (`user_id` XOR `browsing_session_id`). Event type (`PRODUCT_VIEW`, `PRODUCT_CLICK`), source whitelisted. Skew check (client time trong 7 ngày quá khứ đến 5 phút tương lai). Idempotency unique partial indexes theo subject.
+  - Foreign keys: `user_id` CASCADE, `product_id` CASCADE, `browsing_session_id` RESTRICT (bảo vệ session không bị xóa khi còn tương tác).
+  - Hàm SECURITY DEFINER: `public.browsing_session_is_active(id)` kiểm tra phiên tồn tại, chưa hết hạn và chưa bị revoke.
+  - Hàm SECURITY DEFINER: `public.purge_browsing_data(batch_size)` dọn dẹp tương tác quá 90 ngày và session đã chết không còn liên kết, chạy độc quyền ở admin mode với PostgreSQL advisory xact lock `hashtextextended('purge_browsing_data', 0)`.
+- RLS Policy:
+  - `browsing_sessions`: 1 policy `FOR ALL TO boilerplate_app USING (current_setting('app.access_mode', true) = 'admin')`.
+  - `product_interactions`: 1 policy `FOR ALL TO boilerplate_app` chia 3 nhánh: admin (toàn quyền đọc/ghi), customer (chỉ đọc/ghi khi `app.user_id = user_id`), visitor (chỉ đọc/ghi khi `app.visitor_id = browsing_session_id` VÀ `public.browsing_session_is_active(browsing_session_id)`). Public/unset/vendor không có quyền truy cập.
+- Kiểm thử:
+  - `apps/api/src/core/database/__tests__/browsing-sessions-schema.integration.spec.ts` (15 tests pass, bao gồm ma trận từ chối quyền của vendor mode).
+  - `apps/api/src/core/database/__tests__/product-interactions-schema.integration.spec.ts` (26 tests pass, bao gồm vendor mode và test concurrency 2 connection cho PostgreSQL advisory xact lock).
+  - Toàn bộ test suite và verification độc lập: `just test-integration` (16 files, 437 tests pass), `just contract` (OpenAPI contract và generated client), và `just verify` (format-check, lint, typecheck, unit test, build, audit) đều đạt 100%.
+- Bước tiếp theo: Phase 9 (Browsing Sessions Lifecycle API & Service) → Phase 10 (Recommendations API & UI).

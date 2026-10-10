@@ -76,3 +76,14 @@ export type {
 
 export { stories } from './stories.js';
 export type { NewStory, Story, StoryStatus } from './stories.js';
+
+export { browsingSessions } from './browsing-sessions.js';
+export type { BrowsingSession, NewBrowsingSession } from './browsing-sessions.js';
+
+export { productInteractions } from './product-interactions.js';
+export type {
+  NewProductInteraction,
+  ProductInteraction,
+  ProductInteractionEventType,
+  ProductInteractionSource,
+} from './product-interactions.js';

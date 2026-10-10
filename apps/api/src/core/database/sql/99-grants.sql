@@ -28,3 +28,15 @@ ON TABLE
   public.banners,
   public.stories
 FROM boilerplate_app;
+
+-- Behaviour events are append-only for runtime roles. Retention goes through
+-- public.purge_browsing_data (admin-mode only), never ad-hoc DELETE.
+REVOKE UPDATE, DELETE
+ON TABLE public.product_interactions
+FROM boilerplate_app;
+
+-- Sessions may be revoked (UPDATE, admin-only by policy) but are only deleted
+-- by the purge function.
+REVOKE DELETE
+ON TABLE public.browsing_sessions
+FROM boilerplate_app;

@@ -71,6 +71,13 @@
       "when": 1791560000000,
       "tag": "0009_content_catalog_cta_revalidation",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791613135020,
+      "tag": "0010_fine_the_call",
+      "breakpoints": true
     }
   ]
 }
