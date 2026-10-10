@@ -26,7 +26,31 @@ export const ApiProblemResponses = (...statuses: HttpStatus[]): MethodDecorator 
       ApiResponse({
         status,
         description: DESCRIPTIONS[status] ?? 'Error',
-        content: { 'application/problem+json': {} },
+        content: {
+          'application/problem+json': {
+            schema: {
+              type: 'object',
+              required: ['type', 'title', 'status', 'detail', 'code', 'traceId'],
+              properties: {
+                type: { type: 'string' },
+                title: { type: 'string' },
+                status: { type: 'integer' },
+                detail: { type: 'string' },
+                instance: { type: 'string' },
+                code: { type: 'string' },
+                traceId: { type: 'string' },
+                invalidParams: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    required: ['name', 'reason'],
+                    properties: { name: { type: 'string' }, reason: { type: 'string' } },
+                  },
+                },
+              },
+            },
+          },
+        },
       }),
     ),
   );

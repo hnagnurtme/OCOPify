@@ -40,24 +40,34 @@ export class CsrfMiddleware implements NestMiddleware {
       return;
     }
 
-    const cookieName = this.config.cookie.csrfName;
-    const cookies = request.cookies as Record<string, string | undefined> | undefined;
-    const cookieToken = cookies?.[cookieName];
+    // Belt and braces: an attacker's page cannot set a matching Origin.
+    const origin = request.get('origin');
+    if (origin !== undefined && origin !== this.config.webOrigin) {
+      throw new CsrfValidationFailedError();
+    }
 
-    // No CSRF cookie means no cookie-based session to ride on.
-    if (cookieToken === undefined) {
+    const csrfCookieName = this.config.cookie.csrfName;
+    const visitorCookieName = this.config.cookie.browsingSessionName;
+    const cookies = request.cookies as Record<string, string | undefined> | undefined;
+    const cookieToken = cookies?.[csrfCookieName];
+    const hasVisitorSession = cookies?.[visitorCookieName] !== undefined;
+    const hasRefreshSession = cookies?.['refresh_token'] !== undefined;
+
+    const hasCookieCredentials =
+      cookieToken !== undefined || hasVisitorSession || hasRefreshSession;
+
+    // Requests with no cookie-based credentials carry no ambient cookie to forge.
+    if (!hasCookieCredentials) {
       next();
       return;
     }
 
     const headerToken = request.get(CSRF_HEADER);
-    if (headerToken === undefined || !constantTimeEquals(cookieToken, headerToken)) {
-      throw new CsrfValidationFailedError();
-    }
-
-    // Belt and braces: an attacker's page cannot set a matching Origin.
-    const origin = request.get('origin');
-    if (origin !== undefined && origin !== this.config.webOrigin) {
+    if (
+      cookieToken === undefined ||
+      headerToken === undefined ||
+      !constantTimeEquals(cookieToken, headerToken)
+    ) {
       throw new CsrfValidationFailedError();
     }
 

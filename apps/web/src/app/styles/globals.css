@@ -33,6 +33,13 @@
   --color-destructive: #D32F2F;
   --color-destructive-foreground: #FFFFFF;
   --color-destructive-light: #FFDAD6;
+
+  --color-terracotta: #C2410C;
+  --color-terracotta-light: #FFEDD5;
+
+  --color-gold: #F59E0B;
+  --color-gold-light: #FEF3C7;
+  --color-gold-text: #92400E;
 }
 
 :root {

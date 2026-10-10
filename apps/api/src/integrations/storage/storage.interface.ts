@@ -13,7 +13,18 @@ export interface StorageUploadResult {
   publicUrl?: string | undefined;
 }
 
+export interface VerifiedMedia {
+  storageKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+}
+
 export interface StorageProvider {
+  createMediaUpload(storageKey: string, mimeType: string): Promise<StorageUploadResult>;
+  finalizeMediaUpload(storageKey: string, isPublic: boolean): Promise<VerifiedMedia>;
+
   generatePresignedUploadUrl(options: StorageUploadOptions): Promise<StorageUploadResult>;
   generateSignedDownloadUrl(storageKey: string, expiresInSeconds?: number): Promise<string>;
   getPublicUrl(storageKey: string): string;
