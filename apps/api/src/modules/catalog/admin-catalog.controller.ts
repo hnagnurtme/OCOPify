@@ -13,7 +13,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiParam, ApiBody } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { ResourceLocation } from '@/common/decorators/resource-location.decorator.js';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
@@ -53,7 +52,7 @@ export class AdminCatalogController {
   @ApiBody({ type: CreateCategoryDto })
   async createCategory(
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(CreateCategoryDto)) dto: CreateCategoryDto,
+    @Body() dto: CreateCategoryDto,
   ): Promise<AdminCategoryResponse> {
     const data = await this.service.createCategory(user.id, dto);
     return data;
@@ -77,7 +76,7 @@ export class AdminCatalogController {
   async updateCategory(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthContext,
-    @Body(new ZodValidationPipe(UpdateCategoryDto)) dto: UpdateCategoryDto,
+    @Body() dto: UpdateCategoryDto,
   ): Promise<AdminCategoryResponse> {
     const data = await this.service.updateCategory(id, user.id, dto);
     return data;

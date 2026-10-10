@@ -1,6 +1,5 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -18,9 +17,7 @@ export class BannersController {
   @Get('banners')
   @ApiGetPublicBanners()
   @ApiQuery({ type: QueryBannerDto })
-  async getBanners(
-    @Query(new ZodValidationPipe(QueryBannerDto)) query: QueryBannerDto,
-  ): Promise<PublicBannerCard[]> {
+  async getBanners(@Query() query: QueryBannerDto): Promise<PublicBannerCard[]> {
     return this.service.getPublicBanners(query);
   }
 }

@@ -15,7 +15,14 @@ export const base = tseslint.config(
   {
     plugins: { import: importPlugin, unicorn },
     languageOptions: {
-      parserOptions: { projectService: true },
+      // Build and test configuration files sit outside every tsconfig `include`
+      // (adding them would drag them into `rootDir: src`), so the project
+      // service needs permission to fall back to the default project for them.
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: ['*.config.ts', '*.config.mts', '*.config.js', '*.config.mjs'],
+        },
+      },
     },
     settings: {
       'import/resolver': {

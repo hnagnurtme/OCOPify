@@ -1,6 +1,5 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -41,9 +40,7 @@ export class CatalogController {
   @Get('provinces')
   @ApiGetPublicProvinces()
   @ApiQuery({ type: QueryProvincesDto })
-  async getProvinces(
-    @Query(new ZodValidationPipe(QueryProvincesDto)) query: QueryProvincesDto,
-  ): Promise<ProvinceSummary[]> {
+  async getProvinces(@Query() query: QueryProvincesDto): Promise<ProvinceSummary[]> {
     const data = await this.service.getPublicProvinces(query.regionCode);
     return data;
   }

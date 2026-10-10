@@ -1,6 +1,5 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiParam, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -22,9 +21,7 @@ export class StoriesController {
   @Get('stories')
   @ApiGetPublicStories()
   @ApiQuery({ type: QueryStoriesDto })
-  async getStories(
-    @Query(new ZodValidationPipe(QueryStoriesDto)) query: QueryStoriesDto,
-  ): Promise<PaginatedResult<PublicStoryCard>> {
+  async getStories(@Query() query: QueryStoriesDto): Promise<PaginatedResult<PublicStoryCard>> {
     return this.service.getPublicStories(query);
   }
 

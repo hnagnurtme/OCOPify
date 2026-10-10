@@ -1,6 +1,5 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiParam, ApiQuery } from '@nestjs/swagger';
-import { ZodValidationPipe } from 'nestjs-zod';
 
 import { Public } from '@/common/index.js';
 
@@ -23,9 +22,7 @@ export class ProductsController {
   @Get('products')
   @ApiGetPublicProducts()
   @ApiQuery({ type: QueryProductsDto })
-  async getProducts(
-    @Query(new ZodValidationPipe(QueryProductsDto)) query: QueryProductsDto,
-  ): Promise<PaginatedResult<ProductCard>> {
+  async getProducts(@Query() query: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
     return this.service.getPublicProducts(query);
   }
 
@@ -43,7 +40,7 @@ export class ProductsController {
   @ApiParam({ name: 'slug', type: String, required: true })
   async getVendorProducts(
     @Param('slug') slug: string,
-    @Query(new ZodValidationPipe(QueryProductsDto)) query: QueryProductsDto,
+    @Query() query: QueryProductsDto,
   ): Promise<PaginatedResult<ProductCard>> {
     return this.service.getVendorPublicProducts(slug, query);
   }
