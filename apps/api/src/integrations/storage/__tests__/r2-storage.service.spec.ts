@@ -1,3 +1,6 @@
+import { Readable } from 'node:stream';
+
+import sharp from 'sharp';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import type { AppConfig } from '@/config/index.js';
@@ -50,6 +53,8 @@ describe('R2StorageService', () => {
         accessKeyId: 'test-access-key',
         secretAccessKey: 'test-secret-key',
         bucketName: 'test-bucket',
+        mediaPrivateBucketName: 'private-media',
+        mediaPublicBucketName: 'public-media',
         publicDomain: 'https://cdn.ocopify.vn',
       },
     };
@@ -117,6 +122,52 @@ describe('R2StorageService', () => {
     mockSend.mockResolvedValueOnce({});
 
     await expect(service.deleteObject('to-delete.jpg')).resolves.toBeUndefined();
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  });
+  it('publishes a decoded copy under a new key with actual dimensions', async () => {
+    const png = await sharp({
+      create: { width: 12, height: 8, channels: 3, background: '#ffffff' },
+    })
+      .png()
+      .toBuffer();
+    mockSend
+      .mockResolvedValueOnce({ Body: Readable.from([png]), ContentLength: png.length })
+      .mockResolvedValueOnce({});
+    const result = await service.finalizeMediaUpload('media/staging/test', true);
+    expect(result).toMatchObject({ width: 12, height: 8, mimeType: 'image/webp' });
+    expect(result.storageKey).toMatch(/^media\/public\/.+\.webp$/);
+    expect(mockSend.mock.calls[1]?.[0]).toMatchObject({
+      input: {
+        Bucket: 'public-media',
+        Key: result.storageKey,
+        ContentType: 'image/webp',
+      },
+    });
+  });
+
+  it('keeps verified private documents out of the public bucket', async () => {
+    const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#ffffff' } })
+      .png()
+      .toBuffer();
+    mockSend.mockResolvedValueOnce({ Body: Readable.from([png]) }).mockResolvedValueOnce({});
+    const result = await service.finalizeMediaUpload('media/staging/test', false);
+    expect(result.storageKey).toMatch(/^media\/private\//);
+    expect(mockSend.mock.calls[1]?.[0]).toMatchObject({
+      input: { Bucket: 'private-media' },
+    });
+  });
+
+  it('rejects forged image content before writing any public object', async () => {
+    mockSend.mockResolvedValueOnce({
+      Body: Readable.from([Buffer.from('<script>not an image</script>')]),
+    });
+    await expect(service.finalizeMediaUpload('media/staging/test', true)).rejects.toThrow();
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects oversized streams even without a content-length header', async () => {
+    mockSend.mockResolvedValueOnce({ Body: Readable.from([Buffer.alloc(10 * 1024 * 1024 + 1)]) });
+    await expect(service.finalizeMediaUpload('media/staging/test', true)).rejects.toThrow('10 MiB');
     expect(mockSend).toHaveBeenCalledTimes(1);
   });
 });

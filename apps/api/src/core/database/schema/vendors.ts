@@ -1,8 +1,10 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -11,6 +13,9 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { type VendorOperationalStatus, type EntityType } from '@repo/shared-types';
+
+import { mediaAssets } from './media-assets.js';
+import { provinces } from './provinces.js';
 
 /**
  * A selling organisation. This is the root of every isolation decision: the
@@ -35,6 +40,22 @@ export const vendors = pgTable(
       .$type<VendorOperationalStatus>()
       .notNull()
       .default('ONBOARDING'),
+
+    description: text('description'),
+    logoAssetId: uuid('logo_asset_id').references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: 'restrict',
+    }),
+
+    coverAssetId: uuid('cover_asset_id').references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: 'restrict',
+    }),
+
+    provinceId: uuid('province_id').references(() => provinces.id, { onDelete: 'restrict' }),
+
+    isFeatured: boolean('is_featured').notNull().default(false),
+
+    featuredSortOrder: integer('featured_sort_order').notNull().default(0),
+
     isActive: boolean('is_active').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -55,6 +76,21 @@ export const vendors = pgTable(
     index('idx_vendors_deleted_at')
       .on(table.deletedAt)
       .where(sql`deleted_at IS NULL`),
+
+    check('ck_vendors_featured_sort_order', sql`${table.featuredSortOrder} >= 0`),
+
+    index('idx_vendors_logo_asset_id').on(table.logoAssetId),
+
+    index('idx_vendors_cover_asset_id').on(table.coverAssetId),
+
+    index('idx_vendors_province_id').on(table.provinceId),
+
+    index('idx_vendors_featured').on(table.featuredSortOrder, table.id).where(sql`
+    ${table.isFeatured} = true
+    AND ${table.isActive} = true
+    AND ${table.operationalStatus} = 'READY_FOR_SALE'
+    AND ${table.deletedAt} IS NULL
+  `),
   ],
 );
 

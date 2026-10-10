@@ -1,0 +1,144 @@
+import { ArrowRight, MapPin, Shield, Store } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+
+import { useFeaturedProducts } from '@/features/home/api';
+import { formatVnd } from '@/features/home/components/shared';
+
+export function FeaturedProductsSection() {
+  const { t } = useTranslation('home');
+  const { data: products = [], isLoading } = useFeaturedProducts({
+    ocopStarRating: 5,
+    limit: 3,
+  });
+
+  if (isLoading) {
+    return (
+      <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <div className="h-80 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+      </section>
+    );
+  }
+
+  if (products.length === 0) return null;
+
+  return (
+    <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      {/* Header matching Figma featured.png */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600">
+            <Shield className="h-4 w-4 fill-amber-500/20 text-amber-600" />
+            <span>{t('featuredProducts.badge')}</span>
+          </div>
+          <h2 className="text-foreground mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+            {t('featuredProducts.title')}
+          </h2>
+        </div>
+
+        <Link
+          to="/catalog?star=5"
+          className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
+        >
+          <span>{t('featuredProducts.viewRankings')}</span>
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+
+      {/* 3 Large Featured Cards matching Figma */}
+      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+        {products.map((item) => {
+          const thumbObj =
+            item.thumbnail && typeof item.thumbnail === 'object' && 'url' in item.thumbnail
+              ? (item.thumbnail as { url: string; altText?: string })
+              : null;
+          const originObj =
+            item.origin && typeof item.origin === 'object' && 'provinceName' in item.origin
+              ? (item.origin as { provinceName: string; regionName?: string })
+              : null;
+
+          return (
+            <div
+              key={item.id}
+              className="border-border/70 bg-surface-subtlest shadow-xs hover:border-primary/40 group flex flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+            >
+              {/* 16:9 Image Container */}
+              <Link
+                to={`/products/${item.slug}`}
+                className="relative aspect-video w-full overflow-hidden bg-slate-100"
+              >
+                {thumbObj?.url ? (
+                  <img
+                    src={thumbObj.url}
+                    alt={thumbObj.altText ?? item.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="text-primary flex h-full w-full items-center justify-center bg-slate-100">
+                    <Shield className="h-12 w-12 opacity-30" />
+                  </div>
+                )}
+
+                {/* Badge OCOP 5 Sao Quốc Gia matching Figma */}
+                <div className="absolute left-3 top-3">
+                  <span className="bg-gold-light text-gold-text shadow-2xs inline-flex items-center gap-1 rounded-full border border-amber-300/80 px-3 py-1 text-xs font-bold">
+                    {t('featuredProducts.starBadge')}
+                  </span>
+                </div>
+              </Link>
+
+              {/* Card Body */}
+              <div className="flex flex-1 flex-col p-5">
+                {/* Title */}
+                <h3 className="text-foreground group-hover:text-primary line-clamp-1 text-base font-bold transition-colors sm:text-lg">
+                  <Link to={`/products/${item.slug}`}>{item.name}</Link>
+                </h3>
+
+                {/* Excerpt / Summary */}
+                <p className="text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed">
+                  {item.summary || t('featuredProducts.defaultSummary')}
+                </p>
+
+                {/* Tags row matching Figma */}
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                  {originObj?.provinceName && (
+                    <span className="border-border text-2xs inline-flex items-center gap-1 rounded-md border bg-white px-2.5 py-1 font-medium text-slate-700">
+                      <MapPin className="text-primary h-3 w-3" />
+                      <span>{originObj.provinceName}</span>
+                    </span>
+                  )}
+                  {item.vendor.displayName && (
+                    <span className="border-border text-2xs inline-flex items-center gap-1 rounded-md border bg-white px-2.5 py-1 font-medium text-slate-700">
+                      <Store className="text-primary h-3 w-3" />
+                      <span>{item.vendor.displayName}</span>
+                    </span>
+                  )}
+                </div>
+
+                {/* Price & CTA row */}
+                <div className="border-border/60 mt-5 flex items-center justify-between border-t pt-4">
+                  <div className="flex flex-col">
+                    <span className="text-2xs text-muted-foreground">
+                      {t('featuredProducts.listedPrice')}
+                    </span>
+                    <span className="text-primary text-lg font-black">
+                      {formatVnd(item.priceMinor)}
+                    </span>
+                  </div>
+
+                  <Link
+                    to={`/products/${item.slug}`}
+                    className="bg-primary shadow-2xs hover:bg-primary-hover rounded-lg px-4 py-2 text-xs font-bold text-white transition-colors"
+                  >
+                    {t('featuredProducts.viewDetail')}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

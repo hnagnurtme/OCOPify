@@ -87,12 +87,74 @@ afterAll(async () => {
 });
 
 describe('database roles', () => {
-  it('the runtime role cannot bypass row level security', async () => {
-    const { rows } = await appPool.query<{ rolbypassrls: boolean; current_user: string }>(
-      'SELECT current_user, rolbypassrls FROM pg_roles WHERE rolname = current_user',
-    );
+  it('uses the unprivileged application role', async () => {
+    const { rows } = await appPool.query<{
+      role_name: string;
+      is_superuser: boolean;
+      can_bypass_rls: boolean;
+      can_create_roles: boolean;
+      can_create_databases: boolean;
+      is_owner_member: boolean;
+      owns_public_tables: boolean;
+    }>(`
+    SELECT
+      current_user AS role_name,
+      r.rolsuper AS is_superuser,
+      r.rolbypassrls AS can_bypass_rls,
+      r.rolcreaterole AS can_create_roles,
+      r.rolcreatedb AS can_create_databases,
+      pg_has_role(
+        current_user,
+        'boilerplate_owner',
+        'MEMBER'
+      ) AS is_owner_member,
+      EXISTS (
+        SELECT 1
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND c.relkind IN ('r', 'p')
+          AND c.relowner = r.oid
+      ) AS owns_public_tables
+    FROM pg_roles r
+    WHERE r.rolname = current_user
+  `);
 
-    expect(rows[0]?.rolbypassrls).toBe(false);
+    expect(rows).toEqual([
+      {
+        role_name: 'boilerplate_app',
+        is_superuser: false,
+        can_bypass_rls: false,
+        can_create_roles: false,
+        can_create_databases: false,
+        is_owner_member: false,
+        owns_public_tables: false,
+      },
+    ]);
+  });
+});
+
+it('does not grant hard-delete access on vendors', async () => {
+  const { rows } = await appPool.query<{
+    can_delete: boolean;
+  }>(`
+    SELECT has_table_privilege(
+      current_user,
+      'public.vendors',
+      'DELETE'
+    ) AS can_delete
+  `);
+
+  expect(rows[0]?.can_delete).toBe(false);
+});
+
+it('rejects deleting vendors even outside a read-only transaction', async () => {
+  await expect(
+    withContext({ accessMode: 'public' }, (client) =>
+      client.query('DELETE FROM vendors WHERE id = $1', [vendorA.id]),
+    ),
+  ).rejects.toMatchObject({
+    code: '42501',
   });
 });
 

@@ -43,8 +43,16 @@ export class AuthCookieFactory {
     };
   }
 
+  browsingSessionCookieName(): string {
+    return this.config.cookie.browsingSessionName;
+  }
+
   /** Names to clear on logout, in the order the paths were set. */
   clearedNames(): string[] {
-    return [REFRESH_COOKIE_NAME, this.config.cookie.csrfName];
+    return [
+      REFRESH_COOKIE_NAME,
+      this.config.cookie.csrfName,
+      this.config.cookie.browsingSessionName,
+    ];
   }
 }

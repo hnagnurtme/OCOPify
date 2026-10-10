@@ -7,6 +7,7 @@ import {
   UnauthenticatedError,
 } from '@/core/errors/index.js';
 import { MailService } from '@/core/mail/mail.service.js';
+import { BrowsingSessionsService } from '@/modules/browsing-sessions/index.js';
 
 import { AuthCookieFactory } from './auth-cookie.factory.js';
 import {
@@ -46,11 +47,20 @@ export class AuthService {
     @Inject(AuthCookieFactory) private readonly cookies: AuthCookieFactory,
     @Inject(OtpService) private readonly otpService: OtpService,
     @Inject(MailService) private readonly mailService: MailService,
+    @Inject(BrowsingSessionsService) private readonly browsingSessions: BrowsingSessionsService,
   ) {}
 
-  async login(dto: LoginDto, client: ClientInfo): Promise<AuthResult<AuthBody>> {
+  async login(
+    dto: LoginDto,
+    client: ClientInfo,
+    visitorToken?: string,
+  ): Promise<AuthResult<AuthBody>> {
     const user = await this.users.authenticate(dto);
     const issued = await this.sessions.issue({ user, client });
+
+    if (visitorToken) {
+      await this.browsingSessions.revokeSessionByToken(visitorToken);
+    }
 
     return this.deliver(user, issued, client);
   }
@@ -168,16 +178,23 @@ export class AuthService {
   async logout(
     presentedToken: string | undefined,
     actor: AuthContext | undefined,
+    visitorToken?: string,
   ): Promise<AuthResult<null>> {
     await this.sessions.revokeByRefreshToken(presentedToken);
     await this.revokeAccessToken(actor);
+    if (visitorToken) {
+      await this.browsingSessions.revokeSessionByToken(visitorToken);
+    }
 
     return new AuthResult<null>(null, [], this.cookies.clearedNames());
   }
 
-  async logoutAll(actor: AuthContext): Promise<AuthResult<null>> {
+  async logoutAll(actor: AuthContext, visitorToken?: string): Promise<AuthResult<null>> {
     await this.sessions.revokeEverySession(actor.id);
     await this.revokeAccessToken(actor);
+    if (visitorToken) {
+      await this.browsingSessions.revokeSessionByToken(visitorToken);
+    }
 
     return new AuthResult<null>(null, [], this.cookies.clearedNames());
   }
@@ -209,10 +226,14 @@ export class AuthService {
 
     const csrfToken = this.sessions.issueCsrfToken();
 
-    return new AuthResult<AuthBody>({ accessToken: issued.accessToken, user, csrfToken }, [
-      this.cookies.refresh(issued.refreshToken, issued.refreshTtlMs),
-      this.cookies.csrf(csrfToken, issued.refreshTtlMs),
-    ]);
+    return new AuthResult<AuthBody>(
+      { accessToken: issued.accessToken, user, csrfToken },
+      [
+        this.cookies.refresh(issued.refreshToken, issued.refreshTtlMs),
+        this.cookies.csrf(csrfToken, issued.refreshTtlMs),
+      ],
+      [this.cookies.browsingSessionCookieName()],
+    );
   }
 
   private async revokeAccessToken(actor: AuthContext | undefined): Promise<void> {

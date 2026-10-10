@@ -1,0 +1,158 @@
+import { ArrowRight, MapPin, Star, Store } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+
+import { useFeaturedVendors } from '@/features/home/api';
+
+export function VendorsSection() {
+  const { t } = useTranslation('home');
+  const { data: vendors = [], isLoading } = useFeaturedVendors(3);
+
+  if (isLoading) {
+    return (
+      <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+      </section>
+    );
+  }
+
+  if (vendors.length === 0) return null;
+
+  return (
+    <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      {/* Header matching Figma vendors.png */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
+            {t('vendors.title')}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-xs sm:text-sm">{t('vendors.subtitle')}</p>
+        </div>
+
+        <Link
+          to="/vendors"
+          className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
+        >
+          <span>{t('vendors.viewAll')}</span>
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+
+      {/* 3 Vendor Cards matching Figma */}
+      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+        {vendors.map((v) => {
+          const logoUrl =
+            v.logo &&
+            typeof v.logo === 'object' &&
+            'url' in v.logo &&
+            typeof v.logo.url === 'string'
+              ? v.logo.url
+              : undefined;
+          const coverUrl =
+            v.cover &&
+            typeof v.cover === 'object' &&
+            'url' in v.cover &&
+            typeof v.cover.url === 'string'
+              ? v.cover.url
+              : undefined;
+          const provinceName =
+            v.location &&
+            typeof v.location === 'object' &&
+            'provinceName' in v.location &&
+            typeof v.location.provinceName === 'string'
+              ? v.location.provinceName
+              : null;
+
+          const ratingAvg =
+            typeof v.ratingAverage === 'number' ? v.ratingAverage : Number(v.ratingAverage);
+          const hasRating = !Number.isNaN(ratingAvg) && ratingAvg > 0;
+
+          return (
+            <div
+              key={v.id}
+              className="border-border/80 shadow-xs hover:border-primary/40 group flex flex-col rounded-2xl border bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+            >
+              {/* Header with Circular Logo matching Figma */}
+              <div className="flex items-center gap-3.5">
+                <div className="border-border flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-slate-50">
+                  {logoUrl ? (
+                    <img src={logoUrl} alt={v.displayName} className="h-full w-full object-cover" />
+                  ) : (
+                    <Store className="text-primary h-6 w-6" />
+                  )}
+                </div>
+
+                <div className="flex min-w-0 flex-col">
+                  <h3 className="text-foreground group-hover:text-primary truncate text-base font-bold transition-colors">
+                    <Link to={`/vendors/${v.slug}`}>{v.displayName}</Link>
+                  </h3>
+                  <div className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
+                    <span className="flex items-center gap-1 truncate">
+                      <MapPin className="text-primary h-3 w-3 shrink-0" />
+                      <span className="truncate">{provinceName ?? 'Việt Nam'}</span>
+                    </span>
+                    {hasRating && (
+                      <>
+                        <span>•</span>
+                        <span className="flex shrink-0 items-center gap-0.5 font-semibold text-amber-500">
+                          <Star className="h-3 w-3 fill-current" />
+                          <span>
+                            {ratingAvg.toFixed(1)} (
+                            {t('vendors.ratingCount', { count: v.ratingCount })})
+                          </span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Badges directly from backend DTO */}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="bg-primary-light text-primary rounded-md px-2.5 py-1 text-xs font-semibold">
+                  {t('vendors.productsCount', { count: v.publishedProductCount })}
+                </span>
+                {v.fiveStarProductCount > 0 && (
+                  <span className="bg-gold-light text-gold-text rounded-md px-2.5 py-1 text-xs font-semibold">
+                    {t('vendors.fiveStarCount', { count: v.fiveStarProductCount })}
+                  </span>
+                )}
+              </div>
+
+              {/* 3 Thumbnail Previews matching Figma */}
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {['preview-1', 'preview-2', 'preview-3'].map((slotId) => (
+                  <div
+                    key={slotId}
+                    className="border-border/50 aspect-square overflow-hidden rounded-xl border bg-slate-100"
+                  >
+                    {coverUrl ? (
+                      <img
+                        src={coverUrl}
+                        alt="Preview"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-slate-300">
+                        <Store className="h-5 w-5" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Bottom Action matching Figma */}
+              <Link
+                to={`/vendors/${v.slug}`}
+                className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors"
+              >
+                <span>{t('vendors.viewStore')}</span>
+                <Store className="h-4 w-4" />
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

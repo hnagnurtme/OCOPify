@@ -210,7 +210,7 @@ describe('Phase 1: Auth Rehydration (H1-H8)', () => {
     );
 
     const { rerender } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/login']}>
         <AppCore />
       </MemoryRouter>,
     );
@@ -219,16 +219,22 @@ describe('Phase 1: Auth Rehydration (H1-H8)', () => {
       expect(useAuthStore.getState().status).toBe('authenticated');
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const refreshCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/api/v1/auth/refresh'),
+    );
+    expect(refreshCalls).toHaveLength(1);
 
     rerender(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/login']}>
         <AppCore />
       </MemoryRouter>,
     );
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const callsAfterRerender = fetchMock.mock.calls.filter(([url]) =>
+        String(url).includes('/api/v1/auth/refresh'),
+      );
+      expect(callsAfterRerender).toHaveLength(1);
     });
   });
 });

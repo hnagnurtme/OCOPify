@@ -30,6 +30,7 @@ export const CLS_KEYS = {
 export type AccessContext =
   | { accessMode: 'vendor'; vendorId: string }
   | { accessMode: 'customer'; userId: string }
+  | { accessMode: 'visitor'; visitorId: string }
   | { accessMode: 'public' }
   | { accessMode: 'admin'; reason: string };
 
@@ -45,3 +46,4 @@ export interface AppClsStore extends ClsStore {
 export const ACCESS_MODE_SETTING = 'app.access_mode';
 export const VENDOR_SETTING = 'app.vendor_id';
 export const USER_SETTING = 'app.user_id';
+export const VISITOR_SETTING = 'app.visitor_id';
