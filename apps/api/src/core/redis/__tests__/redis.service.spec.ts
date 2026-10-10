@@ -7,6 +7,8 @@ interface RedisClientFixture {
   status: string;
   connect: ReturnType<typeof vi.fn>;
   ping: ReturnType<typeof vi.fn>;
+  eval: ReturnType<typeof vi.fn>;
+  ttl: ReturnType<typeof vi.fn>;
 }
 
 function makeClient(status: string): RedisClientFixture {
@@ -14,6 +16,8 @@ function makeClient(status: string): RedisClientFixture {
     status,
     connect: vi.fn().mockResolvedValue(undefined),
     ping: vi.fn().mockResolvedValue('PONG'),
+    eval: vi.fn().mockResolvedValue(1),
+    ttl: vi.fn().mockResolvedValue(60),
   };
 }
 
@@ -47,5 +51,32 @@ describe('RedisService', () => {
 
     expect(client.connect).toHaveBeenCalledOnce();
     expect(client.ping).toHaveBeenCalledTimes(2);
+  });
+
+  it('executes Lua script atomically in incrementWithTtl and returns numeric count', async () => {
+    const client = makeClient('ready');
+    client.eval.mockResolvedValue(5);
+    const service = new RedisService(client as unknown as Redis);
+
+    const count = await service.incrementWithTtl('ratelimit:key', 60);
+
+    expect(count).toBe(5);
+    expect(client.eval).toHaveBeenCalledWith(
+      expect.stringContaining("redis.call('INCR', KEYS[1])"),
+      1,
+      'ratelimit:key',
+      60,
+    );
+  });
+
+  it('queries ttl via client.ttl', async () => {
+    const client = makeClient('ready');
+    client.ttl.mockResolvedValue(42);
+    const service = new RedisService(client as unknown as Redis);
+
+    const remaining = await service.ttl('some:key');
+
+    expect(remaining).toBe(42);
+    expect(client.ttl).toHaveBeenCalledWith('some:key');
   });
 });

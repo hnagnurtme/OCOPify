@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module.js';
 import { BrowsingSessionsPurgeService } from './modules/browsing-sessions/browsing-sessions-purge.service.js';
@@ -8,14 +9,16 @@ async function run(): Promise<void> {
   const batchSize = batchSizeArg ? Number.parseInt(batchSizeArg, 10) : 1000;
 
   const app = await NestFactory.createApplicationContext(AppModule, {
-    logger: ['error', 'warn', 'log'],
+    bufferLogs: true,
   });
+
+  const logger = app.get(Logger);
 
   try {
     const purgeService = app.get(BrowsingSessionsPurgeService);
     const result = await purgeService.purge(batchSize);
 
-    console.log(
+    logger.log(
       `Purge completed: ${result.deletedInteractions.toString()} interactions, ${result.deletedSessions.toString()} sessions removed.`,
     );
   } finally {

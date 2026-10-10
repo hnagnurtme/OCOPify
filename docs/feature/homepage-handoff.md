@@ -1,17 +1,16 @@
 ---
-title: Bàn giao HomePage OCOPify đến Phase 9
+title: Bàn giao HomePage OCOPify đến Phase 10
 status: active
 updated: 2026-10-10
 ---
 
-# Bàn giao backend HomePage đến Phase 9
+# Bàn giao backend HomePage đến Phase 10
 
 ## 1. Phạm vi đã chốt
 
-Phase 8 Content (Banners & Stories), Schema 2D (Browsing Sessions & Product Interactions) và
-Phase 9 (Browsing Sessions Lifecycle, Identity Resolution & CSRF Protection) đã được triển khai
-và kiểm chứng toàn diện trên PostgreSQL và Redis thật với 100% test suites pass.
-Bước tiếp theo là Phase 10 (Recommendations & Product Interactions Storefront API).
+Toàn bộ backend HomePage từ Phase 0 đến Phase 10 (Recommendations & Product Interactions Storefront API)
+đã được triển khai và kiểm chứng toàn diện trên PostgreSQL và Redis thật với 100% test suites pass.
+Backend hiện đã sẵn sàng 100% để chuyển sang giai đoạn phát triển Frontend / Mobile.
 
 Đọc theo thứ tự:
 
@@ -38,7 +37,7 @@ lỗi RLS. Không sửa migration đã apply. Không chỉnh hai file generated 
 | Phase 8        | Content (Banners & Stories) admin/public, publication và RLS 0008/0009; có HTTP integration tests                   |
 | Schema 2D      | Migration 0010_browsing_sessions_and_interactions.sql; RLS admin/customer/visitor, purge stored function & tests    |
 | Phase 9        | Browsing Sessions Lifecycle, Identity Resolution, CSRF Protection, Auth Lifecycle & Purge Runner Service            |
-| Phase 10       | **Sẵn sàng triển khai** (Recommendations API & Product Interactions Tracker)                                        |
+| Phase 10       | Recommendations & Product Interactions Storefront API, Ranking Engine (behavior-v1) & Redis Snapshot Pagination     |
 
 **Code hoàn tất không đồng nghĩa dữ liệu vận hành đã sẵn sàng.** Chưa nghiệm thu
 upload bằng R2 thật vì môi trường hiện chỉ có một bucket. Chưa nhập bộ địa danh và
@@ -324,7 +323,52 @@ khi mới có Products. Không apply bước tương lai nếu người dùng ch
   - Unit tests: `browsing-sessions.service.spec.ts` (6 tests), `browsing-subject.resolver.spec.ts` (7 tests), `parse-authorization-header.spec.ts` (9 tests), `auth.service.spec.ts` (10 tests).
   - Integration tests: `apps/api/test/browsing-sessions.integration.spec.ts` (17 tests) bao phủ toàn bộ HTTP lifecycle, CSRF enforcement (kể cả standalone refresh_token), từ chối Bearer sai 401, chấp nhận token hợp lệ case-insensitive theo RFC 9110, thu hồi phiên trên login/logout và chạy thực tế hàm stored purge trên PostgreSQL.
   - Test suite toàn dự án: `just test-integration` (17 files, 454 tests pass 100%), `just test` (22 unit test files pass 100%), `just contract` (OpenAPI và types đồng bộ), và `just verify` (format-check, lint, typecheck, unit test, build, audit) đạt chuẩn 100%.
-- **Chuyển tiếp sang Phase 10 (Recommendations & Product Interactions)**:
-  1. Sử dụng `BrowsingSubjectResolver` / `BrowsingSubjectGuard` để phân giải chủ thể gọi request (`USER` hoặc `VISITOR`).
-  2. Khi ghi nhận tương tác sản phẩm (`POST /api/v1/interactions`), mở transaction tương ứng với access mode `customer` (kèm `app.user_id`) hoặc `visitor` (kèm `app.visitor_id = browsing_session_id`).
-  3. API lấy gợi ý cá nhân hóa (`GET /api/v1/recommendations`) kết hợp tương tác của chủ thể và RLS policy của `catalog_product_is_public` để hiển thị sản phẩm hợp lệ cho storefront.
+- **Chuyển tiếp sang Phase 10**: Đã hoàn tất toàn bộ trong Phase 10 bên dưới.
+
+## Phase 10 — hoàn tất ngày 2026-10-10
+
+- **API & HTTP Endpoints**:
+  - `POST /api/v1/recommendations/interactions`:
+    - Ghi nhận hàng loạt tương tác sản phẩm ($\le 50$ events/batch) với schema chặt chẽ: `clientEventId`, `productId`, `eventType` (`PRODUCT_CLICK`, `PRODUCT_VIEW`), `source` (`HOME_RECOMMENDATIONS`, `HOME_FLASH_SALE`, `HOME_FEATURED`, `PRODUCT_DETAIL`), `occurredAt` (kiểm tra độ lệch thời gian chặt chẽ $\ge NOW() - 7 \text{ ngày}$ và $\le NOW() + 5 \text{ phút}$, khớp hoàn toàn với database check constraint `ck_product_interactions_occurred_at_skew`).
+    - Hỗ trợ cả 2 chủ thể định danh hợp lệ:
+      - `USER`: xác thực qua Bearer Access Token (RFC 9110/6750), transaction chạy nghiêm ngặt dưới `runAsCustomer(userId)`.
+      - `VISITOR`: xác thực qua cookie `visitor_session` + Double-Submit CSRF token (`x-csrf-token`), transaction chạy nghiêm ngặt dưới `runAsVisitor(sessionId)`.
+    - Từ chối `ANONYMOUS` với HTTP 401 `UnauthenticatedError`.
+    - Rate limit nguyên tử qua Lua script trên Redis: Giới hạn 60 batch requests/phút cho mỗi identity (`user:<id>` hoặc `session:<id>`) và IP. Lua script đảm bảo tăng biến đếm và gán TTL nguyên tử; tự động khôi phục (self-heal) thiết lập TTL nếu key bị thiếu TTL, triệt tiêu nguy cơ khóa vĩnh viễn user. Khi vượt ngưỡng, ném HTTP 429 `SubjectRateLimitExceededError` (`RATE_LIMIT_EXCEEDED`).
+    - Chống bypass RLS: Sử dụng truy vấn `unnest` kết hợp hàm `SECURITY DEFINER catalog_product_is_public(id)` để xác thực tính hợp lệ storefront của toàn bộ `productId` tham gia batch. Nếu có bất kỳ ID nào không tồn tại hoặc không đủ điều kiện công khai $\rightarrow$ ném ngay HTTP 404 `ProductNotFoundError`.
+    - Idempotent deduplication: Tận dụng unique partial indexes (`uq_product_interactions_user_event`, `uq_product_interactions_session_event`) với mệnh đề `ON CONFLICT DO NOTHING`. Gửi lại cùng `clientEventId` không ném lỗi, trả về số bản ghi thực tế được lưu `{ data: { recordedCount } }`.
+  - `GET /api/v1/recommendations/products`:
+    - Storefront read-only endpoint chạy hoàn toàn dưới `runAsPublic`. Tuyệt đối không tự động tạo mới hay gia hạn session cookie của khách.
+    - Response header luôn đính kèm `Cache-Control: private, no-store`.
+    - Bộ lọc tùy chọn hiện tại: `ocopStarRating` (3, 4, 5).
+    - Ranking Engine (`behavior-v1`):
+      - **Cold-Start Mode**: Áp dụng cho khách `ANONYMOUS`, hoặc `USER`/`VISITOR` chưa có lịch sử tương tác nào trong 90 ngày. Thứ tự ưu tiên: sản phẩm Featured (`isFeatured = true` sắp theo `featuredSortOrder asc`), tiếp đến sản phẩm mới nhất (`publishedAt desc`), và tie-break ổn định theo `id asc`. Trả về `meta.mode = 'COLD_START'`.
+      - **Personalized Mode (90-Day Aggregation trong SQL)**: Phân tích tương tác trong cửa sổ 90 ngày của chủ thể hoàn toàn trong PostgreSQL dưới transaction customer/visitor. Lấy dữ liệu bằng SQL CTE Window Function `ROW_NUMBER() OVER (PARTITION BY product_id, date_trunc('day', occurred_at AT TIME ZONE 'UTC') ORDER BY (CASE WHEN event_type = 'PRODUCT_CLICK' THEN 3.0 ELSE 1.0 END) DESC, occurred_at DESC, id ASC)` với điều kiện `daily_rank <= 3` trực tiếp trong SQL để áp dụng daily cap theo chuẩn múi giờ UTC, ưu tiên click trước view. Tính hệ số suy giảm thời gian (Exponential Recency Decay với chu kỳ bán rã 14 ngày $= 1,209,600$ giây: `POWER(0.5, GREATEST(0.0, EXTRACT(EPOCH FROM (statement_timestamp() - occurred_at))) / 1209600.0)` với `GREATEST(0.0, ...)` đảm bảo các sự kiện tương lai hợp lệ không bị decay > 1.0) và đồng bộ Single Source of Truth (SSOT) toàn bộ tham số thuật toán từ `recommendation.constants.ts` (`INTERACTION_WEIGHTS`, `RECENCY_DECAY`, `MAX_DAILY_EVENTS_PER_PRODUCT`, `RETENTION_PERIOD_DAYS`), gộp điểm theo `product_id` không giới hạn 500 events, bao phủ trọn vẹn 90 ngày lịch sử.
+      - **Tính điểm gắn bó & Thưởng/Phạt xếp hạng**: Tính điểm quan tâm danh mục (Category Affinity) và vùng/miền (Region Affinity). Cộng điểm thưởng sao OCOP (5 sao: +1.5, 4 sao: +1.0, 3 sao: +0.5). Áp dụng thuật toán Greedy Diversity Re-ranking với cả Vendor Diversity Penalty (-0.8/sản phẩm cùng vendor đã chọn) và Category Diversity Penalty (-0.5/sản phẩm cùng category đã chọn), ngăn chặn việc một vendor hoặc một ngành hàng độc chiếm toàn bộ kết quả. Tie-break ổn định theo `id asc`. Trả về `meta.mode = 'PERSONALIZED'`.
+      - **Candidate Sampling có chủ đích**: Lấy tối đa 50 sản phẩm Featured + tối đa 50 sản phẩm thuộc các ngành hàng yêu thích (Affinity) + tối đa 100 sản phẩm mới nhất để khám phá (Discovery), gộp và loại trùng theo ID (tối đa lên đến 200 sản phẩm ứng viên trước khi xếp hạng).
+      - **Phân trang Snapshot trên Redis**: Khóa `rec:snap:${recommendationId}` với TTL 300 giây. Snapshot lưu trữ danh sách product IDs đã xếp hạng kèm `ownerScope` (`user:<id>`, `session:<id>`, `anon:<ip>`), `limit` và `ocopStarRating`. Trang 2+ bắt buộc gửi `recommendationId`. Nếu snapshot hết hạn, không tồn tại, sai caller hoặc thay đổi bộ lọc (`limit`, `ocopStarRating`) $\rightarrow$ từ chối ngay với HTTP 409 `RECOMMENDATION_SNAPSHOT_STALE`. Mỗi trang tiếp theo tái kiểm tra tính hợp lệ công khai của sản phẩm tại thời điểm đọc mà không kéo bù (backfill) từ các trang sau; tổng số sản phẩm (`total`) được giữ nguyên theo snapshot.
+      - **Degraded Fallback Mode**: Nếu Redis gặp sự cố khi lưu snapshot, API vẫn phục vụ trang 1 bình thường và trả metadata trung thực: `recommendationId: null`, `totalPages: 1` để client không tiếp tục gọi trang 2 bằng ID vô hiệu.
+- **Contract & OpenAPI Specification**:
+  - `@ApiBody({ type: RecordProductInteractionsDto })` và `@ApiQuery({ type: QueryProductRecommendationsDto })` được khai báo đầy đủ.
+  - File `packages/api-contract/openapi.json` và `packages/api-contract/src/generated.ts` thể hiện trọn vẹn request body, các query parameters (`page`, `limit`, `recommendationId`, `ocopStarRating`) và responses (200, 400, 401, 403, 404, 409, 422, 429).
+  - Có contract tests tự động trong `packages/api-contract/test/health-contract.test.ts` kiểm tra tính toàn vẹn của schema.
+- **Kiểm thử & Nghiệm thu**:
+  - Unit tests: `recommendation-ranking.spec.ts` (18 tests), `recommendations.service.spec.ts` (14 tests), `redis.service.spec.ts` (4 tests). Tổng cộng 24 test files pass 100%.
+  - Integration tests: `apps/api/test/recommendations.integration.spec.ts` (21 tests) bao phủ toàn diện:
+    - Ghi nhận tương tác thành công cho cả USER (Bearer) và VISITOR (cookie + CSRF).
+    - Từ chối VISITOR thiếu CSRF với 403, từ chối ANONYMOUS với 401.
+    - Idempotent deduplication khi gửi trùng `clientEventId`.
+    - Từ chối 404 khi gửi productId không tồn tại hoặc không public.
+    - Kiểm tra rate limit: TTL thiết lập hợp lệ, tự sửa key thiếu TTL qua Lua script và chặn 429 khi chạm ngưỡng.
+    - Khách ANONYMOUS nhận gợi ý cold start, không tạo session cookie, nhận header `Cache-Control: private, no-store`.
+    - User có tương tác nhận gợi ý PERSONALIZED với ưu tiên ngành hàng tương ứng.
+    - Tổng hợp chính xác tương tác trong 90 ngày với > 500 events (564 events test), áp dụng daily cap 3 events/ngày/sản phẩm theo UTC và loại bỏ sự kiện ngoài 90 ngày.
+    - Lọc chính xác theo `ocopStarRating`.
+    - Phân trang trang 2 qua Redis snapshot `recommendationId`.
+    - Từ chối HTTP 409 khi trang 2 thiếu `recommendationId`, snapshot hết hạn, user khác cố truy cập snapshot, hoặc đổi filter/limit.
+    - Sản phẩm mất tính hợp lệ công khai giữa hai trang tự động bị loại khỏi kết quả trang tiếp theo mà không backfill từ trang sau.
+    - **Đo lường & Kiểm thử ranh giới SQL Aggregation chuyên sâu**: Kiểm tra điểm số toán học chính xác (ưu tiên click trước view, daily cap 3/ngày, clamp sự kiện tương lai về 1.0, phân biệt ranh giới ngày UTC và loại bỏ sự kiện >90d) cùng quy mô lớn > 500 sản phẩm sau daily cap chứng minh loại bỏ hoàn toàn `LIMIT 500`.
+  - Toàn bộ test suites: `just test-integration` (18 files, 475 tests pass 100%), `just test` (24 unit test files pass 100%), contract tests (6/6 tests pass), và `just verify` đạt chuẩn 100%.
+- **Chuyển giao cho Frontend / Mobile**:
+  - Toàn bộ 10 Phase của Backend HomePage đã hoàn tất xuất sắc và được kiểm chứng triệt để.
+  - OpenAPI spec tại `packages/api-contract/openapi.json` và client types tại `packages/api-contract/src/generated.ts` đã hoàn chỉnh để Frontend / Mobile tiêu thụ.

@@ -10,6 +10,7 @@ import { HealthModule } from './modules/health/index.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
+import { RecommendationsModule } from './modules/recommendations/index.js';
 import { VendorApplicationsModule } from './modules/vendor-applications/vendor-applications.module.js';
 import { VendorsModule } from './modules/vendors/vendors.module.js';
 
@@ -25,6 +26,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     MediaModule,
     ProductsModule,
     PromotionsModule,
+    RecommendationsModule,
     VendorApplicationsModule,
     VendorsModule,
   ],
