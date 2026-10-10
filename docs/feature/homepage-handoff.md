@@ -1,17 +1,17 @@
 ---
-title: Bàn giao HomePage OCOPify đến Phase 8
+title: Bàn giao HomePage OCOPify đến Phase 9
 status: active
 updated: 2026-10-10
 ---
 
-# Bàn giao backend HomePage đến Phase 8
+# Bàn giao backend HomePage đến Phase 9
 
 ## 1. Phạm vi đã chốt
 
-Phase 8 Content (Banners & Stories) đã được triển khai đầy đủ và bổ sung kiểm thử hồi quy HTTP/database.
-Migrations `0008_content_public_access.sql` và `0009_content_catalog_cta_revalidation.sql` mở public
-cho Banners và Stories với PostgreSQL RLS và dynamic CTA validation.
-Bước tiếp theo là Schema 2D và Phase 9 (Browsing sessions); Phase 9/10 chưa triển khai.
+Phase 8 Content (Banners & Stories), Schema 2D (Browsing Sessions & Product Interactions) và
+Phase 9 (Browsing Sessions Lifecycle, Identity Resolution & CSRF Protection) đã được triển khai
+và kiểm chứng toàn diện trên PostgreSQL và Redis thật với 100% test suites pass.
+Bước tiếp theo là Phase 10 (Recommendations & Product Interactions Storefront API).
 
 Đọc theo thứ tự:
 
@@ -25,18 +25,20 @@ lỗi RLS. Không sửa migration đã apply. Không chỉnh hai file generated 
 
 ## 2. Trạng thái thực tế
 
-| Nhóm                  | Đầu ra                                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Phase 0–1             | Contract nghiệp vụ, runtime DB role/context, TransactionManager                                                     |
-| Schema 2A–2C          | Migrations 0003–0005, constraints và tests schema                                                                   |
-| Phase 3               | Media upload staging riêng tư; decode/re-encode ảnh; finalize trạng thái; chống archive asset đang tham chiếu       |
-| Phase 4               | Public catalog/geography; admin category CRUD; kiểm tra chu trình, category có con/sản phẩm, ảnh hợp lệ             |
-| Phase 5               | Public/admin vendor; kiểm tra chuyển READY_FOR_SALE; counts thật; mapper public không PII                           |
-| Phase 6               | Product/variant/image/certification admin; publication; public list/detail/vendor products; batch projection nội bộ |
-| Migration 0006        | Mở RLS public cho catalog sản phẩm bằng predicates tránh recursion                                                  |
-| Phase 7               | Promotions admin/public, publication và RLS 0007; có HTTP integration tests                                         |
-| Phase 8               | Content (Banners & Stories) admin/public, publication và RLS 0008/0009; có HTTP integration tests                   |
-| Schema 2D, Phase 9/10 | **Chưa triển khai**                                                                                                 |
+| Nhóm           | Đầu ra                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Phase 0–1      | Contract nghiệp vụ, runtime DB role/context, TransactionManager                                                     |
+| Schema 2A–2C   | Migrations 0003–0005, constraints và tests schema                                                                   |
+| Phase 3        | Media upload staging riêng tư; decode/re-encode ảnh; finalize trạng thái; chống archive asset đang tham chiếu       |
+| Phase 4        | Public catalog/geography; admin category CRUD; kiểm tra chu trình, category có con/sản phẩm, ảnh hợp lệ             |
+| Phase 5        | Public/admin vendor; kiểm tra chuyển READY_FOR_SALE; counts thật; mapper public không PII                           |
+| Phase 6        | Product/variant/image/certification admin; publication; public list/detail/vendor products; batch projection nội bộ |
+| Migration 0006 | Mở RLS public cho catalog sản phẩm bằng predicates tránh recursion                                                  |
+| Phase 7        | Promotions admin/public, publication và RLS 0007; có HTTP integration tests                                         |
+| Phase 8        | Content (Banners & Stories) admin/public, publication và RLS 0008/0009; có HTTP integration tests                   |
+| Schema 2D      | Migration 0010_browsing_sessions_and_interactions.sql; RLS admin/customer/visitor, purge stored function & tests    |
+| Phase 9        | Browsing Sessions Lifecycle, Identity Resolution, CSRF Protection, Auth Lifecycle & Purge Runner Service            |
+| Phase 10       | **Sẵn sàng triển khai** (Recommendations API & Product Interactions Tracker)                                        |
 
 **Code hoàn tất không đồng nghĩa dữ liệu vận hành đã sẵn sàng.** Chưa nghiệm thu
 upload bằng R2 thật vì môi trường hiện chỉ có một bucket. Chưa nhập bộ địa danh và
@@ -285,4 +287,44 @@ khi mới có Products. Không apply bước tương lai nếu người dùng ch
   - `apps/api/src/core/database/__tests__/browsing-sessions-schema.integration.spec.ts` (15 tests pass, bao gồm ma trận từ chối quyền của vendor mode).
   - `apps/api/src/core/database/__tests__/product-interactions-schema.integration.spec.ts` (26 tests pass, bao gồm vendor mode và test concurrency 2 connection cho PostgreSQL advisory xact lock).
   - Toàn bộ test suite và verification độc lập: `just test-integration` (16 files, 437 tests pass), `just contract` (OpenAPI contract và generated client), và `just verify` (format-check, lint, typecheck, unit test, build, audit) đều đạt 100%.
-- Bước tiếp theo: Phase 9 (Browsing Sessions Lifecycle API & Service) → Phase 10 (Recommendations API & UI).
+
+## Phase 9 — hoàn tất ngày 2026-10-10
+
+- **API & HTTP Endpoints**:
+  - `POST /api/v1/browsing-sessions`:
+    - Tạo mới (201 Created): Sinh ngẫu nhiên token 32 bytes (64 hex characters), lưu SHA-256 hash vào DB. Trả về envelope `{ data: { id, expiresAt } }`, header `Location: /api/v1/browsing-sessions/current` và thiết lập cookie `visitor_session` (`HttpOnly`, `Path=/`, `SameSite=Lax`, `maxAge` tính theo DB).
+    - Tái sử dụng (200 OK): Nếu client gửi cookie `visitor_session` còn hạn và chưa bị thu hồi trong DB, giữ nguyên hạn DB, tính lại thời gian còn lại cho cookie và trả về envelope `{ data: { id, expiresAt } }`.
+  - `DELETE /api/v1/browsing-sessions/current`:
+    - Thu hồi phiên (204 No Content): Đánh dấu `revoked_at = NOW()` trong DB, yêu cầu trình duyệt xóa cookie `visitor_session`. Bảo toàn cookie `csrf_token` dùng chung cho xác thực. Idempotent khi gọi nhiều lần hoặc khi không có phiên.
+- **CSRF & Security Policy**:
+  - `CsrfMiddleware` thực thi cơ chế phòng thủ kép:
+    - Origin verification: Whitelist theo `config.webOrigin`, chặn đứng các origin lạ với 403 `CSRF_VALIDATION_FAILED`.
+    - Double-Submit Cookie: So sánh hằng số thời gian giữa cookie `csrf_token` và header `x-csrf-token`.
+    - Nhận diện credentials toàn diện: Áp dụng bắt buộc CSRF cho mọi HTTP mutation (POST, PUT, PATCH, DELETE) khi request mang bất kỳ cookie xác thực nào (`csrf_token`, `visitor_session`, `refresh_token`).
+    - Chống bypass refresh token: Request chỉ mang `refresh_token` mà thiếu cookie/header CSRF lập tức bị từ chối 403 `CSRF_VALIDATION_FAILED`.
+- **Identity Resolution (`BrowsingSubjectResolver` & `BrowsingSubjectGuard`)**:
+  - Dùng chung parser `parseAuthorizationHeader` chuẩn RFC 9110 §11.1 (scheme không phân biệt hoa thường: `Bearer`, `bearer`, `BEARER`) và RFC 6750 §2.1 (xử lý khoảng trắng nhất quán, giữ nguyên case của token) giữa `JwtAuthGuard` và `BrowsingSubjectResolver`.
+  - Ma trận định danh phân cấp không hạ cấp danh tính:
+    1. Có header `Authorization`: Parse Bearer scheme chuẩn RFC 9110/RFC 6750. Nếu token hợp lệ $\rightarrow$ `USER { userId }`. Nếu sai định dạng (`Basic`, thiếu token, rỗng) hoặc token không hợp lệ/hết hạn $\rightarrow$ ném ngay `UnauthenticatedError` (HTTP 401), **tuyệt đối không âm thầm hạ cấp** thành phiên khách hay ẩn danh.
+    2. Không có header `Authorization`: Kiểm tra cookie `visitor_session`. Nếu tồn tại trong DB, chưa bị revoke và còn hạn $\rightarrow$ `VISITOR { sessionId, rawToken }`.
+    3. Không có thông tin xác thực hợp lệ $\rightarrow$ `ANONYMOUS`.
+  - `BrowsingSessionsController` được bảo vệ bởi `@UseGuards(BrowsingSubjectGuard)` để áp dụng quy tắc định danh nghiêm ngặt này trên toàn bộ HTTP routes.
+- **Vòng đời Auth & Quản lý phiên khách (Login / Logout)**:
+  - Khi đăng nhập (`POST /api/v1/auth/login`): Nhận diện `@VisitorCookie()`. Nếu có phiên khách gửi kèm, thu hồi phiên khách trong DB (`revoked_at = NOW()`), dọn dẹp cookie `visitor_session` và cấp token USER mới. Không tự động nhập (merge) lịch sử guest vào user để tránh ô nhiễm dữ liệu cá nhân hóa.
+  - Khi đăng xuất (`POST /api/v1/auth/logout`, `POST /api/v1/auth/logout-all`): Nhận diện `@VisitorCookie()`. Thu hồi phiên khách trong DB và dọn dẹp toàn bộ cookie (`refresh_token`, `csrf_token`, `visitor_session`).
+- **Nguồn chân lý thời gian & TTL phiên (Single DB Clock Source)**:
+  - Cột `expires_at` được tính trực tiếp trong SQL bằng `NOW() + interval '30 days'` cùng transaction với `created_at` (`NOW()`). Triệt tiêu hoàn toàn rủi ro lệch đồng hồ Node/Postgres và đảm bảo thỏa mãn tuyệt đối ràng buộc `ck_browsing_sessions_ttl_max`.
+  - Cookie `maxAgeMs` trên HTTP response được suy ra từ mốc thời gian DB trả về.
+- **Dọn dẹp định kỳ (Purge Runner Service & Justfile Recipe)**:
+  - Stored function `public.purge_browsing_data(batch_size)` chạy dưới advisory transaction lock `hashtextextended('purge_browsing_data', 0)`.
+  - `BrowsingSessionsPurgeService` bọc trong transaction mode `admin`.
+  - Entrypoint độc lập: `apps/api/src/purge-browsing-data.ts`.
+  - Recipe: `just purge-browsing-data [batch-size]`. Khuyến nghị lập lịch cron định kỳ hàng ngày (ví dụ 02:00 AM) để xóa tương tác > 90 ngày và phiên chết không còn liên kết.
+- **Kiểm thử & Nghiệm thu**:
+  - Unit tests: `browsing-sessions.service.spec.ts` (6 tests), `browsing-subject.resolver.spec.ts` (7 tests), `parse-authorization-header.spec.ts` (9 tests), `auth.service.spec.ts` (10 tests).
+  - Integration tests: `apps/api/test/browsing-sessions.integration.spec.ts` (17 tests) bao phủ toàn bộ HTTP lifecycle, CSRF enforcement (kể cả standalone refresh_token), từ chối Bearer sai 401, chấp nhận token hợp lệ case-insensitive theo RFC 9110, thu hồi phiên trên login/logout và chạy thực tế hàm stored purge trên PostgreSQL.
+  - Test suite toàn dự án: `just test-integration` (17 files, 454 tests pass 100%), `just test` (22 unit test files pass 100%), `just contract` (OpenAPI và types đồng bộ), và `just verify` (format-check, lint, typecheck, unit test, build, audit) đạt chuẩn 100%.
+- **Chuyển tiếp sang Phase 10 (Recommendations & Product Interactions)**:
+  1. Sử dụng `BrowsingSubjectResolver` / `BrowsingSubjectGuard` để phân giải chủ thể gọi request (`USER` hoặc `VISITOR`).
+  2. Khi ghi nhận tương tác sản phẩm (`POST /api/v1/interactions`), mở transaction tương ứng với access mode `customer` (kèm `app.user_id`) hoặc `visitor` (kèm `app.visitor_id = browsing_session_id`).
+  3. API lấy gợi ý cá nhân hóa (`GET /api/v1/recommendations`) kết hợp tương tác của chủ thể và RLS policy của `catalog_product_is_public` để hiển thị sản phẩm hợp lệ cho storefront.

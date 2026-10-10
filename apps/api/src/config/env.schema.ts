@@ -59,6 +59,7 @@ export const envSchema = z
       .default('true')
       .transform((value) => value === 'true'),
     CSRF_COOKIE_NAME: z.string().min(1).default('csrf_token'),
+    BROWSING_SESSION_COOKIE_NAME: z.string().min(1).default('visitor_session'),
 
     OTEL_SERVICE_NAME: z.string().min(1).default('api'),
     // `z.string().url().optional()` only treats a MISSING key as absent — the

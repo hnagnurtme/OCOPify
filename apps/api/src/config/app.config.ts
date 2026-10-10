@@ -22,6 +22,7 @@ export interface CookieSettings {
   domain: string | undefined;
   secure: boolean;
   csrfName: string;
+  browsingSessionName: string;
 }
 
 export interface TelemetrySettings {
@@ -122,6 +123,7 @@ export class AppConfig {
       domain: this.env.COOKIE_DOMAIN,
       secure: this.env.COOKIE_SECURE,
       csrfName: this.env.CSRF_COOKIE_NAME,
+      browsingSessionName: this.env.BROWSING_SESSION_COOKIE_NAME,
     };
   }
 

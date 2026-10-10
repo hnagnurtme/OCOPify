@@ -112,3 +112,6 @@ format-files +files:
 # Fix lint only for explicitly selected API files (paths relative to apps/api).
 lint-api-files +files:
   cd apps/api && pnpm exec eslint --fix {{files}}
+
+purge-browsing-data batch_size="1000":
+  cd apps/api && pnpm exec tsx src/purge-browsing-data.ts {{batch_size}}

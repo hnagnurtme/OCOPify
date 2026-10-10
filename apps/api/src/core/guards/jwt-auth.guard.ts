@@ -7,10 +7,9 @@ import type { UserContext } from '@repo/shared-types';
 import { IS_PUBLIC_KEY, type AuthContext } from '@/common/index.js';
 import { AccessTokenService, type AccessTokenPayload } from '@/core/auth/access-token.service.js';
 import { AuthorizationContextService } from '@/core/auth/authorization-context.service.js';
+import { parseAuthorizationHeader } from '@/core/auth/parse-authorization-header.js';
 import { CLS_KEYS, type AccessContext, type AppClsStore } from '@/core/database/request-context.js';
 import { UnauthenticatedError } from '@/core/errors/index.js';
-
-const BEARER_PREFIX = 'Bearer ';
 
 interface RequestLike {
   headers: { authorization?: string | undefined };
@@ -62,7 +61,8 @@ export class JwtAuthGuard implements CanActivate {
     ]);
 
     const request = context.switchToHttp().getRequest<RequestLike>();
-    const token = extractBearerToken(request.headers.authorization);
+    const parsed = parseAuthorizationHeader(request.headers.authorization);
+    const token = parsed.status === 'bearer' ? parsed.token : undefined;
     const payload = token === undefined ? undefined : await this.accessTokens.verify(token);
 
     if (payload !== undefined) {
@@ -84,7 +84,11 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     throw new UnauthenticatedError(
-      token === undefined ? 'Missing bearer token' : 'Access token is invalid or expired',
+      parsed.status === 'absent'
+        ? 'Missing bearer token'
+        : parsed.status === 'malformed'
+          ? parsed.error
+          : 'Access token is invalid or expired',
     );
   }
 
@@ -94,11 +98,6 @@ export class JwtAuthGuard implements CanActivate {
     this.cls.set(CLS_KEYS.accessContext, accessContextFor(payload, userContext));
     this.cls.set(CLS_KEYS.authContext, { ...toAuthContext(payload), ...userContext });
   }
-}
-
-function extractBearerToken(header: string | undefined): string | undefined {
-  if (!header?.startsWith(BEARER_PREFIX)) return undefined;
-  return header.slice(BEARER_PREFIX.length);
 }
 
 function toAuthContext(payload: AccessTokenPayload): AuthContext {

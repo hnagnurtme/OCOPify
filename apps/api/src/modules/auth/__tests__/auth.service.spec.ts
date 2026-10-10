@@ -8,6 +8,7 @@ import type { PublicUser } from '@/modules/auth/auth.types.js';
 import type { OtpService } from '@/modules/auth/otp.service.js';
 import type { SessionService } from '@/modules/auth/session.service.js';
 import type { UserDirectory } from '@/modules/auth/user-directory.service.js';
+import type { BrowsingSessionsService } from '@/modules/browsing-sessions/index.js';
 
 interface MockUsers {
   authenticate: Mock;
@@ -48,6 +49,8 @@ describe('AuthService', () => {
   let mockSessions: MockSessions;
   let mockOtpService: MockOtpService;
   let mockMailService: MockMailService;
+  let mockBrowsingSessions: { revokeSessionByToken: Mock };
+  let mockCookies: Partial<AuthCookieFactory>;
 
   const mockPublicUser: PublicUser = {
     id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
@@ -91,12 +94,36 @@ describe('AuthService', () => {
       sendMail: vi.fn(),
     };
 
+    mockBrowsingSessions = {
+      revokeSessionByToken: vi.fn(),
+    };
+
+    mockCookies = {
+      refresh: vi.fn().mockReturnValue({
+        name: 'refresh_token',
+        value: 'r',
+        maxAgeMs: 1000,
+        httpOnly: true,
+        path: '/',
+      }),
+      csrf: vi.fn().mockReturnValue({
+        name: 'csrf_token',
+        value: 'c',
+        maxAgeMs: 1000,
+        httpOnly: false,
+        path: '/',
+      }),
+      clearedNames: vi.fn().mockReturnValue(['refresh_token', 'csrf_token', 'visitor_session']),
+      browsingSessionCookieName: vi.fn().mockReturnValue('visitor_session'),
+    };
+
     authService = new AuthService(
       mockUsers as unknown as UserDirectory,
       mockSessions as unknown as SessionService,
-      {} as unknown as AuthCookieFactory,
+      mockCookies as unknown as AuthCookieFactory,
       mockOtpService as unknown as OtpService,
       mockMailService as unknown as MailService,
+      mockBrowsingSessions as unknown as BrowsingSessionsService,
     );
   });
 
@@ -193,6 +220,102 @@ describe('AuthService', () => {
       );
       expect(mockSessions.revokeEverySession).toHaveBeenCalledWith(mockPublicUser.id);
       expect(res.message).toBe('Password changed successfully.');
+    });
+  });
+
+  describe('login() & visitor session lifecycle', () => {
+    it('thu hồi session visitor và clear visitor cookie khi đăng nhập', async () => {
+      mockUsers.authenticate.mockResolvedValue(mockPublicUser);
+      mockSessions.issue.mockResolvedValue({
+        accessToken: 'access-jwt',
+        refreshToken: 'refresh-jwt',
+        refreshTtlMs: 604800000,
+        user: mockPublicUser,
+      });
+      mockSessions.issueCsrfToken.mockReturnValue('csrf-val');
+
+      const res = await authService.login(
+        { email: mockPublicUser.email, password: 'password123' },
+        { userAgent: 'test-agent', ipAddress: '127.0.0.1', isMobile: false },
+        'visitor-raw-token-123',
+      );
+
+      expect(mockBrowsingSessions.revokeSessionByToken).toHaveBeenCalledWith(
+        'visitor-raw-token-123',
+      );
+      expect(res.clearCookies).toContain('visitor_session');
+      expect(res.body.accessToken).toBe('access-jwt');
+    });
+
+    it('không gọi revokeSessionByToken nếu không có visitorToken nhưng vẫn dọn visitor cookie', async () => {
+      mockUsers.authenticate.mockResolvedValue(mockPublicUser);
+      mockSessions.issue.mockResolvedValue({
+        accessToken: 'access-jwt',
+        refreshToken: 'refresh-jwt',
+        refreshTtlMs: 604800000,
+        user: mockPublicUser,
+      });
+      mockSessions.issueCsrfToken.mockReturnValue('csrf-val');
+
+      const res = await authService.login(
+        { email: mockPublicUser.email, password: 'password123' },
+        { userAgent: 'test-agent', ipAddress: '127.0.0.1', isMobile: false },
+      );
+
+      expect(mockBrowsingSessions.revokeSessionByToken).not.toHaveBeenCalled();
+      expect(res.clearCookies).toContain('visitor_session');
+    });
+
+    it('logout dọn sạch cả refresh token, csrf và visitor cookie', async () => {
+      mockSessions.revokeByRefreshToken.mockResolvedValue(undefined);
+      mockSessions.revokeAccessToken.mockResolvedValue(undefined);
+
+      const res = await authService.logout('some-refresh-token', {
+        id: mockPublicUser.id,
+        email: mockPublicUser.email,
+        role: mockPublicUser.role,
+        jti: 'jti-123',
+      });
+
+      expect(res.clearCookies).toEqual(['refresh_token', 'csrf_token', 'visitor_session']);
+      expect(mockBrowsingSessions.revokeSessionByToken).not.toHaveBeenCalled();
+    });
+
+    it('logout thu hồi browsing session nếu có visitorToken', async () => {
+      mockSessions.revokeByRefreshToken.mockResolvedValue(undefined);
+      mockSessions.revokeAccessToken.mockResolvedValue(undefined);
+
+      const res = await authService.logout(
+        'some-refresh-token',
+        {
+          id: mockPublicUser.id,
+          email: mockPublicUser.email,
+          role: mockPublicUser.role,
+          jti: 'jti-123',
+        },
+        'visitor-token-456',
+      );
+
+      expect(mockBrowsingSessions.revokeSessionByToken).toHaveBeenCalledWith('visitor-token-456');
+      expect(res.clearCookies).toEqual(['refresh_token', 'csrf_token', 'visitor_session']);
+    });
+
+    it('logoutAll thu hồi browsing session nếu có visitorToken', async () => {
+      mockSessions.revokeEverySession.mockResolvedValue(undefined);
+      mockSessions.revokeAccessToken.mockResolvedValue(undefined);
+
+      const res = await authService.logoutAll(
+        {
+          id: mockPublicUser.id,
+          email: mockPublicUser.email,
+          role: mockPublicUser.role,
+          jti: 'jti-123',
+        },
+        'visitor-token-789',
+      );
+
+      expect(mockBrowsingSessions.revokeSessionByToken).toHaveBeenCalledWith('visitor-token-789');
+      expect(res.clearCookies).toEqual(['refresh_token', 'csrf_token', 'visitor_session']);
     });
   });
 });
