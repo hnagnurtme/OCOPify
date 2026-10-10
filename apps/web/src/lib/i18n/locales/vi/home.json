@@ -1,0 +1,107 @@
+{
+  "header": {
+    "home": "Trang chủ",
+    "categories": "Danh mục",
+    "categoriesTitle": "Ngành hàng OCOP Quốc Gia",
+    "viewAllCategories": "Xem tất cả danh mục →",
+    "ocop": "OCOP",
+    "regions": "Đặc sản vùng miền",
+    "regionsTitle": "6 Vùng Sinh Thái Nông Sản",
+    "viewAllRegions": "Bản đồ 34 tỉnh thành →",
+    "deals": "Ưu đãi",
+    "standards": "Tiêu chuẩn OCOP",
+    "stories": "Câu chuyện",
+    "searchPlaceholder": "Tìm đặc sản OCOP, HTX, tỉnh thành...",
+    "searchButton": "Tìm",
+    "traceQr": "Tra cứu mã QR OCOP",
+    "cart": "Giỏ hàng",
+    "login": "Đăng nhập",
+    "register": "Đăng ký",
+    "account": "Thông tin tài khoản",
+    "profile": "Thông tin tài khoản",
+    "vendorPortal": "Kênh Người Bán HTX",
+    "adminPortal": "Trang Quản trị Toàn Sàn",
+    "logout": "Đăng xuất"
+  },
+  "hero": {
+    "topBadge": "Sàn Thương Mại OCOP Chính Thức",
+    "titleLine1": "Khám phá đặc sản",
+    "titleLine2": "OCOP Việt Nam",
+    "subtitle": "Chính hãng từ các nhà sản xuất và hợp tác xã địa phương trên toàn quốc. Trải nghiệm tinh hoa 63 tỉnh thành tận tâm gửi trao.",
+    "checkPillar1": "100% OCOP 3-5 Sao",
+    "checkPillar2": "Truy xuất QR minh bạch",
+    "checkPillar3": "Giao tận vườn",
+    "ctaExplore": "Khám phá ngay",
+    "ctaStandards": "Tìm hiểu chuẩn OCOP",
+    "imageAlt": "Nông dân thu hoạch chè OCOP Việt Nam"
+  },
+  "flashSale": {
+    "defaultTitle": "Flash Sale Mùa Vụ",
+    "viewAll": "Xem tất cả Flash Sale",
+    "endsIn": "Kết thúc sau:"
+  },
+  "recommendations": {
+    "title": "Gợi ý cho bạn",
+    "subtitle": "Sản phẩm tuyển chọn từ các vùng canh tác đạt chuẩn OCOP",
+    "tabAll": "Tất cả",
+    "tabBestSeller": "Bán chạy nhất",
+    "tabRated5": "Đánh giá 5★",
+    "tabFastDelivery": "Giao hỏa tốc 24h",
+    "tabOcop5": "OCOP 5 Sao",
+    "loadMore": "Xem thêm đặc sản OCOP khác",
+    "loadingMore": "Đang tải thêm sản phẩm..."
+  },
+  "featuredProducts": {
+    "badge": "TINH HOA QUỐC GIA",
+    "title": "Sản Phẩm OCOP 5 Sao Tiêu Biểu",
+    "viewRankings": "Xem bảng xếp hạng 5★",
+    "starBadge": "🎖 OCOP 5 Sao Quốc Gia",
+    "defaultSummary": "Sản phẩm OCOP 5 sao đạt chuẩn chất lượng quốc gia với quy trình canh tác và chế biến nghiêm ngặt.",
+    "listedPrice": "Giá niêm yết",
+    "viewDetail": "Chi tiết"
+  },
+  "vendors": {
+    "title": "Cửa Hàng Hợp Tác Xã Nổi Bật",
+    "subtitle": "Gian hàng chính thức của các hợp tác xã nông nghiệp và nghệ nhân bản địa",
+    "viewAll": "Xem tất cả HTX",
+    "productsCount": "{{count}} Sản phẩm OCOP",
+    "fiveStarCount": "{{count}} Sản phẩm 5 Sao",
+    "ratingCount": "{{count}} đánh giá",
+    "viewStore": "Xem gian hàng"
+  },
+  "stories": {
+    "badge": "HỒN ĐẤT - HỒN NGƯỜI",
+    "title": "Câu Chuyện",
+    "viewAll": "Đọc thêm ký sự nông sản",
+    "readingTime": "{{minutes}} phút đọc",
+    "readMore": "Đọc câu chuyện →"
+  },
+  "product": {
+    "defaultAlt": "Nông sản OCOP",
+    "sold": "Đã bán {{count}}",
+    "addToCart": "Thêm vào giỏ",
+    "originFallback": "Việt Nam"
+  },
+  "footer": {
+    "brandDescription": "Nền tảng kết nối trực tiếp nông sản OCOP chuẩn ATTP đến mọi gia đình.",
+    "hotline": "Hotline: 1900 6868 (8:00 - 21:00)",
+    "email": "hotro@ocopify.vn",
+    "address": "Đà Nẵng, Việt Nam",
+    "supportHeading": "Hỗ trợ khách hàng",
+    "helpFaq": "Trung tâm trợ giúp & FAQ",
+    "orderTracking": "Hướng dẫn tra cứu đơn hàng",
+    "returnsPolicy": "Chính sách đổi trả & kiểm tra hàng",
+    "qualityCommitment": "Cam kết chứng nhận ATTP & OCOP",
+    "aboutHeading": "Về OCOPify",
+    "aboutProgram": "Giới thiệu chương trình OCOP",
+    "terms": "Điều khoản sử dụng",
+    "privacy": "Chính sách bảo mật",
+    "news": "Tin tức & Truyền thông báo chí",
+    "cooperationHeading": "Hợp tác",
+    "vendorRegister": "Đăng ký mở gian hàng HTX",
+    "ocopStandards": "Quy trình thẩm định sao OCOP",
+    "certificationsHeading": "CHỨNG NHẬN & THANH TOÁN",
+    "certificationsAlt": "Chứng nhận Bộ Công Thương và Đối tác thanh toán ZaloPay, MoMo, VNPay, Visa, Mastercard, JCB",
+    "copyright": "© 2026 OCOPify. Tự hào kết nối và nâng tầm nông sản Việt Nam."
+  }
+}

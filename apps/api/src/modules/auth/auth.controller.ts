@@ -19,6 +19,7 @@ import {
   type AuthContext,
   type ClientInfo,
 } from '@/common/index.js';
+import { VisitorCookie } from '@/modules/browsing-sessions/index.js';
 
 import { AuthCookieInterceptor } from './auth-cookie.interceptor.js';
 import {
@@ -88,8 +89,9 @@ export class AuthController {
   login(
     @Body() dto: LoginDto,
     @ClientInfoParam() client: ClientInfo,
+    @VisitorCookie() visitorToken?: string,
   ): Promise<AuthResult<AuthBody>> {
-    return this.auth.login(dto, client);
+    return this.auth.login(dto, client, visitorToken);
   }
 
   @Post('register')
@@ -193,8 +195,9 @@ export class AuthController {
     @Body() dto: RefreshDto,
     @RefreshCookie() cookieToken: string | undefined,
     @CurrentUser() actor: AuthContext | undefined,
+    @VisitorCookie() visitorToken?: string,
   ): Promise<AuthResult<null>> {
-    return this.auth.logout(dto.refreshToken ?? cookieToken, actor);
+    return this.auth.logout(dto.refreshToken ?? cookieToken, actor, visitorToken);
   }
 
   @Post('logout-all')
@@ -203,8 +206,11 @@ export class AuthController {
   @ApiOperation({ summary: 'Revoke every login of the current user' })
   @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'All sessions revoked' })
   @ApiProblemResponses(UNAUTHORIZED, FORBIDDEN)
-  logoutAll(@CurrentUser() actor: AuthContext): Promise<AuthResult<null>> {
-    return this.auth.logoutAll(actor);
+  logoutAll(
+    @CurrentUser() actor: AuthContext,
+    @VisitorCookie() visitorToken?: string,
+  ): Promise<AuthResult<null>> {
+    return this.auth.logoutAll(actor, visitorToken);
   }
 
   @Get('me')

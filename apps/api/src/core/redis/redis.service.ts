@@ -39,6 +39,27 @@ export class RedisService {
     return this.client.incr(key);
   }
 
+  /**
+   * Atomically increments a key and ensures its TTL is set.
+   * If the key is newly created (count === 1) or currently has no expiration (ttl === -1),
+   * it sets the expiration to ttlSeconds.
+   */
+  async incrementWithTtl(key: string, ttlSeconds: number): Promise<number> {
+    const luaScript = `
+      local current = redis.call('INCR', KEYS[1])
+      if current == 1 or redis.call('TTL', KEYS[1]) < 0 then
+        redis.call('EXPIRE', KEYS[1], ARGV[1])
+      end
+      return current
+    `;
+    const result = await this.client.eval(luaScript, 1, key, ttlSeconds);
+    return Number(result);
+  }
+
+  async ttl(key: string): Promise<number> {
+    return this.client.ttl(key);
+  }
+
   async expire(key: string, ttlSeconds: number): Promise<void> {
     await this.client.expire(key, ttlSeconds);
   }

@@ -22,6 +22,7 @@ export interface CookieSettings {
   domain: string | undefined;
   secure: boolean;
   csrfName: string;
+  browsingSessionName: string;
 }
 
 export interface TelemetrySettings {
@@ -45,6 +46,8 @@ export interface StorageSettings {
   secretAccessKey?: string | undefined;
   bucketName: string;
   publicDomain?: string | undefined;
+  mediaPrivateBucketName?: string | undefined;
+  mediaPublicBucketName?: string | undefined;
 }
 
 /**
@@ -120,6 +123,7 @@ export class AppConfig {
       domain: this.env.COOKIE_DOMAIN,
       secure: this.env.COOKIE_SECURE,
       csrfName: this.env.CSRF_COOKIE_NAME,
+      browsingSessionName: this.env.BROWSING_SESSION_COOKIE_NAME,
     };
   }
 
@@ -149,6 +153,8 @@ export class AppConfig {
       secretAccessKey: this.env.R2_SECRET_ACCESS_KEY,
       bucketName: this.env.R2_BUCKET_NAME,
       publicDomain: this.env.R2_PUBLIC_DOMAIN,
+      mediaPrivateBucketName: this.env.R2_MEDIA_PRIVATE_BUCKET_NAME,
+      mediaPublicBucketName: this.env.R2_MEDIA_PUBLIC_BUCKET_NAME,
     };
   }
 }

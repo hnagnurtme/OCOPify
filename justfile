@@ -42,6 +42,14 @@ typecheck:
 test:
   pnpm test
 
+# Integration tests require a separate, migrated test database.
+test-integration:
+  pnpm --filter @repo/api test:integration
+
+# Update the lockfile after intentional dependency changes.
+install-update:
+  pnpm install --no-frozen-lockfile
+
 build:
   pnpm build
 
@@ -87,8 +95,31 @@ db-migrate:
 db-seed:
   pnpm db:seed
 
+# Master data from crawler: 34 provinces, categories, 196 vendors, 360 products, certs, stories, banners, flash sale.
+db-seed-master:
+  pnpm --filter @repo/api db:seed-master
+
+# Upload external CDN media assets to Cloudflare R2 and update database records.
+upload-r2 limit="":
+  pnpm --filter @repo/api upload:r2 {{ if limit != "" { "--limit=" + limit } else { "" } }}
+
 db-studio:
   pnpm db:studio
 
 clean:
   pnpm clean
+
+# Generate a tracked migration for policies/functions without schema changes.
+db-custom name:
+  cd apps/api && pnpm exec drizzle-kit generate --custom --name {{name}}
+
+# Format only the explicitly selected files.
+format-files +files:
+  pnpm exec prettier --write {{files}}
+
+# Fix lint only for explicitly selected API files (paths relative to apps/api).
+lint-api-files +files:
+  cd apps/api && pnpm exec eslint --fix {{files}}
+
+purge-browsing-data batch_size="1000":
+  cd apps/api && pnpm exec tsx src/purge-browsing-data.ts {{batch_size}}

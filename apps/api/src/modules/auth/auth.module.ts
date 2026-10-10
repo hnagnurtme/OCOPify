@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 
+import { BrowsingSessionsModule } from '@/modules/browsing-sessions/index.js';
+
 import { AuthCookieFactory } from './auth-cookie.factory.js';
 import { AuthCookieInterceptor } from './auth-cookie.interceptor.js';
 import { AuthController } from './auth.controller.js';
@@ -12,6 +14,7 @@ import { TokenService } from './token.service.js';
 import { UserDirectory } from './user-directory.service.js';
 
 @Module({
+  imports: [BrowsingSessionsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

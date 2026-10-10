@@ -8,6 +8,8 @@ const LEGACY_TITLES = [
   'merge: sync main into develop (#12)',
   'Perf/frontend base (#14)',
   'build/azure deploy (#15)',
+  'ocopify-28 (#22)',
+  'merge: sync main into develop',
 ];
 
 export default {
