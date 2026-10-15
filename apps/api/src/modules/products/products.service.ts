@@ -45,6 +45,7 @@ import {
 } from './product.mapper.js';
 import { ProductsPublicRepository } from './products-public.repository.js';
 import { ProductsRepository } from './products.repository.js';
+import { ReviewsRepository } from './reviews.repository.js';
 
 export interface PaginatedResult<T> {
   items: T[];
@@ -63,6 +64,7 @@ export class ProductsService {
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @Inject(MediaService) private readonly media: MediaService,
     @Inject(ProductsPublicRepository) private readonly publicRepo: ProductsPublicRepository,
+    @Inject(ReviewsRepository) private readonly reviewsRepo?: ReviewsRepository,
   ) {}
 
   /** Internal batch API. Caller retains its transaction; eligibility is always checked. */
@@ -154,7 +156,14 @@ export class ProductsService {
         throw new ProductNotFoundError(slug);
       }
 
-      const imageRows = await this.repo.findImagesByProductId(row.product.id, tx);
+      const [ratingSummary, imageRows, variants] = await Promise.all([
+        this.reviewsRepo
+          ? this.reviewsRepo.getRatingSummary(row.product.id, tx)
+          : Promise.resolve(undefined),
+        this.repo.findImagesByProductId(row.product.id, tx),
+        this.repo.findVariantsByProductId(row.product.id, tx, true),
+      ]);
+
       const images: PublicImage[] = [];
       for (const img of imageRows) {
         if (img.asset?.visibility === 'PUBLIC' && !img.asset.deletedAt) {
@@ -167,13 +176,31 @@ export class ProductsService {
         }
       }
 
-      const variants = await this.repo.findVariantsByProductId(row.product.id, tx, true);
-
       const thumbUrl = row.thumbnailAsset
         ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
         : undefined;
 
-      return toProductDetail(row, thumbUrl, images, variants, row.currentCertification);
+      // Lấy link ảnh Giấy chứng nhận OCOP nếu có
+      let certDocumentUrl: string | undefined;
+      if (row.currentCertification.documentAssetId) {
+        const certAsset = await this.media.findAssetById(
+          row.currentCertification.documentAssetId,
+          tx,
+        );
+        if (certAsset?.visibility === 'PUBLIC') {
+          certDocumentUrl = this.storage.getPublicUrl(certAsset.storageKey);
+        }
+      }
+
+      return toProductDetail(
+        row,
+        thumbUrl,
+        images,
+        variants,
+        row.currentCertification,
+        certDocumentUrl,
+        ratingSummary,
+      );
     });
   }
 

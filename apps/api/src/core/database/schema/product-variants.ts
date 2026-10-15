@@ -6,6 +6,7 @@ import {
   check,
   foreignKey,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -30,6 +31,8 @@ export const productVariants = pgTable(
     name: text('name').notNull(),
 
     priceMinor: bigint('price_minor', { mode: 'bigint' }).notNull(),
+
+    stockQuantity: integer('stock_quantity').notNull().default(0),
 
     currencyCode: char('currency_code', { length: 3 }).notNull().default('VND'),
 
@@ -61,6 +64,8 @@ export const productVariants = pgTable(
       sql`${table.priceMinor} >= 0
           AND ${table.priceMinor} <= 9007199254740991`,
     ),
+
+    check('ck_product_variants_stock_quantity', sql`${table.stockQuantity} >= 0`),
 
     check('ck_product_variants_currency_code', sql`${table.currencyCode} = 'VND'`),
 

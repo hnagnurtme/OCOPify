@@ -20,7 +20,7 @@ import {
   MediaUploadNotVerifiedError,
 } from './errors/media.errors.js';
 import { toMediaAssetResponse, type MediaAssetResponse } from './media.mapper.js';
-import { MediaRepository } from './media.repository.js';
+import { MediaRepository, type MediaAssetEntity } from './media.repository.js';
 
 export interface PresignedUploadResponse {
   asset: MediaAssetResponse;
@@ -43,6 +43,11 @@ export class MediaService {
         throw new InvalidMediaOperationError('Ảnh phải có visibility PUBLIC và status PUBLISHED');
       }
     }
+  }
+
+  /** Tìm media asset theo ID dùng chung giữa các module trong transaction hiện tại */
+  async findAssetById(id: string, tx: Tx): Promise<MediaAssetEntity | null> {
+    return this.repo.findById(id, tx);
   }
 
   /** Khởi tạo yêu cầu upload và sinh presigned URL R2 */

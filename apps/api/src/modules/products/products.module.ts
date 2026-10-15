@@ -9,6 +9,8 @@ import { ProductsPublicRepository } from './products-public.repository.js';
 import { ProductsController } from './products.controller.js';
 import { ProductsRepository } from './products.repository.js';
 import { ProductsService } from './products.service.js';
+import { ReviewsRepository } from './reviews.repository.js';
+import { ReviewsService } from './reviews.service.js';
 
 @Module({
   imports: [MediaModule],
@@ -19,7 +21,9 @@ import { ProductsService } from './products.service.js';
     ProductPublicationService,
     ProductCertificationService,
     ProductsService,
+    ReviewsRepository,
+    ReviewsService,
   ],
-  exports: [ProductsService],
+  exports: [ProductsService, ReviewsService],
 })
 export class ProductsModule {}

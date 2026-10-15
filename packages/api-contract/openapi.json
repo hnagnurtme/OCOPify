@@ -19470,6 +19470,259 @@
         ]
       }
     },
+    "/api/v1/products/{slug}/reviews": {
+      "get": {
+        "description": "Hỗ trợ lọc theo số sao (1-5), lọc có hình ảnh/video, phân trang và thống kê tóm tắt.",
+        "operationId": "ProductsController_getProductReviews_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "rating",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 5,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "hasMedia",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 10,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách đánh giá kèm thống kê trung bình và phân bố sao",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReviewsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource, or the caller may not know it exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy danh sách đánh giá sản phẩm theo Slug",
+        "tags": [
+          "Products (Storefront)"
+        ]
+      }
+    },
     "/api/v1/admin/products": {
       "get": {
         "operationId": "AdminProductsController_listProducts_v1",
@@ -41595,6 +41848,18 @@
                     "priceMinor": {
                       "type": "number"
                     },
+                    "originalPriceMinor": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {}
+                      ]
+                    },
+                    "stockQuantity": {
+                      "type": "integer",
+                      "default": 0
+                    },
                     "currencyCode": {
                       "type": "string"
                     },
@@ -41645,6 +41910,14 @@
                   },
                   "expiresAt": {
                     "type": "string"
+                  },
+                  "documentUrl": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {}
+                    ]
                   }
                 },
                 "required": [
@@ -41682,6 +41955,190 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "ProductReviewsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "reviewerName": {
+                  "type": "string"
+                },
+                "reviewerAvatarUrl": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "rating": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "exclusiveMinimum": false,
+                  "maximum": 5,
+                  "exclusiveMaximum": false
+                },
+                "content": {
+                  "type": "string"
+                },
+                "media": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "IMAGE",
+                          "VIDEO"
+                        ]
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "thumbnailUrl": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "url"
+                    ]
+                  }
+                },
+                "variantName": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "isVerifiedPurchase": {
+                  "type": "boolean"
+                },
+                "helpfulCount": {
+                  "type": "integer"
+                },
+                "vendorReply": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "vendorReplyAt": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "reviewerName",
+                "reviewerAvatarUrl",
+                "rating",
+                "content",
+                "media",
+                "variantName",
+                "isVerifiedPurchase",
+                "helpfulCount",
+                "vendorReply",
+                "vendorReplyAt",
+                "createdAt"
+              ]
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "averageRating": {
+                "type": "number"
+              },
+              "totalReviews": {
+                "type": "integer"
+              },
+              "breakdown": {
+                "type": "object",
+                "properties": {
+                  "1": {
+                    "type": "integer"
+                  },
+                  "2": {
+                    "type": "integer"
+                  },
+                  "3": {
+                    "type": "integer"
+                  },
+                  "4": {
+                    "type": "integer"
+                  },
+                  "5": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "1",
+                  "2",
+                  "3",
+                  "4",
+                  "5"
+                ]
+              },
+              "mediaCount": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "averageRating",
+              "totalReviews",
+              "breakdown",
+              "mediaCount"
+            ]
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "summary",
+          "meta"
         ]
       },
       "AdminProductSummaryPageResponseDto": {
@@ -41885,6 +42342,9 @@
                     "priceMinor": {
                       "type": "number"
                     },
+                    "stockQuantity": {
+                      "type": "integer"
+                    },
                     "currencyCode": {
                       "type": "string"
                     },
@@ -41906,6 +42366,7 @@
                     "sku",
                     "name",
                     "priceMinor",
+                    "stockQuantity",
                     "currencyCode",
                     "isDefault",
                     "isActive",
@@ -42203,6 +42664,12 @@
             "maximum": 9007199254740991,
             "exclusiveMaximum": false
           },
+          "stockQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false,
+            "default": 0
+          },
           "isDefault": {
             "type": "boolean",
             "default": false
@@ -42237,6 +42704,11 @@
             "exclusiveMinimum": false,
             "maximum": 9007199254740991,
             "exclusiveMaximum": false
+          },
+          "stockQuantity": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false
           },
           "isDefault": {
             "type": "boolean"
