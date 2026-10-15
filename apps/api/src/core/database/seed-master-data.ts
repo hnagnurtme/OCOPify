@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import * as argon2 from 'argon2';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
@@ -519,6 +519,7 @@ async function main() {
       // 2. Insert Default Variant
       const basePrice = p.base_price > 0 ? p.base_price : 50_000;
       const priceMinor = BigInt(Math.max(10_000, basePrice) * 100);
+      const stockQuantity = 50 + (((p.id || 5) * 13) % 150);
       const [variant] = await db
         .insert(schema.productVariants)
         .values({
@@ -527,13 +528,14 @@ async function main() {
           sku: `SKU-${prod.id.slice(0, 8).toUpperCase()}`,
           name: 'Quy cách tiêu chuẩn',
           priceMinor,
+          stockQuantity,
           currencyCode: 'VND',
           isDefault: true,
           isActive: true,
         })
         .onConflictDoUpdate({
           target: [schema.productVariants.vendorId, schema.productVariants.sku],
-          set: { priceMinor, isActive: true },
+          set: { priceMinor, stockQuantity, isActive: true },
         })
         .returning();
 
@@ -800,6 +802,77 @@ async function main() {
       }
     }
 
+    // --------------------------------------------------------------------------
+    // 8. Seed Đánh giá mẫu cho Sản phẩm OCOP (để hiển thị Tab 3 đúng như Figma)
+    // --------------------------------------------------------------------------
+    process.stdout.write(`8. Đang nạp Đánh giá mẫu cho Sản phẩm OCOP...\n`);
+    const allMasterProducts = await db.select().from(schema.products);
+    for (const prod of allMasterProducts) {
+      const existingReviews = await db
+        .select({ id: schema.productReviews.id })
+        .from(schema.productReviews)
+        .where(eq(schema.productReviews.productId, prod.id))
+        .limit(1);
+
+      if (existingReviews.length === 0) {
+        await db.insert(schema.productReviews).values([
+          {
+            productId: prod.id,
+            reviewerName: 'Trần Hoàng Nam',
+            reviewerAvatarUrl:
+              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+            rating: 5,
+            content:
+              'Trà rất thơm, nước xanh trong vắt đúng chất trà Shan tuyết cổ thụ Tây Côn Lĩnh. Uống vào ngọt hậu rất sâu. Bao bì đóng gói sang trọng, có tem QR chống hàng giả quét ra nguồn gốc rõ ràng.',
+            media: [
+              {
+                type: 'IMAGE',
+                url: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=600&q=80',
+              },
+              {
+                type: 'IMAGE',
+                url: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=600&q=80',
+              },
+            ],
+            isVerifiedPurchase: true,
+            helpfulCount: 24,
+            vendorReply:
+              'Hợp tác xã xin chân thành cảm ơn quý khách đã tin tưởng và ủng hộ sản phẩm trà OCOP truyền thống của đồng bào vùng cao Hà Giang!',
+            vendorReplyAt: new Date(Date.now() - 86400000),
+            status: 'APPROVED',
+            createdAt: new Date(Date.now() - 172800000),
+          },
+          {
+            productId: prod.id,
+            reviewerName: 'Nguyễn Thị Minh Anh',
+            reviewerAvatarUrl:
+              'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80',
+            rating: 5,
+            content:
+              'Sản phẩm chuẩn OCOP 5 sao quốc gia, mua làm quà biếu đối tác ai cũng khen nức nở. Giao hàng nhanh và đóng gói chống sốc kỹ càng.',
+            media: [],
+            isVerifiedPurchase: true,
+            helpfulCount: 15,
+            status: 'APPROVED',
+            createdAt: new Date(Date.now() - 345600000),
+          },
+          {
+            productId: prod.id,
+            reviewerName: 'Lê Văn Tuấn',
+            reviewerAvatarUrl: null,
+            rating: 4,
+            content:
+              'Chất lượng tuyệt vời không có gì để chê. Trừ 1 sao nhẹ vì đơn vị vận chuyển giao chậm hơn dự kiến 1 buổi chiều.',
+            media: [],
+            isVerifiedPurchase: true,
+            helpfulCount: 6,
+            status: 'APPROVED',
+            createdAt: new Date(Date.now() - 518400000),
+          },
+        ]);
+      }
+    }
+
     process.stdout.write(`\n=======================================================\n`);
     process.stdout.write(` HOÀN TẤT SEED MASTER DATA THÀNH CÔNG RỰC RỠ!\n`);
     process.stdout.write(` - 6 Vùng sinh thái & 34 Tỉnh thành phố (NQ 202/2025/QH15)\n`);
@@ -810,6 +883,7 @@ async function main() {
     process.stdout.write(` - 3 Hero Banners carousel (HOME_HERO)\n`);
     process.stdout.write(` - 1 Chiến dịch Flash Sale đang diễn ra (48h countdown)\n`);
     process.stdout.write(` - 6 Câu chuyện OCOP bản sắc nổi bật\n`);
+    process.stdout.write(` - Đánh giá mẫu cho Sản phẩm OCOP (3 reviews/sản phẩm)\n`);
     process.stdout.write(`=======================================================\n`);
   } finally {
     await pool.end();

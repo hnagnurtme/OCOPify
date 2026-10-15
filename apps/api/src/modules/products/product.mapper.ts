@@ -129,6 +129,8 @@ export function toProductDetail(
   images: PublicImage[],
   variants: ProductVariantEntity[],
   certification: ProductCertificationEntity,
+  documentUrl?: string,
+  ratingSummary?: { averageRating: number; totalReviews: number },
 ): ProductDetail {
   const baseCard = toProductCard(row, thumbnailUrl);
 
@@ -144,6 +146,8 @@ export function toProductDetail(
     sku: v.sku,
     name: v.name,
     priceMinor: Number(v.priceMinor),
+    originalPriceMinor: null,
+    stockQuantity: v.stockQuantity,
     currencyCode: v.currencyCode,
     isDefault: v.isDefault,
   }));
@@ -154,10 +158,17 @@ export function toProductDetail(
     issuingAuthority: certification.issuingAuthority,
     issuedAt: certification.issuedAt.toISOString(),
     expiresAt: certification.expiresAt.toISOString(),
+    documentUrl: documentUrl ?? null,
   };
 
   return {
     ...baseCard,
+    ratingAverage: ratingSummary
+      ? ratingSummary.totalReviews > 0
+        ? ratingSummary.averageRating
+        : null
+      : baseCard.ratingAverage,
+    ratingCount: ratingSummary ? ratingSummary.totalReviews : baseCard.ratingCount,
     description: row.product.description ?? '',
     category,
     images,
@@ -212,6 +223,7 @@ export function toAdminProductDetail(
       sku: v.sku,
       name: v.name,
       priceMinor: Number(v.priceMinor),
+      stockQuantity: v.stockQuantity,
       currencyCode: v.currencyCode,
       isDefault: v.isDefault,
       isActive: v.isActive,

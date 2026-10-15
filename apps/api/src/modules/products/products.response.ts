@@ -44,6 +44,8 @@ export const ProductVariantSummarySchema = z.object({
   sku: z.string(),
   name: z.string(),
   priceMinor: z.number(),
+  originalPriceMinor: z.union([z.number(), z.null()]).optional(),
+  stockQuantity: z.number().int().default(0),
   currencyCode: z.string(),
   isDefault: z.boolean(),
 });
@@ -54,6 +56,7 @@ export const PublicCertificationSchema = z.object({
   issuingAuthority: z.string(),
   issuedAt: z.string(),
   expiresAt: z.string(),
+  documentUrl: z.union([z.string(), z.null()]).optional(),
 });
 
 export const CategorySummarySchema = z.object({
@@ -76,6 +79,7 @@ export const AdminProductVariantSchema = z.object({
   sku: z.string(),
   name: z.string(),
   priceMinor: z.number(),
+  stockQuantity: z.number().int(),
   currencyCode: z.string(),
   isDefault: z.boolean(),
   isActive: z.boolean(),
@@ -178,3 +182,52 @@ export class AdminProductSummaryPageResponseDto extends createZodDto(
 export class AdminProductDetailResponseDto extends createZodDto(
   z.object({ data: AdminProductDetailSchema }),
 ) {}
+
+export const ReviewMediaSchema = z.object({
+  type: z.enum(['IMAGE', 'VIDEO']),
+  url: z.string(),
+  thumbnailUrl: z.string().optional(),
+});
+
+export const ProductReviewItemSchema = z.object({
+  id: z.string(),
+  reviewerName: z.string(),
+  reviewerAvatarUrl: z.union([z.string(), z.null()]),
+  rating: z.number().int().min(1).max(5),
+  content: z.string(),
+  media: z.array(ReviewMediaSchema),
+  variantName: z.union([z.string(), z.null()]),
+  isVerifiedPurchase: z.boolean(),
+  helpfulCount: z.number().int(),
+  vendorReply: z.union([z.string(), z.null()]),
+  vendorReplyAt: z.union([z.string(), z.null()]),
+  createdAt: z.string(),
+});
+
+export const ProductReviewsSummarySchema = z.object({
+  averageRating: z.number(),
+  totalReviews: z.number().int(),
+  breakdown: z.object({
+    5: z.number().int(),
+    4: z.number().int(),
+    3: z.number().int(),
+    2: z.number().int(),
+    1: z.number().int(),
+  }),
+  mediaCount: z.number().int(),
+});
+
+export const ProductReviewsResponseSchema = z.object({
+  data: z.array(ProductReviewItemSchema),
+  summary: ProductReviewsSummarySchema,
+  meta: z.object({
+    page: z.number().int(),
+    limit: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+  }),
+});
+
+export type ProductReviewsResponse = z.infer<typeof ProductReviewsResponseSchema>;
+
+export class ProductReviewsResponseDto extends createZodDto(ProductReviewsResponseSchema) {}

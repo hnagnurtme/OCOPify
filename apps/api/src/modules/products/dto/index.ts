@@ -6,3 +6,4 @@ export * from './update-product-certification.dto.js';
 export * from './update-product-images.dto.js';
 export * from './update-product-variant.dto.js';
 export * from './update-product.dto.js';
+export * from './query-product-reviews.dto.js';

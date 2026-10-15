@@ -78,6 +78,20 @@
       "when": 1791613135020,
       "tag": "0010_fine_the_call",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792073387041,
+      "tag": "0011_chief_monster_badoon",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792079488810,
+      "tag": "0012_furry_smiling_tiger",
+      "breakpoints": true
     }
   ]
 }
