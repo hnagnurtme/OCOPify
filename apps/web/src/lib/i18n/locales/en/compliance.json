@@ -22,7 +22,8 @@
     "entityType": "Entity type",
     "submittedAt": "Submitted",
     "sla": "SLA",
-    "status": "Status"
+    "status": "Status",
+    "action": "Action"
   },
   "sections": {
     "legal": "Legal entity & representative",
@@ -127,5 +128,29 @@
     "STORE_LOGO": "Storefront logo",
     "STORE_COVER": "Storefront cover",
     "OTHER": "Other document"
+  },
+  "stats": {
+    "awaitingReview": "Awaiting review",
+    "overdue": "Past SLA",
+    "decidedToday": "Decided today",
+    "overdueBanner": "{{count}} application(s) are past the 24 working-hour SLA.",
+    "showOverdue": "Show overdue"
+  },
+  "filters": {
+    "from": "Submitted from",
+    "to": "Submitted to",
+    "overdueOnly": "Overdue only",
+    "remove": "Remove {{name}} filter",
+    "clearAll": "Clear all filters"
+  },
+  "actionLabels": {
+    "review": "Review",
+    "revisit": "Revisit",
+    "result": "View result"
+  },
+  "accept": {
+    "title": "Approve application",
+    "message": "Approve {{name}}? The storefront is created and the partner is emailed.",
+    "confirm": "Approve"
   }
 }

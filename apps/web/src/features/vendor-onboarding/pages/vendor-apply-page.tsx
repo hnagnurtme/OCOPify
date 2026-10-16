@@ -199,11 +199,8 @@ export function VendorApplyPage() {
           isReadOnly={isReadOnly}
           application={application}
           provinces={form.provinces}
-          districts={form.districts}
-          wards={form.wards}
+          isLoadingProvinces={form.isLoadingProvinces}
           banks={form.banks}
-          isLoadingDistricts={form.isLoadingDistricts}
-          isLoadingWards={form.isLoadingWards}
           hasHolderMismatch={form.hasHolderMismatch}
           onChange={form.setStorefrontField}
           onUpload={handleUpload}

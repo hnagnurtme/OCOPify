@@ -21,6 +21,7 @@ import { canTransitionApplicationState, slugify } from './vendor-application-sta
 import { VendorApplicationMapper, type MappedApplication } from './vendor-application.mapper.js';
 import {
   VendorApplicationsRepository,
+  type AdminQueueStats,
   type ApplicantContact,
 } from './vendor-applications.repository.js';
 
@@ -76,6 +77,13 @@ export class VendorApplicationReviewService {
         meta: result.meta,
       };
     });
+  }
+
+  /** Admin đọc ba con số đứng trên bảng hàng đợi */
+  async getQueueStats(): Promise<AdminQueueStats> {
+    return this.txManager.runAsAdmin('admin:vendor-application-queue-stats', async (tx) =>
+      this.repo.countForAdminQueue(tx),
+    );
   }
 
   /** Admin xem chi tiết đầy đủ của hồ sơ (không mask CCCD) */

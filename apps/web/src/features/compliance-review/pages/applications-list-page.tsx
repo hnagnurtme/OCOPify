@@ -5,16 +5,34 @@ import { APPLICATION_STATUSES, type ApplicationStatus } from '@repo/shared-types
 
 import { ApplicationStatusBadge } from '@/entities/vendor-application';
 import { useApplications } from '@/features/compliance-review/api/use-applications';
+import { useQueueStats } from '@/features/compliance-review/api/use-queue-stats';
+import { QueueStatsBar } from '@/features/compliance-review/components/queue-stats-bar';
 import { isOverdue, slaState } from '@/features/compliance-review/sla';
 import type { VendorApplication } from '@/features/vendor-onboarding';
 import {
   DataTable,
+  DateTimeField,
+  FilterChips,
   PageHeader,
   Pagination,
   Select,
   TableToolbar,
+  buttonVariants,
   type DataTableColumn,
+  type FilterChip,
 } from '@/shared/ui';
+
+/*
+ * Which verb the row's one action gets. A reviewer scanning the queue reads the
+ * column to decide where to go next, so the label has to say what happens:
+ * "Thẩm định" is work to do, "Xem lại" is work that came back, "Xem kết quả" is
+ * work that is finished (plan §5.4).
+ */
+function actionKeyFor(status: VendorApplication['status']): 'review' | 'revisit' | 'result' {
+  if (status === 'SUBMITTED') return 'review';
+  if (status === 'RESUBMITTED' || status === 'NEED_INFO') return 'revisit';
+  return 'result';
+}
 
 const PAGE_SIZE = 20;
 
@@ -33,13 +51,21 @@ export function ApplicationsListPage() {
   const statusParam = params.get('status');
   const status = APPLICATION_STATUSES.find((candidate) => candidate === statusParam);
   const search = params.get('q') ?? '';
+  const submittedFrom = params.get('from') ?? '';
+  const submittedTo = params.get('to') ?? '';
+  const overdueOnly = params.get('overdue') === 'true';
 
   const { data, isPending, isFetching, isError, refetch } = useApplications({
     page,
     limit: PAGE_SIZE,
     status,
     search,
+    submittedFrom: submittedFrom === '' ? undefined : submittedFrom,
+    submittedTo: submittedTo === '' ? undefined : submittedTo,
+    overdueOnly: overdueOnly ? true : undefined,
   });
+
+  const stats = useQueueStats();
 
   const setParam = (key: string, value: string | undefined) => {
     const next = new URLSearchParams(params);
@@ -50,6 +76,57 @@ export function ApplicationsListPage() {
     if (key !== 'page') next.delete('page');
     setParams(next);
   };
+
+  const chips: readonly FilterChip[] = [
+    ...(status === undefined
+      ? []
+      : [
+          {
+            key: 'status',
+            label: `${t('columns.status')}: ${t(`status.${status}`)}`,
+            removeLabel: t('filters.remove', { name: t('columns.status') }),
+            onRemove: () => {
+              setParam('status', undefined);
+            },
+          },
+        ]),
+    ...(submittedFrom === ''
+      ? []
+      : [
+          {
+            key: 'from',
+            label: `${t('filters.from')}: ${submittedFrom}`,
+            removeLabel: t('filters.remove', { name: t('filters.from') }),
+            onRemove: () => {
+              setParam('from', undefined);
+            },
+          },
+        ]),
+    ...(submittedTo === ''
+      ? []
+      : [
+          {
+            key: 'to',
+            label: `${t('filters.to')}: ${submittedTo}`,
+            removeLabel: t('filters.remove', { name: t('filters.to') }),
+            onRemove: () => {
+              setParam('to', undefined);
+            },
+          },
+        ]),
+    ...(overdueOnly
+      ? [
+          {
+            key: 'overdue',
+            label: t('filters.overdueOnly'),
+            removeLabel: t('filters.remove', { name: t('filters.overdueOnly') }),
+            onRemove: () => {
+              setParam('overdue', undefined);
+            },
+          },
+        ]
+      : []),
+  ];
 
   const columns: readonly DataTableColumn<VendorApplication>[] = [
     {
@@ -97,11 +174,45 @@ export function ApplicationsListPage() {
       header: t('columns.status'),
       cell: (row) => <ApplicationStatusBadge status={row.status} />,
     },
+    {
+      id: 'action',
+      header: t('columns.action'),
+      hideable: false,
+      cell: (row) => (
+        <Link
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          to={`/admin/vendor-applications/${row.id}`}
+        >
+          {t(`actionLabels.${actionKeyFor(row.status)}`)}
+        </Link>
+      ),
+    },
   ];
 
   return (
     <div className="p-6">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
+
+      <div className="mb-4">
+        <QueueStatsBar
+          stats={stats.data}
+          isPending={stats.isPending}
+          isOverdueFilterOn={overdueOnly}
+          onShowOverdue={() => {
+            setParam('overdue', 'true');
+          }}
+        />
+      </div>
+
+      {/* Above the table, not inside it: a narrowed list has to be
+          distinguishable from an empty one before the reviewer reads the rows. */}
+      <FilterChips
+        chips={chips}
+        clearAllLabel={t('filters.clearAll')}
+        onClearAll={() => {
+          setParams(new URLSearchParams());
+        }}
+      />
 
       <DataTable
         caption={t('title')}
@@ -140,6 +251,7 @@ export function ApplicationsListPage() {
             reloadLabel={t('reload')}
             isReloading={isFetching}
             filters={
+              <>
               <Select
                 size="sm"
                 aria-label={t('columns.status')}
@@ -153,6 +265,29 @@ export function ApplicationsListPage() {
                   setParam('status', event.target.value);
                 }}
               />
+              {/* A range, not a single day: "what came in last week" is the
+                  question, and two bounds are the shortest way to ask it. */}
+              <DateTimeField
+                size="sm"
+                mode="date"
+                aria-label={t('filters.from')}
+                value={submittedFrom}
+                max={submittedTo === '' ? undefined : submittedTo}
+                onChange={(event) => {
+                  setParam('from', event.target.value);
+                }}
+              />
+              <DateTimeField
+                size="sm"
+                mode="date"
+                aria-label={t('filters.to')}
+                value={submittedTo}
+                min={submittedFrom === '' ? undefined : submittedFrom}
+                onChange={(event) => {
+                  setParam('to', event.target.value);
+                }}
+              />
+              </>
             }
           />
         }

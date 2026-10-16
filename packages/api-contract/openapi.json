@@ -37321,6 +37321,57 @@
         ]
       }
     },
+    "/api/v1/admin/vendor-applications/stats": {
+      "get": {
+        "operationId": "AdminVendorApplicationsController_getQueueStats_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Ba con số của hàng đợi thẩm định",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "awaitingReview",
+                        "overdue",
+                        "decidedToday"
+                      ],
+                      "properties": {
+                        "awaitingReview": {
+                          "type": "integer"
+                        },
+                        "overdue": {
+                          "type": "integer"
+                        },
+                        "decidedToday": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Admin đọc số hồ sơ chờ thẩm định, quá hạn và đã xử lý hôm nay",
+        "tags": [
+          "admin/vendor-applications"
+        ]
+      }
+    },
     "/api/v1/admin/vendor-applications/{id}": {
       "get": {
         "operationId": "AdminVendorApplicationsController_getApplicationDetails_v1",

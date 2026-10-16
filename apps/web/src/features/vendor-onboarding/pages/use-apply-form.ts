@@ -8,6 +8,10 @@ import {
   useDeleteProduct,
   useSaveApplication,
 } from '@/features/vendor-onboarding/api';
+import {
+  BANK_OPTIONS,
+  useProvinceOptions,
+} from '@/features/vendor-onboarding/api/use-reference-data';
 import type { CertificateDraft } from '@/features/vendor-onboarding/components/certification-step';
 import type { LegalStepValues } from '@/features/vendor-onboarding/components/legal-step';
 import type { StorefrontStepValues } from '@/features/vendor-onboarding/components/storefront-step';
@@ -32,7 +36,6 @@ const EMPTY_STOREFRONT: StorefrontStepValues = {
   hotline: '',
   hotlineZaloEnabled: false,
   pickupAddressProvince: '',
-  pickupAddressDistrict: '',
   pickupAddressWard: '',
   pickupAddressDetail: '',
   bankName: '',
@@ -103,11 +106,8 @@ export interface ApplyForm {
   lastUploadName: string;
   setLastUploadName: (name: string) => void;
   provinces: readonly SelectOption[];
-  districts: readonly SelectOption[];
-  wards: readonly SelectOption[];
+  isLoadingProvinces: boolean;
   banks: readonly SelectOption[];
-  isLoadingDistricts: boolean;
-  isLoadingWards: boolean;
 }
 
 export function useApplyForm(application: VendorApplication | null): ApplyForm {
@@ -117,6 +117,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
   const addProduct = useAddProduct(application?.id);
   const deleteProduct = useDeleteProduct(application?.id);
   const draftStore = useDraftStorage<Record<string, unknown>>(application?.id);
+  const provinceOptions = useProvinceOptions();
 
   const [legal, setLegal] = useState<LegalStepValues>(EMPTY_LEGAL);
   const [storefront, setStorefront] = useState<StorefrontStepValues>(EMPTY_STOREFRONT);
@@ -157,7 +158,6 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       hotline: application.hotline,
       hotlineZaloEnabled: application.hotlineZaloEnabled,
       pickupAddressProvince: application.pickupAddressProvince ?? '',
-      pickupAddressDistrict: application.pickupAddressDistrict ?? '',
       pickupAddressWard: application.pickupAddressWard ?? '',
       pickupAddressDetail: application.pickupAddressDetail ?? '',
       bankName: application.bankName ?? '',
@@ -186,16 +186,11 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
         const next = { ...current, [field]: value };
 
         /*
-         * Choosing a new province invalidates the district and ward below it.
-         * Clearing them is the whole reason the cascade exists: without it the
-         * form posts a combination that does not exist and the courier quote is
-         * computed for the wrong place.
+         * Choosing a new province invalidates the ward under it: the form must
+         * not post a province and a ward that belong to different places,
+         * because the courier quote is computed from the pair.
          */
         if (field === 'pickupAddressProvince') {
-          next.pickupAddressDistrict = '';
-          next.pickupAddressWard = '';
-        }
-        if (field === 'pickupAddressDistrict') {
           next.pickupAddressWard = '';
         }
 
@@ -381,20 +376,13 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     lastUploadName,
     setLastUploadName,
     /*
-     * Administrative divisions and the bank list are reference data the
-     * storefront step needs. They are empty until the catalogue endpoints exist
-     * — the step renders and validates either way, and the TODO is the honest
-     * record of that.
-     *
-     * TODO(provinces): read from the provinces/regions tables the API already
-     * has (`core/database/schema/provinces.ts`) once a public endpoint exposes
-     * them; the bank list is static reference data and can ship as JSON.
+     * Reference data for the storefront step. Provinces come from the public
+     * catalogue endpoint the storefront already calls; the bank list is a
+     * constant, because a bank's registered name is the string a transfer has
+     * to be addressed to and not UI copy.
      */
-    provinces: [] as readonly SelectOption[],
-    districts: [] as readonly SelectOption[],
-    wards: [] as readonly SelectOption[],
-    banks: [] as readonly SelectOption[],
-    isLoadingDistricts: false,
-    isLoadingWards: false,
+    provinces: provinceOptions.options,
+    isLoadingProvinces: provinceOptions.isPending,
+    banks: BANK_OPTIONS,
   };
 }

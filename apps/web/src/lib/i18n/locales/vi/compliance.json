@@ -22,7 +22,8 @@
     "entityType": "Loại hình",
     "submittedAt": "Ngày nộp",
     "sla": "Hạn xử lý",
-    "status": "Trạng thái"
+    "status": "Trạng thái",
+    "action": "Hành động"
   },
   "sections": {
     "legal": "Pháp lý & Đại diện",
@@ -127,5 +128,29 @@
     "STORE_LOGO": "Logo gian hàng",
     "STORE_COVER": "Ảnh bìa gian hàng",
     "OTHER": "Tài liệu khác"
+  },
+  "stats": {
+    "awaitingReview": "Chờ thẩm định",
+    "overdue": "Quá hạn SLA",
+    "decidedToday": "Đã xử lý hôm nay",
+    "overdueBanner": "{{count}} hồ sơ đã quá hạn SLA 24 giờ làm việc.",
+    "showOverdue": "Xem hồ sơ quá hạn"
+  },
+  "filters": {
+    "from": "Nộp từ ngày",
+    "to": "Nộp đến ngày",
+    "overdueOnly": "Chỉ hồ sơ quá hạn",
+    "remove": "Bỏ lọc {{name}}",
+    "clearAll": "Bỏ mọi bộ lọc"
+  },
+  "actionLabels": {
+    "review": "Thẩm định",
+    "revisit": "Xem lại",
+    "result": "Xem kết quả"
+  },
+  "accept": {
+    "title": "Phê duyệt hồ sơ",
+    "message": "Phê duyệt {{name}}? Gian hàng sẽ được tạo và thư thông báo gửi cho đối tác.",
+    "confirm": "Phê duyệt"
   }
 }

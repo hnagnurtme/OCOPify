@@ -20,12 +20,18 @@ export interface OtpModalProps {
   onClose: () => void;
   email: string;
   onSuccess?: () => void;
+  /**
+   * Where to go once the person has signed in. Verification does not create a
+   * session, so the destination rides along to `/login` as `next` rather than
+   * being navigated to here.
+   */
+  nextPath?: string;
 }
 
 const OTP_LENGTH = 6;
 const OTP_SLOTS = ['slot-0', 'slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'] as const;
 
-export function OtpModal({ isOpen, onClose, email, onSuccess }: OtpModalProps) {
+export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpModalProps) {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -195,7 +201,9 @@ export function OtpModal({ isOpen, onClose, email, onSuccess }: OtpModalProps) {
             });
             onSuccess?.();
             onClose();
-            void navigate('/login');
+            void navigate(
+              nextPath === undefined ? '/login' : `/login?next=${encodeURIComponent(nextPath)}`,
+            );
           },
           onError: (err) => {
             showToast({
@@ -206,7 +214,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess }: OtpModalProps) {
         },
       );
     },
-    [email, navigate, onClose, onSuccess, otp, showToast, verifyEmailMutation],
+    [email, navigate, nextPath, onClose, onSuccess, otp, showToast, verifyEmailMutation],
   );
 
   if (!isOpen) return null;

@@ -8,7 +8,17 @@ import {
   VENDOR_DASHBOARD_PATH,
 } from '@/entities/vendor-application';
 import { useMyApplication } from '@/features/vendor-onboarding/api';
-import { Alert, Button, buttonVariants, Card, DataList, ErrorState, PageLoader } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  buttonVariants,
+  Card,
+  DataList,
+  ErrorState,
+  PageLoader,
+  StepChain,
+  type StepChainEntry,
+} from '@/shared/ui';
 
 /**
  * What an applicant sees once the hồ sơ is out of their hands.
@@ -17,6 +27,38 @@ import { Alert, Button, buttonVariants, Card, DataList, ErrorState, PageLoader }
  * facts and differ only in the verdict — a second page would duplicate the
  * identity block and then drift from it.
  */
+/**
+ * Where the hồ sơ is, as four milestones.
+ *
+ * Derived from `status` and nothing else, so the picture cannot drift from the
+ * state machine: a page that remembered its own progress would keep showing
+ * "đang thẩm định" after an admin sent the hồ sơ back.
+ */
+function timelineFor(status: string, t: (key: string) => string): readonly StepChainEntry[] {
+  const isSubmitted = status !== 'DRAFT' && status !== 'WITHDRAWN';
+  const isDecided = status === 'ACCEPTED' || status === 'REJECTED';
+  const isSentBack = status === 'NEED_INFO';
+
+  return [
+    { id: 'submitted', label: t('pending.timeline.submitted'), state: isSubmitted ? 'done' : 'current' },
+    {
+      id: 'review',
+      label: t('pending.timeline.review'),
+      state: isDecided ? 'done' : isSentBack ? 'rejected' : isSubmitted ? 'current' : 'pending',
+    },
+    {
+      id: 'decision',
+      label: t('pending.timeline.decision'),
+      state: status === 'REJECTED' ? 'rejected' : isDecided ? 'done' : 'pending',
+    },
+    {
+      id: 'store',
+      label: t('pending.timeline.store'),
+      state: status === 'ACCEPTED' ? 'done' : 'pending',
+    },
+  ];
+}
+
 export function ApplicationStatusPage() {
   const { t, i18n } = useTranslation('vendorOnboarding');
   const { data: application, isPending, isError, refetch } = useMyApplication();
@@ -98,6 +140,12 @@ export function ApplicationStatusPage() {
           {application.needInfoMessage}
         </Alert>
       ) : null}
+
+      <StepChain
+        className="mt-6 justify-center"
+        label={t('pending.timeline.label')}
+        entries={timelineFor(application.status, t)}
+      />
 
       <DataList
         className="mt-6 text-left"

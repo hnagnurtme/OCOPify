@@ -85,7 +85,6 @@
     "zalo": "This number is registered on Zalo for automatic order notifications",
     "pickupHeading": "Pickup address (used to compute shipping)",
     "province": "Province/City",
-    "district": "District",
     "ward": "Ward",
     "addressDetail": "Street address",
     "bankHeading": "Payout account",
@@ -96,7 +95,10 @@
     "bankAccountHolder": "Account holder",
     "bankAccountHolderPlaceholder": "e.g. CLEAN FARM PRODUCE COOP",
     "bankAccountHolderHint": "Must match the registered name or the legal representative",
-    "bankHolderMismatch": "The account holder differs from both the registered name and the representative. Check it to avoid failed payouts."
+    "bankHolderMismatch": "The account holder differs from both the registered name and the representative. Check it to avoid failed payouts.",
+    "provincePlaceholder": "Select a province",
+    "provinceLoading": "Loading provinces…",
+    "wardPlaceholder": "For example: Hoan Kiem ward"
   },
   "pending": {
     "title": "Your application is under review",
@@ -110,7 +112,14 @@
     "rejectedReason": "Reason",
     "acceptedTitle": "Application approved",
     "openStore": "Open the storefront",
-    "dueAtLabel": "Decision expected before"
+    "dueAtLabel": "Decision expected before",
+    "timeline": {
+      "label": "Application progress",
+      "submitted": "Submitted",
+      "review": "Under review",
+      "decision": "Decision",
+      "store": "Storefront open"
+    }
   },
   "upload": {
     "retry": "Retry",

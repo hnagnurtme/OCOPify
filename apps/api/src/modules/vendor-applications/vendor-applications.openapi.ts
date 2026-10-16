@@ -225,6 +225,23 @@ export const ApiApplicationListResponse = (description: string): MethodDecorator
     schema: dataEnvelope(PAGINATED_APPLICATIONS_SCHEMA),
   });
 
+const QUEUE_STATS_SCHEMA = {
+  type: 'object',
+  required: ['awaitingReview', 'overdue', 'decidedToday'],
+  properties: {
+    awaitingReview: { type: 'integer' },
+    overdue: { type: 'integer' },
+    decidedToday: { type: 'integer' },
+  },
+} as const satisfies OpenApiSchema;
+
+export const ApiApplicationQueueStatsResponse = (description: string): MethodDecorator =>
+  ApiResponse({
+    status: HttpStatus.OK,
+    description,
+    schema: dataEnvelope(QUEUE_STATS_SCHEMA),
+  });
+
 export const ApiApplicationAcceptResponse = (description: string): MethodDecorator =>
   ApiResponse({ status: HttpStatus.OK, description, schema: dataEnvelope(ACCEPT_SCHEMA) });
 

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState, useMemo } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useLogin } from '@/features/auth/api/use-login';
 import { createLoginSchema } from '@/features/auth/schemas/login.schema';
@@ -18,9 +18,23 @@ export interface UseLoginFormReturn {
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
 }
 
+/**
+ * Where `?next=` may point.
+ *
+ * A relative path inside this app and nothing else: taking the parameter as
+ * given would turn the login page into an open redirect, and `//evil.test` is
+ * a path a browser reads as another origin.
+ */
+function safeNextPath(raw: string | null): string | undefined {
+  if (raw === null || raw === '') return undefined;
+  if (!raw.startsWith('/') || raw.startsWith('//')) return undefined;
+  return raw;
+}
+
 export function useLoginForm(): UseLoginFormReturn {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -38,12 +52,24 @@ export function useLoginForm(): UseLoginFormReturn {
       { email: data.email, password: data.password },
       {
         onSuccess: ({ user }) => {
-          // Tự động điều hướng theo vai trò thực tế của user từ backend
+          /*
+           * An explicit destination wins over the role default: somebody who
+           * came here from "Đăng ký bán hàng OCOP" is mid-application, and
+           * dropping them on the storefront loses the thread.
+           */
+          const next = safeNextPath(params.get('next'));
+          if (next !== undefined) {
+            void navigate(next, { replace: true });
+            return;
+          }
+
           const role = (user as typeof user | undefined)?.role;
           if (role === 'VENDOR_ADMIN' || role === 'VENDOR_STAFF') {
             void navigate('/vendor', { replace: true });
           } else if (role === 'PLATFORM_ADMIN') {
-            void navigate('/admin', { replace: true });
+            // The queue, not `/admin`: there is no page at `/admin`, so the
+            // wildcard sent every platform admin back to the storefront.
+            void navigate('/admin/vendor-applications', { replace: true });
           } else {
             void navigate('/', { replace: true });
           }

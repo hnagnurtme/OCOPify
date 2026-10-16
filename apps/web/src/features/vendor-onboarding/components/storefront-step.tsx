@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { DocumentType } from '@repo/shared-types';
 
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
-import { AddressSelect, Alert, CheckboxField, Input, Stack, type SelectOption } from '@/shared/ui';
+import { Alert, CheckboxField, Input, Select, Stack, type SelectOption } from '@/shared/ui';
 
 import { DocumentSlot } from './document-slot';
 
@@ -12,7 +12,6 @@ export interface StorefrontStepValues {
   hotline: string;
   hotlineZaloEnabled: boolean;
   pickupAddressProvince: string;
-  pickupAddressDistrict: string;
   pickupAddressWard: string;
   pickupAddressDetail: string;
   bankName: string;
@@ -26,11 +25,8 @@ export interface StorefrontStepProps {
   isReadOnly: boolean;
   application: VendorApplication | null;
   provinces: readonly SelectOption[];
-  districts: readonly SelectOption[];
-  wards: readonly SelectOption[];
+  isLoadingProvinces: boolean;
   banks: readonly SelectOption[];
-  isLoadingDistricts: boolean;
-  isLoadingWards: boolean;
   /** True when the holder name matches neither the legal name nor the rep. */
   hasHolderMismatch: boolean;
   onChange: <K extends keyof StorefrontStepValues>(
@@ -54,11 +50,8 @@ export function StorefrontStep({
   isReadOnly,
   application,
   provinces,
-  districts,
-  wards,
+  isLoadingProvinces,
   banks,
-  isLoadingDistricts,
-  isLoadingWards,
   hasHolderMismatch,
   onChange,
   onUpload,
@@ -115,6 +108,7 @@ export function StorefrontStep({
 
         <Stack gap="normal">
           <Input
+            id="hotline"
             label={t('storefront.hotline')}
             placeholder={t('storefront.hotlinePlaceholder')}
             value={values.hotline}
@@ -141,41 +135,42 @@ export function StorefrontStep({
             </legend>
 
             {/*
-              Four levels, cascading. Choosing a new province clears the
-              district and ward in the page's state: without that the form
-              posts a pair that does not exist and the courier quote is
-              computed for the wrong place.
+              Two levels, not three. Nghị quyết 202/2025/QH15 abolished the
+              district tier, so the hierarchy is province → ward and the
+              `pickup_address_district` column stays unused rather than being
+              filled with a level that no longer exists.
+
+              The ward is typed rather than chosen: the 34-province dataset in
+              `core/database/seed-master-data.ts` carries provinces only, and a
+              dropdown with no rows in it is worse than a text field — it reads
+              as a broken form.
             */}
-            <AddressSelect
-              className="space-y-3"
-              levels={[
-                {
-                  label: t('storefront.province'),
-                  value: values.pickupAddressProvince,
-                  options: [...provinces],
-                  onChange: (value) => {
-                    onChange('pickupAddressProvince', value);
-                  },
-                },
-                {
-                  label: t('storefront.district'),
-                  value: values.pickupAddressDistrict,
-                  options: [...districts],
-                  isLoading: isLoadingDistricts,
-                  onChange: (value) => {
-                    onChange('pickupAddressDistrict', value);
-                  },
-                },
-                {
-                  label: t('storefront.ward'),
-                  value: values.pickupAddressWard,
-                  options: [...wards],
-                  isLoading: isLoadingWards,
-                  onChange: (value) => {
-                    onChange('pickupAddressWard', value);
-                  },
-                },
-              ]}
+            <Select
+              label={t('storefront.province')}
+              value={values.pickupAddressProvince}
+              error={errors.pickupAddressProvince}
+              disabled={isReadOnly || isLoadingProvinces}
+              placeholder={
+                isLoadingProvinces
+                  ? t('storefront.provinceLoading')
+                  : t('storefront.provincePlaceholder')
+              }
+              options={[...provinces]}
+              onChange={(event) => {
+                onChange('pickupAddressProvince', event.target.value);
+              }}
+            />
+
+            <Input
+              className="mt-3"
+              label={t('storefront.ward')}
+              placeholder={t('storefront.wardPlaceholder')}
+              value={values.pickupAddressWard}
+              error={errors.pickupAddressWard}
+              disabled={isReadOnly}
+              onChange={(event) => {
+                onChange('pickupAddressWard', event.target.value);
+              }}
             />
 
             <Input
@@ -230,6 +225,7 @@ export function StorefrontStep({
           />
 
           <Input
+            id="bankAccountHolder"
             label={t('storefront.bankAccountHolder')}
             placeholder={t('storefront.bankAccountHolderPlaceholder')}
             value={values.bankAccountHolder}

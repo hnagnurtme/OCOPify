@@ -41,8 +41,10 @@ export class CsrfMiddleware implements NestMiddleware {
     }
 
     // Belt and braces: an attacker's page cannot set a matching Origin.
+    // Every origin CORS already accepts is allowed here too, so a second web
+    // build (preview, mobile shell) is not rejected by a single-origin check.
     const origin = request.get('origin');
-    if (origin !== undefined && origin !== this.config.webOrigin) {
+    if (origin !== undefined && !this.allowedOrigins().has(origin)) {
       throw new CsrfValidationFailedError();
     }
 
@@ -72,5 +74,9 @@ export class CsrfMiddleware implements NestMiddleware {
     }
 
     next();
+  }
+
+  private allowedOrigins(): Set<string> {
+    return new Set([this.config.webOrigin, ...this.config.corsOrigins]);
   }
 }

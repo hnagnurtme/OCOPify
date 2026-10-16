@@ -1222,6 +1222,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/vendor-applications/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin đọc số hồ sơ chờ thẩm định, quá hạn và đã xử lý hôm nay */
+        get: operations["AdminVendorApplicationsController_getQueueStats_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/vendor-applications/{id}": {
         parameters: {
             query?: never;
@@ -16872,6 +16889,32 @@ export interface operations {
                                 total: number;
                                 totalPages: number;
                             };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorApplicationsController_getQueueStats_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ba con số của hàng đợi thẩm định */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            awaitingReview: number;
+                            overdue: number;
+                            decidedToday: number;
                         };
                     };
                 };

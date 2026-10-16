@@ -85,7 +85,6 @@
     "zalo": "Số này đã đăng ký Zalo để nhận thông báo đơn hàng tự động",
     "pickupHeading": "Địa chỉ lấy hàng (Phục vụ tính ship)",
     "province": "Tỉnh/Thành",
-    "district": "Quận/Huyện",
     "ward": "Phường/Xã",
     "addressDetail": "Địa chỉ chi tiết",
     "bankHeading": "Tài khoản nhận tiền",
@@ -96,7 +95,10 @@
     "bankAccountHolder": "Tên chủ tài khoản",
     "bankAccountHolderPlaceholder": "VD: HTX NONG SAN SACH",
     "bankAccountHolderHint": "Phải khớp với tên ĐKKD hoặc Người đại diện",
-    "bankHolderMismatch": "Tên chủ tài khoản khác tên pháp nhân và tên người đại diện. Kiểm tra lại để tránh hoàn tiền thất bại."
+    "bankHolderMismatch": "Tên chủ tài khoản khác tên pháp nhân và tên người đại diện. Kiểm tra lại để tránh hoàn tiền thất bại.",
+    "provincePlaceholder": "Chọn tỉnh/thành",
+    "provinceLoading": "Đang tải danh sách tỉnh/thành…",
+    "wardPlaceholder": "Ví dụ: Phường Hoàn Kiếm"
   },
   "pending": {
     "title": "Hồ sơ đang được thẩm định",
@@ -110,7 +112,14 @@
     "rejectedReason": "Lý do",
     "acceptedTitle": "Hồ sơ đã được phê duyệt",
     "openStore": "Mở gian hàng",
-    "dueAtLabel": "Dự kiến có kết quả trước"
+    "dueAtLabel": "Dự kiến có kết quả trước",
+    "timeline": {
+      "label": "Tiến trình hồ sơ",
+      "submitted": "Đã nộp",
+      "review": "Đang thẩm định",
+      "decision": "Kết quả",
+      "store": "Mở gian hàng"
+    }
   },
   "upload": {
     "retry": "Thử lại",

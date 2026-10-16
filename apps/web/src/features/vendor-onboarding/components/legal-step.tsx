@@ -76,6 +76,9 @@ export function LegalStep({
           />
 
           <Input
+            /* A fixed id, not the generated one: the "còn thiếu" dialog
+               focuses by id, and a `useId()` value changes every mount. */
+            id="legalName"
             label={t('legal.legalName')}
             placeholder={t('legal.legalNamePlaceholder')}
             value={values.legalName}

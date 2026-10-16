@@ -9,7 +9,16 @@ import { EventTimeline } from '@/features/compliance-review/components/event-tim
 import { RejectModal } from '@/features/compliance-review/components/reject-modal';
 import { RevisionModal } from '@/features/compliance-review/components/revision-modal';
 import { slaState } from '@/features/compliance-review/sla';
-import { Alert, Button, Card, DataList, ErrorState, PageHeader, PageLoader } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  DataList,
+  ErrorState,
+  PageHeader,
+  PageLoader,
+} from '@/shared/ui';
 import { useToast } from '@/shared/ui';
 
 /**
@@ -27,7 +36,7 @@ export function ApplicationDetailPage() {
   const { data: application, isPending, isError, refetch } = useApplicationDetail(id);
   const accept = useAcceptApplication(id);
 
-  const [openModal, setOpenModal] = useState<'reject' | 'revision' | null>(null);
+  const [openModal, setOpenModal] = useState<'reject' | 'revision' | 'accept' | null>(null);
 
   if (isPending) return <PageLoader />;
   if (isError) {
@@ -170,14 +179,13 @@ export function ApplicationDetailPage() {
           >
             {t('actions.reject')}
           </Button>
+          {/* Approval asks once before it fires: it creates the vendor, grants
+              the owner membership and sends the partner an email, and none of
+              the three can be taken back from this screen. */}
           <Button
             isLoading={accept.isPending}
             onClick={() => {
-              accept.mutate(undefined, {
-                onSuccess: () => {
-                  showToast({ type: 'success', message: t('toasts.accepted') });
-                },
-              });
+              setOpenModal('accept');
             }}
           >
             {t('actions.accept')}
@@ -190,6 +198,29 @@ export function ApplicationDetailPage() {
           applicationId={id}
           onClose={() => {
             setOpenModal(null);
+          }}
+        />
+      ) : null}
+
+      {openModal === 'accept' ? (
+        <ConfirmDialog
+          tone="default"
+          title={t('accept.title')}
+          message={t('accept.message', { name: application.legalName })}
+          confirmLabel={t('accept.confirm')}
+          cancelLabel={t('cancel')}
+          closeLabel={t('close')}
+          isPending={accept.isPending}
+          onCancel={() => {
+            setOpenModal(null);
+          }}
+          onConfirm={() => {
+            accept.mutate(undefined, {
+              onSuccess: () => {
+                showToast({ type: 'success', message: t('toasts.accepted') });
+                setOpenModal(null);
+              },
+            });
           }}
         />
       ) : null}

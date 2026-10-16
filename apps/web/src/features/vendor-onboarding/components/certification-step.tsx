@@ -65,7 +65,9 @@ export function CertificationStep({
 
   return (
     <Stack gap="loose">
-      <header>
+      {/* `tabIndex={-1}`: the step has no single control to blame for "no
+          certificate yet", so the missing-item link focuses the heading. */}
+      <header id="certification" tabIndex={-1}>
         <h1 className="text-title text-foreground">{t('certification.title')}</h1>
         <p className="text-body text-muted-foreground mt-1">{t('certification.subtitle')}</p>
       </header>

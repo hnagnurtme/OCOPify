@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import type { Vendor, VendorApplicationEvent } from '@/core/database/schema/index.js';
@@ -22,11 +22,13 @@ import {
   RejectVendorApplicationDto,
 } from './dto/index.js';
 import { VendorApplicationReviewService } from './vendor-application-review.service.js';
+import type { AdminQueueStats } from './vendor-applications.repository.js';
 import type { MappedApplication } from './vendor-application.mapper.js';
 import {
   ApiApplicationAcceptResponse,
   ApiApplicationDetailResponse,
   ApiApplicationListResponse,
+  ApiApplicationQueueStatsResponse,
   ApiApplicationResponse,
 } from './vendor-applications.openapi.js';
 
@@ -62,11 +64,23 @@ export class AdminVendorApplicationsController {
 
   @Get()
   @ApiOperation({ summary: 'Admin tìm kiếm và lọc danh sách hồ sơ đăng ký vendor' })
+  @ApiQuery({ type: QueryVendorApplicationsDto })
   @ApiApplicationListResponse('Danh sách hồ sơ, phân trang')
   listApplications(
     @Query() query: QueryVendorApplicationsDto,
   ): Promise<AdminListApplicationsResponse> {
     return this.reviewService.listApplications(query);
+  }
+
+  /*
+   * Declared before `:id`, or the parameter route swallows the literal and
+   * `/stats` arrives as a hồ sơ id that does not exist.
+   */
+  @Get('stats')
+  @ApiOperation({ summary: 'Admin đọc số hồ sơ chờ thẩm định, quá hạn và đã xử lý hôm nay' })
+  @ApiApplicationQueueStatsResponse('Ba con số của hàng đợi thẩm định')
+  getQueueStats(): Promise<AdminQueueStats> {
+    return this.reviewService.getQueueStats();
   }
 
   @Get(':id')

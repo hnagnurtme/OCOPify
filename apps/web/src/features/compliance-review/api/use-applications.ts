@@ -13,6 +13,10 @@ export interface AdminApplicationQuery {
   limit: number;
   status?: ApplicationStatus | undefined;
   search?: string | undefined;
+  /** `YYYY-MM-DD`, inclusive at both ends. */
+  submittedFrom?: string | undefined;
+  submittedTo?: string | undefined;
+  overdueOnly?: boolean | undefined;
 }
 
 /**
@@ -34,6 +38,9 @@ export function useApplications(
           limit: query.limit,
           ...(query.status === undefined ? {} : { status: query.status }),
           ...(query.search === undefined || query.search === '' ? {} : { search: query.search }),
+          ...(query.submittedFrom === undefined ? {} : { submittedFrom: query.submittedFrom }),
+          ...(query.submittedTo === undefined ? {} : { submittedTo: query.submittedTo }),
+          ...(query.overdueOnly === true ? { overdueOnly: 'true' } : {}),
         },
       }),
     placeholderData: keepPreviousData,
