@@ -19,5 +19,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0005](0005-nguon-du-lieu-hanh-chinh.md)             | Dữ liệu hành chính từ dump, danh sách tỉnh về đúng 34 đơn vị                       | `contract`      | Đã chốt    | 2026-10-17 |
 | [DR-0006](0006-ban-do-doi-class-tailwind-sang-token.md) | Bản đồ đổi 864 vi phạm `lint-ui` sang token, bảy nhóm                              | `ui-foundation` | Đã chốt    | 2026-10-17 |
 | [DR-0007](0007-bon-entry-sidebar-chua-co-route.md)      | Ba entry sidebar đợt ba trỏ `UnderConstruction`; `/vendor/orders` tắt khỏi sidebar | `ui-foundation` | Đã chốt    | 2026-10-17 |
+| [DR-0008](0008-role-selector-la-radiogroup.md)          | `RoleSelector` là `radiogroup`; ba trạng thái OTP về locale                        | `auth-polish`   | Đã chốt    | 2026-10-17 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
