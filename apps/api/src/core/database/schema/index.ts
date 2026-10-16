@@ -87,3 +87,6 @@ export type {
   ProductInteractionEventType,
   ProductInteractionSource,
 } from './product-interactions.js';
+
+export { productReviews } from './product-reviews.js';
+export type { ProductReview, NewProductReview, ReviewMediaItem } from './product-reviews.js';

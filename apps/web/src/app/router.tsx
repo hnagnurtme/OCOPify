@@ -21,12 +21,17 @@ const StatusPage = lazy(() =>
   import('@/features/status').then((module) => ({ default: module.StatusPage })),
 );
 
+const ProductDetailPage = lazy(() =>
+  import('@/features/products').then((module) => ({ default: module.ProductDetailPage })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />

@@ -8,6 +8,7 @@ import {
   AdminProductSummaryPageResponseDto,
   ProductCardPageResponseDto,
   ProductDetailResponseDto,
+  ProductReviewsResponseDto,
 } from './products.response.js';
 
 export function ApiPublicProducts(): MethodDecorator & ClassDecorator {
@@ -385,6 +386,26 @@ export function ApiUnpublishProduct(): MethodDecorator {
       type: AdminProductDetailResponseDto,
       status: 200,
       description: 'Rút về bản thảo thành công',
+    }),
+  );
+}
+
+export function ApiGetProductReviews(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Lấy danh sách đánh giá sản phẩm theo Slug',
+      description:
+        'Hỗ trợ lọc theo số sao (1-5), lọc có hình ảnh/video, phân trang và thống kê tóm tắt.',
+    }),
+    ApiResponse({
+      type: ProductReviewsResponseDto,
+      status: 200,
+      description: 'Danh sách đánh giá kèm thống kê trung bình và phân bố sao',
     }),
   );
 }

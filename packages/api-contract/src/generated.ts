@@ -656,6 +656,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lấy danh sách đánh giá sản phẩm theo Slug
+         * @description Hỗ trợ lọc theo số sao (1-5), lọc có hình ảnh/video, phân trang và thống kê tóm tắt.
+         */
+        get: operations["ProductsController_getProductReviews_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -2047,6 +2067,9 @@ export interface components {
                     sku: string;
                     name: string;
                     priceMinor: number;
+                    originalPriceMinor?: number | unknown;
+                    /** @default 0 */
+                    stockQuantity: number;
                     currencyCode: string;
                     isDefault: boolean;
                 }[];
@@ -2056,7 +2079,47 @@ export interface components {
                     issuingAuthority: string;
                     issuedAt: string;
                     expiresAt: string;
+                    documentUrl?: string | unknown;
                 };
+            };
+        };
+        ProductReviewsResponseDto: {
+            data: {
+                id: string;
+                reviewerName: string;
+                reviewerAvatarUrl: string | unknown;
+                rating: number;
+                content: string;
+                media: {
+                    /** @enum {string} */
+                    type: "IMAGE" | "VIDEO";
+                    url: string;
+                    thumbnailUrl?: string;
+                }[];
+                variantName: string | unknown;
+                isVerifiedPurchase: boolean;
+                helpfulCount: number;
+                vendorReply: string | unknown;
+                vendorReplyAt: string | unknown;
+                createdAt: string;
+            }[];
+            summary: {
+                averageRating: number;
+                totalReviews: number;
+                breakdown: {
+                    1: number;
+                    2: number;
+                    3: number;
+                    4: number;
+                    5: number;
+                };
+                mediaCount: number;
+            };
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
             };
         };
         AdminProductSummaryPageResponseDto: {
@@ -2110,6 +2173,7 @@ export interface components {
                     sku: string;
                     name: string;
                     priceMinor: number;
+                    stockQuantity: number;
                     currencyCode: string;
                     isDefault: boolean;
                     isActive: boolean;
@@ -2172,6 +2236,8 @@ export interface components {
             sku: string;
             name: string;
             priceMinor: number;
+            /** @default 0 */
+            stockQuantity: number;
             /** @default false */
             isDefault: boolean;
             /** @default true */
@@ -2181,6 +2247,7 @@ export interface components {
             sku?: string;
             name?: string;
             priceMinor?: number;
+            stockQuantity?: number;
             isDefault?: boolean;
             isActive?: boolean;
         };
@@ -9904,6 +9971,96 @@ export interface operations {
             };
             /** @description Rate limit exceeded; see Retry-After */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ProductsController_getProductReviews_v1: {
+        parameters: {
+            query?: {
+                rating?: number;
+                hasMedia?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đánh giá kèm thống kê trung bình và phân bố sao */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReviewsResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
