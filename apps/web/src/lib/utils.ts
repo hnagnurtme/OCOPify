@@ -4,11 +4,11 @@ import { extendTailwindMerge } from 'tailwind-merge';
 /*
  * The project's own scales, declared to tailwind-merge.
  *
- * Without this, `cn()` cannot tell that `rounded-control` and `rounded-xl` set
+ * Without this, `cn()` cannot tell that `rounded-control` and `rounded-overlay` set
  * the same property, so both survive the merge and the winner is decided by the
  * order Tailwind happened to emit the two utilities in — not by the order the
- * call site wrote them. Measured in a build: `rounded-xl` beat
- * `rounded-control`, while `rounded-2xl` lost to `rounded-surface`, and every
+ * call site wrote them. Measured in a build: `rounded-overlay` beat
+ * `rounded-control`, while `rounded-overlay` lost to `rounded-surface`, and every
  * `shadow-*` from the default scale lost to the three project shadows. Three
  * different outcomes for the same kind of override, which is what made borders
  * stop nesting on the auth and storefront pages.

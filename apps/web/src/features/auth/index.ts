@@ -16,17 +16,15 @@ export {
 } from './hooks/use-register-form';
 
 /*
- * Moved, not deleted: `useAbility` is now `@/lib/auth` and `CanAction` is now
- * `@/shared/ui`, because `shared/ui` may not import a feature (rule 04 §A4) and
- * a primitive has to be able to ask about permissions. `AbilityProvider` reads
- * the store, so it belongs to `entities/session`.
- *
- * These three lines keep existing imports working. Delete them once call sites
- * point at the new homes.
+ * `AbilityProvider`, `useAbility` and `CanAction` are not re-exported here any
+ * more. They live where the dependency direction allows them to: the provider
+ * reads the store, so `@/entities/session`; the hook is a plain context, so
+ * `@/lib/auth`; and `CanAction` has to be a primitive, because `shared/ui` may
+ * not import a feature (rule 04 §A4) and a primitive still has to ask about
+ * permissions. The compatibility lines are gone now that every call site points
+ * at the real home — keeping them would have let the next import take the wrong
+ * one and drag `features/auth` into the primitive layer again.
  */
-export { AbilityProvider } from '@/entities/session';
-export { useAbility } from '@/lib/auth';
-export { CanAction, type CanActionProps } from '@/shared/ui';
 
 export { useInitAuthSession } from './api/use-init-auth-session';
 export { useLogin } from './api/use-login';

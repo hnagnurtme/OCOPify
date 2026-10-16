@@ -27,7 +27,8 @@
     "readOnly": "Hồ sơ đang được thẩm định nên không sửa được.",
     "loadFailed": "Không tải được hồ sơ",
     "retry": "Thử lại",
-    "close": "Đóng"
+    "close": "Đóng",
+    "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút."
   },
   "legal": {
     "title": "Khai báo Pháp lý & Đại diện",
@@ -98,7 +99,9 @@
     "bankHolderMismatch": "Tên chủ tài khoản khác tên pháp nhân và tên người đại diện. Kiểm tra lại để tránh hoàn tiền thất bại.",
     "provincePlaceholder": "Chọn tỉnh/thành",
     "provinceLoading": "Đang tải danh sách tỉnh/thành…",
-    "wardPlaceholder": "Ví dụ: Phường Hoàn Kiếm"
+    "wardPlaceholder": "Chọn phường/xã",
+    "wardLoading": "Đang tải danh sách phường/xã…",
+    "wardNeedsProvince": "Chọn tỉnh/thành trước"
   },
   "pending": {
     "title": "Hồ sơ đang được thẩm định",

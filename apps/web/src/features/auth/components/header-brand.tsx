@@ -14,7 +14,7 @@ export function HeaderBrand({ className }: HeaderBrandProps) {
     <Link
       to="/"
       className={cn(
-        'focus-visible:outline-hidden focus-visible:ring-ring group inline-flex items-center gap-2 rounded-md transition-opacity hover:opacity-90 focus-visible:ring-2',
+        'focus-visible:outline-hidden focus-visible:ring-ring rounded-control group inline-flex items-center gap-2 transition-opacity hover:opacity-90 focus-visible:ring-2',
         className,
       )}
       aria-label={t('header.brandAlt')}

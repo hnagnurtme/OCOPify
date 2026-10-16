@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
 import { RouteGuard } from './components/route-guard';
+import { UnderConstruction } from './components/under-construction';
 import { AppLayout } from './layouts/app-layout';
 import { WizardLayout } from './layouts/wizard-layout';
 
@@ -118,6 +119,18 @@ export function AppRouter() {
             <Route path="/vendor" element={<VendorDashboardPage />} />
             <Route path="/admin/vendor-applications" element={<ApplicationsListPage />} />
             <Route path="/admin/vendor-applications/:id" element={<ApplicationDetailPage />} />
+
+            {/*
+              Registered now, built later. These three rows are in the sidebar
+              already, and without a route the catch-all below sends anybody who
+              clicks one back to the storefront — which reads as an account that
+              lost its permissions rather than a feature in progress. The wave
+              three lanes swap the element for their page and touch nothing else
+              in this file (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
+            */}
+            <Route path="/vendor/products" element={<UnderConstruction />} />
+            <Route path="/admin/vendors" element={<UnderConstruction />} />
+            <Route path="/admin/users" element={<UnderConstruction />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

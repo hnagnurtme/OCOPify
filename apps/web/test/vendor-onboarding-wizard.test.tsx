@@ -81,6 +81,7 @@ describe('missing-item targets', () => {
     pickupAddressProvince: '',
     pickupAddressWard: '',
     pickupAddressDetail: '',
+    bankCode: '',
     bankName: '',
     bankAccountNumber: '',
     bankAccountHolder: '',
@@ -95,6 +96,7 @@ describe('missing-item targets', () => {
         application={null}
         provinces={[]}
         isLoadingProvinces={false}
+        wards={{ options: [], isPending: false, isEnabled: false }}
         banks={[]}
         hasHolderMismatch={false}
         onChange={() => undefined}

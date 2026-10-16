@@ -55,46 +55,46 @@ export function ImageLightboxModal({
       <div className="relative z-10 flex max-h-[90vh] max-w-4xl flex-col items-center justify-center">
         {/* Controls Bar */}
         <div className="absolute -top-12 left-0 right-0 flex items-center justify-between text-white">
-          <span className="truncate text-sm font-medium">{title ?? altText}</span>
+          <span className="text-body truncate font-medium">{title ?? altText}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleZoomOut}
-              className="rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
+              className="rounded-surface bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Thu nhỏ"
             >
-              <ZoomOut className="h-4 w-4" />
+              <ZoomOut className="size-4" />
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="rounded-lg bg-white/20 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-white/30"
+              className="rounded-surface text-label bg-white/20 px-2.5 py-1 font-medium transition-colors hover:bg-white/30"
             >
               {String(Math.round(scale * 100))}%
             </button>
             <button
               type="button"
               onClick={handleZoomIn}
-              className="rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
+              className="rounded-surface bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Phóng to"
             >
-              <ZoomIn className="h-4 w-4" />
+              <ZoomIn className="size-4" />
             </button>
             <button
               type="button"
               onClick={() => {
                 onClose();
               }}
-              className="ml-2 rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
+              className="rounded-surface ml-2 bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Đóng"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>
 
         {/* Image Container */}
-        <div className="bg-card overflow-auto rounded-xl shadow-2xl">
+        <div className="bg-card rounded-overlay shadow-overlay overflow-auto">
           <img
             src={imageUrl}
             alt={altText}

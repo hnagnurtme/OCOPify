@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
-import { AbilityProvider } from '@/features/auth';
+import { AbilityProvider } from '@/entities/session';
 import { ToastProvider } from '@/shared/ui';
 
 import { ErrorBoundary } from './components/error-boundary';

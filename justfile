@@ -73,7 +73,7 @@ install-update:
 build:
   pnpm build
 
-verify: format-check lint typecheck test build audit
+verify: format-check lint lint-ui typecheck test build audit
 
 audit:
   pnpm audit:ci

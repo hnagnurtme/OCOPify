@@ -93,7 +93,14 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'vendorOrders',
     icon: ShoppingBag,
     can: { action: 'manage', subject: 'Order' },
-    inSidebar: true,
+    /*
+     * Off, alone among the four unbuilt rows: there is no `orders` module in
+     * `apps/api/src/modules/` and no lane that covers one, so this is the only
+     * entry with nothing behind it to build. The entry stays in the registry so
+     * `guardFor` keeps answering for the path, and turning it back on is one
+     * line (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
+     */
+    inSidebar: false,
     group: 'vendor',
   },
 

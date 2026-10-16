@@ -38,14 +38,14 @@ export function VendorStorySection({ story, vendor }: VendorStorySectionProps) {
   const coverUrl = storyCover ?? vendorCover ?? vendorLogo ?? '/hero-tea-farm.png';
 
   return (
-    <section className="shadow-2xs mt-12 rounded-lg border border-gray-200 bg-white p-6 sm:p-8">
+    <section className="shadow-2xs rounded-surface border-border mt-12 border bg-white p-6 sm:p-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
         {/* Left Column: Narrative & Stats */}
         <div className="flex flex-col justify-between lg:col-span-7">
           <div>
-            <h2 className="mb-4 text-xl font-bold text-gray-900 sm:text-2xl">{title}</h2>
+            <h2 className="text-heading sm:text-title text-foreground mb-4 font-bold">{title}</h2>
 
-            <div className="space-y-3 text-xs leading-relaxed text-gray-600 sm:text-sm">
+            <div className="text-label sm:text-body text-foreground-secondary space-y-3 leading-relaxed">
               {bodyText.split('\n\n').map((paragraph: string) => (
                 <p key={`p-${paragraph.slice(0, 20)}`}>{paragraph}</p>
               ))}
@@ -55,28 +55,40 @@ export function VendorStorySection({ story, vendor }: VendorStorySectionProps) {
           {/* 3 Stat highlight cards matching Figma exactly */}
           <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
             {/* Card 1: Hộ Nông Dân */}
-            <div className="rounded-lg bg-[#EBF3ED] p-3 text-left sm:p-4">
-              <div className="text-xl font-bold text-gray-900 sm:text-2xl">{farmerCount}+</div>
-              <div className="mt-1 text-xs font-medium text-gray-500">{t('story.farmers')}</div>
+            <div className="rounded-surface bg-primary-50 p-3 text-left sm:p-4">
+              <div className="text-heading sm:text-title text-foreground font-bold">
+                {farmerCount}+
+              </div>
+              <div className="text-label text-muted-foreground mt-1 font-medium">
+                {t('story.farmers')}
+              </div>
             </div>
 
             {/* Card 2: Sản Phẩm Đã Bán */}
-            <div className="rounded-lg bg-[#EBF3ED] p-3 text-left sm:p-4">
-              <div className="text-xl font-bold text-gray-900 sm:text-2xl">{totalSold}</div>
-              <div className="mt-1 text-xs font-medium text-gray-500">{t('story.sold')}</div>
+            <div className="rounded-surface bg-primary-50 p-3 text-left sm:p-4">
+              <div className="text-heading sm:text-title text-foreground font-bold">
+                {totalSold}
+              </div>
+              <div className="text-label text-muted-foreground mt-1 font-medium">
+                {t('story.sold')}
+              </div>
             </div>
 
             {/* Card 3: Chứng Nhận OCOP */}
-            <div className="rounded-lg bg-[#EBF3ED] p-3 text-left sm:p-4">
-              <div className="text-xl font-bold text-gray-900 sm:text-2xl">{ocopPercent}%</div>
-              <div className="mt-1 text-xs font-medium text-gray-500">{t('story.ocopCert')}</div>
+            <div className="rounded-surface bg-primary-50 p-3 text-left sm:p-4">
+              <div className="text-heading sm:text-title text-foreground font-bold">
+                {ocopPercent}%
+              </div>
+              <div className="text-label text-muted-foreground mt-1 font-medium">
+                {t('story.ocopCert')}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Right Column: High Quality Picture with rounded-lg */}
+        {/* Right Column: High Quality Picture with rounded-surface */}
         <div className="flex items-stretch lg:col-span-5">
-          <div className="relative h-full min-h-[260px] w-full overflow-hidden rounded-lg bg-slate-100 sm:min-h-[320px]">
+          <div className="rounded-surface bg-muted relative h-full min-h-64 w-full overflow-hidden sm:min-h-80">
             <img src={coverUrl} alt={title} className="h-full w-full object-cover" />
           </div>
         </div>

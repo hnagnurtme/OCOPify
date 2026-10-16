@@ -107,9 +107,13 @@ Thang spacing của Tailwind đã là `rem` (`p-4` = `1rem`). Không thay bằng
 ```tsx
 // ❌ <span className="text-[11px]" />
 // ❌ <div className="max-w-[420px]" />
-// ✅ <span className="text-2xs" />
-// ✅ <div className="max-w-form" />   // --container-form: 26rem;
+// ❌ <div className="max-w-[1400px]" />
+// ✅ <span className="text-caption" />
+// ✅ <div className="max-w-form" />         // --container-form: 26rem;
+// ✅ <div className="max-w-storefront" />   // --container-storefront: 87.5rem;
 ```
+
+Thang container hiện có: `--container-form` 26rem · `--container-storefront` 87.5rem (cột nội dung của storefront, vẽ ở 1400px) · `--container-page` 100rem · `--container-wizard` 48rem · `--container-dialog-sm|md|lg` · `--container-sidebar` 16rem · `--container-rail` 4rem.
 
 Ngoại lệ duy nhất cho arbitrary value: giá trị gắn với viewport mà token không mô tả được (`max-h-[90vh]` của `Dialog`). Phải có comment giải thích. Dòng cần miễn một check khai `ui-conventions-allow` kèm lý do, giống `eslint-disable`.
 

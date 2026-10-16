@@ -28,10 +28,10 @@ export function VendorTabNav({ activeTab, onTabChange }: VendorTabNavProps) {
               onClick={() => {
                 onTabChange(tab.key);
               }}
-              className={`rounded-md px-6 py-2 text-sm font-semibold transition-colors duration-150 sm:text-base ${
+              className={`rounded-control text-body sm:text-body px-6 py-2 font-semibold transition-colors duration-150 ${
                 isActive
-                  ? 'bg-[#E8F5E9] font-bold text-[#15803D]'
-                  : 'font-medium text-gray-600 hover:text-gray-900'
+                  ? 'bg-primary-50 text-primary font-bold'
+                  : 'text-foreground-secondary hover:text-foreground font-medium'
               }`}
             >
               {tab.label}

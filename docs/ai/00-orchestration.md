@@ -201,6 +201,12 @@ Bỏ bước 6 là vi phạm rule 12 §D3. Bỏ bước 10 là bắt phiên sau 
 
 Ba entry đầu: giữ `inSidebar: true`, vì lane của chúng mở trong cùng đợt. Nếu đợt ba bị hoãn, `ui-foundation` tắt cả bốn.
 
+**Đã xử lý ngày 2026-10-17** ([DR-0007](decisions/0007-bon-entry-sidebar-chua-co-route.md)):
+
+- `/vendor/orders` nay `inSidebar: false`. Entry vẫn trong registry nên `guardFor` còn trả lời cho đường đó.
+- Ba đường còn lại giữ `inSidebar: true` và **đã có route thật** trong `router.tsx`, trỏ vào `app/components/under-construction.tsx` — trang in tên mục lấy từ `labelKey` của chính entry, cộng câu `nav.comingSoon`. Lane đợt ba chỉ thay `element` của route mình, không ai thêm route mới vào file hội tụ.
+- `apps/web/test/nav-registry.test.tsx` khẳng định mọi entry `inSidebar: true` đều có route đăng ký, nên lần tới ai thêm entry mà quên route là test đỏ, không phải một lần bấm vào mới biết.
+
 ---
 
 ## 10. Lane chưa có plan — pha khảo sát đi trước pha thi công

@@ -8,19 +8,19 @@ import { SectionHeader } from '@/features/home/components/shared';
 function getCategoryIcon(slug: string) {
   switch (slug) {
     case 'thuc-pham':
-      return <UtensilsCrossed className="h-6 w-6" />;
+      return <UtensilsCrossed className="size-6" />;
     case 'do-uong':
-      return <Coffee className="h-6 w-6" />;
+      return <Coffee className="size-6" />;
     case 'thao-duoc':
-      return <Sparkles className="h-6 w-6" />;
+      return <Sparkles className="size-6" />;
     case 'thu-cong-my-nghe':
-      return <Package className="h-6 w-6" />;
+      return <Package className="size-6" />;
     case 'sinh-vat-canh':
-      return <Flower2 className="h-6 w-6" />;
+      return <Flower2 className="size-6" />;
     case 'dich-vu-du-lich-nong-thon':
-      return <Compass className="h-6 w-6" />;
+      return <Compass className="size-6" />;
     default:
-      return <Package className="h-6 w-6" />;
+      return <Package className="size-6" />;
   }
 }
 
@@ -33,7 +33,7 @@ export function CategoriesSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="h-44 w-full animate-pulse rounded-3xl bg-slate-200/50" />
+        <div className="rounded-overlay bg-sunken/50 h-44 w-full animate-pulse" />
       </section>
     );
   }
@@ -57,17 +57,17 @@ export function CategoriesSection() {
             <Link
               key={cat.id}
               to={`/catalog?category=${cat.slug}`}
-              className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 group relative flex flex-col items-center justify-center rounded-2xl border p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 rounded-overlay hover:shadow-raised group relative flex flex-col items-center justify-center border p-5 text-center transition-all duration-300 hover:-translate-y-1"
             >
-              <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-300">
+              <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs rounded-overlay flex size-14 items-center justify-center transition-all duration-300">
                 {getCategoryIcon(cat.slug)}
               </div>
 
-              <h3 className="text-foreground group-hover:text-primary mt-3 text-sm font-bold transition-colors">
+              <h3 className="text-foreground group-hover:text-primary text-body mt-3 font-bold transition-colors">
                 {cat.name}
               </h3>
 
-              <span className="text-muted-foreground mt-1 text-xs">
+              <span className="text-muted-foreground text-label mt-1">
                 {subCount > 0 ? `${String(subCount)} nhóm hàng` : 'Đặc sản đạt sao'}
               </span>
             </Link>

@@ -5,10 +5,10 @@ export function RegisterFormHeader() {
 
   return (
     <div>
-      <h1 className="text-foreground text-3xl font-bold tracking-tight">
+      <h1 className="text-foreground text-display font-bold tracking-tight">
         {t('register.title', 'Tạo tài khoản mới')}
       </h1>
-      <p className="text-muted-foreground mt-2 text-sm">
+      <p className="text-muted-foreground text-body mt-2">
         {t(
           'register.subtitle',
           'Đăng ký ngay để đưa sản phẩm OCOP tiếp cận hàng triệu khách hàng.',

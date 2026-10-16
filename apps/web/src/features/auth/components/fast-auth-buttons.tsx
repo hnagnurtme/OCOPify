@@ -11,7 +11,7 @@ export function FastAuthButtons() {
       {/* Divider Hoặc */}
       <div className="relative my-2 flex items-center justify-center">
         <div className="border-border w-full border-t" />
-        <span className="bg-card text-muted-foreground absolute px-3 text-xs font-medium uppercase">
+        <span className="bg-card text-muted-foreground text-label absolute px-3 font-medium uppercase">
           {t('form.orDivider')}
         </span>
       </div>
@@ -23,7 +23,7 @@ export function FastAuthButtons() {
         size="lg"
         className="hover:bg-primary-subtle w-full gap-3 font-medium"
       >
-        <GoogleIcon className="h-4 w-4" />
+        <GoogleIcon className="size-4" />
         <span>{t('form.googleAuth')}</span>
       </Button>
     </div>
