@@ -87,7 +87,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
               ? t('sort.priceAsc')
               : t('sort.price')}
         </span>
-        <ChevronRight className="h-3.5 w-3.5 opacity-70" />
+        <ChevronRight className="size-3.5 opacity-70" />
       </button>
     </div>
   );

@@ -8,19 +8,19 @@ import { SectionHeader } from '@/features/home/components/shared';
 function getCategoryIcon(slug: string) {
   switch (slug) {
     case 'thuc-pham':
-      return <UtensilsCrossed className="h-6 w-6" />;
+      return <UtensilsCrossed className="size-6" />;
     case 'do-uong':
-      return <Coffee className="h-6 w-6" />;
+      return <Coffee className="size-6" />;
     case 'thao-duoc':
-      return <Sparkles className="h-6 w-6" />;
+      return <Sparkles className="size-6" />;
     case 'thu-cong-my-nghe':
-      return <Package className="h-6 w-6" />;
+      return <Package className="size-6" />;
     case 'sinh-vat-canh':
-      return <Flower2 className="h-6 w-6" />;
+      return <Flower2 className="size-6" />;
     case 'dich-vu-du-lich-nong-thon':
-      return <Compass className="h-6 w-6" />;
+      return <Compass className="size-6" />;
     default:
-      return <Package className="h-6 w-6" />;
+      return <Package className="size-6" />;
   }
 }
 
@@ -59,7 +59,7 @@ export function CategoriesSection() {
               to={`/catalog?category=${cat.slug}`}
               className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 group relative flex flex-col items-center justify-center rounded-2xl border p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
             >
-              <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-300">
+              <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs flex size-14 items-center justify-center rounded-2xl transition-all duration-300">
                 {getCategoryIcon(cat.slug)}
               </div>
 

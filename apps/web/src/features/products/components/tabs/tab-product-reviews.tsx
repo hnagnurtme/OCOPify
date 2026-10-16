@@ -79,7 +79,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
 
           <div className="mt-1 flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <Star key={star} className="size-4 fill-amber-400 text-amber-400" />
             ))}
           </div>
         </div>
@@ -208,7 +208,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
     <div className="py-5">
       <div className="flex items-start gap-3">
         {/* Reviewer Avatar */}
-        <div className="border-border bg-muted flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border">
+        <div className="border-border bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border">
           {review.reviewerAvatarUrl ? (
             <img
               src={review.reviewerAvatarUrl}
@@ -229,7 +229,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
             <span className="text-foreground text-sm font-bold">{review.reviewerName}</span>
             {review.isVerifiedPurchase && (
               <span className="text-2xs flex items-center gap-1 font-medium text-emerald-600">
-                <CheckCircle2 className="h-3 w-3" />
+                <CheckCircle2 className="size-3" />
                 <span>{t('reviews.verified')}</span>
               </span>
             )}
@@ -241,7 +241,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
               <Star
                 key={star}
                 className={cn(
-                  'h-3.5 w-3.5',
+                  'size-3.5',
                   star <= review.rating ? 'fill-amber-400 text-amber-400' : 'fill-muted text-muted',
                 )}
               />
@@ -272,7 +272,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                   onClick={() => {
                     onPreviewMedia(item);
                   }}
-                  className="border-border group relative aspect-square h-16 w-16 cursor-pointer overflow-hidden rounded-xl border bg-black/5 hover:opacity-90"
+                  className="border-border group relative aspect-square size-16 cursor-pointer overflow-hidden rounded-xl border bg-black/5 hover:opacity-90"
                 >
                   <img
                     src={item.thumbnailUrl ?? item.url}
@@ -281,7 +281,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                   />
                   {item.type === 'VIDEO' && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">
-                      <Play className="h-4 w-4 fill-current" />
+                      <Play className="size-4 fill-current" />
                       <span className="text-3xs absolute bottom-1 right-1 rounded bg-black/60 px-1 font-bold">
                         0:08
                       </span>
@@ -296,7 +296,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
           {review.vendorReply && (
             <div className="bg-muted/40 mt-3 rounded-xl border-l-4 border-[#15803D] p-3 text-xs">
               <div className="flex items-center gap-1.5 font-bold text-[#15803D]">
-                <MessageSquare className="h-3.5 w-3.5" />
+                <MessageSquare className="size-3.5" />
                 <span>{t('reviews.vendorReply')}</span>
               </div>
               <p className="text-foreground/90 mt-1 leading-relaxed">{review.vendorReply}</p>
@@ -313,7 +313,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                 isHelpfulClicked ? 'font-semibold text-[#15803D]' : 'hover:text-foreground',
               )}
             >
-              <ThumbsUp className="h-3.5 w-3.5" />
+              <ThumbsUp className="size-3.5" />
               <span>{t('reviews.helpful', { count: helpfulCount })}</span>
             </button>
           </div>

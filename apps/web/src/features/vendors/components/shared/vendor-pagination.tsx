@@ -57,7 +57,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         }}
         className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700 sm:text-sm"
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft className="size-4" />
         <span>Previous</span>
       </button>
 
@@ -80,7 +80,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
               onClick={() => {
                 onPageChange(targetPage);
               }}
-              className={`h-8 w-8 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
+              className={`size-8 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
                 isActive
                   ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                   : 'font-medium text-gray-700 hover:bg-gray-100'
@@ -102,7 +102,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700 sm:text-sm"
       >
         <span>Next</span>
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="size-4" />
       </button>
     </nav>
   );

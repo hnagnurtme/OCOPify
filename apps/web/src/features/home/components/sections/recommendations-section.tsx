@@ -96,13 +96,13 @@ export function RecommendationsSection() {
           >
             {isFetchingNextPage ? (
               <>
-                <Loader2 className="text-primary h-4 w-4 animate-spin" />
+                <Loader2 className="text-primary size-4 animate-spin" />
                 <span>{t('recommendations.loadingMore')}</span>
               </>
             ) : (
               <>
                 <span>{t('recommendations.loadMore')}</span>
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="size-4" />
               </>
             )}
           </button>

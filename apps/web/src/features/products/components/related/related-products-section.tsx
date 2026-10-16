@@ -41,7 +41,7 @@ export function RelatedProductsSection({ product }: RelatedProductsSectionProps)
           className="flex items-center gap-1 text-sm font-semibold text-[#15803D] hover:underline"
         >
           <span>{t('related.viewAll', { count: totalCount })}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </Link>
       </div>
 

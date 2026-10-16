@@ -19,9 +19,9 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: (id: stri
             : 'bg-card border-border text-foreground'
       }`}
     >
-      {toast.type === 'error' && <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />}
-      {toast.type === 'success' && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />}
-      {toast.type === 'info' && <Info className="mt-0.5 h-5 w-5 shrink-0" />}
+      {toast.type === 'error' && <AlertCircle className="mt-0.5 size-5 shrink-0" />}
+      {toast.type === 'success' && <CheckCircle2 className="mt-0.5 size-5 shrink-0" />}
+      {toast.type === 'info' && <Info className="mt-0.5 size-5 shrink-0" />}
       <div className="flex-1 text-xs sm:text-sm">
         {toast.title && <h4 className="mb-0.5 font-semibold">{toast.title}</h4>}
         <p>{toast.message}</p>
@@ -34,7 +34,7 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: (id: stri
         className="text-muted-foreground hover:text-foreground cursor-pointer"
         aria-label="Đóng thông báo"
       >
-        <X className="h-4 w-4" />
+        <X className="size-4" />
       </button>
     </div>
   );

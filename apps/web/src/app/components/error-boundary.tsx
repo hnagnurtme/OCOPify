@@ -40,8 +40,8 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="bg-background flex min-h-screen flex-col items-center justify-center p-6 text-center">
           <div className="border-border bg-card max-w-md space-y-4 rounded-2xl border p-8 shadow-sm">
-            <div className="bg-destructive/10 text-destructive mx-auto flex h-12 w-12 items-center justify-center rounded-full">
-              <AlertTriangle className="h-6 w-6" />
+            <div className="bg-destructive/10 text-destructive mx-auto flex size-12 items-center justify-center rounded-full">
+              <AlertTriangle className="size-6" />
             </div>
             <h2 className="text-foreground text-xl font-bold">Đã xảy ra lỗi không mong muốn</h2>
             <p className="text-muted-foreground text-xs sm:text-sm">
@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </pre>
             )}
             <Button type="button" onClick={this.handleReset} size="xs" className="w-full">
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="size-4" />
               Thử lại
             </Button>
           </div>

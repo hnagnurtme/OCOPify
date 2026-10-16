@@ -23,7 +23,7 @@ export function FastAuthButtons() {
         size="lg"
         className="hover:bg-primary-subtle w-full gap-3 font-medium"
       >
-        <GoogleIcon className="h-4 w-4" />
+        <GoogleIcon className="size-4" />
         <span>{t('form.googleAuth')}</span>
       </Button>
     </div>

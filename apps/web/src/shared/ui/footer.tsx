@@ -21,15 +21,15 @@ export function StorefrontFooter() {
 
             <div className="mt-6 flex flex-col gap-2.5 text-xs text-slate-600">
               <div className="flex items-center gap-2">
-                <Phone className="text-primary h-4 w-4 shrink-0" />
+                <Phone className="text-primary size-4 shrink-0" />
                 <span>{t('footer.hotline')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="text-primary h-4 w-4 shrink-0" />
+                <Mail className="text-primary size-4 shrink-0" />
                 <span>{t('footer.email')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <MapPin className="text-primary h-4 w-4 shrink-0" />
+                <MapPin className="text-primary size-4 shrink-0" />
                 <span>{t('footer.address')}</span>
               </div>
             </div>

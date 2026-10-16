@@ -43,7 +43,7 @@ export function SectionHeader({
             className="text-primary hover:text-primary-hover inline-flex items-center gap-1 text-sm font-semibold transition-colors"
           >
             <span>{viewAllText}</span>
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="size-4" />
           </Link>
         )}
       </div>

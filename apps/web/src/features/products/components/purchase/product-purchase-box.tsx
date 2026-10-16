@@ -85,7 +85,7 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
           <span className="text-foreground font-extrabold">{ratingAvg}</span>
           <div className="flex items-center">
             {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <Star key={star} className="size-4 fill-amber-400 text-amber-400" />
             ))}
           </div>
         </div>
@@ -148,7 +148,7 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
           disabled={isOutOfStock}
           className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] px-6 text-sm font-bold text-[#15803D] transition-all hover:bg-[#DCFCE7] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#F0FDF4]"
         >
-          <ShoppingCart className="h-4 w-4" />
+          <ShoppingCart className="size-4" />
           <span>{isOutOfStock ? t('purchase.outOfStock') : t('purchase.addToCart')}</span>
         </button>
 
@@ -158,7 +158,7 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
           disabled={isOutOfStock}
           className="shadow-xs flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-6 text-sm font-bold text-white transition-all hover:bg-[#166534] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#15803D]"
         >
-          <Zap className="h-4 w-4" />
+          <Zap className="size-4" />
           <span>{isOutOfStock ? t('purchase.outOfStock') : t('purchase.buyNow')}</span>
         </button>
       </div>

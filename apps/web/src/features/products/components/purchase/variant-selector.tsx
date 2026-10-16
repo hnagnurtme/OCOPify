@@ -39,8 +39,8 @@ export function VariantSelector({ variants, selectedVariantId, onSelect }: Varia
               <div className="flex items-center gap-1.5 text-sm font-medium">
                 <span>{v.name}</span>
                 {isSelected && (
-                  <span className="bg-primary text-primary-foreground flex h-4 w-4 items-center justify-center rounded-full">
-                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full">
+                    <Check className="size-2.5 stroke-[3]" />
                   </span>
                 )}
               </div>

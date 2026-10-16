@@ -34,7 +34,7 @@ export function VendorsSection() {
           className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
         >
           <span>{t('vendors.viewAll')}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </Link>
       </div>
 
@@ -74,11 +74,11 @@ export function VendorsSection() {
             >
               {/* Header with Circular Logo matching Figma */}
               <div className="flex items-center gap-3.5">
-                <div className="border-border flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-slate-50">
+                <div className="border-border flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-slate-50">
                   {logoUrl ? (
                     <img src={logoUrl} alt={v.displayName} className="h-full w-full object-cover" />
                   ) : (
-                    <Store className="text-primary h-6 w-6" />
+                    <Store className="text-primary size-6" />
                   )}
                 </div>
 
@@ -88,14 +88,14 @@ export function VendorsSection() {
                   </h3>
                   <div className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
                     <span className="flex items-center gap-1 truncate">
-                      <MapPin className="text-primary h-3 w-3 shrink-0" />
+                      <MapPin className="text-primary size-3 shrink-0" />
                       <span className="truncate">{provinceName ?? 'Việt Nam'}</span>
                     </span>
                     {hasRating && (
                       <>
                         <span>•</span>
                         <span className="flex shrink-0 items-center gap-0.5 font-semibold text-amber-500">
-                          <Star className="h-3 w-3 fill-current" />
+                          <Star className="size-3 fill-current" />
                           <span>
                             {ratingAvg.toFixed(1)} (
                             {t('vendors.ratingCount', { count: v.ratingCount })})
@@ -134,7 +134,7 @@ export function VendorsSection() {
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-slate-300">
-                        <Store className="h-5 w-5" />
+                        <Store className="size-5" />
                       </div>
                     )}
                   </div>
@@ -147,7 +147,7 @@ export function VendorsSection() {
                 className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors"
               >
                 <span>{t('vendors.viewStore')}</span>
-                <Store className="h-4 w-4" />
+                <Store className="size-4" />
               </Link>
             </div>
           );

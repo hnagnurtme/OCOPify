@@ -61,7 +61,7 @@ export function CountdownTimer({ endsAt, serverTime, className, onExpire }: Coun
 
   return (
     <div className={cn('inline-flex items-center gap-2 text-xs font-bold', className)}>
-      <Clock className="text-destructive h-4 w-4 shrink-0 animate-pulse" />
+      <Clock className="text-destructive size-4 shrink-0 animate-pulse" />
       <span className="text-muted-foreground font-medium">
         {t('flashSale.endsIn', { defaultValue: 'Kết thúc sau:' })}
       </span>

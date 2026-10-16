@@ -34,7 +34,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
           </label>
           <div className="relative">
             <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-              <User className="h-4 w-4" />
+              <User className="size-4" />
             </span>
             <Input
               id="register-fullName"
@@ -57,7 +57,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
             </label>
             <div className="relative">
               <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-                <Phone className="h-4 w-4" />
+                <Phone className="size-4" />
               </span>
               <Input
                 id="register-phoneNumber"
@@ -78,7 +78,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
             </label>
             <div className="relative">
               <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-                <Mail className="h-4 w-4" />
+                <Mail className="size-4" />
               </span>
               <Input
                 id="register-email"
@@ -100,7 +100,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
           </label>
           <div className="relative">
             <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-              <Lock className="h-4 w-4" />
+              <Lock className="size-4" />
             </span>
             <Input
               id="register-password"
@@ -122,7 +122,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
               className="text-muted-foreground hover:text-foreground absolute right-0 top-0 flex h-11 cursor-pointer items-center pr-3"
               tabIndex={-1}
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
         </div>
@@ -171,7 +171,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
           ) : (
             <>
               <span>Hoàn tất Đăng ký</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="size-4" />
             </>
           )}
         </Button>
@@ -186,7 +186,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
         variant="secondary"
         className="border-border h-11 w-full gap-2 rounded-xl border"
       >
-        <GoogleIcon className="h-4 w-4" />
+        <GoogleIcon className="size-4" />
         <span>Đăng nhập bằng Google</span>
       </Button>
 

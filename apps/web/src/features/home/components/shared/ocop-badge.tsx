@@ -42,9 +42,9 @@ export function OcopBadge({
   };
 
   const starIconSizes = {
-    sm: 'h-2.5 w-2.5',
-    md: 'h-3 w-3',
-    lg: 'h-3.5 w-3.5',
+    sm: 'size-2.5',
+    md: 'size-3',
+    lg: 'size-3.5',
   };
 
   // Badge màu sắc theo số sao OCOP

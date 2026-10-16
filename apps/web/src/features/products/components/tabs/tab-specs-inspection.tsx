@@ -86,7 +86,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
         {product.description && (
           <div className="rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] p-5">
             <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#15803D]">
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="size-4" />
               <span>Mô tả & Hướng dẫn sử dụng</span>
             </div>
             <div className="text-foreground/80 whitespace-pre-line text-xs leading-relaxed sm:text-sm">
@@ -102,7 +102,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-foreground text-base font-bold">{t('specs.certTitle')}</h3>
             <span className="text-2xs flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-amber-800">
-              <FileCheck className="h-3.5 w-3.5 text-amber-600" />
+              <FileCheck className="size-3.5 text-amber-600" />
               <span>OCOP {product.ocopStarRating} Sao</span>
             </span>
           </div>
@@ -123,7 +123,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             {/* Hover overlay hint */}
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
               <span className="text-foreground flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold shadow-lg">
-                <ZoomIn className="h-4 w-4 text-emerald-600" />
+                <ZoomIn className="size-4 text-emerald-600" />
                 <span>{t('specs.viewCertificate')}</span>
               </span>
             </div>

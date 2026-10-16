@@ -56,7 +56,7 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
             collection.previewThumbnails.map((thumbUrl, idx) => (
               <div
                 key={thumbUrl}
-                className="shadow-2xs h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white bg-gray-100"
+                className="shadow-2xs size-9 shrink-0 overflow-hidden rounded-full border border-white bg-gray-100"
               >
                 <img
                   src={thumbUrl}
@@ -73,7 +73,7 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
 
           {/* Remaining count badge +N */}
           {collection.remainingProductCount > 0 && (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8F5E9] text-xs font-bold text-[#15803D]">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#E8F5E9] text-xs font-bold text-[#15803D]">
               +{collection.remainingProductCount}
             </div>
           )}

@@ -76,7 +76,7 @@ export function StorefrontHeader() {
               )}
             >
               <span>{t('header.categories')}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              <ChevronDown className="size-4 opacity-70" />
             </button>
 
             {isCategoryMenuOpen && (
@@ -129,7 +129,7 @@ export function StorefrontHeader() {
               )}
             >
               <span>{t('header.ocop')}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              <ChevronDown className="size-4 opacity-70" />
             </button>
 
             {isOcopMenuOpen && (
@@ -188,7 +188,7 @@ export function StorefrontHeader() {
               )}
             >
               <span>{t('header.regions')}</span>
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              <ChevronDown className="size-4 opacity-70" />
             </button>
 
             {isRegionMenuOpen && (
@@ -247,10 +247,10 @@ export function StorefrontHeader() {
               onClick={() => {
                 setIsSearchOpen(!isSearchOpen);
               }}
-              className="text-foreground flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
+              className="text-foreground flex size-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
               title={t('header.searchPlaceholder')}
             >
-              {isSearchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+              {isSearchOpen ? <X className="size-5" /> : <Search className="size-5" />}
             </button>
 
             {/* Expandable Search Input */}
@@ -280,20 +280,20 @@ export function StorefrontHeader() {
           {/* QR Code Scanner (OCOP Traceability) */}
           <Link
             to="/catalog?verify=qr"
-            className="text-foreground flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
+            className="text-foreground flex size-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
             title={t('header.traceQr')}
           >
-            <QrCode className="h-5 w-5" />
+            <QrCode className="size-5" />
           </Link>
 
           {/* Cart Icon with badge matching Figma Button_Cart */}
           <Link
             to="/cart"
-            className="text-foreground relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
+            className="text-foreground relative flex size-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
             title={t('header.cart')}
           >
-            <ShoppingCart className="h-5 w-5" />
-            <span className="bg-primary absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white">
+            <ShoppingCart className="size-5" />
+            <span className="bg-primary absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full text-[10px] font-bold text-white">
               0
             </span>
           </Link>
@@ -308,7 +308,7 @@ export function StorefrontHeader() {
                 }}
                 className="text-foreground flex cursor-pointer items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-slate-100"
               >
-                <div className="shadow-2xs flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                <div className="shadow-2xs flex size-8 items-center justify-center rounded-lg bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
                   {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="hidden text-left sm:block">
@@ -316,7 +316,7 @@ export function StorefrontHeader() {
                     {user.fullName}
                   </p>
                 </div>
-                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                <ChevronDown className="size-3.5 opacity-60" />
               </button>
 
               {isUserMenuOpen && (
@@ -345,7 +345,7 @@ export function StorefrontHeader() {
                     }}
                     className="text-foreground hover:bg-primary-light hover:text-primary flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
                   >
-                    <User className="h-4 w-4" />
+                    <User className="size-4" />
                     <span>{t('header.profile')}</span>
                   </Link>
 
@@ -357,7 +357,7 @@ export function StorefrontHeader() {
                       }}
                       className="text-foreground hover:bg-primary-light hover:text-primary flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
                     >
-                      <Compass className="h-4 w-4" />
+                      <Compass className="size-4" />
                       <span>{t('header.adminPortal')}</span>
                     </Link>
                   )}
@@ -370,7 +370,7 @@ export function StorefrontHeader() {
                       }}
                       className="text-foreground hover:bg-primary-light hover:text-primary flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
                     >
-                      <Compass className="h-4 w-4" />
+                      <Compass className="size-4" />
                       <span>{t('header.vendorPortal')}</span>
                     </Link>
                   )}
@@ -380,7 +380,7 @@ export function StorefrontHeader() {
                     onClick={handleLogout}
                     className="text-destructive hover:bg-destructive-light flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors"
                   >
-                    <LogOut className="h-4 w-4" />
+                    <LogOut className="size-4" />
                     <span>{t('header.logout')}</span>
                   </button>
                 </div>
@@ -391,7 +391,7 @@ export function StorefrontHeader() {
               to="/login"
               className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-2xs flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm"
             >
-              <User className="h-4 w-4" />
+              <User className="size-4" />
               <span>{t('header.login')}</span>
             </Link>
           )}

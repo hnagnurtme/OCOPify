@@ -90,7 +90,7 @@ export function ProductCard({
           />
         ) : (
           <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center p-4">
-            <ShoppingCart className="text-primary/40 h-10 w-10" />
+            <ShoppingCart className="text-primary/40 size-10" />
             <span className="text-2xs mt-2 text-center">{t('product.defaultAlt')}</span>
           </div>
         )}
@@ -120,14 +120,14 @@ export function ProductCard({
         {/* Origin & Rating row */}
         <div className="text-muted-foreground text-2xs mt-1 flex items-center justify-between px-3">
           <div className="flex max-w-[65%] items-center gap-1 truncate">
-            <MapPin className="text-primary h-3 w-3 shrink-0" />
+            <MapPin className="text-primary size-3 shrink-0" />
             <span className="truncate">
               {originObj?.provinceName ?? t('product.originFallback')}
             </span>
           </div>
           {hasRating && (
             <div className="flex items-center gap-0.5 font-medium text-amber-500">
-              <Star className="h-3 w-3 fill-current" />
+              <Star className="size-3 fill-current" />
               <span>{ratingAvg.toFixed(1)}</span>
             </div>
           )}
@@ -161,7 +161,7 @@ export function ProductCard({
             onClick={handleClick}
             className="bg-primary-light text-primary hover:bg-primary flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors hover:text-white"
           >
-            <ShoppingCart className="h-3.5 w-3.5" />
+            <ShoppingCart className="size-3.5" />
             <span>{t('product.addToCart')}</span>
           </Link>
         </div>

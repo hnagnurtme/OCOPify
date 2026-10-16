@@ -23,7 +23,7 @@ export function LoginIdentityInput({ form }: LoginIdentityInputProps) {
       </label>
       <div className="relative">
         <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <Phone className="h-4 w-4" />
+          <Phone className="size-4" />
         </span>
         <Input
           id="auth-identity"

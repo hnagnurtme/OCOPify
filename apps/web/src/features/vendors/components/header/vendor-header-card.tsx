@@ -69,7 +69,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
         {/* Left: Store Avatar, Name, Status, Action Buttons */}
         <div className="flex items-center gap-5">
           {/* Avatar / Logo */}
-          <div className="shadow-xs relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#374151] text-xl font-bold text-white">
+          <div className="shadow-xs relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#374151] text-xl font-bold text-white">
             {logoUrl ? (
               <img src={logoUrl} alt={displayName} className="h-full w-full object-cover" />
             ) : (
@@ -83,7 +83,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
               {displayName}
             </h1>
             <div className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="h-2 w-2 rounded-full bg-[#15803D]" />
+              <span className="size-2 rounded-full bg-[#15803D]" />
               <span>{t('header.onlineStatus')}</span>
             </div>
 
@@ -100,12 +100,12 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
               >
                 {isFollowing ? (
                   <>
-                    <Check className="h-3 w-3 text-[#15803D]" />
+                    <Check className="size-3 text-[#15803D]" />
                     <span>{t('header.following')}</span>
                   </>
                 ) : (
                   <>
-                    <Plus className="h-3 w-3" />
+                    <Plus className="size-3" />
                     <span>{t('header.follow')}</span>
                   </>
                 )}

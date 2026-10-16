@@ -60,9 +60,9 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
 
       {/* Vertical solid green line separator with notch cutouts */}
       <div className="relative flex h-14 flex-col items-center justify-between">
-        <div className="-mt-1.5 h-2 w-2 rounded-full border-b border-gray-200 bg-[#F9FAFB]" />
+        <div className="-mt-1.5 size-2 rounded-full border-b border-gray-200 bg-[#F9FAFB]" />
         <div className="h-9 w-[2px] bg-[#15803D]" />
-        <div className="-mb-1.5 h-2 w-2 rounded-full border-t border-gray-200 bg-[#F9FAFB]" />
+        <div className="-mb-1.5 size-2 rounded-full border-t border-gray-200 bg-[#F9FAFB]" />
       </div>
 
       {/* Right button action */}
@@ -78,7 +78,7 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
         >
           {isSaved ? (
             <>
-              <Check className="h-3 w-3 stroke-[2.5]" />
+              <Check className="size-3 stroke-[2.5]" />
               <span>{t('vouchers.saved')}</span>
             </>
           ) : (

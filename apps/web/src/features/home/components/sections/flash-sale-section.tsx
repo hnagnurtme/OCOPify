@@ -30,7 +30,7 @@ export function FlashSaleSection() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2">
-            <Flame className="text-terracotta fill-terracotta/20 h-6 w-6 animate-pulse" />
+            <Flame className="text-terracotta fill-terracotta/20 size-6 animate-pulse" />
             <h2 className="text-foreground text-xl font-black tracking-tight sm:text-2xl">
               {campaign.name || t('flashSale.defaultTitle')}
             </h2>
@@ -45,7 +45,7 @@ export function FlashSaleSection() {
           className="text-terracotta inline-flex items-center gap-1 text-xs font-bold transition-all hover:underline sm:text-sm"
         >
           <span>{t('flashSale.viewAll')}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </Link>
       </div>
 

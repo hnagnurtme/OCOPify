@@ -15,7 +15,7 @@ export function CheckboxField({ id, label, error, className, ...props }: Checkbo
           id={id}
           type="checkbox"
           className={cn(
-            'border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer rounded',
+            'border-border text-primary focus:ring-primary size-4 cursor-pointer rounded',
             className,
           )}
           {...props}

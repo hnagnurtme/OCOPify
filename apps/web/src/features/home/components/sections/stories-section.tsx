@@ -24,7 +24,7 @@ export function StoriesSection() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <div className="text-primary flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-            <BookOpen className="h-4 w-4" />
+            <BookOpen className="size-4" />
             <span>{t('stories.badge')}</span>
           </div>
           <h2 className="text-foreground mt-1 text-2xl font-black tracking-tight sm:text-3xl">
@@ -37,7 +37,7 @@ export function StoriesSection() {
           className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
         >
           <span>{t('stories.viewAll')}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </Link>
       </div>
 
@@ -72,7 +72,7 @@ export function StoriesSection() {
                   />
                 ) : (
                   <div className="text-primary flex h-full w-full items-center justify-center bg-slate-100">
-                    <BookOpen className="h-10 w-10 opacity-30" />
+                    <BookOpen className="size-10 opacity-30" />
                   </div>
                 )}
               </Link>
@@ -103,7 +103,7 @@ export function StoriesSection() {
                     className="text-primary inline-flex items-center gap-1.5 text-xs font-bold transition-all hover:gap-2 hover:underline"
                   >
                     <span>{t('stories.readMore')}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="size-3.5" />
                   </Link>
                 </div>
               </div>

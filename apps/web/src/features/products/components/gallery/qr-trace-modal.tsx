@@ -42,8 +42,8 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <QrCode className="h-5 w-5" />
+            <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <QrCode className="size-5" />
             </div>
             <div>
               <h3 className="text-foreground text-base font-bold">{t('traceModal.title')}</h3>
@@ -57,7 +57,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
             }}
             className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg p-1.5 transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
@@ -67,7 +67,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
           <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-100 bg-[#F0FDF4] p-5 text-center">
             <div className="border-border shadow-xs rounded-xl border bg-white p-3">
               <svg
-                className="h-36 w-36"
+                className="size-36"
                 viewBox="0 0 100 100"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -105,7 +105,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
               </svg>
             </div>
             <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="size-4 text-emerald-600" />
               <span>Tem số điện tử hợp lệ: {product.certification.certificateNumber}</span>
             </div>
             <span className="text-2xs text-muted-foreground mt-0.5 truncate">{currentUrl}</span>
@@ -155,7 +155,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
 
           {/* Verification Badge Notice */}
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200/60 bg-amber-50/80 p-3 text-xs text-amber-900">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <p className="leading-relaxed">{t('traceModal.verifiedNotice')}</p>
           </div>
         </div>

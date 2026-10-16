@@ -238,8 +238,8 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="bg-primary-light text-primary flex h-9 w-9 items-center justify-center rounded-lg">
-              <ShieldCheck className="h-5 w-5" />
+            <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
+              <ShieldCheck className="size-5" />
             </div>
             <h3 className="text-foreground text-lg font-bold">Xác thực Email</h3>
           </div>
@@ -249,13 +249,13 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
             aria-label="Đóng"
             className="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
         {/* Alert Box */}
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <p className="text-xs leading-relaxed sm:text-sm">
             Đã gửi mã xác thực (OTP) gồm 6 số tới{' '}
             <strong className="font-semibold text-emerald-950">{email}</strong>. Vui lòng nhập mã để
@@ -266,7 +266,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
         {/* Resend success notification matching Figma frame [268:11882] */}
         {resendSuccess && (
           <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
             <span>Đã gửi lại mã mới thành công.</span>
           </div>
         )}
@@ -302,7 +302,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
           <div className="text-muted-foreground flex items-center justify-center text-xs sm:text-sm">
             {countdown > 0 ? (
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-4 w-4" />
+                <Clock className="size-4" />
                 <span>
                   Chưa nhận được mã? Gửi lại sau{' '}
                   <strong className="text-foreground font-semibold">{countdown}s</strong>
@@ -341,7 +341,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
               className="gap-2"
             >
               <span>Xác nhận</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="size-4" />
             </Button>
           </div>
         </form>

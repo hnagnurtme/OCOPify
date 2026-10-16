@@ -14,7 +14,7 @@ export function HeroSection() {
           <div className="w-full max-w-xl">
             {/* Top Badge matching Figma */}
             <div className="text-primary shadow-2xs border-border/40 inline-flex w-fit items-center gap-1.5 rounded-full border bg-white px-3.5 py-1 text-xs font-semibold">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <ShieldCheck className="size-4 text-emerald-600" />
               <span>{t('hero.topBadge')}</span>
             </div>
 
@@ -33,15 +33,15 @@ export function HeroSection() {
             {/* 3 Checkpoint Pillars matching Figma */}
             <div className="text-primary mt-4 flex flex-wrap items-center gap-3.5 text-xs font-semibold">
               <div className="flex items-center gap-1">
-                <Check className="h-3.5 w-3.5 stroke-[3] text-emerald-600" />
+                <Check className="size-3.5 stroke-[3] text-emerald-600" />
                 <span>{t('hero.checkPillar1')}</span>
               </div>
               <div className="flex items-center gap-1">
-                <Check className="h-3.5 w-3.5 stroke-[3] text-emerald-600" />
+                <Check className="size-3.5 stroke-[3] text-emerald-600" />
                 <span>{t('hero.checkPillar2')}</span>
               </div>
               <div className="flex items-center gap-1">
-                <Check className="h-3.5 w-3.5 stroke-[3] text-emerald-600" />
+                <Check className="size-3.5 stroke-[3] text-emerald-600" />
                 <span>{t('hero.checkPillar3')}</span>
               </div>
             </div>
@@ -53,7 +53,7 @@ export function HeroSection() {
                 className="bg-primary shadow-xs hover:bg-primary-hover inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white transition-all hover:gap-3"
               >
                 <span>{t('hero.ctaExplore')}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="size-4" />
               </Link>
 
               <Link

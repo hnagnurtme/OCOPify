@@ -60,10 +60,10 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
       {/* Left: Cooperative Profile */}
       <div className="flex items-center gap-4">
         {/* Avatar / Logo */}
-        <div className="border-border relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-emerald-50">
+        <div className="border-border relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-emerald-50">
           <img src={logoUrl} alt={vendorName} className="h-full w-full object-cover" />
-          <span className="shadow-xs absolute bottom-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white">
-            <CheckCircle2 className="h-3 w-3 stroke-[3]" />
+          <span className="shadow-xs absolute bottom-0 right-0 flex size-4 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <CheckCircle2 className="size-3 stroke-[3]" />
           </span>
         </div>
 
@@ -79,7 +79,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
           </div>
 
           <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            <MapPin className="size-3.5 shrink-0 text-emerald-600" />
             <span className="truncate">{fullAddress}</span>
           </div>
 
@@ -100,7 +100,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
           onClick={handleConsult}
           className="shadow-2xs flex items-center gap-2 rounded-xl border border-[#15803D] bg-white px-4 py-2.5 text-xs font-bold text-[#15803D] transition-colors hover:bg-emerald-50 active:scale-95"
         >
-          <MessageSquare className="h-4 w-4" />
+          <MessageSquare className="size-4" />
           <span>{t('vendor.consult')}</span>
         </button>
 
@@ -108,7 +108,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
           to={`/vendors/${product.vendor.slug}`}
           className="shadow-2xs flex items-center gap-2 rounded-xl bg-[#15803D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#166534] active:scale-95"
         >
-          <Store className="h-4 w-4" />
+          <Store className="size-4" />
           <span>{t('vendor.visitShop')}</span>
         </Link>
       </div>

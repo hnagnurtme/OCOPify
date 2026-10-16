@@ -63,7 +63,7 @@ export function ImageLightboxModal({
               className="rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Thu nhỏ"
             >
-              <ZoomOut className="h-4 w-4" />
+              <ZoomOut className="size-4" />
             </button>
             <button
               type="button"
@@ -78,7 +78,7 @@ export function ImageLightboxModal({
               className="rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Phóng to"
             >
-              <ZoomIn className="h-4 w-4" />
+              <ZoomIn className="size-4" />
             </button>
             <button
               type="button"
@@ -88,7 +88,7 @@ export function ImageLightboxModal({
               className="ml-2 rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Đóng"
             >
-              <X className="h-4 w-4" />
+              <X className="size-4" />
             </button>
           </div>
         </div>

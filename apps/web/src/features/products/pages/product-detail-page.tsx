@@ -77,14 +77,14 @@ export function ProductDetailPage() {
           <Link to="/" className="hover:text-foreground transition-colors">
             Trang chủ
           </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="size-3.5" />
           <Link
             to={`/categories/${product.category.slug}`}
             className="hover:text-foreground transition-colors"
           >
             {product.category.name}
           </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="size-3.5" />
           <span className="text-foreground max-w-[240px] truncate font-semibold sm:max-w-md">
             {product.name}
           </span>

@@ -39,10 +39,10 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
           type="button"
           onClick={handleDecrement}
           disabled={isOutOfStock || quantity <= 1}
-          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex h-9 w-9 items-center justify-center transition-colors disabled:opacity-30"
+          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex size-9 items-center justify-center transition-colors disabled:opacity-30"
           aria-label="Giảm số lượng"
         >
-          <Minus className="h-3.5 w-3.5" />
+          <Minus className="size-3.5" />
         </button>
         <input
           type="text"
@@ -55,10 +55,10 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
           type="button"
           onClick={handleIncrement}
           disabled={isOutOfStock || quantity >= maxStock}
-          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex h-9 w-9 items-center justify-center transition-colors disabled:opacity-30"
+          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex size-9 items-center justify-center transition-colors disabled:opacity-30"
           aria-label="Tăng số lượng"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="size-3.5" />
         </button>
       </div>
 

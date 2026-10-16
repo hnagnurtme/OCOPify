@@ -65,7 +65,7 @@ export function VendorSidebarFilter({
                   : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-70" />
+              <ChevronRight className="size-3.5 shrink-0 opacity-70" />
               <span className="truncate text-left">{t('sidebar.allCategories')}</span>
             </button>
 
@@ -86,7 +86,7 @@ export function VendorSidebarFilter({
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                    <ChevronRight className="size-3.5 shrink-0 opacity-70" />
                     <span className="truncate text-left">{cat.name}</span>
                   </div>
                 </button>
