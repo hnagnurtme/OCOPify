@@ -29,7 +29,6 @@ export const vendorApplications = pgTable(
     legalRepName: text('legal_rep_name').notNull(),
     legalRepCccd: text('legal_rep_cccd').notNull(),
     addressProvince: text('address_province').notNull(),
-    addressDistrict: text('address_district').notNull(),
     addressWard: text('address_ward').notNull(),
     addressDetail: text('address_detail').notNull(),
     /*

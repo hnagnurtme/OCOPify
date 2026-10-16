@@ -36044,7 +36044,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -36102,9 +36101,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -36350,7 +36346,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -36408,9 +36403,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -36666,7 +36658,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -36724,9 +36715,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -37395,7 +37383,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -37453,9 +37440,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -37701,7 +37685,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -37759,9 +37742,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -38088,7 +38068,6 @@
                           "hotlineZaloEnabled",
                           "legalRepName",
                           "addressProvince",
-                          "addressDistrict",
                           "addressWard",
                           "addressDetail",
                           "documents",
@@ -38146,9 +38125,6 @@
                             "nullable": true
                           },
                           "addressProvince": {
-                            "type": "string"
-                          },
-                          "addressDistrict": {
                             "type": "string"
                           },
                           "addressWard": {
@@ -38469,7 +38445,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -38528,9 +38503,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -38825,7 +38797,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -38883,9 +38854,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -39141,7 +39109,6 @@
                         "hotlineZaloEnabled",
                         "legalRepName",
                         "addressProvince",
-                        "addressDistrict",
                         "addressWard",
                         "addressDetail",
                         "documents",
@@ -39199,9 +39166,6 @@
                           "nullable": true
                         },
                         "addressProvince": {
-                          "type": "string"
-                        },
-                        "addressDistrict": {
                           "type": "string"
                         },
                         "addressWard": {
@@ -39454,7 +39418,6 @@
                             "hotlineZaloEnabled",
                             "legalRepName",
                             "addressProvince",
-                            "addressDistrict",
                             "addressWard",
                             "addressDetail",
                             "documents",
@@ -39512,9 +39475,6 @@
                               "nullable": true
                             },
                             "addressProvince": {
-                              "type": "string"
-                            },
-                            "addressDistrict": {
                               "type": "string"
                             },
                             "addressWard": {
@@ -49584,10 +49544,6 @@
             "type": "string",
             "minLength": 1
           },
-          "addressDistrict": {
-            "type": "string",
-            "minLength": 1
-          },
           "addressWard": {
             "type": "string",
             "minLength": 1
@@ -49634,7 +49590,6 @@
           "legalRepName",
           "legalRepCccd",
           "addressProvince",
-          "addressDistrict",
           "addressWard",
           "addressDetail"
         ]
@@ -49681,10 +49636,6 @@
             "pattern": "^[0-9]{9,12}$"
           },
           "addressProvince": {
-            "type": "string",
-            "minLength": 1
-          },
-          "addressDistrict": {
             "type": "string",
             "minLength": 1
           },

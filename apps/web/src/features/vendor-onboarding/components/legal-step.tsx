@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ENTITY_TYPES, type DocumentType } from '@repo/shared-types';
 
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
-import { Input, Select, Stack, TaxIdField } from '@/shared/ui';
+import { Input, Select, Stack, TaxIdField, type SelectOption } from '@/shared/ui';
 
 import { DocumentSlot } from './document-slot';
 
@@ -11,12 +11,29 @@ export interface LegalStepValues {
   entityType: string;
   legalName: string;
   taxId: string;
+  /**
+   * The contact number, here rather than on step 4.
+   *
+   * The business licence carries the name, the tax id, the seat and a contact
+   * number — read once, typed once (plan/HANDOFF.md §5 item 1). It is also a
+   * NOT NULL column, so `getOrCreateDraft` cannot write a draft without it.
+   */
+  hotline: string;
   legalRepName: string;
   legalRepCccd: string;
+  /** The legal seat, in two levels: the district tier is gone (DR-0002). */
+  addressProvince: string;
+  addressWard: string;
+  addressDetail: string;
 }
 
 export interface LegalStepProps {
   values: LegalStepValues;
+  /** Provinces for the seat's address, from the public catalogue. */
+  provinces: readonly SelectOption[];
+  isLoadingProvinces: boolean;
+  /** The wards of the chosen province; disabled until there is one. */
+  wards: { options: readonly SelectOption[]; isPending: boolean; isEnabled: boolean };
   errors: Partial<Record<keyof LegalStepValues, string>>;
   isReadOnly: boolean;
   /** Fields the reviewer asked to be corrected; highlighted rather than hidden. */
@@ -35,6 +52,9 @@ export interface LegalStepProps {
  */
 export function LegalStep({
   values,
+  provinces,
+  isLoadingProvinces,
+  wards,
   errors,
   isReadOnly,
   flaggedFields,
@@ -108,6 +128,76 @@ export function LegalStep({
             isReadOnly={isReadOnly}
             onUpload={onUpload}
           />
+
+          <Input
+            /* A fixed id: the "còn thiếu" dialog focuses by id. */
+            id="legalHotline"
+            label={t('legal.hotline')}
+            placeholder={t('legal.hotlinePlaceholder')}
+            value={values.hotline}
+            error={errors.hotline}
+            disabled={isReadOnly}
+            inputMode="tel"
+            onChange={(event) => {
+              onChange('hotline', event.target.value);
+            }}
+          />
+
+          {/*
+            The seat as it reads on the licence. Same two controls as the pickup
+            address on step 4, so one hồ sơ does not show two different ways of
+            choosing a province.
+          */}
+          <fieldset className="border-0 p-0">
+            <legend className="text-label text-foreground mb-2 font-semibold">
+              {t('legal.addressHeading')}
+            </legend>
+
+            <Select
+              label={t('legal.province')}
+              value={values.addressProvince}
+              error={errors.addressProvince}
+              disabled={isReadOnly || isLoadingProvinces}
+              placeholder={
+                isLoadingProvinces ? t('legal.provinceLoading') : t('legal.provincePlaceholder')
+              }
+              options={[...provinces]}
+              onChange={(event) => {
+                onChange('addressProvince', event.target.value);
+              }}
+            />
+
+            <Select
+              className="mt-3"
+              label={t('legal.ward')}
+              value={values.addressWard}
+              error={errors.addressWard}
+              disabled={isReadOnly || !wards.isEnabled || wards.isPending}
+              placeholder={
+                wards.isEnabled
+                  ? wards.isPending
+                    ? t('legal.wardLoading')
+                    : t('legal.wardPlaceholder')
+                  : t('legal.wardNeedsProvince')
+              }
+              options={[...wards.options]}
+              onChange={(event) => {
+                onChange('addressWard', event.target.value);
+              }}
+            />
+
+            <Input
+              className="mt-3"
+              label={t('legal.addressDetail')}
+              placeholder={t('legal.addressDetailPlaceholder')}
+              value={values.addressDetail}
+              error={errors.addressDetail}
+              disabled={isReadOnly}
+              onChange={(event) => {
+                onChange('addressDetail', event.target.value);
+              }}
+            />
+          </fieldset>
         </Stack>
       </section>
 

@@ -196,6 +196,9 @@ export function VendorApplyPage() {
       {step === 2 ? (
         <LegalStep
           values={form.legal}
+          provinces={form.provinces}
+          isLoadingProvinces={form.isLoadingProvinces}
+          wards={form.legalWards}
           errors={form.legalErrors}
           isReadOnly={isReadOnly}
           flaggedFields={flaggedFields}

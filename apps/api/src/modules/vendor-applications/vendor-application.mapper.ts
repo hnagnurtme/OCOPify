@@ -26,7 +26,6 @@ export interface MappedApplication {
   legalRepName: string;
   legalRepCccd: string;
   addressProvince: string;
-  addressDistrict: string;
   addressWard: string;
   addressDetail: string;
   pickupAddressProvince: string | null;
@@ -87,7 +86,6 @@ export class VendorApplicationMapper {
       legalRepName: app.legalRepName,
       legalRepCccd: options.maskPii ? maskCccd(app.legalRepCccd) : app.legalRepCccd,
       addressProvince: app.addressProvince,
-      addressDistrict: app.addressDistrict,
       addressWard: app.addressWard,
       addressDetail: app.addressDetail,
       pickupAddressProvince: app.pickupAddressProvince,
