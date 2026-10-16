@@ -39,22 +39,24 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="bg-background flex min-h-screen flex-col items-center justify-center p-6 text-center">
-          <div className="border-border bg-card max-w-md space-y-4 rounded-2xl border p-8 shadow-sm">
-            <div className="bg-destructive/10 text-destructive mx-auto flex h-12 w-12 items-center justify-center rounded-full">
-              <AlertTriangle className="h-6 w-6" />
+          <div className="border-border bg-card rounded-overlay shadow-raised max-w-md space-y-4 border p-8">
+            <div className="bg-destructive/10 text-destructive rounded-pill mx-auto flex size-12 items-center justify-center">
+              <AlertTriangle className="size-6" />
             </div>
-            <h2 className="text-foreground text-xl font-bold">Đã xảy ra lỗi không mong muốn</h2>
-            <p className="text-muted-foreground text-xs sm:text-sm">
+            <h2 className="text-foreground text-heading font-bold">
+              Đã xảy ra lỗi không mong muốn
+            </h2>
+            <p className="text-muted-foreground text-label sm:text-body">
               Ứng dụng vừa gặp sự cố gián đoạn. Vui lòng thử tải lại trang hoặc bấm nút thử lại bên
               dưới.
             </p>
             {this.state.error && (
-              <pre className="text-2xs bg-muted text-muted-foreground max-h-32 overflow-auto rounded-lg p-2 text-left">
+              <pre className="text-caption bg-muted text-muted-foreground rounded-surface max-h-32 overflow-auto p-2 text-left">
                 {this.state.error.message}
               </pre>
             )}
             <Button type="button" onClick={this.handleReset} size="xs" className="w-full">
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="size-4" />
               Thử lại
             </Button>
           </div>

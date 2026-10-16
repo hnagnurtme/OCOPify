@@ -15,8 +15,8 @@ export function FlashSaleSection() {
 
   if (isCampaignLoading) {
     return (
-      <section className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+      <section className="max-w-storefront mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
   }
@@ -25,13 +25,13 @@ export function FlashSaleSection() {
   if (!campaign || products.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <section className="max-w-storefront mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Header với đồng hồ đếm ngược matching Figma flash_sale.png - Không viền bao ngoài */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2">
-            <Flame className="text-terracotta fill-terracotta/20 h-6 w-6 animate-pulse" />
-            <h2 className="text-foreground text-xl font-black tracking-tight sm:text-2xl">
+            <Flame className="text-terracotta fill-terracotta/20 size-6 animate-pulse" />
+            <h2 className="text-foreground text-heading sm:text-title font-black tracking-tight">
               {campaign.name || t('flashSale.defaultTitle')}
             </h2>
           </div>
@@ -42,10 +42,10 @@ export function FlashSaleSection() {
 
         <Link
           to="/catalog?flashSale=true"
-          className="text-terracotta inline-flex items-center gap-1 text-xs font-bold transition-all hover:underline sm:text-sm"
+          className="text-terracotta text-label sm:text-body inline-flex items-center gap-1 font-bold transition-all hover:underline"
         >
           <span>{t('flashSale.viewAll')}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </Link>
       </div>
 
@@ -57,7 +57,7 @@ export function FlashSaleSection() {
               (slotId) => (
                 <div
                   key={slotId}
-                  className="aspect-square animate-pulse rounded-xl bg-slate-200/60"
+                  className="rounded-overlay bg-sunken/60 aspect-square animate-pulse"
                 />
               ),
             )}

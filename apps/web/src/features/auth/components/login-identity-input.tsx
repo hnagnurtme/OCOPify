@@ -18,12 +18,12 @@ export function LoginIdentityInput({ form }: LoginIdentityInputProps) {
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor="auth-identity" className="text-foreground text-sm font-medium">
+      <label htmlFor="auth-identity" className="text-foreground text-body font-medium">
         {t('form.identityLabel')}
       </label>
       <div className="relative">
         <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <Phone className="h-4 w-4" />
+          <Phone className="size-4" />
         </span>
         <Input
           id="auth-identity"
@@ -32,7 +32,7 @@ export function LoginIdentityInput({ form }: LoginIdentityInputProps) {
           autoComplete="username"
           placeholder={t('form.identityPlaceholder')}
           error={errors.email?.message}
-          className="h-11 rounded-xl pl-10"
+          className="rounded-overlay h-11 pl-10"
         />
       </div>
     </div>

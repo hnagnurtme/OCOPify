@@ -60,29 +60,29 @@ export function CountdownTimer({ endsAt, serverTime, className, onExpire }: Coun
   const pad = (n: number) => String(n).padStart(2, '0');
 
   return (
-    <div className={cn('inline-flex items-center gap-2 text-xs font-bold', className)}>
-      <Clock className="text-destructive h-4 w-4 shrink-0 animate-pulse" />
+    <div className={cn('text-label inline-flex items-center gap-2 font-bold', className)}>
+      <Clock className="text-destructive size-4 shrink-0 animate-pulse" />
       <span className="text-muted-foreground font-medium">
         {t('flashSale.endsIn', { defaultValue: 'Kết thúc sau:' })}
       </span>
-      <div className="flex items-center gap-1 font-mono text-sm">
+      <div className="text-body flex items-center gap-1 font-mono">
         {timeLeft.days > 0 && (
           <>
-            <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+            <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
               {pad(timeLeft.days)}d
             </span>
             <span className="text-terracotta font-black">:</span>
           </>
         )}
-        <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+        <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
           {pad(timeLeft.hours)}
         </span>
         <span className="text-terracotta font-black">:</span>
-        <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+        <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
           {pad(timeLeft.minutes)}
         </span>
         <span className="text-terracotta font-black">:</span>
-        <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+        <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
           {pad(timeLeft.seconds)}
         </span>
       </div>

@@ -11,19 +11,19 @@ export interface OcopifyLogoProps {
 export function OcopifyLogo({ className, variant = 'full', size = 'md' }: OcopifyLogoProps) {
   const sizeClasses = {
     sm: {
-      emblem: 'h-8 w-8',
-      title: 'text-base',
-      subtitle: 'text-[9px]',
+      emblem: 'size-8',
+      title: 'text-body',
+      subtitle: 'text-caption',
     },
     md: {
-      emblem: 'h-10 w-10',
-      title: 'text-xl',
-      subtitle: 'text-[10px]',
+      emblem: 'size-10',
+      title: 'text-heading',
+      subtitle: 'text-caption',
     },
     lg: {
-      emblem: 'h-14 w-14',
-      title: 'text-2xl',
-      subtitle: 'text-xs',
+      emblem: 'size-14',
+      title: 'text-title',
+      subtitle: 'text-label',
     },
   }[size];
 

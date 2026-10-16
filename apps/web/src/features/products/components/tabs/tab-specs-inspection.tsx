@@ -61,16 +61,16 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
       {/* Left Column: Specifications Table & Producer Description (7 cols) */}
       <div className="space-y-6 lg:col-span-7">
         <div>
-          <h3 className="text-foreground mb-3 text-base font-bold">{t('specs.tableTitle')}</h3>
-          <div className="border-border bg-card overflow-hidden rounded-xl border">
-            <table className="w-full text-left text-xs sm:text-sm">
+          <h3 className="text-foreground text-body mb-3 font-bold">{t('specs.tableTitle')}</h3>
+          <div className="border-border bg-card rounded-overlay overflow-hidden border">
+            <table className="text-label sm:text-body w-full text-left">
               <tbody className="divide-border divide-y">
                 {specsRows.map((row, idx) => (
                   <tr key={row.label} className={idx % 2 === 0 ? 'bg-muted/10' : 'bg-transparent'}>
                     <td className="text-muted-foreground w-1/3 p-3 font-medium">{row.label}</td>
                     <td
                       className={`p-3 font-medium ${
-                        row.isHighlighted ? 'font-bold text-[#15803D]' : 'text-foreground'
+                        row.isHighlighted ? 'text-primary font-bold' : 'text-foreground'
                       }`}
                     >
                       {row.value}
@@ -84,12 +84,12 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
 
         {/* Dynamic Producer Description & Guide Box */}
         {product.description && (
-          <div className="rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] p-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#15803D]">
-              <Sparkles className="h-4 w-4" />
+          <div className="rounded-overlay border-primary-100 bg-primary-50 border p-5">
+            <div className="text-body text-primary mb-3 flex items-center gap-2 font-bold">
+              <Sparkles className="size-4" />
               <span>Mô tả & Hướng dẫn sử dụng</span>
             </div>
-            <div className="text-foreground/80 whitespace-pre-line text-xs leading-relaxed sm:text-sm">
+            <div className="text-foreground/80 text-label sm:text-body whitespace-pre-line leading-relaxed">
               {product.description}
             </div>
           </div>
@@ -98,11 +98,11 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
 
       {/* Right Column: OCOP Certificate (5 cols) */}
       <div className="lg:col-span-5">
-        <div className="border-border bg-muted/30 rounded-2xl border p-5">
+        <div className="border-border bg-muted/30 rounded-overlay border p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-foreground text-base font-bold">{t('specs.certTitle')}</h3>
-            <span className="text-2xs flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-amber-800">
-              <FileCheck className="h-3.5 w-3.5 text-amber-600" />
+            <h3 className="text-foreground text-body font-bold">{t('specs.certTitle')}</h3>
+            <span className="text-caption rounded-pill border-ocop-star bg-ocop-star-light text-ocop-star-foreground flex items-center gap-1 border px-2.5 py-0.5 font-bold">
+              <FileCheck className="text-ocop-star size-3.5" />
               <span>OCOP {product.ocopStarRating} Sao</span>
             </span>
           </div>
@@ -113,7 +113,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             onClick={() => {
               setIsCertLightboxOpen(true);
             }}
-            className="border-border shadow-xs group relative aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-xl border bg-white text-left transition-transform duration-200 hover:shadow-md"
+            className="border-border shadow-xs rounded-overlay hover:shadow-raised group relative aspect-[3/4] w-full cursor-pointer overflow-hidden border bg-white text-left transition-transform duration-200"
           >
             <img
               src={certImageUrl}
@@ -122,19 +122,19 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             />
             {/* Hover overlay hint */}
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <span className="text-foreground flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold shadow-lg">
-                <ZoomIn className="h-4 w-4 text-emerald-600" />
+              <span className="text-foreground rounded-overlay shadow-floating text-label flex items-center gap-1.5 bg-white/95 px-3 py-1.5 font-bold">
+                <ZoomIn className="text-primary size-4" />
                 <span>{t('specs.viewCertificate')}</span>
               </span>
             </div>
           </button>
 
           {/* Caption */}
-          <div className="text-muted-foreground mt-3 space-y-0.5 text-center text-xs">
+          <div className="text-muted-foreground text-label mt-3 space-y-0.5 text-center">
             <p className="text-foreground font-bold">
               Giấy chứng nhận sản phẩm OCOP {product.ocopStarRating} Sao Quốc Gia
             </p>
-            <p className="text-2xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {authority} • Quyết định số: {certNumber}
             </p>
           </div>

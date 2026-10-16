@@ -18,7 +18,7 @@ export function VendorRelatedCollections({
 
   return (
     <section className="mb-8 mt-12">
-      <h2 className="mb-5 text-lg font-bold text-gray-900 sm:text-xl">
+      <h2 className="text-heading sm:text-heading text-foreground mb-5 font-bold">
         {t('collections.otherCollections')}
       </h2>
 
@@ -34,9 +34,9 @@ export function VendorRelatedCollections({
             <Link
               key={col.id}
               to={`/vendors/${vendorSlug}/collections/${col.slug}`}
-              className="shadow-2xs group flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white p-3 transition-all duration-200 hover:shadow-md"
+              className="shadow-2xs rounded-surface hover:shadow-raised border-border group flex flex-col overflow-hidden border bg-white p-3 transition-all duration-200"
             >
-              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md bg-gray-100">
+              <div className="rounded-control bg-muted relative aspect-[16/9] w-full overflow-hidden">
                 <img
                   src={coverUrl}
                   alt={col.title}
@@ -45,10 +45,10 @@ export function VendorRelatedCollections({
               </div>
 
               <div className="flex items-center justify-between px-1 pt-3">
-                <h3 className="truncate text-sm font-bold text-gray-900 transition-colors group-hover:text-[#15803D] sm:text-base">
+                <h3 className="text-body sm:text-body text-foreground group-hover:text-primary truncate font-bold transition-colors">
                   {col.title}
                 </h3>
-                <span className="shrink-0 rounded-full bg-[#E8F5E9] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                <span className="rounded-pill text-label bg-primary-50 text-primary shrink-0 px-2.5 py-0.5 font-semibold">
                   {col.productCount} {t('collections.productsCount')}
                 </span>
               </div>

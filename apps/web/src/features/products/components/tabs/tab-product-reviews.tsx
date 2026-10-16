@@ -67,19 +67,19 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
   return (
     <div className="space-y-6">
       {/* Reviews Summary & Filter Header */}
-      <div className="border-border bg-card shadow-xs flex flex-col gap-6 rounded-2xl border p-6 lg:flex-row lg:items-center">
+      <div className="border-border bg-card shadow-xs rounded-overlay flex flex-col gap-6 border p-6 lg:flex-row lg:items-center">
         {/* Left: Overall Score */}
         <div className="border-border flex flex-col items-center justify-center pr-0 lg:border-r lg:pr-8">
-          <div className="flex items-baseline gap-1 text-3xl font-extrabold text-amber-500 sm:text-4xl">
+          <div className="text-display sm:text-display text-ocop-star flex items-baseline gap-1 font-extrabold">
             <span>{summary.averageRating.toFixed(1)}</span>
-            <span className="text-muted-foreground text-sm font-semibold">
+            <span className="text-muted-foreground text-body font-semibold">
               {t('reviews.scoreOutOf')}
             </span>
           </div>
 
           <div className="mt-1 flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <Star key={star} className="fill-ocop-star text-ocop-star size-4" />
             ))}
           </div>
         </div>
@@ -93,9 +93,9 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
               handleFilterClick(undefined, undefined);
             }}
             className={cn(
-              'rounded-xl px-4 py-2 text-xs font-semibold transition-all',
+              'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
               isAllActive
-                ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
+                ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
                 : 'border-border bg-card text-foreground hover:bg-muted/50 border',
             )}
           >
@@ -114,9 +114,9 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
                   handleFilterClick(star, undefined);
                 }}
                 className={cn(
-                  'rounded-xl px-4 py-2 text-xs font-semibold transition-all',
+                  'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
                   isStarActive
-                    ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
+                    ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
                     : 'border-border bg-card text-foreground hover:bg-muted/50 border',
                 )}
               >
@@ -133,9 +133,9 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
                 handleFilterClick(undefined, true);
               }}
               className={cn(
-                'rounded-xl px-4 py-2 text-xs font-semibold transition-all',
+                'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
                 selectedHasMedia === true
-                  ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
+                  ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
                   : 'border-border bg-card text-foreground hover:bg-muted/50 border',
               )}
             >
@@ -148,11 +148,11 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
       {/* Review Cards List */}
       <div className="divide-border divide-y">
         {isLoading ? (
-          <div className="text-muted-foreground py-12 text-center text-sm">
+          <div className="text-muted-foreground text-body py-12 text-center">
             Đang tải danh sách đánh giá...
           </div>
         ) : reviews.length === 0 ? (
-          <div className="text-muted-foreground py-12 text-center text-sm">
+          <div className="text-muted-foreground text-body py-12 text-center">
             {t('reviews.empty')}
           </div>
         ) : (
@@ -208,7 +208,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
     <div className="py-5">
       <div className="flex items-start gap-3">
         {/* Reviewer Avatar */}
-        <div className="border-border bg-muted flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border">
+        <div className="border-border bg-muted rounded-pill flex size-10 shrink-0 items-center justify-center overflow-hidden border">
           {review.reviewerAvatarUrl ? (
             <img
               src={review.reviewerAvatarUrl}
@@ -216,7 +216,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
               className="h-full w-full object-cover"
             />
           ) : (
-            <span className="text-muted-foreground text-sm font-bold">
+            <span className="text-muted-foreground text-body font-bold">
               {review.reviewerName.charAt(0).toUpperCase()}
             </span>
           )}
@@ -226,10 +226,10 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
         <div className="flex-1 space-y-1.5">
           {/* Name & Stars */}
           <div className="flex items-center gap-2">
-            <span className="text-foreground text-sm font-bold">{review.reviewerName}</span>
+            <span className="text-foreground text-body font-bold">{review.reviewerName}</span>
             {review.isVerifiedPurchase && (
-              <span className="text-2xs flex items-center gap-1 font-medium text-emerald-600">
-                <CheckCircle2 className="h-3 w-3" />
+              <span className="text-caption text-primary flex items-center gap-1 font-medium">
+                <CheckCircle2 className="size-3" />
                 <span>{t('reviews.verified')}</span>
               </span>
             )}
@@ -241,15 +241,15 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
               <Star
                 key={star}
                 className={cn(
-                  'h-3.5 w-3.5',
-                  star <= review.rating ? 'fill-amber-400 text-amber-400' : 'fill-muted text-muted',
+                  'size-3.5',
+                  star <= review.rating ? 'fill-ocop-star text-ocop-star' : 'fill-muted text-muted',
                 )}
               />
             ))}
           </div>
 
           {/* Meta: Timestamp & Variant */}
-          <div className="text-muted-foreground text-xs">
+          <div className="text-muted-foreground text-label">
             <span>{formattedDate}</span>
             {review.variantName && (
               <>
@@ -260,7 +260,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
           </div>
 
           {/* Review Text */}
-          <p className="text-foreground pt-1 text-sm leading-relaxed">{review.content}</p>
+          <p className="text-foreground text-body pt-1 leading-relaxed">{review.content}</p>
 
           {/* Media Attachments (Photos / Videos) */}
           {review.media.length > 0 && (
@@ -272,7 +272,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                   onClick={() => {
                     onPreviewMedia(item);
                   }}
-                  className="border-border group relative aspect-square h-16 w-16 cursor-pointer overflow-hidden rounded-xl border bg-black/5 hover:opacity-90"
+                  className="border-border rounded-overlay group relative aspect-square size-16 cursor-pointer overflow-hidden border bg-black/5 hover:opacity-90"
                 >
                   <img
                     src={item.thumbnailUrl ?? item.url}
@@ -281,7 +281,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                   />
                   {item.type === 'VIDEO' && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">
-                      <Play className="h-4 w-4 fill-current" />
+                      <Play className="size-4 fill-current" />
                       <span className="text-3xs absolute bottom-1 right-1 rounded bg-black/60 px-1 font-bold">
                         0:08
                       </span>
@@ -294,9 +294,9 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
 
           {/* Vendor Reply Banner */}
           {review.vendorReply && (
-            <div className="bg-muted/40 mt-3 rounded-xl border-l-4 border-[#15803D] p-3 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-[#15803D]">
-                <MessageSquare className="h-3.5 w-3.5" />
+            <div className="bg-muted/40 rounded-overlay text-label border-primary mt-3 border-l-4 p-3">
+              <div className="text-primary flex items-center gap-1.5 font-bold">
+                <MessageSquare className="size-3.5" />
                 <span>{t('reviews.vendorReply')}</span>
               </div>
               <p className="text-foreground/90 mt-1 leading-relaxed">{review.vendorReply}</p>
@@ -304,16 +304,16 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
           )}
 
           {/* Helpful Button */}
-          <div className="text-muted-foreground flex items-center gap-4 pt-2 text-xs">
+          <div className="text-muted-foreground text-label flex items-center gap-4 pt-2">
             <button
               type="button"
               onClick={handleHelpfulClick}
               className={cn(
                 'flex items-center gap-1.5 transition-colors',
-                isHelpfulClicked ? 'font-semibold text-[#15803D]' : 'hover:text-foreground',
+                isHelpfulClicked ? 'text-primary font-semibold' : 'hover:text-foreground',
               )}
             >
-              <ThumbsUp className="h-3.5 w-3.5" />
+              <ThumbsUp className="size-3.5" />
               <span>{t('reviews.helpful', { count: helpfulCount })}</span>
             </button>
           </div>

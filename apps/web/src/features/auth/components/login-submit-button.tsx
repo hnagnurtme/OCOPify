@@ -20,13 +20,13 @@ export function LoginSubmitButton({ isSubmitting }: LoginSubmitButtonProps) {
     >
       {isSubmitting ? (
         <>
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="size-4 animate-spin" />
           <span>{t('form.submitting')}</span>
         </>
       ) : (
         <>
           <span>{t('form.submit')}</span>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="size-4" />
         </>
       )}
     </Button>

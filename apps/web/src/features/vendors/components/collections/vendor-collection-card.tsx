@@ -21,10 +21,10 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
   return (
     <Link
       to={`/vendors/${vendorSlug}/collections/${collection.slug}`}
-      className="shadow-2xs group flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white p-4 transition-all duration-200 hover:shadow-md"
+      className="shadow-2xs rounded-surface hover:shadow-raised border-border group flex flex-col overflow-hidden border bg-white p-4 transition-all duration-200"
     >
       {/* 1. Collection Banner Image */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-gray-900">
+      <div className="rounded-surface bg-base-900 relative aspect-[16/9] w-full overflow-hidden">
         <img
           src={coverUrl}
           alt={collection.title}
@@ -35,10 +35,10 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
 
         {/* Title and Product count inside banner */}
         <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-          <h3 className="drop-shadow-xs text-base font-bold leading-tight text-white sm:text-lg">
+          <h3 className="drop-shadow-xs text-body sm:text-heading font-bold leading-tight text-white">
             {collection.title}
           </h3>
-          <span className="shadow-xs shrink-0 rounded-sm bg-[#15803D] px-2.5 py-0.5 text-xs font-semibold text-white">
+          <span className="shadow-xs rounded-inner text-label bg-primary shrink-0 px-2.5 py-0.5 font-semibold text-white">
             {collection.productCount} {t('collections.productsCount')}
           </span>
         </div>
@@ -46,7 +46,7 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
 
       {/* 2. Bottom Preview Section: "XEM NHANH SẢN PHẨM NỔI BẬT" */}
       <div className="flex flex-col gap-2 pt-3.5">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+        <div className="text-muted-foreground text-caption font-semibold uppercase tracking-wider">
           {t('collections.quickPreview')}
         </div>
 
@@ -56,7 +56,7 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
             collection.previewThumbnails.map((thumbUrl, idx) => (
               <div
                 key={thumbUrl}
-                className="shadow-2xs h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white bg-gray-100"
+                className="shadow-2xs rounded-pill bg-muted size-9 shrink-0 overflow-hidden border border-white"
               >
                 <img
                   src={thumbUrl}
@@ -66,14 +66,14 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
               </div>
             ))
           ) : (
-            <div className="py-1 text-xs italic text-gray-400">
+            <div className="text-label text-muted-foreground py-1 italic">
               {t('collections.emptyProducts')}
             </div>
           )}
 
           {/* Remaining count badge +N */}
           {collection.remainingProductCount > 0 && (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8F5E9] text-xs font-bold text-[#15803D]">
+            <div className="rounded-pill text-label bg-primary-50 text-primary flex size-9 shrink-0 items-center justify-center font-bold">
               +{collection.remainingProductCount}
             </div>
           )}

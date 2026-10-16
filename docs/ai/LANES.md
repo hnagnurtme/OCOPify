@@ -16,11 +16,11 @@ owner: Solution Architecture
 
 ## 1. Số cơ sở (Gate 0)
 
-| Chỉ số                                  | Giá trị cơ sở        | Ngày đo    | Điều kiện                    |
-| :-------------------------------------- | :------------------- | :--------- | :--------------------------- |
-| `node scripts/check-ui-conventions.mjs` | 864 vi phạm          | 2026-10-16 | Không lane nào được làm tăng |
-| `just test`                             | 391 test xanh        | 2026-10-17 | Không giảm                   |
-| i18n parity vi/en                       | 8 namespace, 612 key | 2026-10-17 | Khớp tuyệt đối               |
+| Chỉ số                                  | Giá trị cơ sở        | Ngày đo    | Điều kiện                                                          |
+| :-------------------------------------- | :------------------- | :--------- | :----------------------------------------------------------------- |
+| `node scripts/check-ui-conventions.mjs` | **0 vi phạm**        | 2026-10-17 | Phải giữ 0 — nay nằm trong `just verify`, nên vi phạm mới là CI đỏ |
+| `just test`                             | 391 test xanh        | 2026-10-17 | Không giảm                                                         |
+| i18n parity vi/en                       | 8 namespace, 612 key | 2026-10-17 | Khớp tuyệt đối                                                     |
 
 Đo lại và cập nhật bảng này sau mỗi lần merge vào `feat/vendor-admin`.
 
@@ -43,19 +43,21 @@ owner: Solution Architecture
 > Theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1.
 >
 > Một chỗ còn lệch, chưa ai giải thích: `shared/ui` chiếm 43 trong số đó, trong khi `plan/HANDOFF.md` §2 bước 4 ghi 61 primitive port vào với **0 vi phạm**. Lane `ui-foundation` kiểm lại khi dọn tới vùng này.
+>
+> **Đã dọn hết ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md): 864 → 691 → 512 → 486 → 243 → 42 → 11 → **0**. Hai công tắc đã bật trong cùng PR: `--color-*: initial` trong `@theme` và `lint-ui` trong recipe `verify`. Vi phạm mới từ nay là CI đỏ, không phải một con số để theo dõi. Về câu lệch ở trên: 43 vi phạm trong `shared/ui` là `text-sm`, `rounded-lg`, `h-4 w-4` và tương tự — tức primitive port từ `rts` đúng về **token màu** nhưng vẫn mang class Tailwind mặc định cho cỡ chữ, radius và icon. Hai câu đều đúng một nửa, và cả hai nay vô hiệu.
 
 ---
 
 ## 2. Lane
 
-| Lane            | Chủ (model) | Nhánh                     | Trạng thái                 | Commit cuối | Việc tiếp theo                                                         | Chặn bởi                                                                                                                             |
-| :-------------- | :---------- | :------------------------ | :------------------------- | :---------- | :--------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một**, đã merge | xem §5      | Lane rảnh. Nợ còn lại của lane: không có                               | —                                                                                                                                    |
-| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu               | —           | Khai sẵn 6 route + nav registry                                        | —                                                                                                                                    |
-| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu               | —           | `ApplicationStatusPage` (plan §5.3), rồi nối bước 4 vào reference data | Hai việc kế thừa từ `contract`: thay `PAYOUT_BANKS` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì nhồi mã vào `bankName` — §4e |
-| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu               | —           | ApprovalsTab (plan §5.4)                                               | `data-table` từ `ui-foundation`                                                                                                      |
-| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu               | —           | `SupportModal` thay dead link `#support`                               | —                                                                                                                                    |
-| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu               | —           | 5 kịch bản E2E                                                         | `vendor` + `admin`                                                                                                                   |
+| Lane            | Chủ (model) | Nhánh                     | Trạng thái                 | Commit cuối | Việc tiếp theo                                                                       | Chặn bởi                                                                                                                             |
+| :-------------- | :---------- | :------------------------ | :------------------------- | :---------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một**, đã merge | xem §5      | Lane rảnh. Nợ còn lại của lane: không có                                             | —                                                                                                                                    |
+| `ui-foundation` | Opus 5      | `feat/lane-ui-foundation` | **Xong đợt một**           | xem §5      | Lane rảnh. `lint-ui` về 0, hai công tắc đã bật, bốn entry sidebar đã xử lý (DR-0007) | —                                                                                                                                    |
+| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu               | —           | `ApplicationStatusPage` (plan §5.3), rồi nối bước 4 vào reference data               | Hai việc kế thừa từ `contract`: thay `PAYOUT_BANKS` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì nhồi mã vào `bankName` — §4e |
+| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu               | —           | ApprovalsTab (plan §5.4)                                                             | `data-table` từ `ui-foundation`                                                                                                      |
+| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu               | —           | `SupportModal` thay dead link `#support`                                             | —                                                                                                                                    |
+| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu               | —           | 5 kịch bản E2E                                                                       | `vendor` + `admin`                                                                                                                   |
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
@@ -86,14 +88,15 @@ Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã
 
 ## 4. Nợ đã biết, không phải việc của lane nào trừ khi ghi rõ
 
-| Nợ                                                                                    | Chủ             | Ghi chú                                                                                                                                  |
-| :------------------------------------------------------------------------------------ | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| 864 vi phạm `lint-ui`                                                                 | `ui-foundation` | Phân bố theo nhóm: plan §2.7b                                                                                                            |
-| `--color-*: initial` và `lint-ui` trong `verify` chưa bật                             | `ui-foundation` | Chỉ bật khi đã về 0, cùng một PR                                                                                                         |
-| 3 token alias có `TODO(ui-tokens)` trong `globals.css`, 33 call site                  | `ui-foundation` | Thay call site rồi xoá block alias                                                                                                       |
-| `features/auth/index.ts` còn re-export `AbilityContext`/`AbilityProvider`/`CanAction` | `auth-polish`   | Xoá khi đã sửa hết call site                                                                                                             |
-| ~~`.env` local: `DATABASE_URL` sai mật khẩu~~                                         | —               | **Đã sửa 2026-10-16**, xem §4b. Lời khuyên `$$Secure` trong `plan/HANDOFF.md` §7 sai                                                     |
-| ~~`FIGMA_API_KEY` để nguyên văn trong `.mcp.json`~~                                   | người           | **Đã sửa 2026-10-16**: `.mcp.json` và `.agents/mcp_config.json` nay đọc `${FIGMA_API_KEY}`. Việc còn lại của người: **xoay token Figma** |
+| Nợ                                                                                        | Chủ           | Ghi chú                                                                                                                                                                                                            |
+| :---------------------------------------------------------------------------------------- | :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~~864 vi phạm `lint-ui`~~                                                                 | —             | **Đã về 0 ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md)                                                                                                    |
+| ~~`--color-*: initial` và `lint-ui` trong `verify` chưa bật~~                             | —             | **Đã bật 2026-10-17**, cùng PR với lần về 0. `bg-slate-500` nay không compile được                                                                                                                                 |
+| ~~3 token alias có `TODO(ui-tokens)` trong `globals.css`, 33 call site~~                  | —             | **Đã xoá 2026-10-17** cùng với call site cuối                                                                                                                                                                      |
+| Chuỗi tiếng Việt hard-code trong `features/home`, `features/vendors`, `features/products` | chưa có chủ   | Thấy khi dọn emoji: menu phân hạng sao OCOP trong `storefront-header.tsx` in chữ trực tiếp trong JSX, không qua locale. Plan §10 đòi mọi chuỗi UI có ở cả `vi` và `en`. Lane storefront chưa tồn tại trong bảng §2 |
+| `features/auth/index.ts` còn re-export `AbilityContext`/`AbilityProvider`/`CanAction`     | `auth-polish` | Xoá khi đã sửa hết call site                                                                                                                                                                                       |
+| ~~`.env` local: `DATABASE_URL` sai mật khẩu~~                                             | —             | **Đã sửa 2026-10-16**, xem §4b. Lời khuyên `$$Secure` trong `plan/HANDOFF.md` §7 sai                                                                                                                               |
+| ~~`FIGMA_API_KEY` để nguyên văn trong `.mcp.json`~~                                       | người         | **Đã sửa 2026-10-16**: `.mcp.json` và `.agents/mcp_config.json` nay đọc `${FIGMA_API_KEY}`. Việc còn lại của người: **xoay token Figma**                                                                           |
 
 ---
 
