@@ -26,5 +26,9 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0011](0011-pham-vi-man-quan-ly-nguoi-dung.md) | `/admin/users` ship nửa đọc cộng ba hành động đảo được | `admin-users` | Đã chốt | 2026-10-17 |
 | [DR-0012](0012-quyen-tren-san-pham-cua-gian-hang.md) | Gian hàng gửi duyệt, sàn xuất bản; RLS `vendor` cho bốn bảng sản phẩm | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
 | [DR-0013](0013-pham-vi-man-quan-gian-hang.md) | `/admin/vendors` ship danh sách cộng ba hành động; `OFFLINE` là công tắc hiển thị | `admin-vendors` | Đã chốt | 2026-10-17 |
+| [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả `id`, nếu không không màn nào tạo được sản phẩm | `contract` | Đã chốt | 2026-10-17 |
+| [DR-0016](0016-man-kiem-duyet-san-pham-cua-san.md) | `/admin/products` là màn Kiểm duyệt Sản phẩm; `/vendor/products` đòi phiên gắn gian hàng | `vendor-catalog` + `ui-foundation` | Đã chốt | 2026-10-17 |
+| [DR-0014](0014-be-mat-quan-san-pham-cua-gian-hang.md) | Một route `/vendor/products`, bảng sửa tồn kho tại chỗ, tab thứ năm `Tất cả` làm mặc định | `vendor-catalog` | Đã chốt | 2026-10-17 |
+| [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả thêm `id`, để màn hình đặt được `originProvinceId` | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

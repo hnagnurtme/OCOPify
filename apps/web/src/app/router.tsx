@@ -54,6 +54,12 @@ const VendorDashboardPage = lazy(() =>
   })),
 );
 
+const VendorProductsPage = lazy(() =>
+  import('@/features/vendor-catalog').then((module) => ({
+    default: module.VendorProductsPage,
+  })),
+);
+
 const ApplicationsListPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.ApplicationsListPage,
@@ -128,7 +134,7 @@ export function AppRouter() {
               three lanes swap the element for their page and touch nothing else
               in this file (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
             */}
-            <Route path="/vendor/products" element={<UnderConstruction />} />
+            <Route path="/vendor/products" element={<VendorProductsPage />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
           </Route>
