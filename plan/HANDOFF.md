@@ -1,0 +1,167 @@
+# Handoff — Vendor Onboarding, bước 1–5 của `plan/01-plan.md`
+
+> **Viết cho:** phiên làm việc tiếp theo (người hoặc agent) nhận lại nhánh này.
+>
+> **Ngày:** 2026-10-16. **Nhánh:** `feat/vendor`. Đã commit thành 9 commit; `git log --oneline eb4b6f0..HEAD` là toàn bộ phiên này.
+>
+> **Đọc kèm:** [`plan/01-plan.md`](01-plan.md) là kế hoạch gốc, §13 là thứ tự 11 bước. Tài liệu này nói **đã làm đến đâu**, **chỗ nào đang vỡ**, và **việc tiếp theo là gì**.
+
+---
+
+## 1. Trạng thái một dòng
+
+Bước 1–5 của §13 **xong và xanh**. Mọi gate đều pass.
+
+| Gate                                    | Trạng thái                                                   |
+| :-------------------------------------- | :----------------------------------------------------------- |
+| `pnpm lint`                             | ✅ 7/7 package                                               |
+| `pnpm typecheck`                        | ✅ 7/7 package                                               |
+| `pnpm test`                             | ✅ 356 test — api 236, web 98, shared-types 22               |
+| `pnpm --filter web build`               | ✅                                                           |
+| `node scripts/check-ui-conventions.mjs` | ⚠️ 669 vi phạm, **0 trong code mới** (nợ cũ, xem plan §2.7b) |
+| i18n vi/en parity                       | ✅ 7 namespace, 527 key, khớp tuyệt đối                      |
+
+**Việc đầu tiên của phiên sau:** §6 mục 1 — reference data cho bước 4 của wizard (`provinces`/`districts`/`wards`/`banks`), hiện trả `[]` với `TODO(provinces)`. Không có nó thì bước 4 không điền được địa chỉ lấy hàng.
+
+## 2. Đã xong, có thể tin được
+
+### Bước 1 — Backend trả `context` (blocker cũ, đã mở)
+
+`AuthBody.context` và `MeBody.context` nay có mặt trên `/auth/login`, `/auth/refresh`, `/auth/me`. Tính bằng `AuthorizationContextService.resolveUserContext(user.id, user.role, user.vendorId)` — **cùng hàm, cùng đầu vào** với `JwtAuthGuard`, nên ability client dựng không thể lệch ability API cưỡng chế. Có test khẳng định đúng ba tham số đó.
+
+Chuỗi đi hết: `refresh.ts` → `main.tsx` handler → `useAuthStore.setAuth` → `AbilityProvider` → `defineAbilityFor`. Test `H9` trong `auth-rehydration.test.tsx` chứng minh một refresh mang vendor context làm `activeVendorId` xuất hiện trong store.
+
+Dọn kèm: bỏ hết `as never` trên đường này, thêm `lib/http/session-user.ts` làm một shape duy nhất cho user, `broadcastRefreshed` nay mang cả `context` (thiếu nó thì tab thứ hai mất quyền vendor một mình).
+
+### Bước 2 — Ability đúng tầng
+
+| Thứ                            | Ở đâu bây giờ                                        |
+| :----------------------------- | :--------------------------------------------------- |
+| `AbilityContext`, `useAbility` | `apps/web/src/lib/auth/ability-context.ts`           |
+| `AbilityProvider`              | `apps/web/src/entities/session/ability-provider.tsx` |
+| `CanAction`                    | `apps/web/src/shared/ui/can-action.tsx`              |
+
+`features/auth/index.ts` còn re-export cả ba để import cũ không vỡ — **xoá được** khi đã sửa hết call site.
+
+`CanAction` viết lại: thêm `mode="disable"` (giữ control, `disabled` + `aria-disabled` + `title`), bỏ prop chết `passThrough`, bỏ `as never` bằng `Parameters<AppAbility['can']>[1]`. 4 test mới P7–P10.
+
+### Bước 3 — Schema dùng chung + migration
+
+`packages/shared-types/src/domain/vendor-application.schema.ts` là **nguồn duy nhất** của luật. API bọc bằng `createZodDto`, web `.pick()` theo bước. Gồm:
+
+- `normalizeTaxId` — nhận cả `0101234567001` và `0101234567-001`, chuẩn hoá về dạng có gạch. **Câu hỏi mở số 2 của plan đã chốt.**
+- `isoDateSchema` — ngày đi trên wire là `YYYY-MM-DD`, **không** phải `z.coerce.date()`: coerce không có biểu diễn OpenAPI nên contract sinh ra `unknown` và web mất field.
+- `VENDOR_APPLICATION_STEPS` + `stepForField` — bản đồ field→bước, dùng cho cả wizard và modal "yêu cầu bổ sung" của admin.
+
+Migration `apps/api/drizzle/0013_wooden_shocker.sql` **đã apply**: `hotline_zalo_enabled`, `pickup_address_province/district/ward`.
+
+`zod` của `shared-types` phải **khớp đúng version** với `apps/api` (`3.25.76`). Lệch version → `createZodDto` mất type và `dto.productName` báo không tồn tại. Đã gặp, đã sửa.
+
+**Lưu ý vận hành:** `packages/shared-types` build ra `dist/`, nên sau khi sửa schema phải `pnpm --filter @repo/shared-types build` trước khi `api typecheck` thấy thay đổi.
+
+### Bước 4 — 61 primitive trong `shared/ui`
+
+Port từ `/Users/anhnon/Viot/rts/apps/web/src/shared/ui/` (cùng gốc boilerplate, cùng bộ token). **0 vi phạm `lint-ui`** trong toàn bộ số này.
+
+Sửa khi port, đều là lỗi thật:
+
+- `primary-solid*` → `primary*`: ramp đó tồn tại ở `rts` vì brand vàng không thể vừa làm text vừa làm fill; xanh OCOPify làm được cả hai.
+- **5 primitive không tự sinh `id`** (`input`, `textarea`, `number-field`, `datetime-field`, `select`) → `<label>` không nối được control, `getByLabelText` không tìm thấy, screen reader không đọc tên. `rts` không lộ vì form của nó luôn truyền `id`. Nay dùng `useId()`.
+- `hintId` gác theo `id === undefined` nên hint không bao giờ nối được khi id tự sinh.
+- `otp-input` có `id` bắt buộc → trả lại, không generate.
+
+Viết mới 3 cái đặc thù: `upload-progress` (có state `confirming` riêng cho nhịp 3 của R2), `tax-id-field` (format khi gõ, không validate), `address-select` (cascade, khoá cấp dưới khi cấp trên chưa trả lời). 13 test trong `apps/web/test/shared-ui-onboarding.test.tsx`.
+
+Dependency mới: `class-variance-authority`, `@radix-ui/react-dropdown-menu`, `@fontsource-variable/inter`.
+
+### Ngoài §13 — hạ tầng local + mail
+
+- `docker compose`: thêm **Mailpit** (1025 SMTP, 8025 UI, `just mail`) và **MinIO** (9000 API, 9001 console, `just storage`, 2 bucket tạo lúc boot). Đã verify thật: 2 container healthy, 3 mail gửi qua SMTP, HTML đọc được ở `:8025`.
+- `R2_ENDPOINT` trỏ S3 client sang MinIO và bật `forcePathStyle`. Để trống → về R2 thật.
+- `core/mail`: vá **2 lỗi bảo mật** (không escape HTML khi render template; OTP bị log ở mọi môi trường), thêm `_layout.html` dùng chung + `notification.html`, preheader, phần `text:` thuần, 12 test (trước đó 0).
+- `accept`/`reject`/`request-info` nay **gửi mail**, sau khi transaction commit. **Câu hỏi mở số 1 của plan đã chốt.**
+- `42501` → 403 trong `global-exception.filter.ts` + test.
+- `docs/rules/11-ui-design-system.md` (387 dòng) + `scripts/check-ui-conventions.mjs` + `just lint-ui`. `globals.css` dựng lại hai tầng, 476 dòng, có dark mode.
+
+---
+
+## 3. Bước 5 — đã xong
+
+```
+apps/web/src/app/navigation/nav.ts          ← registry, guardFor(), visibleNavEntries()
+apps/web/src/app/navigation/{sidebar,header,user-menu}.tsx
+apps/web/src/app/layouts/{app-layout,wizard-layout,use-sidebar-collapsed}
+apps/web/src/entities/vendor-application/   ← destinationFor(), ApplicationStatusBadge
+apps/web/src/features/vendor-onboarding/
+  endpoints.ts  types.ts  index.ts
+  api/          keys, use-my-application, use-save-application, use-submit-application,
+                use-products, use-upload-document, upload-document
+  components/   legal-step, certification-step, storefront-step, document-slot
+  hooks/        use-wizard-step, use-draft-storage
+  pages/        vendor-apply-page, application-status-page, use-apply-form
+  schemas/      wizard.schema.ts
+apps/web/src/features/compliance-review/
+  api/          keys, use-applications, use-application-detail, use-review-actions
+  components/   event-timeline, reject-modal, revision-modal
+  pages/        applications-list-page, application-detail-page
+  sla.ts        index.ts
+apps/web/src/features/vendor-dashboard/     ← trang tối thiểu để route /vendor không vỡ
+```
+
+`RouteGuard` lấy predicate từ `guardFor(location.pathname)` khi không được truyền `checkAbility` — menu và guard không thể lệch nhau.
+
+Backend có đủ OpenAPI: `vendor-applications.openapi.ts` (16 response schema) + `@ApiBody` cho 8 DTO. Mọi type web đều lấy từ `operations[...]`, không có shape viết tay.
+
+---
+
+## 4. Hai lỗi loại `exactOptionalPropertyTypes` đã sửa, và cách sửa đúng
+
+Nếu gặp lại dạng này, **đừng** tắt flag hay rải `as never`. Nó đang nói đúng một điều có thật: gửi `{ field: undefined }` lên API là **yêu cầu xoá giá trị**, khác với không gửi field.
+
+Hai nguyên nhân đã gặp trong phiên này:
+
+1. **`.pick()` với mask tính lúc runtime.** TypeScript không hẹp được type theo mask động nên trả về toàn bộ shape — đó là lý do một lần parse bước 2 báo có `bankAccountHolder`. Đã sửa bằng key literal trong [`schemas/wizard.schema.ts`](../apps/web/src/features/vendor-onboarding/schemas/wizard.schema.ts), kèm test `apps/web/test/step-fields.test.ts` khẳng định hai danh sách khớp `VENDOR_APPLICATION_STEPS` — thiếu test đó thì hai nguồn sự thật lại tách ra.
+2. **`.default()` trong Zod làm field thành required ở input.** Gặp hai lần: `certificateNumber`/`issuingAuthority` và `hotlineZaloEnabled`. Cột DB đã `notNull().default(...)` nên default chỉ nên nằm ở DB.
+
+---
+
+## 5. Quyết định đã chốt trong phiên này, đừng mở lại
+
+1. **Bước 2 của wizard rộng hơn Figma.** `getOrCreateDraft` cần `hotline` + địa chỉ pháp lý (cột NOT NULL), nên draft chỉ tạo được khi bước 2 có cả hai. Figma đặt hotline ở bước 4. Lấy giấy tờ làm trọng tài: ĐKKD mang tên, mã số thuế, địa chỉ trụ sở và số liên hệ — đọc một lượt, điền một lượt. Địa chỉ ở bước 4 là **việc khác**: nơi shipper tới lấy hàng. Đã ghi comment trong `VENDOR_APPLICATION_STEPS`.
+2. **Ngày đi trên wire là `YYYY-MM-DD`**, chuyển sang `Date` ở `vendor-applications.service.ts` — tức ở ranh giới, không trong Zod transform.
+3. **`certificateNumber`/`issuingAuthority`: `.optional()` không `.default()`.** `.default()` làm output type thành required, contract đọc ra là request field bắt buộc, và browser phải gửi chuỗi rỗng cho thứ ứng viên có thể chưa có. Cột NOT NULL nên service điền `?? ''`.
+4. **Không port `nav.ts` của `rts`** (458 dòng): nó đọc rule CASL để phân biệt `own_record` / `own_tenant`, thuộc kiến trúc permission-trong-DB. OCOPify mang `role` + `vendorId` trong JWT. Registry hiện tại 140 dòng, trả lời bằng `ability.can(action, subject)`.
+5. **Không port luồng đăng nhập của `rts`:** nó đã xoá self sign-up và Google sign-in. OCOPify cần cả hai.
+6. **`MAIL_LOGO_URL` phải là PNG.** Gmail, Outlook, Apple Mail đều strip SVG. `env.schema.ts` từ chối giá trị `.svg` kèm lý do. Logo đang dùng: Cloudinary PNG 63 KB, cao 56px.
+
+---
+
+## 6. Việc còn lại, theo thứ tự
+
+|   # | Việc                                                                                     | Ghi chú                                                                                                                                                                                               |
+| --: | :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|   0 | **§4 — sửa 7 lỗi typecheck**                                                             | Chặn mọi thứ sau                                                                                                                                                                                      |
+|   1 | `ApplicationStatusPage` (plan §5.3)                                                      | `reviewDueAt` in ra ngày + thứ, không in "trong 24 giờ"                                                                                                                                               |
+|   2 | `compliance-review`: ApprovalsTab + chi tiết + RejectModal/RevisionModal (plan §5.4–5.5) | `data-table` và `dialog` đã có; phần lớn là wiring                                                                                                                                                    |
+|   3 | Reference data cho bước 4                                                                | `provinces`/`districts`/`wards`/`banks` hiện trả `[]` với `TODO(provinces)` trong `use-apply-form.ts`. API đã có bảng `provinces`/`regions`, thiếu endpoint công khai                                 |
+|   4 | plan §2.5 `SupportModal`, §2.6 dọn 6 component mồ côi, §5.1 `/register` phân nhánh       | Nhỏ, độc lập                                                                                                                                                                                          |
+|   5 | Test cho wizard                                                                          | Chưa có test nào cho `vendor-onboarding`. Ít nhất: F5 giữa bước 3 giữ `?step=`, submit thiếu field mở dialog và focus đúng control, upload fail nhịp 3 thì retry gọi lại confirm chứ không upload lại |
+|   6 | E2E smoke (plan §13 bước 10)                                                             | 5 kịch bản                                                                                                                                                                                            |
+|   7 | Dọn 669 vi phạm `lint-ui`, rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`   | plan §2.7b có phân bố theo nhóm                                                                                                                                                                       |
+
+---
+
+## 7. Mẹo vận hành cho phiên sau
+
+```bash
+just up                      # postgres, redis, mailpit, minio
+just mail                    # hộp thư Mailpit :8025
+just storage                 # MinIO console :9001
+pnpm contract:generate       # sau mỗi lần đổi DTO hoặc *.openapi.ts
+pnpm --filter @repo/shared-types build   # sau mỗi lần đổi schema dùng chung
+node scripts/check-ui-conventions.mjs    # lint-ui, chưa gắn vào verify
+```
+
+**Một lỗi có sẵn trong `.env` local, không phải do phiên này:** `DATABASE_URL` dòng 13 chứa `Boilerplate_App_2026$Secure!Key`. Docker Compose nội suy `$Secure` thành chuỗi rỗng → container nhận mật khẩu sai. Escape thành `$$Secure`. `.env` không git track nên chưa sửa.
+
+**Nguồn tham khảo:** `/Users/anhnon/Viot/rts` là hậu duệ mới nhất của cùng boilerplate — `docs/rules/` của nó giống `react-nest-monorepo` từng byte, và `shared/ui/` của nó còn 12 primitive chưa port (`chart/`, `weekday-picker`, `time-field`, `reorder-list`, `tabs`, `side-panel`, `panel-form`, `data-list`, `disclosure-row`, `fact-strip`, `toggle-chip`, `collapsible`). Lấy thêm khi cần, đừng port cả bộ.

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 import { type ApplicationStatus, type EntityType } from '@repo/shared-types';
 
@@ -20,12 +20,27 @@ export const vendorApplications = pgTable(
     brandName: text('brand_name'),
     taxId: text('tax_id').notNull(),
     hotline: text('hotline').notNull(),
+    /*
+     * Order notifications go out over Zalo, which only works if the hotline is
+     * registered there. A claim by the applicant, not something the platform
+     * verifies — hence a flag rather than a verified_at timestamp.
+     */
+    hotlineZaloEnabled: boolean('hotline_zalo_enabled').notNull().default(false),
     legalRepName: text('legal_rep_name').notNull(),
     legalRepCccd: text('legal_rep_cccd').notNull(),
     addressProvince: text('address_province').notNull(),
     addressDistrict: text('address_district').notNull(),
     addressWard: text('address_ward').notNull(),
     addressDetail: text('address_detail').notNull(),
+    /*
+     * The pickup point is a full address, not one free-text line: the shipping
+     * rate is computed from province and district, so a courier integration
+     * cannot work with the detail line alone. All four are nullable together —
+     * left empty, the legal seat above is the pickup point.
+     */
+    pickupAddressProvince: text('pickup_address_province'),
+    pickupAddressDistrict: text('pickup_address_district'),
+    pickupAddressWard: text('pickup_address_ward'),
     pickupAddressDetail: text('pickup_address_detail'),
     bankName: text('bank_name'),
     bankAccountNumber: text('bank_account_number'),

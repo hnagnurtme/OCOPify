@@ -18,8 +18,8 @@ export function RoleSelector({ role, onRoleChange }: RoleSelectorProps) {
         onRoleChange(value === 'vendor' ? 'vendor' : 'customer');
       }}
       options={[
-        { value: 'customer', label: t('roles.customer'), icon: <User className="h-4 w-4" /> },
-        { value: 'vendor', label: t('roles.vendor'), icon: <Store className="h-4 w-4" /> },
+        { value: 'customer', label: t('roles.customer'), icon: <User className="size-4" /> },
+        { value: 'vendor', label: t('roles.vendor'), icon: <Store className="size-4" /> },
       ]}
     />
   );

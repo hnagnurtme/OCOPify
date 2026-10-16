@@ -20,3 +20,11 @@ export class VendorSlugConflictError extends AppError {
     super(`Đường dẫn slug "${slug}" đã được sử dụng bởi gian hàng khác`, { slug });
   }
 }
+
+export class VendorCollectionNotFoundError extends AppError {
+  readonly code = ERROR_CODES.VENDOR_COLLECTION_NOT_FOUND;
+  readonly status = HttpStatus.NOT_FOUND;
+  constructor(collectionSlug: string) {
+    super(`Không tìm thấy bộ sưu tập "${collectionSlug}" của gian hàng`, { collectionSlug });
+  }
+}

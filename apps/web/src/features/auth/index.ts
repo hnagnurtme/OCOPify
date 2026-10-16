@@ -15,8 +15,18 @@ export {
   type UseRegisterFormReturn,
 } from './hooks/use-register-form';
 
-export { AbilityProvider, useAbility } from './ability/ability-context';
-export { CanAction, type CanActionProps } from './ability/can-action';
+/*
+ * Moved, not deleted: `useAbility` is now `@/lib/auth` and `CanAction` is now
+ * `@/shared/ui`, because `shared/ui` may not import a feature (rule 04 §A4) and
+ * a primitive has to be able to ask about permissions. `AbilityProvider` reads
+ * the store, so it belongs to `entities/session`.
+ *
+ * These three lines keep existing imports working. Delete them once call sites
+ * point at the new homes.
+ */
+export { AbilityProvider } from '@/entities/session';
+export { useAbility } from '@/lib/auth';
+export { CanAction, type CanActionProps } from '@/shared/ui';
 
 export { useInitAuthSession } from './api/use-init-auth-session';
 export { useLogin } from './api/use-login';

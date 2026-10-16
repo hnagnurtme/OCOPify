@@ -66,17 +66,28 @@ export function defineAbilityFor(user: UserContext): AppAbility {
   can('create', 'Order');
   can('read', 'Order', { customerId: user.id });
 
-  // 3. Quyền Vendor Owner động: Gắn với gian hàng đang thao tác (chỉ khi membership ACTIVE đã xác thực)
+  // 3. Quyền thành viên gian hàng động: gắn với gian hàng đang thao tác (chỉ khi membership ACTIVE đã xác thực)
   const vendorId = user.activeVendorId ?? '';
   const vendorRole = user.activeVendorRole;
 
-  if (vendorId && vendorRole === 'OWNER') {
+  if (vendorId && vendorRole !== undefined) {
+    /*
+     * Hàng và đơn là việc hằng ngày của gian hàng, nên mọi thành viên ACTIVE
+     * đều nắm — khoá STAFF khỏi đây là khoá họ khỏi chính công việc của họ.
+     * Chỉ dừng ở đó: bản ghi gian hàng và dòng tiền là của OWNER và ADMIN.
+     */
     can('manage', 'Product', { vendorId });
     can('manage', 'Order', { vendorId });
-    can('manage', 'Payout', { vendorId });
     can('read', 'Vendor', { id: vendorId });
-    can('update', 'Vendor', { id: vendorId });
     can('read', 'User', { vendorId });
+
+    if (vendorRole === 'OWNER' || vendorRole === 'ADMIN') {
+      can('update', 'Vendor', { id: vendorId });
+    }
+
+    if (vendorRole === 'OWNER') {
+      can('manage', 'Payout', { vendorId });
+    }
   }
 
   return build();

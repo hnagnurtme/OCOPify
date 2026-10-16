@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { useAuthStore } from '@/entities/session';
+import { broadcastLogout, useAuthStore } from '@/entities/session';
+import { AUTH_ENDPOINTS } from '@/features/auth';
 import { useCategories, useRegions } from '@/features/home/api';
+import { apiClient } from '@/lib/http/client';
 import { cn } from '@/lib/utils';
 import { OcopifyLogo } from '@/shared/ui';
 
@@ -31,6 +33,14 @@ export function StorefrontHeader() {
       setIsSearchOpen(false);
       void navigate(`/catalog?q=${encodeURIComponent(searchQuery.trim())}`);
     }
+  };
+
+  const handleLogout = () => {
+    void apiClient.post(AUTH_ENDPOINTS.LOGOUT).catch(() => undefined);
+    clearAuth();
+    broadcastLogout();
+    setIsUserMenuOpen(false);
+    void navigate('/');
   };
 
   return (
@@ -288,7 +298,7 @@ export function StorefrontHeader() {
             </span>
           </Link>
 
-          {/* User Profile / Login */}
+          {/* User Profile / Login & Register */}
           {isAuthenticated && user ? (
             <div className="relative">
               <button
@@ -296,17 +306,22 @@ export function StorefrontHeader() {
                 onClick={() => {
                   setIsUserMenuOpen(!isUserMenuOpen);
                 }}
-                className="text-foreground flex cursor-pointer items-center gap-1.5 rounded-xl p-1.5 transition-colors hover:bg-slate-100"
+                className="text-foreground flex cursor-pointer items-center gap-2 rounded-xl p-1.5 transition-colors hover:bg-slate-100"
               >
-                <div className="bg-primary-light text-primary flex h-8 w-8 items-center justify-center rounded-lg font-bold">
-                  {user.fullName.charAt(0).toUpperCase()}
+                <div className="shadow-2xs flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                  {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+                </div>
+                <div className="hidden text-left sm:block">
+                  <p className="max-w-[120px] truncate text-xs font-bold leading-tight text-gray-900">
+                    {user.fullName}
+                  </p>
                 </div>
                 <ChevronDown className="h-3.5 w-3.5 opacity-60" />
               </button>
 
               {isUserMenuOpen && (
                 <div
-                  className="border-border absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border bg-white p-2 shadow-xl"
+                  className="border-border absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border bg-white p-2 shadow-xl"
                   onMouseLeave={() => {
                     setIsUserMenuOpen(false);
                   }}
@@ -314,6 +329,13 @@ export function StorefrontHeader() {
                   <div className="border-border/60 border-b px-3 py-2 text-xs">
                     <p className="text-foreground font-bold">{user.fullName}</p>
                     <p className="text-2xs text-muted-foreground truncate">{user.email}</p>
+                    <span className="rounded-xs mt-1 inline-block bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                      {user.role === 'PLATFORM_ADMIN'
+                        ? 'Quản trị viên sàn'
+                        : user.role === 'VENDOR_ADMIN' || user.role === 'VENDOR_STAFF'
+                          ? 'Đối tác HTX'
+                          : 'Khách hàng'}
+                    </span>
                   </div>
 
                   <Link
@@ -336,7 +358,7 @@ export function StorefrontHeader() {
                       className="text-foreground hover:bg-primary-light hover:text-primary flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
                     >
                       <Compass className="h-4 w-4" />
-                      <span>Trang Quản trị Toàn Sàn</span>
+                      <span>{t('header.adminPortal')}</span>
                     </Link>
                   )}
 
@@ -355,10 +377,7 @@ export function StorefrontHeader() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      clearAuth();
-                      setIsUserMenuOpen(false);
-                    }}
+                    onClick={handleLogout}
                     className="text-destructive hover:bg-destructive-light flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors"
                   >
                     <LogOut className="h-4 w-4" />
@@ -370,10 +389,10 @@ export function StorefrontHeader() {
           ) : (
             <Link
               to="/login"
-              className="text-foreground flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
-              title={t('header.login')}
+              className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-2xs flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm"
             >
-              <User className="h-5 w-5" />
+              <User className="h-4 w-4" />
+              <span>{t('header.login')}</span>
             </Link>
           )}
         </div>

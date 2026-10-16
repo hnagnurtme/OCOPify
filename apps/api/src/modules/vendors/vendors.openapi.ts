@@ -8,6 +8,11 @@ import {
   AdminVendorDetailResponseDto,
   VendorCardPageResponseDto,
   VendorCardResponseDto,
+  VendorCategoriesResponseDto,
+  VendorCollectionDetailResponseDto,
+  VendorCollectionsPageResponseDto,
+  VendorStoryResponseDto,
+  VendorVouchersResponseDto,
 } from './vendors.response.js';
 
 export function ApiPublicVendors(): MethodDecorator & ClassDecorator {
@@ -164,6 +169,89 @@ export function ApiUpdateVendorFeatured(): MethodDecorator {
       type: AdminVendorDetailResponseDto,
       status: 200,
       description: 'Cập nhật thành công',
+    }),
+  );
+}
+
+export function ApiGetVendorVouchers(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({ summary: 'Lấy danh sách mã ưu đãi độc quyền (Vouchers) của gian hàng' }),
+    ApiResponse({
+      type: VendorVouchersResponseDto,
+      status: 200,
+      description: 'Danh sách vouchers còn hiệu lực',
+    }),
+  );
+}
+
+export function ApiGetVendorCollections(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({ summary: 'Lấy danh sách bộ sưu tập của gian hàng' }),
+    ApiResponse({
+      type: VendorCollectionsPageResponseDto,
+      status: 200,
+      description: 'Danh sách bộ sưu tập phân trang',
+    }),
+  );
+}
+
+export function ApiGetVendorCollectionDetail(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({ summary: 'Xem chi tiết bộ sưu tập, danh sách sản phẩm và các bộ sưu tập khác' }),
+    ApiResponse({
+      type: VendorCollectionDetailResponseDto,
+      status: 200,
+      description: 'Chi tiết bộ sưu tập',
+    }),
+  );
+}
+
+export function ApiGetVendorStory(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({ summary: 'Lấy câu chuyện nhà vườn và các chỉ số văn hóa của gian hàng' }),
+    ApiResponse({
+      type: VendorStoryResponseDto,
+      status: 200,
+      description: 'Câu chuyện nhà vườn của HTX',
+    }),
+  );
+}
+
+export function ApiGetVendorCategories(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Lấy danh mục có sản phẩm thuộc HTX / Vendor',
+      description: 'Chỉ trả về các danh mục mà HTX đang có sản phẩm đang kinh doanh (PUBLISHED).',
+    }),
+    ApiResponse({
+      type: VendorCategoriesResponseDto,
+      status: 200,
+      description: 'Danh sách danh mục có sản phẩm thuộc HTX',
     }),
   );
 }

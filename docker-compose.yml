@@ -33,6 +33,82 @@ services:
       timeout: 5s
       retries: 10
 
+  # ---------------------------------------------------------------------------
+  # Mailpit: the only SMTP host dev should ever reach.
+  #
+  # Pointing a developer machine at the production relay sends real mail to real
+  # HTX addresses, and a burst of OTP retries reads as spam to the provider —
+  # which then blocks the one account every message leaves through, taking the
+  # registration flow down with it. Mailpit accepts everything, delivers
+  # nothing, and shows it at http://localhost:8025.
+  #
+  # `MP_SMTP_AUTH_ACCEPT_ANY` is what lets the app keep its real code path:
+  # `MailService` builds no transporter at all when `SMTP_USER` or `SMTP_PASS`
+  # is blank and logs `[Mail DEV MOCK]` instead, so a server that refused
+  # credentials would be exercised by nobody. Set both in `.env` and the HTML
+  # gets rendered and sent for real.
+  # ---------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: boilerplate-mailpit
+    restart: unless-stopped
+    environment:
+      # Any username and password, so the app's own SMTP settings stay realistic.
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      # Plain auth over an unencrypted local hop; nothing here leaves the machine.
+      MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
+      # A ring buffer, not a mailbox: a long dev session cannot fill the disk.
+      MP_MAX_MESSAGES: '2000'
+    ports:
+      # 1025 is SMTP, 8025 is the web UI that replaces reading the API's logs.
+      - '${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '${MAILPIT_UI_PORT:-8025}:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # MinIO: stands in for Cloudflare R2 so the onboarding document upload can be
+  # exercised offline. S3-compatible, so `R2StorageService` talks to it with the
+  # same AWS SDK and only `R2_ENDPOINT` changes.
+  #
+  # Two buckets, because the media split is real: ĐKKD scans and CCCD photos are
+  # private and reached through a signed GET, while a shop logo is public. The
+  # names come from `.env` so one place decides them.
+  #
+  # Local development only, and pinned by digest on purpose. MinIO withdrew its
+  # public images in October 2025 — `minio/minio` and `quay.io/minio/minio`
+  # refuse unauthenticated pulls on every tag, historical ones included — and
+  # point at their paid product instead. `bitnamilegacy/minio` is an
+  # unmaintained mirror of the last free build (2025.5.24) and carries a
+  # reported auth-bypass (CVSS 8.8) nobody will patch. Acceptable for a bucket
+  # reachable only from a laptop; not acceptable in production, which is why the
+  # deployed stack leaves `R2_ENDPOINT` unset and talks to Cloudflare R2.
+  # ---------------------------------------------------------------------------
+  minio:
+    image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    container_name: boilerplate-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${R2_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${R2_SECRET_ACCESS_KEY:-minioadmin}
+      # Created on first boot, so no init container has to race the healthcheck.
+      MINIO_DEFAULT_BUCKETS: ${R2_MEDIA_PRIVATE_BUCKET_NAME:-ocopify-media-private},${R2_MEDIA_PUBLIC_BUCKET_NAME:-ocopify-media-public}
+    ports:
+      # 9000 is the S3 API, 9001 the console at http://localhost:9001.
+      - '${MINIO_API_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - minio-data:/bitnami/minio/data
+    healthcheck:
+      # `mc` ships in this image, but not configured: curl the liveness probe.
+      test: ['CMD-SHELL', 'curl -fsS http://localhost:9000/minio/health/live || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build:
       context: .
@@ -49,12 +125,22 @@ services:
       NODE_ENV: 'development'
       DATABASE_URL: 'postgres://postgres:postgres@postgres:5432/boilerplate_dev'
       REDIS_URL: 'redis://redis:6379'
+      # The containerised API reaches these by service name, not localhost.
+      SMTP_HOST: 'mailpit'
+      SMTP_PORT: '1025'
+      SMTP_SECURE: 'false'
+      R2_ENDPOINT: 'http://minio:9000'
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
 
 volumes:
   postgres-data:
   redis-data:
+  minio-data:

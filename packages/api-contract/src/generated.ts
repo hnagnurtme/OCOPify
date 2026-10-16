@@ -1222,6 +1222,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/vendor-applications/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin đọc số hồ sơ chờ thẩm định, quá hạn và đã xử lý hôm nay */
+        get: operations["AdminVendorApplicationsController_getQueueStats_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/vendor-applications/{id}": {
         parameters: {
             query?: never;
@@ -1319,6 +1336,94 @@ export interface paths {
         };
         /** Xem chi tiết hồ sơ gian hàng HTX theo đường dẫn slug */
         get: operations["VendorsController_getVendorBySlug_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{slug}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lấy danh mục có sản phẩm thuộc HTX / Vendor
+         * @description Chỉ trả về các danh mục mà HTX đang có sản phẩm đang kinh doanh (PUBLISHED).
+         */
+        get: operations["VendorsController_getVendorCategories_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{slug}/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách mã ưu đãi độc quyền (Vouchers) của gian hàng */
+        get: operations["VendorsController_getVendorVouchers_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{slug}/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách bộ sưu tập của gian hàng */
+        get: operations["VendorsController_getVendorCollections_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{slug}/collections/{collectionSlug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem chi tiết bộ sưu tập, danh sách sản phẩm và các bộ sưu tập khác */
+        get: operations["VendorsController_getVendorCollectionDetail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendors/{slug}/story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy câu chuyện nhà vườn và các chỉ số văn hóa của gian hàng */
+        get: operations["VendorsController_getVendorStory_v1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2493,6 +2598,96 @@ export interface components {
                 algorithmVersion: string;
             };
         };
+        CreateVendorApplicationDto: {
+            /** @enum {string} */
+            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+            legalName: string;
+            brandName?: string;
+            taxId: string;
+            hotline: string;
+            hotlineZaloEnabled?: boolean;
+            legalRepName: string;
+            legalRepCccd: string;
+            addressProvince: string;
+            addressDistrict: string;
+            addressWard: string;
+            addressDetail: string;
+            pickupAddressProvince?: string;
+            pickupAddressDistrict?: string;
+            pickupAddressWard?: string;
+            pickupAddressDetail?: string;
+            bankName?: string;
+            bankAccountNumber?: string;
+            bankAccountHolder?: string;
+        };
+        UpdateVendorApplicationDto: {
+            /** @enum {string} */
+            entityType?: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+            legalName?: string;
+            brandName?: string;
+            taxId?: string;
+            hotline?: string;
+            hotlineZaloEnabled?: boolean;
+            legalRepName?: string;
+            legalRepCccd?: string;
+            addressProvince?: string;
+            addressDistrict?: string;
+            addressWard?: string;
+            addressDetail?: string;
+            pickupAddressProvince?: string;
+            pickupAddressDistrict?: string;
+            pickupAddressWard?: string;
+            pickupAddressDetail?: string;
+            bankName?: string;
+            bankAccountNumber?: string;
+            bankAccountHolder?: string;
+        };
+        GetDocumentUploadUrlDto: {
+            /** @enum {string} */
+            documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+            fileName: string;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            fileSizeBytes: number;
+        };
+        ConfirmDocumentUploadDto: {
+            /** @enum {string} */
+            documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+            storageKey: string;
+            fileName: string;
+            mimeType: string;
+            fileSizeBytes: number;
+        };
+        AddProductDeclarationDto: {
+            productName: string;
+            starRating: number;
+            certificateNumber?: string;
+            issuingAuthority?: string;
+            issuedDate: string;
+            expiresAt: string;
+            /** Format: uuid */
+            documentFileId?: string;
+        };
+        UpdateProductDeclarationDto: {
+            productName?: string;
+            starRating?: number;
+            certificateNumber?: string;
+            issuingAuthority?: string;
+            issuedDate?: string;
+            expiresAt?: string;
+            /** Format: uuid */
+            documentFileId?: string;
+        };
+        NeedInfoVendorApplicationDto: {
+            message: string;
+            requestedChanges?: {
+                fields?: string[];
+                documents?: string[];
+            };
+        };
+        RejectVendorApplicationDto: {
+            reason: string;
+        };
         VendorCardPageResponseDto: {
             data: {
                 id: string;
@@ -2521,6 +2716,14 @@ export interface components {
                 fiveStarProductCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                /** @default 0 */
+                followerCount: number;
+                /** @default 95 */
+                chatResponseRate: number;
+                /** @default 0 */
+                farmerCount: number;
+                /** @default 0 */
+                totalSoldCount: number;
             }[];
             meta: {
                 page: number;
@@ -2557,7 +2760,134 @@ export interface components {
                 fiveStarProductCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                /** @default 0 */
+                followerCount: number;
+                /** @default 95 */
+                chatResponseRate: number;
+                /** @default 0 */
+                farmerCount: number;
+                /** @default 0 */
+                totalSoldCount: number;
             };
+        };
+        VendorCategoriesResponseDto: {
+            data: {
+                id: string;
+                name: string;
+                slug: string;
+                productCount: number;
+            }[];
+        };
+        VendorVouchersResponseDto: {
+            data: {
+                id: string;
+                code: string;
+                title: string;
+                description: string | unknown;
+                /** @enum {string} */
+                discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+                discountValue: number;
+                minOrderValueMinor: number;
+                maxDiscountMinor: number | unknown;
+                expiresAt: string;
+                isActive: boolean;
+            }[];
+        };
+        VendorCollectionsPageResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                title: string;
+                description: string | unknown;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                productCount: number;
+                previewThumbnails: string[];
+                remainingProductCount: number;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        VendorCollectionDetailResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                title: string;
+                description: string | unknown;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                productCount: number;
+                vendor: {
+                    id: string;
+                    slug: string;
+                    displayName: string;
+                };
+                products: {
+                    id: string;
+                    slug: string;
+                    name: string;
+                    thumbnail: {
+                        url: string;
+                        altText: string;
+                        width: number | unknown;
+                        height: number | unknown;
+                    } | unknown;
+                    priceMinor: number;
+                    ratingAverage: number | unknown;
+                    ratingCount: number;
+                    soldCount: number;
+                    ocopStarRating: number;
+                    provinceName: string | unknown;
+                }[];
+                productsMeta: {
+                    page: number;
+                    limit: number;
+                    total: number;
+                    totalPages: number;
+                };
+                otherCollections: {
+                    id: string;
+                    slug: string;
+                    title: string;
+                    productCount: number;
+                    cover: {
+                        url: string;
+                        altText: string;
+                        width: number | unknown;
+                        height: number | unknown;
+                    } | unknown;
+                }[];
+            };
+        };
+        VendorStoryResponseDto: {
+            data: {
+                id: string;
+                title: string;
+                slug: string;
+                excerpt: string;
+                body: string;
+                cover: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                farmerCount: number;
+                totalSoldCount: number;
+                ocopCertifiedPercent: number;
+            } | unknown;
         };
         AdminVendorDetailPageResponseDto: {
             data: {
@@ -2883,6 +3213,20 @@ export interface operations {
                                 /** @enum {string} */
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
+                            };
+                            context: {
+                                /** Format: uuid */
+                                activeVendorId: string | null;
+                                /** @enum {string|null} */
+                                activeVendorRole: "OWNER" | "ADMIN" | "STAFF" | null;
+                                memberships: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    /** @enum {string} */
+                                    role: "OWNER" | "ADMIN" | "STAFF";
+                                    /** @enum {string} */
+                                    status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+                                }[];
                             };
                             refreshToken?: string;
                             csrfToken?: string;
@@ -3221,6 +3565,20 @@ export interface operations {
                                 /** @enum {string} */
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
+                            };
+                            context: {
+                                /** Format: uuid */
+                                activeVendorId: string | null;
+                                /** @enum {string|null} */
+                                activeVendorRole: "OWNER" | "ADMIN" | "STAFF" | null;
+                                memberships: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    /** @enum {string} */
+                                    role: "OWNER" | "ADMIN" | "STAFF";
+                                    /** @enum {string} */
+                                    status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+                                }[];
                             };
                             refreshToken?: string;
                             csrfToken?: string;
@@ -3855,6 +4213,20 @@ export interface operations {
                             /** @enum {string} */
                             role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                             vendorId?: string;
+                            context: {
+                                /** Format: uuid */
+                                activeVendorId: string | null;
+                                /** @enum {string|null} */
+                                activeVendorRole: "OWNER" | "ADMIN" | "STAFF" | null;
+                                memberships: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    /** @enum {string} */
+                                    role: "OWNER" | "ADMIN" | "STAFF";
+                                    /** @enum {string} */
+                                    status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+                                }[];
+                            };
                         };
                     };
                 };
@@ -15738,13 +16110,96 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVendorApplicationDto"];
+            };
+        };
         responses: {
+            /** @description Hồ sơ nháp của người dùng */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15757,11 +16212,90 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Hồ sơ hiện tại */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15772,13 +16306,96 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorApplicationDto"];
+            };
+        };
         responses: {
+            /** @description Hồ sơ sau khi cập nhật */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15789,13 +16406,26 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetDocumentUploadUrlDto"];
+            };
+        };
         responses: {
+            /** @description URL tải lên có thời hạn */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            uploadUrl: string;
+                            storageKey: string;
+                            expiresInSeconds?: number;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15806,13 +16436,36 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmDocumentUploadDto"];
+            };
+        };
         responses: {
+            /** @description Tài liệu đã được ghi nhận */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            applicationId: string;
+                            /** @enum {string} */
+                            documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                            storageKey?: string;
+                            fileName: string;
+                            mimeType?: string;
+                            fileSizeBytes?: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            signedUrl?: string | null;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15825,11 +16478,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Tài liệu đã được xoá */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            success: boolean;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15840,13 +16500,37 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddProductDeclarationDto"];
+            };
+        };
         responses: {
+            /** @description Chứng nhận đã được thêm */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            applicationId: string;
+                            productName: string;
+                            starRating: number;
+                            certificateNumber?: string | null;
+                            issuingAuthority?: string | null;
+                            /** Format: date-time */
+                            issuedDate: string;
+                            /** Format: date-time */
+                            expiresAt: string;
+                            /** Format: uuid */
+                            documentFileId?: string | null;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15857,13 +16541,37 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductDeclarationDto"];
+            };
+        };
         responses: {
+            /** @description Chứng nhận sau khi cập nhật */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            applicationId: string;
+                            productName: string;
+                            starRating: number;
+                            certificateNumber?: string | null;
+                            issuingAuthority?: string | null;
+                            /** Format: date-time */
+                            issuedDate: string;
+                            /** Format: date-time */
+                            expiresAt: string;
+                            /** Format: uuid */
+                            documentFileId?: string | null;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15876,11 +16584,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Chứng nhận đã được xoá */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            success: boolean;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15893,11 +16608,90 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Hồ sơ đã được nộp */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15910,15 +16704,204 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Hồ sơ đã được rút */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
     AdminVendorApplicationsController_listApplications_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                search?: string;
+                submittedFrom?: string;
+                submittedTo?: string;
+                overdueOnly?: boolean | ("true" | "false");
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách hồ sơ, phân trang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                        meta: {
+                            page: number;
+                            limit: number;
+                            total: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorApplicationsController_getQueueStats_v1: {
         parameters: {
             query?: never;
             header?: never;
@@ -15927,11 +16910,20 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Ba con số của hàng đợi thẩm định */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            awaitingReview: number;
+                            overdue: number;
+                            decidedToday: number;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15944,11 +16936,104 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Chi tiết hồ sơ kèm lịch sử xử lý */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            events: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** Format: uuid */
+                                actorId?: string | null;
+                                eventType: string;
+                                payload?: {
+                                    [key: string]: unknown;
+                                } | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                        };
+                    };
+                };
             };
         };
     };
@@ -15959,13 +17044,96 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NeedInfoVendorApplicationDto"];
+            };
+        };
         responses: {
+            /** @description Hồ sơ đã chuyển sang NEED_INFO */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15976,13 +17144,96 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectVendorApplicationDto"];
+            };
+        };
         responses: {
+            /** @description Hồ sơ đã bị từ chối */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                signedUrl?: string | null;
+                            }[];
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -15995,11 +17246,101 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Hồ sơ đã duyệt và gian hàng đã được tạo */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data: {
+                            application: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                                /** @enum {string} */
+                                entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                                legalName: string;
+                                brandName?: string | null;
+                                taxId: string;
+                                hotline: string;
+                                hotlineZaloEnabled: boolean;
+                                legalRepName: string;
+                                legalRepCccd?: string | null;
+                                addressProvince: string;
+                                addressDistrict: string;
+                                addressWard: string;
+                                addressDetail: string;
+                                pickupAddressProvince?: string | null;
+                                pickupAddressDistrict?: string | null;
+                                pickupAddressWard?: string | null;
+                                pickupAddressDetail?: string | null;
+                                bankName?: string | null;
+                                bankAccountNumber?: string | null;
+                                bankAccountHolder?: string | null;
+                                /** Format: date-time */
+                                submittedAt?: string | null;
+                                /** Format: date-time */
+                                reviewDueAt?: string | null;
+                                /** Format: date-time */
+                                reviewedAt?: string | null;
+                                rejectionReason?: string | null;
+                                needInfoMessage?: string | null;
+                                requestedChanges?: {
+                                    fields?: string[];
+                                    documents?: string[];
+                                } | null;
+                                /** Format: uuid */
+                                approvedVendorId?: string | null;
+                                documents: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    /** @enum {string} */
+                                    documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                    storageKey?: string;
+                                    fileName: string;
+                                    mimeType?: string;
+                                    fileSizeBytes?: number;
+                                    /** Format: date-time */
+                                    createdAt: string;
+                                    signedUrl?: string | null;
+                                }[];
+                                products: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    applicationId: string;
+                                    productName: string;
+                                    starRating: number;
+                                    certificateNumber?: string | null;
+                                    issuingAuthority?: string | null;
+                                    /** Format: date-time */
+                                    issuedDate: string;
+                                    /** Format: date-time */
+                                    expiresAt: string;
+                                    /** Format: uuid */
+                                    documentFileId?: string | null;
+                                }[];
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** Format: date-time */
+                                updatedAt: string;
+                            };
+                            vendor: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                displayName?: string | null;
+                                slug: string;
+                                operationalStatus: string;
+                                isActive: boolean;
+                            };
+                        };
+                    };
+                };
             };
         };
     };
@@ -16345,6 +17686,438 @@ export interface operations {
             };
             /** @description Rate limit exceeded; see Retry-After */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorsController_getVendorCategories_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách danh mục có sản phẩm thuộc HTX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCategoriesResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorsController_getVendorVouchers_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách vouchers còn hiệu lực */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVouchersResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorsController_getVendorCollections_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách bộ sưu tập phân trang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCollectionsPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorsController_getVendorCollectionDetail_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                collectionSlug: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết bộ sưu tập */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCollectionDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorsController_getVendorStory_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Câu chuyện nhà vườn của HTX */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorStoryResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

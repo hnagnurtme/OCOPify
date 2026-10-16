@@ -75,9 +75,9 @@ Nếu nhiều feature hoặc nhiều component cùng lặp lại một hình d�
 
 ## Phần B. Component
 
-### B1. Function component + hook, không class 🤖
+### B1. Function component + hook, không class 👀 (kể cả `React.FC`: không có lint rule)
 
-### B2. Giới hạn kích thước 🤖
+### B2. Giới hạn kích thước 👀
 
 Component quá **200 dòng** ➔ tách. Quá **5 mức JSX lồng nhau** ➔ tách.
 
@@ -215,48 +215,19 @@ Chống double-submit tạo hai đơn hàng.
 
 ## Phần F. Styling
 
+Toàn bộ quy tắc trình bày — token, thang đo, bộ icon, cách viết Tailwind, primitive trong `shared/ui`, chữ viết trên giao diện, khả năng tiếp cận thị giác — chuyển sang [`11-ui-design-system.md`](11-ui-design-system.md). Giữ lại ở đây đúng ba điều cốt lõi:
+
 ### F1. Tailwind utility là mặc định 👀
 
-`styled-components`, CSS module, file `.css` riêng: chỉ khi thật sự cần (animation phức tạp, `@layer` toàn cục).
+`styled-components`, CSS module, file `.css` riêng: chỉ khi thật sự cần (animation phức tạp, `@layer` toàn cục, hoặc thứ utility không diễn đạt được như `content: attr(...)`).
 
-### F2. Cấm màu hard-code 🤖
+### F2. Giá trị thị giác chỉ đến từ token 🤖
 
-```tsx
-// ❌ <div className="bg-[#1a1a1a] text-[#fff]">   // hỏng ở dark mode
-// ✅ <div className="bg-background text-foreground">
-```
+Màu, bán kính, đổ bóng, cỡ chữ: lấy từ token khai trong `@theme`. Không hex, không palette gốc Tailwind, không pixel, không arbitrary value. Chi tiết và cơ chế cưỡng chế: rule 11 phần A, cộng `just lint-ui`.
 
-Màu **chỉ** được lấy từ token khai trong `@theme`.
-
-**Cưỡng chế:** 🤖 `tailwindcss/no-arbitrary-value` giới hạn cho nhóm màu.
-
-### F2b. Token thay cho pixel tuỳ ý 👀
-
-Tailwind spacing mặc định như `p-4`, `h-4`, `py-2.5` đã là `rem`. Không thay chúng bằng pixel thủ công. Với kích thước chữ/spacing ngoài thang Tailwind, khai token trong `@theme` trước rồi dùng utility token.
-
-```css
-@theme {
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
-}
-```
-
-```tsx
-// ❌ <span className="text-[11px]" />
-// ✅ <span className="text-2xs" />
-```
-
-### F3. Ghép class bằng `cn()` 🤖
+### F3. Ghép class bằng `cn()` 👀
 
 Nối chuỗi thủ công làm class Tailwind xung đột không được giải quyết đúng thứ tự.
-
-### F4. Không sửa trực tiếp file trong `shared/ui/` 👀
-
-Đó là shadcn primitive. Cần biến thể ➔ dùng `cva` variant, hoặc bọc thành component mới ở `shared/components/`.
-
-### F5. Mobile-first 👀
-
-Class không tiền tố là giao diện điện thoại; `md:`, `lg:` để mở rộng lên. Marketplace có phần lớn lưu lượng từ điện thoại.
 
 ---
 

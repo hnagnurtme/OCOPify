@@ -15,7 +15,6 @@ owner: OCOPify
 
 ## 1. Nguồn tham chiếu
 
-- [Lộ trình triển khai](./homepage-backend-plan.md).
 - [Quy chuẩn backend](../rules/02-backend-nestjs.md).
 - [Quy chuẩn database](../rules/03-database-drizzle.md).
 - [Quy chuẩn API](../rules/06-api-design.md).
@@ -876,5 +875,5 @@ Phase 11–12 phải bảo đảm traceId nhất quán giữa log, header và bo
   trong tài liệu này là mục tiêu, chưa sinh vào client.
 - R2 thật và địa danh/nội dung thật còn cần nghiệm thu/nhập liệu trước vận hành.
 
-Đọc [bàn giao hiện trạng](homepage-handoff.md) và
-[hướng dẫn triển khai phần còn lại](homepage-next-phases.md).
+Các tài liệu lộ trình và bàn giao của HomePage đã được gỡ sau khi tính năng lên production;
+lịch sử nằm trong git history.

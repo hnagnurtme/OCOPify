@@ -1,0 +1,156 @@
+import {
+  ClipboardCheck,
+  FileText,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  Store,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+
+import type { Action, AppAbility, Subject } from '@repo/shared-types';
+
+/**
+ * The one registry of signed-in routes.
+ *
+ * Both the sidebar and `RouteGuard` read it, so a page cannot be reachable by
+ * URL while hidden from the menu, or listed in the menu and then refused on
+ * arrival. Writing the guard predicate inline in the router is how those two
+ * drift apart.
+ *
+ * Permission is expressed as an ability question, never as a role name: a user
+ * is a gian hàng owner because they hold an ACTIVE membership, which the role
+ * column does not say (`CUSTOMER` is the role of every applicant who was just
+ * approved, until their next login).
+ */
+
+export interface NavRequirement {
+  action: Action;
+  subject: Subject;
+}
+
+export interface NavEntry {
+  /** Path as registered in the router. No trailing slash. */
+  path: string;
+  /** Key in the `nav` i18n namespace, so a typo is a build error. */
+  labelKey: string;
+  icon: LucideIcon;
+  can: NavRequirement;
+  /**
+   * Shown in the sidebar. A route can be guarded without being advertised —
+   * `/vendor/apply/status` is reached from a link in an email, not from a menu.
+   */
+  inSidebar: boolean;
+  /** Sidebar grouping. Entries with the same group render under one heading. */
+  group?: 'storefront' | 'vendor' | 'admin';
+}
+
+export const NAV_ENTRIES: readonly NavEntry[] = [
+  /* ── Applicant: the onboarding wizard ─────────────────────────────────── */
+  {
+    path: '/vendor/apply',
+    labelKey: 'vendorApply',
+    icon: FileText,
+    can: { action: 'create', subject: 'VendorApplication' },
+    inSidebar: false,
+  },
+  {
+    path: '/vendor/apply/status',
+    labelKey: 'vendorApplyStatus',
+    icon: ClipboardCheck,
+    can: { action: 'read', subject: 'VendorApplication' },
+    inSidebar: false,
+  },
+
+  /* ── Gian hàng ────────────────────────────────────────────────────────── */
+  {
+    path: '/vendor',
+    labelKey: 'vendorDashboard',
+    icon: LayoutDashboard,
+    /*
+     * `manage Product`, not any check on `Vendor`: every signed-in customer may
+     * `read` an active vendor — that is how the storefront works — and a CASL
+     * type-level check ignores conditions, so `read Vendor` would put the gian
+     * hàng dashboard in every customer's menu. `update Vendor` swings the other
+     * way and hides the dashboard from STAFF, who are the people working in it.
+     * Managing products is held by every ACTIVE member and by no customer.
+     */
+    can: { action: 'manage', subject: 'Product' },
+    inSidebar: true,
+    group: 'vendor',
+  },
+  {
+    path: '/vendor/products',
+    labelKey: 'vendorProducts',
+    icon: Package,
+    can: { action: 'manage', subject: 'Product' },
+    inSidebar: true,
+    group: 'vendor',
+  },
+  {
+    path: '/vendor/orders',
+    labelKey: 'vendorOrders',
+    icon: ShoppingBag,
+    can: { action: 'manage', subject: 'Order' },
+    inSidebar: true,
+    group: 'vendor',
+  },
+
+  /* ── Quản trị sàn ─────────────────────────────────────────────────────── */
+  {
+    path: '/admin/vendor-applications',
+    labelKey: 'adminApplications',
+    icon: ClipboardCheck,
+    can: { action: 'manage', subject: 'VendorApplication' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/vendors',
+    labelKey: 'adminVendors',
+    icon: Store,
+    can: { action: 'manage', subject: 'Vendor' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/users',
+    labelKey: 'adminUsers',
+    icon: Users,
+    can: { action: 'manage', subject: 'User' },
+    inSidebar: true,
+    group: 'admin',
+  },
+];
+
+/**
+ * Can this ability open that path?
+ *
+ * The longest matching prefix wins, so `/vendor/apply/status` is answered by
+ * its own entry rather than by `/vendor`. An unregistered path returns
+ * `undefined` and the caller decides — `RouteGuard` treats that as "signed in
+ * is enough", because a route nobody registered has no stated requirement and
+ * guessing one would lock out a page by omission.
+ */
+export function navRequirementFor(path: string): NavRequirement | undefined {
+  const matches = NAV_ENTRIES.filter(
+    (entry) => path === entry.path || path.startsWith(`${entry.path}/`),
+  ).sort((a, b) => b.path.length - a.path.length);
+
+  return matches[0]?.can;
+}
+
+export function guardFor(path: string): ((ability: AppAbility) => boolean) | undefined {
+  const requirement = navRequirementFor(path);
+  if (requirement === undefined) return undefined;
+
+  return (ability) => ability.can(requirement.action, requirement.subject);
+}
+
+/** The entries one ability may see, in registry order, for the sidebar. */
+export function visibleNavEntries(ability: AppAbility): NavEntry[] {
+  return NAV_ENTRIES.filter(
+    (entry) => entry.inSidebar && ability.can(entry.can.action, entry.can.subject),
+  );
+}

@@ -1,0 +1,13 @@
+{
+  "imageField": {
+    "current": "Ảnh hiện tại",
+    "dragOrChoose": "Kéo ảnh vào đây hoặc chọn tệp",
+    "dropHere": "Thả ảnh để tải lên",
+    "hint": "PNG, JPG hoặc WEBP, tối đa {{limit}}",
+    "preview": "Xem trước ảnh",
+    "remove": "Xoá ảnh",
+    "replace": "Đổi ảnh",
+    "tooLarge": "Ảnh {{size}} vượt giới hạn {{limit}}",
+    "wrongType": "Chỉ chấp nhận ảnh PNG, JPG hoặc WEBP"
+  }
+}

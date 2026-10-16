@@ -3,10 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppCore } from '@/app/app';
-import { useAuthStore } from '@/entities/session';
+import { selectUserContext, useAuthStore } from '@/entities/session';
 import { setRefreshHandler } from '@/lib/http/refresh';
 
-import { makeRefreshResponse, makeUser } from './fixtures/auth';
+import { makeRefreshResponse, makeUser, makeVendorContext } from './fixtures/auth';
 
 describe('Phase 1: Auth Rehydration (H1-H8)', () => {
   const mockUser = makeUser();
@@ -24,7 +24,7 @@ describe('Phase 1: Auth Rehydration (H1-H8)', () => {
     setRefreshHandler((outcome) => {
       const store = useAuthStore.getState();
       if (outcome.kind === 'refreshed') {
-        store.setAuth(outcome.accessToken, outcome.user as never);
+        store.setAuth(outcome.accessToken, outcome.user, outcome.context);
       } else if (outcome.kind === 'unauthenticated' || outcome.kind === 'reuse-detected') {
         store.clearAuth();
       } else {
@@ -236,5 +236,51 @@ describe('Phase 1: Auth Rehydration (H1-H8)', () => {
       );
       expect(callsAfterRerender).toHaveLength(1);
     });
+  });
+
+  /*
+   * The whole chain in one place: the API answers `/auth/refresh` with a
+   * `context`, the handler writes it into the store, and `selectUserContext`
+   * turns it into the input CASL needs.
+   *
+   * Every link existed except the first, and the symptom of the break was
+   * silence: `activeVendorId` stayed null, every `can(..., { vendorId })`
+   * returned false, and a gian hàng owner saw a customer's interface with no
+   * error anywhere.
+   */
+  it('H9: a refresh carrying a vendor context puts that vendor in the store', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify(
+          makeRefreshResponse({
+            accessToken: mockAccessToken,
+            user: makeUser({ role: 'VENDOR_ADMIN' }),
+            context: makeVendorContext('vendor-a'),
+          }),
+        ),
+        { status: 200 },
+      ),
+    );
+
+    render(
+      <MemoryRouter>
+        <AppCore />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe('authenticated');
+    });
+
+    const context = useAuthStore.getState().sessionContext;
+    expect(context?.activeVendorId).toBe('vendor-a');
+    expect(context?.activeVendorRole).toBe('OWNER');
+
+    // The shape CASL is handed, not just what is in the store.
+    const forAbility = selectUserContext(useAuthStore.getState());
+    expect(forAbility?.activeVendorId).toBe('vendor-a');
   });
 });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
+import type { AuthorizationContextService } from '@/core/auth/authorization-context.service.js';
 import { InvalidOtpError } from '@/core/errors/index.js';
 import type { MailService } from '@/core/mail/index.js';
 import type { AuthCookieFactory } from '@/modules/auth/auth-cookie.factory.js';
@@ -51,6 +52,7 @@ describe('AuthService', () => {
   let mockMailService: MockMailService;
   let mockBrowsingSessions: { revokeSessionByToken: Mock };
   let mockCookies: Partial<AuthCookieFactory>;
+  let mockAuthorizationContext: { resolveUserContext: Mock };
 
   const mockPublicUser: PublicUser = {
     id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
@@ -117,6 +119,20 @@ describe('AuthService', () => {
       browsingSessionCookieName: vi.fn().mockReturnValue('visitor_session'),
     };
 
+    /*
+     * The same resolver `JwtAuthGuard` uses. A customer with no membership is
+     * the default, so a test that does not care about vendors gets the shape it
+     * would see in production rather than `undefined`.
+     */
+    mockAuthorizationContext = {
+      resolveUserContext: vi.fn().mockResolvedValue({
+        id: mockPublicUser.id,
+        role: mockPublicUser.role,
+        isCustomer: true,
+        memberships: [],
+      }),
+    };
+
     authService = new AuthService(
       mockUsers as unknown as UserDirectory,
       mockSessions as unknown as SessionService,
@@ -124,6 +140,7 @@ describe('AuthService', () => {
       mockOtpService as unknown as OtpService,
       mockMailService as unknown as MailService,
       mockBrowsingSessions as unknown as BrowsingSessionsService,
+      mockAuthorizationContext as unknown as AuthorizationContextService,
     );
   });
 
@@ -220,6 +237,129 @@ describe('AuthService', () => {
       );
       expect(mockSessions.revokeEverySession).toHaveBeenCalledWith(mockPublicUser.id);
       expect(res.message).toBe('Password changed successfully.');
+    });
+  });
+
+  /*
+   * The SPA builds its CASL ability from this field. If the API stops sending
+   * it, every `can(..., { vendorId })` silently becomes false and a gian hàng
+   * owner sees a customer's interface — with no error anywhere.
+   */
+  describe('session context', () => {
+    function issueSession(): void {
+      mockUsers.authenticate.mockResolvedValue(mockPublicUser);
+      mockSessions.issue.mockResolvedValue({
+        accessToken: 'access-jwt',
+        refreshToken: 'refresh-jwt',
+        refreshTtlMs: 604800000,
+        user: mockPublicUser,
+      });
+      mockSessions.issueCsrfToken.mockReturnValue('csrf-val');
+    }
+
+    const client = { userAgent: 'test-agent', ipAddress: '127.0.0.1', isMobile: false };
+
+    it('login trả context cho tài khoản chưa thuộc gian hàng nào', async () => {
+      issueSession();
+
+      const res = await authService.login(
+        { email: mockPublicUser.email, password: 'password123' },
+        client,
+      );
+
+      expect(res.body.context).toEqual({
+        activeVendorId: null,
+        activeVendorRole: null,
+        memberships: [],
+      });
+    });
+
+    it('login trả gian hàng đang thao tác và danh sách membership', async () => {
+      issueSession();
+      mockAuthorizationContext.resolveUserContext.mockResolvedValue({
+        id: mockPublicUser.id,
+        role: mockPublicUser.role,
+        activeVendorId: 'vendor-a',
+        activeVendorRole: 'OWNER',
+        memberships: [{ vendorId: 'vendor-a', role: 'OWNER', status: 'ACTIVE' }],
+      });
+
+      const res = await authService.login(
+        { email: mockPublicUser.email, password: 'password123' },
+        client,
+      );
+
+      expect(res.body.context).toEqual({
+        activeVendorId: 'vendor-a',
+        activeVendorRole: 'OWNER',
+        memberships: [{ vendorId: 'vendor-a', role: 'OWNER', status: 'ACTIVE' }],
+      });
+    });
+
+    it('tính context bằng đúng hàm và đầu vào mà JwtAuthGuard dùng', async () => {
+      issueSession();
+
+      await authService.login({ email: mockPublicUser.email, password: 'password123' }, client);
+
+      // Same three arguments as jwt-auth.guard.ts, so the ability the client
+      // builds cannot disagree with the one the API enforces.
+      expect(mockAuthorizationContext.resolveUserContext).toHaveBeenCalledWith(
+        mockPublicUser.id,
+        mockPublicUser.role,
+        mockPublicUser.vendorId,
+      );
+    });
+
+    it('refresh cũng trả context, nên F5 không mất quyền vendor', async () => {
+      mockSessions.rotate.mockResolvedValue({
+        accessToken: 'access-jwt-2',
+        refreshToken: 'refresh-jwt-2',
+        refreshTtlMs: 604800000,
+        user: mockPublicUser,
+      });
+      mockSessions.issueCsrfToken.mockReturnValue('csrf-val');
+      mockAuthorizationContext.resolveUserContext.mockResolvedValue({
+        id: mockPublicUser.id,
+        role: mockPublicUser.role,
+        activeVendorId: 'vendor-a',
+        activeVendorRole: 'OWNER',
+        memberships: [{ vendorId: 'vendor-a', role: 'OWNER', status: 'ACTIVE' }],
+      });
+
+      const res = await authService.refresh('refresh-jwt', client);
+
+      expect(res.body.context.activeVendorId).toBe('vendor-a');
+    });
+
+    it('client mobile cũng nhận context', async () => {
+      issueSession();
+
+      const res = await authService.login(
+        { email: mockPublicUser.email, password: 'pw123456' },
+        {
+          ...client,
+          isMobile: true,
+        },
+      );
+
+      expect(res.body.context).toBeDefined();
+      expect(res.body.refreshToken).toBe('refresh-jwt');
+    });
+
+    it('/auth/me trả context bên cạnh thông tin người dùng', async () => {
+      mockUsers.findActive.mockResolvedValue(mockPublicUser);
+      mockAuthorizationContext.resolveUserContext.mockResolvedValue({
+        id: mockPublicUser.id,
+        role: mockPublicUser.role,
+        activeVendorId: 'vendor-a',
+        activeVendorRole: 'STAFF',
+        memberships: [{ vendorId: 'vendor-a', role: 'STAFF', status: 'ACTIVE' }],
+      });
+
+      const me = await authService.getProfile(mockPublicUser.id);
+
+      expect(me.email).toBe(mockPublicUser.email);
+      expect(me.context.activeVendorRole).toBe('STAFF');
     });
   });
 

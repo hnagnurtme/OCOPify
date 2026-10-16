@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/entities/session';
 import { broadcastLogout, broadcastRefreshed } from '@/entities/session/sync';
 
+import { makeSessionContext, makeUser } from './fixtures/auth';
+
 describe('Phase 1: Session Sync (S1-S3)', () => {
   beforeEach(() => {
     useAuthStore.setState({
@@ -22,7 +24,7 @@ describe('Phase 1: Session Sync (S1-S3)', () => {
       broadcastLogout();
     }).not.toThrow();
     expect(() => {
-      broadcastRefreshed('token', { id: 'user-1' });
+      broadcastRefreshed('token', makeUser(), makeSessionContext());
     }).not.toThrow();
 
     globalThis.BroadcastChannel = originalBC;
@@ -51,7 +53,7 @@ describe('Phase 1: Session Sync (S1-S3)', () => {
     expect(closeMock).toHaveBeenCalled();
   });
 
-  it('S3: broadcastRefreshed sends refreshed message with accessToken and user', () => {
+  it('S3: broadcastRefreshed sends refreshed message with accessToken, user and context', () => {
     const postMessageMock = vi.fn();
     const closeMock = vi.fn();
 
@@ -68,15 +70,20 @@ describe('Phase 1: Session Sync (S1-S3)', () => {
 
     globalThis.BroadcastChannel = MockBroadcastChannel;
 
-    const mockUser = { id: 'user-1', email: 'test@example.com' };
+    const mockUser = makeUser();
+    const mockContext = makeSessionContext();
     const mockToken = 'new-token';
 
-    broadcastRefreshed(mockToken, mockUser);
+    broadcastRefreshed(mockToken, mockUser, mockContext);
 
+    // `context` belongs in the message: a tab that hears `refreshed` without
+    // it rebuilds its ability from a null context and loses vendor access in
+    // that tab alone.
     expect(postMessageMock).toHaveBeenCalledWith({
       type: 'refreshed',
       accessToken: mockToken,
       user: mockUser,
+      context: mockContext,
     });
     expect(closeMock).toHaveBeenCalled();
   });

@@ -1,0 +1,23 @@
+{
+  "skipToContent": "Bỏ qua, tới nội dung chính",
+  "sidebarLabel": "Điều hướng",
+  "openSidebar": "Mở menu",
+  "closeSidebar": "Đóng menu",
+  "groups": {
+    "vendor": "Gian hàng",
+    "admin": "Quản trị sàn"
+  },
+  "vendorApply": "Đăng ký gian hàng",
+  "vendorApplyStatus": "Trạng thái hồ sơ",
+  "vendorDashboard": "Tổng quan",
+  "vendorProducts": "Sản phẩm",
+  "vendorOrders": "Đơn hàng",
+  "adminApplications": "Xét duyệt hồ sơ",
+  "adminVendors": "Gian hàng",
+  "adminUsers": "Người dùng",
+  "userMenu": {
+    "label": "Tài khoản",
+    "logout": "Đăng xuất"
+  },
+  "comingSoon": "Phần này đang được xây dựng."
+}

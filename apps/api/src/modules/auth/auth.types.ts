@@ -1,4 +1,4 @@
-import type { UserRole } from '@repo/shared-types';
+import type { SessionContext, UserRole } from '@repo/shared-types';
 
 /**
  * The user as the outside world may see them. Built explicitly rather than by
@@ -22,10 +22,24 @@ export interface RegisteredUser {
 export interface AuthBody {
   accessToken: string;
   user: PublicUser;
+  /**
+   * Vendor membership the caller is acting under, so the SPA can build the same
+   * CASL ability the API enforces. Computed by `resolveUserContext` — the very
+   * function `JwtAuthGuard` calls — so the two never disagree.
+   */
+  context: SessionContext;
   /** Present for mobile clients only; web receives it as an httpOnly cookie. */
   refreshToken?: string;
   /** Present for web clients only; mirrors the readable CSRF cookie. */
   csrfToken?: string;
+}
+
+/**
+ * `/auth/me`. `PublicUser` plus the membership context, so a page reloaded at a
+ * protected route rebuilds the same ability without a second request.
+ */
+export interface MeBody extends PublicUser {
+  context: SessionContext;
 }
 
 export interface RegisterResponse {

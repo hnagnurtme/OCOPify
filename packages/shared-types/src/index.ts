@@ -1,6 +1,7 @@
 export * from './auth/ability.js';
 export * from './auth/session-context.js';
 export * from './domain/enums.js';
+export * from './domain/vendor-application.schema.js';
 
 export { PROBLEM_CONTENT_TYPE } from './http/api-response.js';
 export type {
