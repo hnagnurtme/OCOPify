@@ -162,6 +162,13 @@
       "when": 1792185621018,
       "tag": "0023_cart_and_address_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1792187600000,
+      "tag": "0024_user_profile_and_banks",
+      "breakpoints": true
     }
   ]
 }

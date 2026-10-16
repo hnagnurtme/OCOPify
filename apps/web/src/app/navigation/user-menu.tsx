@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useAuthStore } from '@/entities/session';
@@ -30,6 +30,15 @@ export function UserMenu() {
         )}
       >
         <Avatar name={user.fullName} />
+        {user.avatarUrl ? (
+          <img
+            src={user.avatarUrl}
+            alt={user.fullName}
+            className="size-5 rounded-full object-cover"
+          />
+        ) : (
+          <UserRound className="text-muted-foreground size-4" aria-hidden="true" />
+        )}
         {/* The name is the label on a wide screen and the avatar's tooltip on a
             narrow one, so the bar does not wrap on a phone. */}
         <span className="text-foreground hidden max-w-40 truncate font-medium sm:inline">

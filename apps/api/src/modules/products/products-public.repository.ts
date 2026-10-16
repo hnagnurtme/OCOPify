@@ -11,6 +11,7 @@ import {
   inArray,
   isNull,
   lte,
+  or,
   type SQL,
   sql,
 } from 'drizzle-orm';
@@ -101,7 +102,15 @@ export class ProductsPublicRepository {
     if (selectedProductIds) conditions.push(inArray(products.id, selectedProductIds));
 
     if (dto.search) {
-      conditions.push(ilike(products.name, `%${dto.search}%`));
+      const searchPattern = `%${dto.search}%`;
+      const searchCondition = or(
+        ilike(products.name, searchPattern),
+        ilike(vendors.displayName, searchPattern),
+        ilike(provinces.name, searchPattern),
+      );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
     }
     if (dto.categorySlug) {
       conditions.push(eq(categories.slug, dto.categorySlug));

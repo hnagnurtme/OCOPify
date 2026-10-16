@@ -18,6 +18,9 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     fullName: text('full_name').notNull(),
     phoneNumber: text('phone_number'),
+    gender: text('gender'),
+    dateOfBirth: text('date_of_birth'),
+    avatarUrl: text('avatar_url'),
     role: text('role').notNull().default('CUSTOMER'),
     vendorId: uuid('vendor_id').references(() => vendors.id, { onDelete: 'restrict' }),
     isActive: boolean('is_active').notNull().default(true),
@@ -30,6 +33,10 @@ export const users = pgTable(
     check(
       'ck_users_role',
       sql`${table.role} IN ('PLATFORM_ADMIN', 'VENDOR_ADMIN', 'VENDOR_STAFF', 'CUSTOMER')`,
+    ),
+    check(
+      'ck_users_gender',
+      sql`${table.gender} IS NULL OR ${table.gender} IN ('MALE', 'FEMALE', 'OTHER')`,
     ),
     // A vendor role without a vendor (or a customer with one) would make the
     // access mode derived at login ambiguous.

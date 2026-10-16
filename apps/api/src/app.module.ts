@@ -12,6 +12,7 @@ import { MediaModule } from './modules/media/media.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
+import { UserProfileModule } from './modules/user-profile/index.js';
 import { VendorApplicationsModule } from './modules/vendor-applications/vendor-applications.module.js';
 import { VendorsModule } from './modules/vendors/vendors.module.js';
 
@@ -29,6 +30,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     ProductsModule,
     PromotionsModule,
     RecommendationsModule,
+    UserProfileModule,
     VendorApplicationsModule,
     VendorsModule,
   ],

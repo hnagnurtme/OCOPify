@@ -590,6 +590,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trending-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CatalogController_getTrendingSearches_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -1462,6 +1478,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy thông tin hồ sơ tài khoản */
+        get: operations["UserProfileController_getProfile_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cập nhật thông tin hồ sơ tài khoản */
+        patch: operations["UserProfileController_updateProfile_v1"];
+        trace?: never;
+    };
+    "/api/v1/user-profile/avatar/presigned-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lấy Cloudflare R2 Presigned URL để upload ảnh đại diện */
+        post: operations["UserProfileController_getAvatarPresignedUrl_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách ngân hàng và thẻ đã liên kết */
+        get: operations["UserProfileController_getBanks_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm tài khoản ngân hàng */
+        post: operations["UserProfileController_addBankAccount_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/bank-accounts/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đặt tài khoản ngân hàng làm mặc định */
+        put: operations["UserProfileController_setDefaultBankAccount_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/bank-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa tài khoản ngân hàng */
+        delete: operations["UserProfileController_deleteBankAccount_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm thẻ tín dụng/ghi nợ */
+        post: operations["UserProfileController_addPaymentCard_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa thẻ tín dụng/ghi nợ */
+        delete: operations["UserProfileController_deletePaymentCard_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách mã ưu đãi trong Kho Voucher */
+        get: operations["UserProfileController_getVouchers_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách đơn mua của tôi */
+        get: operations["UserProfileController_getOrders_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách thông báo */
+        get: operations["UserProfileController_getNotifications_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendor-applications": {
         parameters: {
             query?: never;
@@ -2165,6 +2369,11 @@ export interface components {
             districtName: string | null;
             wardName: string;
             streetAddress: string;
+            /**
+             * @default HOME
+             * @enum {string}
+             */
+            addressType: "HOME" | "OFFICE";
             fullAddressText: string;
             isDefault: boolean;
             createdAt: string;
@@ -2177,6 +2386,11 @@ export interface components {
             districtName?: string;
             wardName: string;
             streetAddress: string;
+            /**
+             * @default HOME
+             * @enum {string}
+             */
+            addressType: "HOME" | "OFFICE";
             /** @default false */
             isDefault: boolean;
         };
@@ -2188,6 +2402,11 @@ export interface components {
             districtName?: string;
             wardName?: string;
             streetAddress?: string;
+            /**
+             * @default HOME
+             * @enum {string}
+             */
+            addressType: "HOME" | "OFFICE";
             /** @default false */
             isDefault: boolean;
         };
@@ -3362,6 +3581,158 @@ export interface components {
                 algorithmVersion: string;
             };
         };
+        UserProfileResponseDto: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            email: string;
+            maskedEmail: string;
+            fullName: string;
+            phoneNumber: string | null;
+            maskedPhoneNumber: string | null;
+            /** @enum {string|null} */
+            gender: "MALE" | "FEMALE" | "OTHER" | null;
+            dateOfBirth: string | null;
+            avatarUrl: string | null;
+            role: string;
+            /** Format: uuid */
+            vendorId?: string | null;
+        };
+        UpdateProfileDto: {
+            fullName: string;
+            phoneNumber: string | null;
+            /** @enum {string|null} */
+            gender: "MALE" | "FEMALE" | "OTHER" | null;
+            dateOfBirth: string | null;
+            avatarUrl: string | null;
+        };
+        GetAvatarUploadUrlDto: {
+            fileName: string;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            fileSizeBytes: number;
+        };
+        AvatarPresignedUploadResponseDto: {
+            uploadUrl: string;
+            storageKey: string;
+            publicUrl: string;
+        };
+        UserBanksResponseDto: {
+            bankAccounts: {
+                /** Format: uuid */
+                id: string;
+                bankCode: string;
+                bankName: string;
+                accountNumberMasked: string;
+                last4: string;
+                accountHolderName: string;
+                branchName: string | null;
+                isDefault: boolean;
+                createdAt: string;
+            }[];
+            cards: {
+                /** Format: uuid */
+                id: string;
+                cardBrand: string;
+                cardNumberMasked: string;
+                last4: string;
+                expiryDate: string;
+                cardholderName: string;
+                billingAddress: string | null;
+                isDefault: boolean;
+                createdAt: string;
+            }[];
+        };
+        CreateBankAccountDto: {
+            bankCode: string;
+            bankName: string;
+            accountNumber: string;
+            accountHolderName: string;
+            branchName: string | null;
+        };
+        UserBankAccountResponseDto: {
+            /** Format: uuid */
+            id: string;
+            bankCode: string;
+            bankName: string;
+            accountNumberMasked: string;
+            last4: string;
+            accountHolderName: string;
+            branchName: string | null;
+            isDefault: boolean;
+            createdAt: string;
+        };
+        CreatePaymentCardDto: {
+            cardNumber: string;
+            expiryDate: string;
+            cardholderName: string;
+            billingAddress: string | null;
+        };
+        UserPaymentCardResponseDto: {
+            /** Format: uuid */
+            id: string;
+            cardBrand: string;
+            cardNumberMasked: string;
+            last4: string;
+            expiryDate: string;
+            cardholderName: string;
+            billingAddress: string | null;
+            isDefault: boolean;
+            createdAt: string;
+        };
+        UserVoucherItemDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            voucherType: "PLATFORM" | "VENDOR" | "FREESHIP";
+            vendorName: string | null;
+            vendorSlug: string | null;
+            /** @enum {string} */
+            discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+            discountValue: number;
+            minOrderValueMinor: number;
+            maxDiscountMinor: number | null;
+            expiresAt: string;
+            isExpiringSoon: boolean;
+            badgeLabel: string | null;
+        };
+        UserOrderItemDto: {
+            id: string;
+            orderCode: string;
+            /** Format: uuid */
+            vendorId: string;
+            vendorName: string;
+            vendorSlug: string;
+            shippingCarrier: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "SHIPPING" | "DELIVERING" | "COMPLETED" | "CANCELLED";
+            statusLabel: string;
+            items: {
+                id: string;
+                name: string;
+                variantName: string;
+                thumbnailUrl: string | null;
+                quantity: number;
+                priceMinor: number;
+            }[];
+            totalPayableMinor: number;
+            createdAt: string;
+        };
+        UserNotificationItemDto: {
+            id: string;
+            /** @enum {string} */
+            category: "ORDER" | "PROMOTION" | "SYSTEM";
+            title: string;
+            content: string;
+            createdAt: string;
+            isRead: boolean;
+            /** @enum {string} */
+            actionType: "VIEW_ORDER" | "USE_VOUCHER" | "EXPLORE_VENDOR";
+            actionLink: string;
+        };
         CreateVendorApplicationDto: {
             /** @enum {string} */
             entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
@@ -3975,6 +4346,7 @@ export interface operations {
                                 /** @enum {string} */
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
+                                avatarUrl?: string | null;
                             };
                             context: {
                                 /** Format: uuid */
@@ -4205,6 +4577,7 @@ export interface operations {
                                 /** @enum {string} */
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
+                                avatarUrl?: string | null;
                             };
                             message: string;
                         };
@@ -4327,6 +4700,7 @@ export interface operations {
                                 /** @enum {string} */
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
+                                avatarUrl?: string | null;
                             };
                             context: {
                                 /** Format: uuid */
@@ -4975,6 +5349,7 @@ export interface operations {
                             /** @enum {string} */
                             role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                             vendorId?: string;
+                            avatarUrl?: string | null;
                             context: {
                                 /** Format: uuid */
                                 activeVendorId: string | null;
@@ -6308,6 +6683,23 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    CatalogController_getTrendingSearches_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -19717,6 +20109,252 @@ export interface operations {
                             reason: string;
                         }[];
                     };
+                };
+            };
+        };
+    };
+    UserProfileController_getProfile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_updateProfile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_getAvatarPresignedUrl_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetAvatarUploadUrlDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvatarPresignedUploadResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_getBanks_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserBanksResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_addBankAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBankAccountDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserBankAccountResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_setDefaultBankAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserProfileController_deleteBankAccount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserProfileController_addPaymentCard_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaymentCardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPaymentCardResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_deletePaymentCard_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserProfileController_getVouchers_v1: {
+        parameters: {
+            query?: {
+                q?: string;
+                type?: "ALL" | "PLATFORM" | "VENDOR";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserVoucherItemDto"][];
+                };
+            };
+        };
+    };
+    UserProfileController_getOrders_v1: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: "ALL" | "PENDING_PAYMENT" | "SHIPPING" | "DELIVERING" | "COMPLETED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOrderItemDto"][];
+                };
+            };
+        };
+    };
+    UserProfileController_getNotifications_v1: {
+        parameters: {
+            query?: {
+                category?: "ALL" | "ORDER" | "PROMOTION" | "SYSTEM";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserNotificationItemDto"][];
                 };
             };
         };

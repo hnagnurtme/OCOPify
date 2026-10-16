@@ -21,6 +21,7 @@ const PUBLIC_USER_SCHEMA = {
     fullName: { type: 'string' },
     role: { type: 'string', enum: USER_ROLES },
     vendorId: { type: 'string' },
+    avatarUrl: { type: 'string', nullable: true },
   },
 } as const satisfies OpenApiSchema;
 
