@@ -105,6 +105,13 @@ const CURRENT_STAR_RATING_SQL = sql<number | null>`(
     LIMIT 1
   )`;
 
+/*
+ * `.mapWith(...)` because a raw sub-select comes back as the driver's text form
+ * — `pg` only parses a column into a Date when it knows the column's type, and
+ * a scalar sub-query carries none. Without this the mapper received a string
+ * and `row.currentCertificationExpiresAt?.toISOString()` threw a 500, which
+ * stayed invisible while the correlation bug made this value always null.
+ */
 const CURRENT_CERT_EXPIRES_AT_SQL = sql<Date | null>`(
     SELECT c.expires_at
     FROM public.product_certifications c
@@ -113,7 +120,7 @@ const CURRENT_CERT_EXPIRES_AT_SQL = sql<Date | null>`(
       AND c.status = 'VERIFIED'
       AND c.deleted_at IS NULL
     LIMIT 1
-  )`;
+  )`.mapWith((value: unknown) => (value === null ? null : new Date(value as string)));
 
 function hasCurrentCertification(extra: SQL): SQL {
   return sql`EXISTS (
