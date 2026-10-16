@@ -21,3 +21,24 @@ export interface OtpEmailPayload {
   otp: string;
   ttlMinutes?: number;
 }
+
+/**
+ * One transactional notice: vendor application accepted, rejected, or sent back
+ * for more information.
+ *
+ * The words arrive already written and the CTA arrives as a **path**: the origin
+ * is configuration, which `MailService` holds and the caller should not have to
+ * be handed in order to be testable.
+ */
+export interface NotificationMailPayload {
+  toEmail: string;
+  recipientName: string;
+  subject: string;
+  preheader: string;
+  headline: string;
+  body: string;
+  facts: readonly { label: string; value: string }[];
+  ctaLabel: string;
+  /** A path inside the SPA, starting with `/`. */
+  ctaPath: string;
+}

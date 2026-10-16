@@ -30,6 +30,12 @@ export interface TelemetrySettings {
   otlpEndpoint: string | undefined;
 }
 
+export interface MailBrandSettings {
+  /** Absolute URL of the header artwork, or undefined to embed the bundled asset. */
+  logoUrl: string | undefined;
+  supportEmail: string | undefined;
+}
+
 export interface SmtpSettings {
   host: string;
   port: number;
@@ -42,6 +48,8 @@ export interface SmtpSettings {
 export interface StorageSettings {
   driver: 'local' | 'r2';
   accountId?: string | undefined;
+  /** Overrides the Cloudflare endpoint; set for local MinIO. */
+  endpoint?: string | undefined;
   accessKeyId?: string | undefined;
   secretAccessKey?: string | undefined;
   bucketName: string;
@@ -118,6 +126,17 @@ export class AppConfig {
     return this.env.WEB_ORIGIN;
   }
 
+  get appName(): string {
+    return this.env.APP_NAME;
+  }
+
+  get mailBrand(): MailBrandSettings {
+    return {
+      logoUrl: this.env.MAIL_LOGO_URL,
+      supportEmail: this.env.MAIL_SUPPORT_EMAIL,
+    };
+  }
+
   get cookie(): CookieSettings {
     return {
       domain: this.env.COOKIE_DOMAIN,
@@ -149,6 +168,7 @@ export class AppConfig {
     return {
       driver: this.env.STORAGE_DRIVER,
       accountId: this.env.R2_ACCOUNT_ID,
+      endpoint: this.env.R2_ENDPOINT,
       accessKeyId: this.env.R2_ACCESS_KEY_ID,
       secretAccessKey: this.env.R2_SECRET_ACCESS_KEY,
       bucketName: this.env.R2_BUCKET_NAME,
