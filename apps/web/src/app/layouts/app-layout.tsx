@@ -42,6 +42,9 @@ export function AppLayout() {
         <aside
           className={cn(
             'border-border bg-card hidden h-full shrink-0 border-r lg:block',
+            // The rail is a resize, not a page change: animating the width is
+            // what tells the reader the menu folded rather than reloaded.
+            'transition-[width] duration-200 ease-out motion-reduce:transition-none',
             isCollapsed ? 'w-rail' : 'w-sidebar',
           )}
         >

@@ -1,0 +1,140 @@
+{
+  "title": "Product review",
+  "subtitle": "Products from every storefront, queued by what is waiting for review.",
+  "tabsLabel": "Filter by product status",
+  "tableCaption": "Platform-wide list of products awaiting review",
+  "tabs": {
+    "pending": "Awaiting review",
+    "draft": "Drafts",
+    "published": "On sale",
+    "archived": "Archived",
+    "all": "All"
+  },
+  "columns": {
+    "product": "Product",
+    "vendor": "Storefront",
+    "category": "Category",
+    "ocop": "OCOP rating",
+    "price": "Price",
+    "stock": "Stock",
+    "status": "Status",
+    "featured": "Featured",
+    "updated": "Updated",
+    "actions": "Actions"
+  },
+  "vendor": {
+    "unnamed": "Storefront name could not be resolved"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "PENDING_REVIEW": "Awaiting review",
+    "PUBLISHED": "On sale",
+    "ARCHIVED": "Archived",
+    "unknown": "Unknown"
+  },
+  "ocop": {
+    "stars": "OCOP {{count}} stars"
+  },
+  "actions": {
+    "publish": "Approve for sale",
+    "publishBlocked": "Only a draft or a product awaiting review can be approved",
+    "unpublish": "Block / take off sale",
+    "unpublishBlocked": "Only a product on sale can be taken off sale",
+    "archive": "Archive product",
+    "archiveBlocked": "This product is already archived",
+    "retry": "Try again",
+    "reload": "Reload",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "confirm": {
+    "publishTitle": "Approve this product for sale?",
+    "publishMessage": "Once approved, {{name}} appears in the shop and buyers can order it straight away. The platform checks seven conditions before publishing.",
+    "unpublishTitle": "Take this product off sale?",
+    "unpublishMessage": "{{name}} returns to draft and disappears from the shop. Stock and variants are left untouched."
+  },
+  "refusal": {
+    "title": "{{name}} could not be published"
+  },
+  "search": {
+    "label": "Search products",
+    "placeholder": "Product name or slug",
+    "clear": "Clear the search"
+  },
+  "table": {
+    "sortBy": "Sort by {{column}}",
+    "columns": "Visible columns",
+    "columnsReset": "Show every column",
+    "pageSummary": "{{total}} products in total",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "empty": {
+    "title": "No products on the platform yet",
+    "description": "The moment a storefront creates its first product, it shows up here."
+  },
+  "noResults": {
+    "title": "No product matches this filter",
+    "description": "This tab's queue is empty. Look at every product to find the one you need.",
+    "seeAll": "See every product"
+  },
+  "error": {
+    "title": "The product list could not be loaded",
+    "detailTitle": "The product record could not be loaded",
+    "description": "Try again in a moment. If it keeps failing, tell the engineering team."
+  },
+  "panel": {
+    "title": "Product review record",
+    "description": "Attributes, variants, certificates and images — the four regions the seven publication checks read.",
+    "loading": "Loading the product record.",
+    "notPublished": "Not yet",
+    "fields": {
+      "name": "Product name",
+      "slug": "Slug",
+      "vendor": "Storefront",
+      "category": "Category",
+      "province": "Province of origin",
+      "status": "Status",
+      "publishedAt": "Published at",
+      "updatedAt": "Updated at",
+      "summary": "Short description"
+    },
+    "variantsTitle": "Packaging variants",
+    "variantDefault": "Default",
+    "variantInactive": "Switched off",
+    "variantStock": "{{count}} units in stock",
+    "variantPackaging": "Packaging",
+    "variantShelfLife": "Shelf life {{days}} days",
+    "certificationsTitle": "OCOP certificates",
+    "certificationsEmpty": "No OCOP certificate has been declared for this product.",
+    "certificationsReadOnly": "Verifying and revoking certificates happens on the certificate screen, not here.",
+    "certificationCurrent": "Current",
+    "certificationStatus": {
+      "PENDING": "Awaiting verification",
+      "VERIFIED": "Verified",
+      "REVOKED": "Revoked"
+    },
+    "certificationNumber": "Certificate number",
+    "certificationAuthority": "Issued by",
+    "certificationExpiry": "Expires",
+    "imagesTitle": "Product images",
+    "imagesEmpty": "This product has no images yet.",
+    "imagesReadOnly": "The album is submitted by the storefront; this screen only reads it for review.",
+    "archiveTitle": "Archive this product?",
+    "archiveMessage": "The product leaves the shop and the storefront's catalogue. Past order records are kept."
+  },
+  "featured": {
+    "title": "Featured product",
+    "description": "Only a platform admin can set these two. A storefront sees the outcome only.",
+    "toggle": "Add to the featured products",
+    "orderLabel": "Priority order",
+    "orderHint": "A lower number comes first. Leave it at 0 for no particular priority.",
+    "save": "Save the featured settings"
+  },
+  "toast": {
+    "published": "The product is approved and on sale.",
+    "unpublished": "The product has been taken off sale.",
+    "archived": "The product has been archived.",
+    "featuredSaved": "The featured settings have been saved."
+  }
+}

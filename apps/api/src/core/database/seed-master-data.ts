@@ -778,6 +778,12 @@ async function main() {
         .onConflictDoUpdate({
           target: schema.products.slug,
           set: {
+            // Re-running the seed must pick up an edited dataset, not just flip the status.
+            name: p.name,
+            summary: p.short_description ?? p.name,
+            description: p.description ?? p.short_description ?? p.name,
+            categoryId,
+            vendorId,
             status: 'PUBLISHED',
             isFeatured,
             updatedAt: sql`now()`,

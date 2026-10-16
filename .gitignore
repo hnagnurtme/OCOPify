@@ -54,3 +54,6 @@ packages/*/test/**/*.d.ts.map
 logs/
 test-results/
 playwright-report/
+
+# Cached crawl pages for scripts/build-ocop-dataset.mjs
+.cache/

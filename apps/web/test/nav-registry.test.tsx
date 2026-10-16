@@ -19,6 +19,7 @@ const REGISTERED_PATHS = [
   '/vendor/apply/status',
   '/vendor',
   '/vendor/products',
+  '/admin/products',
   '/admin/vendor-applications',
   '/admin/vendors',
   '/admin/users',

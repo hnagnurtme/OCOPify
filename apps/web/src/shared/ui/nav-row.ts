@@ -37,8 +37,17 @@ export function navRowClass({
     'rounded-control flex w-full cursor-pointer items-center gap-2.5 transition-colors',
     isNested ? cn('text-label', CONTROL_HEIGHT.sm) : cn('text-body', CONTROL_HEIGHT.md),
     isIconOnly ? 'justify-center px-0' : isNested ? CONTROL_PADDING.sm : CONTROL_PADDING.md,
+    /*
+      The active row is told twice: by the tint, and by a bar on its leading
+      edge. The tint alone is a 50-step green that all but disappears next to a
+      hovered row, and on the rail there is no label to carry the weight — the
+      bar is what makes the current page findable at a glance.
+    */
     isActive
-      ? 'bg-selected text-primary font-semibold'
+      ? cn(
+          'bg-selected text-primary relative font-semibold',
+          'before:bg-primary before:rounded-pill before:absolute before:inset-y-1.5 before:left-0 before:w-0.5',
+        )
       : cn(
           'hover:bg-muted hover:text-foreground',
           // A closed section still has to read as current; weight says so

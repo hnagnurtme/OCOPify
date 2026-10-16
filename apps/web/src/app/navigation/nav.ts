@@ -27,7 +27,17 @@ import type { Action, AppAbility, Subject } from '@repo/shared-types';
 
 export interface NavRequirement {
   action: Action;
-  subject: Subject;
+  /**
+   * `'all'` is in the union because of the trap `docs/rules/07-security.md` §B2
+   * names: a CASL check at type level ignores conditions, so
+   * `{ action: 'manage', subject: 'Product' }` is answered `true` by every
+   * ACTIVE member of any gian hàng — they hold `manage Product { vendorId }`.
+   * A platform-only row therefore cannot be expressed with a domain subject at
+   * all; `manage all` is the one question only `PLATFORM_ADMIN` satisfies, and
+   * `AbilitySubject` already accepts it, so no cast is needed anywhere
+   * (DR-0018).
+   */
+  subject: Subject | 'all';
 }
 
 export interface NavEntry {
@@ -122,6 +132,23 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'adminApplications',
     icon: ClipboardCheck,
     can: { action: 'manage', subject: 'VendorApplication' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/products',
+    labelKey: 'adminProducts',
+    icon: Package,
+    /*
+     * `manage all`, not `manage Product`: this is the platform's moderation
+     * queue over every shop's catalogue, and the only ability that holds it is
+     * `PLATFORM_ADMIN`'s. Asking about `Product` instead would offer the row to
+     * every chairperson of every HTX, because CASL drops the `{ vendorId }`
+     * condition when the question names only a type (DR-0016, DR-0018).
+     *
+     * No `requiresActiveVendor`: the whole point is a session bound to no shop.
+     */
+    can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
   },

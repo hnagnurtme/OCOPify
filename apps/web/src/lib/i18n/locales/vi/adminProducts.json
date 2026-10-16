@@ -1,0 +1,140 @@
+{
+  "title": "Kiểm duyệt sản phẩm",
+  "subtitle": "Sản phẩm của mọi gian hàng, xếp theo hàng đợi chờ duyệt.",
+  "tabsLabel": "Lọc theo trạng thái sản phẩm",
+  "tableCaption": "Danh sách sản phẩm chờ kiểm duyệt của toàn sàn",
+  "tabs": {
+    "pending": "Chờ duyệt",
+    "draft": "Bản nháp",
+    "published": "Đang bán",
+    "archived": "Lưu kho",
+    "all": "Tất cả"
+  },
+  "columns": {
+    "product": "Sản phẩm",
+    "vendor": "Gian hàng",
+    "category": "Ngành hàng",
+    "ocop": "Hạng sao",
+    "price": "Giá",
+    "stock": "Tồn",
+    "status": "Trạng thái",
+    "featured": "Tiêu biểu",
+    "updated": "Cập nhật",
+    "actions": "Hành động"
+  },
+  "vendor": {
+    "unnamed": "Chưa dựng được tên gian hàng"
+  },
+  "status": {
+    "DRAFT": "Bản nháp",
+    "PENDING_REVIEW": "Chờ duyệt",
+    "PUBLISHED": "Đang bán",
+    "ARCHIVED": "Đã lưu kho",
+    "unknown": "Không rõ"
+  },
+  "ocop": {
+    "stars": "OCOP {{count}} sao"
+  },
+  "actions": {
+    "publish": "Duyệt hiển thị",
+    "publishBlocked": "Chỉ duyệt được sản phẩm đang ở bản nháp hoặc chờ duyệt",
+    "unpublish": "Khoá / Gỡ hiển thị",
+    "unpublishBlocked": "Chỉ gỡ được sản phẩm đang bán",
+    "archive": "Lưu kho sản phẩm",
+    "archiveBlocked": "Sản phẩm này đã ở trong kho",
+    "retry": "Thử lại",
+    "reload": "Tải lại",
+    "cancel": "Huỷ",
+    "close": "Đóng"
+  },
+  "confirm": {
+    "publishTitle": "Duyệt hiển thị sản phẩm?",
+    "publishMessage": "Sau khi duyệt, {{name}} xuất hiện trên trang bán hàng và người mua đặt được ngay. Sàn thẩm định bảy điều kiện trước khi xuất bản.",
+    "unpublishTitle": "Gỡ sản phẩm khỏi trang bán hàng?",
+    "unpublishMessage": "{{name}} sẽ rút về bản nháp và biến mất khỏi trang bán hàng. Tồn kho và biến thể giữ nguyên."
+  },
+  "refusal": {
+    "title": "Chưa xuất bản được {{name}}"
+  },
+  "search": {
+    "label": "Tìm sản phẩm",
+    "placeholder": "Tên hoặc đường dẫn sản phẩm",
+    "clear": "Xoá từ khoá"
+  },
+  "table": {
+    "sortBy": "Sắp xếp theo {{column}}",
+    "columns": "Cột hiển thị",
+    "columnsReset": "Hiện lại mọi cột",
+    "pageSummary": "Tổng {{total}} sản phẩm",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "empty": {
+    "title": "Sàn chưa có sản phẩm nào",
+    "description": "Khi một gian hàng tạo sản phẩm đầu tiên, sản phẩm đó hiện ở đây."
+  },
+  "noResults": {
+    "title": "Không có sản phẩm nào khớp bộ lọc",
+    "description": "Hàng đợi của tab này đang trống. Xem toàn bộ sản phẩm để tìm sản phẩm bạn cần.",
+    "seeAll": "Xem tất cả sản phẩm"
+  },
+  "error": {
+    "title": "Không tải được danh sách sản phẩm",
+    "detailTitle": "Không tải được chi tiết sản phẩm",
+    "description": "Thử lại sau một lát. Nếu vẫn lỗi, báo cho đội kỹ thuật."
+  },
+  "panel": {
+    "title": "Hồ sơ kiểm duyệt sản phẩm",
+    "description": "Thuộc tính, biến thể, chứng nhận và ảnh — bốn vùng mà bảy điều kiện xuất bản đọc tới.",
+    "loading": "Đang tải hồ sơ sản phẩm.",
+    "notPublished": "Chưa có",
+    "fields": {
+      "name": "Tên sản phẩm",
+      "slug": "Đường dẫn",
+      "vendor": "Gian hàng",
+      "category": "Ngành hàng",
+      "province": "Tỉnh xuất xứ",
+      "status": "Trạng thái",
+      "publishedAt": "Xuất bản lúc",
+      "updatedAt": "Cập nhật lúc",
+      "summary": "Mô tả ngắn"
+    },
+    "variantsTitle": "Biến thể quy cách",
+    "variantDefault": "Mặc định",
+    "variantInactive": "Đang tắt",
+    "variantStock": "Còn {{count}} đơn vị",
+    "variantPackaging": "Quy cách",
+    "variantShelfLife": "Hạn sử dụng {{days}} ngày",
+    "certificationsTitle": "Chứng nhận OCOP",
+    "certificationsEmpty": "Sản phẩm chưa khai chứng nhận OCOP nào.",
+    "certificationsReadOnly": "Thẩm định và thu hồi chứng nhận làm ở màn hồ sơ chứng nhận, không làm ở đây.",
+    "certificationCurrent": "Hiện hành",
+    "certificationStatus": {
+      "PENDING": "Chờ thẩm định",
+      "VERIFIED": "Đã thẩm định",
+      "REVOKED": "Đã thu hồi"
+    },
+    "certificationNumber": "Số chứng nhận",
+    "certificationAuthority": "Cơ quan cấp",
+    "certificationExpiry": "Hết hạn",
+    "imagesTitle": "Ảnh sản phẩm",
+    "imagesEmpty": "Sản phẩm chưa có ảnh nào.",
+    "imagesReadOnly": "Album ảnh do gian hàng nộp; màn này chỉ xem để thẩm định.",
+    "archiveTitle": "Lưu kho sản phẩm?",
+    "archiveMessage": "Sản phẩm rời khỏi trang bán hàng và khỏi danh mục của gian hàng. Dữ liệu đơn hàng cũ giữ nguyên."
+  },
+  "featured": {
+    "title": "Sản phẩm tiêu biểu",
+    "description": "Chỉ quản trị sàn đặt được hai mục này. Gian hàng chỉ nhìn thấy kết quả.",
+    "toggle": "Đưa vào nhóm sản phẩm tiêu biểu",
+    "orderLabel": "Thứ tự ưu tiên",
+    "orderHint": "Số nhỏ đứng trước. Để 0 nếu không cần ưu tiên riêng.",
+    "save": "Lưu mục tiêu biểu"
+  },
+  "toast": {
+    "published": "Đã duyệt hiển thị sản phẩm.",
+    "unpublished": "Đã gỡ sản phẩm khỏi trang bán hàng.",
+    "archived": "Đã lưu kho sản phẩm.",
+    "featuredSaved": "Đã lưu mục sản phẩm tiêu biểu."
+  }
+}

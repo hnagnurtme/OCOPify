@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import enAdminProducts from '@/lib/i18n/locales/en/adminProducts.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
 import enCompliance from '@/lib/i18n/locales/en/compliance.json';
@@ -10,6 +11,7 @@ import enProduct from '@/lib/i18n/locales/en/product.json';
 import enVendor from '@/lib/i18n/locales/en/vendor.json';
 import enVendorCatalog from '@/lib/i18n/locales/en/vendorCatalog.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
+import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
 import viCompliance from '@/lib/i18n/locales/vi/compliance.json';
@@ -24,6 +26,7 @@ export const defaultNS = 'auth';
 
 export const resources = {
   vi: {
+    adminProducts: viAdminProducts,
     auth: viAuth,
     common: viCommon,
     compliance: viCompliance,
@@ -35,6 +38,7 @@ export const resources = {
     vendorOnboarding: viVendorOnboarding,
   },
   en: {
+    adminProducts: enAdminProducts,
     auth: enAuth,
     common: enCommon,
     compliance: enCompliance,
@@ -47,9 +51,25 @@ export const resources = {
   },
 } as const;
 
+/**
+ * The language the app bar's switch last stored.
+ *
+ * Vietnamese is the default and the fallback: the officers and the HTX staff
+ * who work in this console read Vietnamese, and English exists for the few
+ * screens a partner is shown. A stored choice must survive a reload, or the
+ * switch looks broken.
+ */
+function storedLanguage(): 'vi' | 'en' {
+  try {
+    return globalThis.localStorage.getItem('ocopify_lang') === 'en' ? 'en' : 'vi';
+  } catch {
+    return 'vi';
+  }
+}
+
 void i18n.use(initReactI18next).init({
   resources,
-  lng: 'vi',
+  lng: storedLanguage(),
   fallbackLng: 'vi',
   defaultNS,
   interpolation: {
