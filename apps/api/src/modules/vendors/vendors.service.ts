@@ -13,17 +13,26 @@ import { MediaService } from '@/modules/media/index.js';
 import {
   type QueryAdminVendorsDto,
   type QueryPublicVendorsDto,
+  type QueryVendorCollectionDetailDto,
+  type QueryVendorCollectionsDto,
   type UpdateVendorFeaturedDto,
   type UpdateVendorOperationDto,
   type UpdateVendorProfileDto,
 } from './dto/index.js';
-import { VendorNotFoundError } from './errors/vendor.errors.js';
+import { VendorCollectionNotFoundError, VendorNotFoundError } from './errors/vendor.errors.js';
 import {
   toAdminVendorDetail,
   toVendorCard,
+  toVendorCollectionItem,
+  toVendorStory,
+  toVendorVoucher,
   type AdminVendorDetail,
   type VendorCard,
+  type VendorCollectionDetail,
+  type VendorCollectionItem,
   type VendorQueryResult,
+  type VendorStory,
+  type VendorVoucher,
 } from './vendor.mapper.js';
 import { VendorsRepository } from './vendors.repository.js';
 
@@ -222,6 +231,182 @@ export class VendorsService {
       if (!updatedRow) throw new VendorNotFoundError(id);
       const { logoUrl, coverUrl } = this.resolveUrls(updatedRow);
       return toAdminVendorDetail(updatedRow, logoUrl, coverUrl);
+    });
+  }
+
+  /** Lấy danh sách Voucher độc quyền của Shop */
+  async getVendorVouchers(slug: string): Promise<VendorVoucher[]> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const rows = await this.repo.findActiveVouchersByVendorSlug(slug, tx);
+      return rows.map(toVendorVoucher);
+    });
+  }
+
+  /** Lấy danh sách bộ sưu tập của Shop */
+  async getVendorCollections(
+    slug: string,
+    query: QueryVendorCollectionsDto,
+  ): Promise<PaginatedResult<VendorCollectionItem>> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const { items, total } = await this.repo.findCollectionsByVendorSlug(
+        slug,
+        query.page,
+        query.limit,
+        tx,
+      );
+      const data = items.map((row) => {
+        const coverUrl =
+          row.coverAsset?.visibility === 'PUBLIC' && row.coverAsset.status === 'PUBLISHED'
+            ? this.storage.getPublicUrl(row.coverAsset.storageKey)
+            : undefined;
+        const previewThumbnails = row.previewThumbnailKeys.map((key) =>
+          this.storage.getPublicUrl(key),
+        );
+        return toVendorCollectionItem(
+          row.collection,
+          row.productCount,
+          previewThumbnails,
+          row.coverAsset,
+          coverUrl,
+        );
+      });
+      return {
+        items: data,
+        meta: {
+          page: query.page,
+          limit: query.limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+        },
+      };
+    });
+  }
+
+  /** Lấy chi tiết bộ sưu tập, danh sách sản phẩm và các bộ sưu tập khác */
+  async getVendorCollectionDetail(
+    slug: string,
+    collectionSlug: string,
+    query: QueryVendorCollectionDetailDto,
+  ): Promise<VendorCollectionDetail> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const result = await this.repo.findCollectionDetail(
+        slug,
+        collectionSlug,
+        query.page,
+        query.limit,
+        tx,
+      );
+      if (!result) {
+        throw new VendorCollectionNotFoundError(collectionSlug);
+      }
+      const coverUrl =
+        result.coverAsset?.visibility === 'PUBLIC' && result.coverAsset.status === 'PUBLISHED'
+          ? this.storage.getPublicUrl(result.coverAsset.storageKey)
+          : undefined;
+
+      const products = result.productRows.map((row) => {
+        const thumbUrl =
+          row.thumbnailAsset?.visibility === 'PUBLIC' && row.thumbnailAsset.status === 'PUBLISHED'
+            ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
+            : undefined;
+        return {
+          id: row.product.id,
+          slug: row.product.slug,
+          name: row.product.name,
+          thumbnail:
+            row.thumbnailAsset && thumbUrl
+              ? {
+                  url: thumbUrl,
+                  altText: row.product.name,
+                  width: row.thumbnailAsset.width,
+                  height: row.thumbnailAsset.height,
+                }
+              : null,
+          priceMinor: Number(row.defaultVariant.priceMinor),
+          ratingAverage: row.ratingAverage,
+          ratingCount: row.ratingCount,
+          soldCount: 0,
+          ocopStarRating: row.currentCertification.starRating as 3 | 4 | 5,
+          provinceName: row.province?.name ?? null,
+        };
+      });
+
+      const otherCollections = result.otherCollections.map((c) => {
+        const otherCoverUrl =
+          c.coverAsset?.visibility === 'PUBLIC' && c.coverAsset.status === 'PUBLISHED'
+            ? this.storage.getPublicUrl(c.coverAsset.storageKey)
+            : undefined;
+        return {
+          id: c.collection.id,
+          slug: c.collection.slug,
+          title: c.collection.title,
+          productCount: c.productCount,
+          cover:
+            c.coverAsset && otherCoverUrl
+              ? {
+                  url: otherCoverUrl,
+                  altText: c.collection.title,
+                  width: c.coverAsset.width,
+                  height: c.coverAsset.height,
+                }
+              : null,
+        };
+      });
+
+      return {
+        id: result.collection.id,
+        slug: result.collection.slug,
+        title: result.collection.title,
+        description: result.collection.description,
+        cover:
+          result.coverAsset && coverUrl
+            ? {
+                url: coverUrl,
+                altText: result.collection.title,
+                width: result.coverAsset.width,
+                height: result.coverAsset.height,
+              }
+            : null,
+        productCount: result.productCount,
+        vendor: {
+          id: result.vendor.id,
+          slug: result.vendor.slug,
+          displayName: result.vendor.displayName ?? result.vendor.name,
+        },
+        products,
+        productsMeta: {
+          page: query.page,
+          limit: query.limit,
+          total: result.productsTotal,
+          totalPages:
+            result.productsTotal === 0 ? 0 : Math.ceil(result.productsTotal / query.limit),
+        },
+        otherCollections,
+      };
+    });
+  }
+
+  /** Lấy câu chuyện nhà vườn của HTX */
+  async getVendorStory(slug: string): Promise<VendorStory | null> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const result = await this.repo.findVendorStory(slug, tx);
+      if (!result) throw new VendorNotFoundError(slug);
+      const coverUrl =
+        result.coverAsset?.visibility === 'PUBLIC' && result.coverAsset.status === 'PUBLISHED'
+          ? this.storage.getPublicUrl(result.coverAsset.storageKey)
+          : undefined;
+      return toVendorStory(result.story, result.vendor, result.coverAsset, coverUrl);
+    });
+  }
+
+  /** Lấy danh mục có sản phẩm thuộc HTX / Vendor */
+  async getVendorCategories(
+    slug: string,
+  ): Promise<{ id: string; name: string; slug: string; productCount: number }[]> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const vendor = await this.repo.findPublicBySlug(slug, tx);
+      if (!vendor) throw new VendorNotFoundError(slug);
+      return this.repo.findCategoriesByVendorSlug(slug, tx);
     });
   }
 }

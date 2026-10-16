@@ -1,0 +1,71 @@
+{
+  "header": {
+    "onlineStatus": "Online 5 phút trước",
+    "follow": "Theo Dõi",
+    "following": "Đang theo dõi",
+    "followSuccess": "Đã theo dõi gian hàng {{name}} thành công!",
+    "unfollowSuccess": "Đã hủy theo dõi gian hàng {{name}}.",
+    "chat": "Chat",
+    "chatConnecting": "Đang kết nối tới tổng đài hỗ trợ của {{name}}...",
+    "products": "Sản Phẩm",
+    "rating": "Đánh Giá",
+    "reviewsCount": "Đánh Giá",
+    "followers": "Người Theo Dõi",
+    "chatRate": "Tỉ Lệ Phản Hồi Chat"
+  },
+  "tabs": {
+    "storefront": "Gian hàng",
+    "allProducts": "Tất cả sản phẩm",
+    "collections": "Bộ sưu tập"
+  },
+  "vouchers": {
+    "title": "Ưu đãi độc quyền",
+    "minOrder": "Đơn tối thiểu",
+    "save": "Lưu",
+    "saved": "Đã lưu",
+    "saveSuccess": "Đã lưu mã giảm giá {{code}} vào ví voucher của bạn!",
+    "unsaveSuccess": "Đã bỏ lưu mã giảm giá {{code}}."
+  },
+  "sidebar": {
+    "categories": "Danh Mục",
+    "allCategories": "Tất cả danh mục",
+    "priceRange": "Khoảng Giá",
+    "minPrice": "₫ Tối thiểu",
+    "maxPrice": "₫ Tối đa",
+    "apply": "Áp dụng"
+  },
+  "storefront": {
+    "featuredProducts": "Sản Phẩm Nổi Bật",
+    "viewAll": "Xem tất cả",
+    "noProducts": "Không tìm thấy sản phẩm nào phù hợp với bộ lọc."
+  },
+  "sort": {
+    "sortBy": "Sắp xếp theo",
+    "popular": "Phổ biến",
+    "newest": "Mới nhất",
+    "bestSelling": "Bán chạy",
+    "price": "Giá",
+    "priceAsc": "Giá: Thấp -> Cao",
+    "priceDesc": "Giá: Cao -> Thấp"
+  },
+  "story": {
+    "title": "Câu Chuyện Nhà Vườn",
+    "farmers": "Hộ Nông Dân",
+    "sold": "Sản Phẩm Đã Bán",
+    "ocopCert": "Chứng Nhận OCOP"
+  },
+  "collections": {
+    "title": "Bộ Sưu Tập",
+    "productsCount": "sản phẩm",
+    "quickPreview": "XEM NHANH SẢN PHẨM NỔI BẬT",
+    "empty": "Gian hàng chưa có bộ sưu tập nào.",
+    "emptyProducts": "Bộ sưu tập này chưa có sản phẩm nào.",
+    "productsInCollection": "Sản Phẩm Nổi Bật",
+    "otherCollections": "Bộ Sưu Tập Khác",
+    "collectionOf": "Bộ sưu tập của {{name}}"
+  },
+  "breadcrumb": {
+    "storefront": "Gian Hàng",
+    "collections": "Bộ Sưu Tập"
+  }
+}
