@@ -1,6 +1,8 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
+import { PRODUCT_STATUSES } from '@repo/shared-types';
+
 export const QueryProductsSchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
@@ -43,7 +45,7 @@ export const QueryAdminProductsSchema = z
     search: z.string().trim().max(100).optional(),
     vendorSlug: z.string().trim().max(255).optional(),
     categoryId: z.string().uuid().optional(),
-    status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional(),
+    status: z.enum(PRODUCT_STATUSES).optional(),
     isFeatured: z
       .enum(['true', 'false'])
       .transform((val) => val === 'true')

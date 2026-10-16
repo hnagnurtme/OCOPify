@@ -32,6 +32,18 @@ function fixtureScope(table: ProductTable | 'vendors') {
   return `product_id IN ('${ids.productA}', '${ids.productB}')`;
 }
 
+/*
+ * Modes that must see nothing on `table`. DR-0012 gave the four tables a
+ * `vendor` branch, so the vendor that owns the fixture rows is excluded; every
+ * child row in the fixture belongs to Product A, so vendorB stays denied on
+ * them, while on `products` vendorB owns Product B and is covered by the
+ * cross-vendor assertion instead.
+ */
+function deniedModes(table: ProductTable): string[] {
+  const base = ['public', 'customer', 'visitor', ''];
+  return table === 'products' ? base : [...base, 'vendorB'];
+}
+
 async function setContext(client: PoolClient, mode: string) {
   await client.query(
     `SELECT set_config('app.access_mode', $1, true),
@@ -186,36 +198,80 @@ describe('Product schema: RLS and privileges', () => {
         ).toBeGreaterThan(0);
       });
     });
-    it.each(['public', 'customer', 'visitor', 'vendorA', 'vendorB', ''])(
-      '%s cannot read or update',
-      async (mode) => {
-        await inFixture(async (client) => {
-          await insertRow(client, table);
+    /*
+     * Since DR-0012 the four tables carry a `vendor` branch, so the owning
+     * vendor is no longer in this list — it is asserted separately below.
+     * The fixture's child rows all hang off Product A, which is why vendorB is
+     * denied on them and the `products` row list is checked per vendor.
+     */
+    it.each(deniedModes(table))('%s cannot read or update', async (mode) => {
+      await inFixture(async (client) => {
+        await insertRow(client, table);
+        await setContext(client, mode);
+        expect(
+          (await client.query(`SELECT id FROM ${table} WHERE ${fixtureScope(table)}`)).rows,
+        ).toEqual([]);
+        expect(
+          (
+            await client.query(
+              `UPDATE ${table} SET updated_at = updated_at WHERE ${fixtureScope(table)}`,
+            )
+          ).rowCount,
+        ).toBe(0);
+      });
+    });
+    it.each(deniedModes(table))('%s cannot insert', async (mode) => {
+      await expect(
+        inFixture(async (client) => {
           await setContext(client, mode);
-          expect(
-            (await client.query(`SELECT id FROM ${table} WHERE ${fixtureScope(table)}`)).rows,
-          ).toEqual([]);
-          expect(
-            (
-              await client.query(
-                `UPDATE ${table} SET updated_at = updated_at WHERE ${fixtureScope(table)}`,
-              )
-            ).rowCount,
-          ).toBe(0);
-        });
-      },
-    );
-    it.each(['public', 'customer', 'visitor', 'vendorA', 'vendorB', ''])(
-      '%s cannot insert',
-      async (mode) => {
-        await expect(
-          inFixture(async (client) => {
-            await setContext(client, mode);
-            await insertRow(client, table);
-          }),
-        ).rejects.toMatchObject({ code: '42501' });
-      },
-    );
+          await insertRow(client, table);
+        }),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+    it('the owning vendor reads and updates its own rows', async () => {
+      await inFixture(async (client) => {
+        await insertRow(client, table);
+        await setContext(client, 'vendorA');
+        expect(
+          (await client.query(`SELECT id FROM ${table} WHERE ${fixtureScope(table)}`)).rows.length,
+        ).toBeGreaterThan(0);
+        expect(
+          (
+            await client.query(
+              `UPDATE ${table} SET updated_at = updated_at WHERE ${fixtureScope(table)}`,
+            )
+          ).rowCount,
+        ).toBeGreaterThan(0);
+      });
+    });
+    /*
+     * Inserted with no row seeded first: product_images has
+     * uq_product_images_live_asset, so a second row for the same asset is a
+     * duplicate rather than an authorization failure, and asserting on it
+     * would test the wrong constraint.
+     */
+    it('the owning vendor inserts its own row', async () => {
+      await inFixture(async (client) => {
+        await setContext(client, 'vendorA');
+        expect((await insertRow(client, table)).rowCount).toBe(1);
+      });
+    });
+    it('one vendor never sees the other vendor rows', async () => {
+      await inFixture(async (client) => {
+        await insertRow(client, table);
+        await setContext(client, 'vendorA');
+        const mine = (
+          await client.query<{ id: string }>(`SELECT id FROM ${table} WHERE ${fixtureScope(table)}`)
+        ).rows;
+        await setContext(client, 'vendorB');
+        const theirs = (
+          await client.query<{ id: string }>(`SELECT id FROM ${table} WHERE ${fixtureScope(table)}`)
+        ).rows;
+
+        const overlap = mine.filter((row) => theirs.some((other) => other.id === row.id));
+        expect(overlap).toEqual([]);
+      });
+    });
     it('runtime admin cannot hard-delete', async () => {
       await expect(
         inFixture(async (client) => {

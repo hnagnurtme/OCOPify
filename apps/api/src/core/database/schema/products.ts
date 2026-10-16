@@ -15,7 +15,13 @@ import { categories } from './categories.js';
 import { provinces } from './provinces.js';
 import { vendors } from './vendors.js';
 
-export type ProductStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+/**
+ * `PENDING_REVIEW` sits between the two states a vendor can reach on its own:
+ * the vendor fills in a `DRAFT` and submits it, and only the platform moves it
+ * to `PUBLISHED` (Functional Spec 2.1, DR-0012). A vendor-mode transaction is
+ * held to that single transition by `trg_products_vendor_status_guard`.
+ */
+export type ProductStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
 
 export const products = pgTable(
   'products',
@@ -60,7 +66,10 @@ export const products = pgTable(
     // Referenced by composite foreign keys on vendor-owned child records.
     unique('uq_products_id_vendor_id').on(table.id, table.vendorId),
 
-    check('ck_products_status', sql`${table.status} IN ('DRAFT', 'PUBLISHED', 'ARCHIVED')`),
+    check(
+      'ck_products_status',
+      sql`${table.status} IN ('DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'ARCHIVED')`,
+    ),
 
     check('ck_products_name', sql`length(btrim(${table.name})) > 0`),
 
