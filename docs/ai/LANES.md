@@ -19,8 +19,8 @@ owner: Solution Architecture
 | Chỉ số                                  | Giá trị cơ sở        | Ngày đo    | Điều kiện                    |
 | :-------------------------------------- | :------------------- | :--------- | :--------------------------- |
 | `node scripts/check-ui-conventions.mjs` | 864 vi phạm          | 2026-10-16 | Không lane nào được làm tăng |
-| `just test`                             | 356 test xanh        | 2026-10-16 | Không giảm                   |
-| i18n parity vi/en                       | 7 namespace, 527 key | 2026-10-16 | Khớp tuyệt đối               |
+| `just test`                             | 391 test xanh        | 2026-10-17 | Không giảm                   |
+| i18n parity vi/en                       | 8 namespace, 612 key | 2026-10-17 | Khớp tuyệt đối               |
 
 Đo lại và cập nhật bảng này sau mỗi lần merge vào `feat/vendor-admin`.
 
@@ -48,14 +48,14 @@ owner: Solution Architecture
 
 ## 2. Lane
 
-| Lane            | Chủ (model) | Nhánh                     | Trạng thái                   | Commit cuối         | Việc tiếp theo                                                                                   | Chặn bởi                                                                                                                             |
-| :-------------- | :---------- | :------------------------ | :--------------------------- | :------------------ | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một** — chờ merge | `1eb9d6f`+ (xem §5) | Nếu có dataset phường/xã: đặt `OCOP_WARDS_DATASET` rồi `just db-seed-master`. Ngoài ra lane rảnh | —                                                                                                                                    |
-| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu                 | —                   | Khai sẵn 6 route + nav registry                                                                  | —                                                                                                                                    |
-| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu                 | —                   | `ApplicationStatusPage` (plan §5.3), rồi nối bước 4 vào reference data                           | Hai việc kế thừa từ `contract`: thay `PAYOUT_BANKS` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì nhồi mã vào `bankName` — §4e |
-| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu                 | —                   | ApprovalsTab (plan §5.4)                                                                         | `data-table` từ `ui-foundation`                                                                                                      |
-| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu                 | —                   | `SupportModal` thay dead link `#support`                                                         | —                                                                                                                                    |
-| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu                 | —                   | 5 kịch bản E2E                                                                                   | `vendor` + `admin`                                                                                                                   |
+| Lane            | Chủ (model) | Nhánh                     | Trạng thái                   | Commit cuối | Việc tiếp theo                                                                                   | Chặn bởi                                                                                                                             |
+| :-------------- | :---------- | :------------------------ | :--------------------------- | :---------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một** — chờ merge | `240405b`   | Nếu có dataset phường/xã: đặt `OCOP_WARDS_DATASET` rồi `just db-seed-master`. Ngoài ra lane rảnh | —                                                                                                                                    |
+| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu                 | —           | Khai sẵn 6 route + nav registry                                                                  | —                                                                                                                                    |
+| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu                 | —           | `ApplicationStatusPage` (plan §5.3), rồi nối bước 4 vào reference data                           | Hai việc kế thừa từ `contract`: thay `PAYOUT_BANKS` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì nhồi mã vào `bankName` — §4e |
+| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu                 | —           | ApprovalsTab (plan §5.4)                                                                         | `data-table` từ `ui-foundation`                                                                                                      |
+| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu                 | —           | `SupportModal` thay dead link `#support`                                                         | —                                                                                                                                    |
+| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu                 | —           | 5 kịch bản E2E                                                                                   | `vendor` + `admin`                                                                                                                   |
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
