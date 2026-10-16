@@ -10,6 +10,7 @@ export const CreateUserAddressSchema = z.object({
   districtName: z.string().optional(),
   wardName: z.string().min(2, { message: 'Phường/Xã không được để trống' }),
   streetAddress: z.string().min(3, { message: 'Địa chỉ chi tiết không được để trống' }),
+  addressType: z.enum(['HOME', 'OFFICE']).optional().default('HOME'),
   isDefault: z.boolean().optional().default(false),
 });
 

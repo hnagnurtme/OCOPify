@@ -9,6 +9,7 @@ import enCompliance from '@/lib/i18n/locales/en/compliance.json';
 import enHome from '@/lib/i18n/locales/en/home.json';
 import enNav from '@/lib/i18n/locales/en/nav.json';
 import enProduct from '@/lib/i18n/locales/en/product.json';
+import enProfile from '@/lib/i18n/locales/en/profile.json';
 import enVendor from '@/lib/i18n/locales/en/vendor.json';
 import enVendorCatalog from '@/lib/i18n/locales/en/vendorCatalog.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
@@ -20,6 +21,7 @@ import viCompliance from '@/lib/i18n/locales/vi/compliance.json';
 import viHome from '@/lib/i18n/locales/vi/home.json';
 import viNav from '@/lib/i18n/locales/vi/nav.json';
 import viProduct from '@/lib/i18n/locales/vi/product.json';
+import viProfile from '@/lib/i18n/locales/vi/profile.json';
 import viVendor from '@/lib/i18n/locales/vi/vendor.json';
 import viVendorCatalog from '@/lib/i18n/locales/vi/vendorCatalog.json';
 import viVendorOnboarding from '@/lib/i18n/locales/vi/vendorOnboarding.json';
@@ -36,6 +38,7 @@ export const resources = {
     home: viHome,
     nav: viNav,
     product: viProduct,
+    profile: viProfile,
     vendor: viVendor,
     vendorCatalog: viVendorCatalog,
     vendorOnboarding: viVendorOnboarding,
@@ -49,6 +52,7 @@ export const resources = {
     home: enHome,
     nav: enNav,
     product: enProduct,
+    profile: enProfile,
     vendor: enVendor,
     vendorCatalog: enVendorCatalog,
     vendorOnboarding: enVendorOnboarding,

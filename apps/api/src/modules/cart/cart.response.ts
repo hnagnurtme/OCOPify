@@ -111,6 +111,7 @@ export const UserAddressResponseSchema = z.object({
   districtName: z.string().nullable(),
   wardName: z.string(),
   streetAddress: z.string(),
+  addressType: z.enum(['HOME', 'OFFICE']).default('HOME'),
   fullAddressText: z.string(),
   isDefault: z.boolean(),
   createdAt: z.string(),

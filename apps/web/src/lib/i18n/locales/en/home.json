@@ -19,9 +19,26 @@
     "register": "Register",
     "account": "Account Information",
     "profile": "Account Information",
+    "becomeVendor": "Become an OCOP Vendor",
     "vendorPortal": "Cooperative Vendor Channel",
     "adminPortal": "Platform Administration",
     "logout": "Logout"
+  },
+  "searchModal": {
+    "placeholder": "Search 3–5 star OCOP specialties, cooperatives, provinces (e.g. Shan Tuyet Tea, Tam Dao Honey)...",
+    "recentTitle": "RECENT SEARCHES",
+    "clearAll": "Clear all",
+    "trendingTitle": "TODAY'S TRENDING OCOP SEARCHES",
+    "updatedBadge": "Updated 15 mins ago",
+    "categoriesTitle": "EXPLORE BY OCOP CATEGORIES",
+    "tipPrefix": "💡 Tip:",
+    "tipContent": "Search by Province (e.g., Ha Giang, Son La, Ben Tre) to bundle orders with cooperatives and save on shipping.",
+    "hotkeyTab": "Tab select",
+    "hotkeyEnter": "Enter search",
+    "hotkeyEsc": "ESC close",
+    "suggestionsTitle": "MATCHING PRODUCT SUGGESTIONS",
+    "viewAllResults": "View all results for",
+    "noResults": "No products found matching this search keyword"
   },
   "hero": {
     "topBadge": "Official OCOP Marketplace",

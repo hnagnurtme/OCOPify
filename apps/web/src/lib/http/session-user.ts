@@ -11,4 +11,5 @@ export interface SessionUser {
   fullName: string;
   role: 'PLATFORM_ADMIN' | 'VENDOR_ADMIN' | 'VENDOR_STAFF' | 'CUSTOMER';
   vendorId?: string | null;
+  avatarUrl?: string | null;
 }

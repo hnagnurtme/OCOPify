@@ -66,6 +66,7 @@ export class UserAddressesService {
             districtName: dto.districtName,
             wardName: dto.wardName,
             streetAddress: dto.streetAddress,
+            addressType: dto.addressType,
             isDefault: shouldBeDefault,
           })
           .returning();
@@ -128,6 +129,7 @@ export class UserAddressesService {
             districtName: dto.districtName ?? existing.districtName,
             wardName: dto.wardName ?? existing.wardName,
             streetAddress: dto.streetAddress ?? existing.streetAddress,
+            addressType: dto.addressType ?? existing.addressType,
             isDefault: dto.isDefault ?? existing.isDefault,
             updatedAt: new Date(),
           })
@@ -184,6 +186,7 @@ export class UserAddressesService {
       districtName: r.districtName,
       wardName: r.wardName,
       streetAddress: r.streetAddress,
+      addressType: r.addressType,
       fullAddressText: r.districtName
         ? `${r.streetAddress}, ${r.wardName}, ${r.districtName}, ${r.provinceName}`
         : `${r.streetAddress}, ${r.wardName}, ${r.provinceName}`,

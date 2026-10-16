@@ -38,6 +38,8 @@ export const userAddresses = pgTable(
 
     streetAddress: text('street_address').notNull(),
 
+    addressType: text('address_type').$type<'HOME' | 'OFFICE'>().notNull().default('HOME'),
+
     isDefault: boolean('is_default').notNull().default(false),
 
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -51,6 +53,7 @@ export const userAddresses = pgTable(
     check('ck_user_addresses_recipient_phone', sql`length(btrim(${table.recipientPhone})) >= 8`),
     check('ck_user_addresses_ward_name', sql`length(btrim(${table.wardName})) > 0`),
     check('ck_user_addresses_street_address', sql`length(btrim(${table.streetAddress})) > 0`),
+    check('ck_user_addresses_address_type', sql`${table.addressType} IN ('HOME', 'OFFICE')`),
 
     index('idx_user_addresses_user_id').on(table.userId),
     index('idx_user_addresses_province_id').on(table.provinceId),

@@ -128,3 +128,9 @@ export { cartItems } from './cart-items.js';
 export type { CartItem, NewCartItem } from './cart-items.js';
 export { cartVendorVouchers } from './cart-vendor-vouchers.js';
 export type { CartVendorVoucher, NewCartVendorVoucher } from './cart-vendor-vouchers.js';
+
+export { userBankAccounts } from './user-bank-accounts.js';
+export type { UserBankAccount, NewUserBankAccount } from './user-bank-accounts.js';
+
+export { userPaymentCards } from './user-payment-cards.js';
+export type { UserPaymentCard, NewUserPaymentCard } from './user-payment-cards.js';
