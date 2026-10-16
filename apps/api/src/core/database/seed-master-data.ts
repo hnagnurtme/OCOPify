@@ -712,6 +712,59 @@ async function main() {
         .returning();
 
       if (inserted) storeIdToVendorId.set(s.id, inserted.id);
+
+      /*
+       * One login per cooperative, and an ACTIVE membership to go with it.
+       * The row in `users` is not enough on its own: `resolveUserContext` reads
+       * `vendor_memberships`, and `defineAbilityFor` opens nothing without an
+       * `activeVendorId`, so a seeded account without a membership can sign in
+       * and then find every gian hàng screen closed.
+       *
+       * The address is derived from the slug so the credential list in
+       * `docs/seed-accounts.md` can be regenerated from the dataset alone.
+       */
+      if (inserted) {
+        const vendorEmail = `${vendorSlug}@vendor.ocopify.test`;
+
+        const [vendorUser] = await db
+          .insert(schema.users)
+          .values({
+            email: vendorEmail,
+            fullName: `Chủ gian hàng ${s.store_name}`,
+            phoneNumber: s.contact_phone ?? null,
+            role: 'VENDOR_ADMIN',
+            vendorId: inserted.id,
+            passwordHash,
+            isEmailVerified: true,
+          })
+          .onConflictDoUpdate({
+            target: schema.users.email,
+            set: {
+              fullName: `Chủ gian hàng ${s.store_name}`,
+              role: 'VENDOR_ADMIN',
+              vendorId: inserted.id,
+              passwordHash,
+              isActive: true,
+              isEmailVerified: true,
+            },
+          })
+          .returning();
+
+        if (vendorUser) {
+          await db
+            .insert(schema.vendorMemberships)
+            .values({
+              userId: vendorUser.id,
+              vendorId: inserted.id,
+              role: 'OWNER',
+              status: 'ACTIVE',
+            })
+            .onConflictDoUpdate({
+              target: [schema.vendorMemberships.userId, schema.vendorMemberships.vendorId],
+              set: { role: 'OWNER', status: 'ACTIVE' },
+            });
+        }
+      }
     }
 
     // ------------------------------------------------------------------------

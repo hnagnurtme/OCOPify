@@ -45,6 +45,16 @@ owner: Solution Architecture
 > Một chỗ còn lệch, chưa ai giải thích: `shared/ui` chiếm 43 trong số đó, trong khi `plan/HANDOFF.md` §2 bước 4 ghi 61 primitive port vào với **0 vi phạm**. Lane `ui-foundation` kiểm lại khi dọn tới vùng này.
 >
 > **Đã dọn hết ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md): 864 → 691 → 512 → 486 → 243 → 42 → 11 → **0**. Hai công tắc đã bật trong cùng PR: `--color-*: initial` trong `@theme` và `lint-ui` trong recipe `verify`. Vi phạm mới từ nay là CI đỏ, không phải một con số để theo dõi. Về câu lệch ở trên: 43 vi phạm trong `shared/ui` là `text-sm`, `rounded-lg`, `h-4 w-4` và tương tự — tức primitive port từ `rts` đúng về **token màu** nhưng vẫn mang class Tailwind mặc định cho cỡ chữ, radius và icon. Hai câu đều đúng một nửa, và cả hai nay vô hiệu.
+>
+> **Hồi quy rồi về 0 lần hai, 2026-10-17.** Merge `origin/main` vào `feat/vendor-admin`
+> (`3b6f6f5`) mang vào màn giỏ hàng và màn giao nhận viết trước khi `lint-ui` có hiệu lực:
+> **597 vi phạm trên 16 file**, tất cả trong `apps/web/src/features/cart/**` cộng một comment
+> trong `features/home/.../storefront-header.tsx` có chứa nguyên văn tên class. Đã dọn theo
+> đúng bản đồ DR-0006, nay về **0**. Hai chỗ đổi hình, đã ghi trong báo cáo lane: `max-w-[1240px]`
+> của hai trang giỏ hàng về `max-w-storefront` (1400px, khớp cột nội dung của header ngay trên
+> nó) và `min-h-[66px]` của thẻ phương thức thanh toán về `min-h-16` (64px). Màu voucher
+> (`#A43700`, `amber-*` trong ngữ cảnh voucher) đi về `terracotta`; thang token chưa có vai
+> `promo`, nên nếu voucher còn dùng rộng thì cần một DR mở token riêng.
 
 ---
 
