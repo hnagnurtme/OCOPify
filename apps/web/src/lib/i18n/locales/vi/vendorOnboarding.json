@@ -52,7 +52,19 @@
     "repCccd": "Số CCCD / CMND",
     "repCccdPlaceholder": "Nhập 12 số CCCD",
     "cccdFront": "CCCD (Mặt trước)",
-    "cccdBack": "CCCD (Mặt sau)"
+    "cccdBack": "CCCD (Mặt sau)",
+    "hotline": "Số điện thoại liên hệ",
+    "hotlinePlaceholder": "Số di động nhận thông báo đơn hàng",
+    "addressHeading": "Địa chỉ trụ sở theo ĐKKD",
+    "province": "Tỉnh/Thành",
+    "provincePlaceholder": "Chọn tỉnh/thành",
+    "provinceLoading": "Đang tải danh sách tỉnh/thành…",
+    "ward": "Phường/Xã",
+    "wardPlaceholder": "Chọn phường/xã",
+    "wardLoading": "Đang tải danh sách phường/xã…",
+    "wardNeedsProvince": "Chọn tỉnh/thành trước",
+    "addressDetail": "Địa chỉ chi tiết",
+    "addressDetailPlaceholder": "Số nhà, đường, thôn/xóm"
   },
   "certification": {
     "title": "Chứng nhận OCOP",

@@ -73,7 +73,6 @@ const APPLICATION_SCHEMA = {
     'hotlineZaloEnabled',
     'legalRepName',
     'addressProvince',
-    'addressDistrict',
     'addressWard',
     'addressDetail',
     'documents',
@@ -97,7 +96,6 @@ const APPLICATION_SCHEMA = {
      */
     legalRepCccd: { type: 'string', nullable: true },
     addressProvince: { type: 'string' },
-    addressDistrict: { type: 'string' },
     addressWard: { type: 'string' },
     addressDetail: { type: 'string' },
     pickupAddressProvince: { type: 'string', nullable: true },

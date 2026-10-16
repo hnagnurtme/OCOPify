@@ -2662,7 +2662,6 @@ export interface components {
             legalRepName: string;
             legalRepCccd: string;
             addressProvince: string;
-            addressDistrict: string;
             addressWard: string;
             addressDetail: string;
             pickupAddressProvince?: string;
@@ -2684,7 +2683,6 @@ export interface components {
             legalRepName?: string;
             legalRepCccd?: string;
             addressProvince?: string;
-            addressDistrict?: string;
             addressWard?: string;
             addressDetail?: string;
             pickupAddressProvince?: string;
@@ -16569,7 +16567,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -16665,7 +16662,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -16765,7 +16761,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17061,7 +17056,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17157,7 +17151,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17261,7 +17254,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17389,7 +17381,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17503,7 +17494,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17603,7 +17593,6 @@ export interface operations {
                             legalRepName: string;
                             legalRepCccd?: string | null;
                             addressProvince: string;
-                            addressDistrict: string;
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
@@ -17700,7 +17689,6 @@ export interface operations {
                                 legalRepName: string;
                                 legalRepCccd?: string | null;
                                 addressProvince: string;
-                                addressDistrict: string;
                                 addressWard: string;
                                 addressDetail: string;
                                 pickupAddressProvince?: string | null;

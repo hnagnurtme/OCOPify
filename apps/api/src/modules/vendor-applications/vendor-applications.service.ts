@@ -79,7 +79,6 @@ export class VendorApplicationsService {
           legalRepName: dto.legalRepName,
           legalRepCccd: dto.legalRepCccd,
           addressProvince: dto.addressProvince,
-          addressDistrict: dto.addressDistrict,
           addressWard: dto.addressWard,
           addressDetail: dto.addressDetail,
           pickupAddressProvince: dto.pickupAddressProvince,

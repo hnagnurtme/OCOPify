@@ -48,10 +48,17 @@ export const taxIdSchema = z
 export const OCOP_MIN_STARS = 3;
 export const OCOP_MAX_STARS = 5;
 
-/** A four-level Vietnamese address. Reused for the legal seat and the pickup point. */
+/**
+ * The legal seat, in two levels.
+ *
+ * Province then ward, with nothing between them: the district tier is gone from
+ * the administrative map, so there is no source to fill it from — the same
+ * reasoning the pickup address follows
+ * (docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md, extended to this address
+ * by docs/ai/decisions/0010-buoc-2-thu-du-truong-cua-schema.md).
+ */
 const addressFields = {
   addressProvince: z.string().trim().min(1, 'Tỉnh/Thành phố là bắt buộc'),
-  addressDistrict: z.string().trim().min(1, 'Quận/Huyện là bắt buộc'),
   addressWard: z.string().trim().min(1, 'Phường/Xã là bắt buộc'),
   addressDetail: z.string().trim().min(3, 'Địa chỉ chi tiết là bắt buộc').max(255),
 };
@@ -205,7 +212,6 @@ export const VENDOR_APPLICATION_STEPS = [
       'legalRepName',
       'legalRepCccd',
       'addressProvince',
-      'addressDistrict',
       'addressWard',
       'addressDetail',
     ],

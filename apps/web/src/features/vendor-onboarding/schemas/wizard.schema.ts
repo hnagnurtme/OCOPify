@@ -22,7 +22,6 @@ export const legalStepSchema = createVendorApplicationSchema.pick({
   legalRepName: true,
   legalRepCccd: true,
   addressProvince: true,
-  addressDistrict: true,
   addressWard: true,
   addressDetail: true,
 });

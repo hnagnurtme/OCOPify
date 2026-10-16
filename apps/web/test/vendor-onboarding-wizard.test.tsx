@@ -119,13 +119,20 @@ describe('missing-item targets', () => {
           entityType: 'COOPERATIVE',
           legalName: '',
           taxId: '',
+          hotline: '',
           legalRepName: '',
           legalRepCccd: '',
+          addressProvince: '',
+          addressWard: '',
+          addressDetail: '',
         }}
         errors={{}}
         isReadOnly={false}
         flaggedFields={[]}
         application={null}
+        provinces={[]}
+        isLoadingProvinces={false}
+        wards={{ options: [], isPending: false, isEnabled: false }}
         onChange={() => undefined}
         onUpload={() => undefined}
       />,
