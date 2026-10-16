@@ -1,5 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, ilike, isNull, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  type SQL,
+  type SQLWrapper,
+  sql,
+} from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { auditLogs } from '@/core/database/schema/audit-logs.js';
@@ -18,9 +30,13 @@ import {
   type CreateProductDto,
   type CreateProductVariantDto,
   type QueryAdminProductsDto,
+  type QueryVendorCertificationsDto,
+  type QueryVendorProductsDto,
   type UpdateProductCertificationDto,
   type UpdateProductDto,
   type UpdateProductVariantDto,
+  type UpdateVariantStockDto,
+  type VendorProductSortField,
 } from './dto/index.js';
 import {
   type MediaAssetEntity,
@@ -28,7 +44,87 @@ import {
   type ProductEntity,
   type ProductImageEntity,
   type ProductVariantEntity,
+  type VendorCatalogStats,
+  type VendorCertificationRow,
+  type VendorProductRow,
 } from './product.mapper.js';
+import {
+  CERTIFICATION_EXPIRY_WARNING_DAYS,
+  LOW_STOCK_THRESHOLD,
+} from './vendor-catalog.constants.js';
+
+/**
+ * What a cooperative can actually sell right now: the sum over the variants it
+ * has switched on. A deactivated variant holds stock that is not for sale, so
+ * counting it would put a product in `IN_STOCK` while the storefront shows
+ * `Tạm hết hàng`.
+ *
+ * Correlated sub-selects rather than a lateral join because the same
+ * expression has to appear in `SELECT`, in `WHERE` and in `ORDER BY`, and
+ * `product_variants` is indexed on `product_id`.
+ */
+const AVAILABLE_STOCK_SQL = sql<string>`COALESCE((
+    SELECT SUM(v.stock_quantity)
+    FROM public.product_variants v
+    WHERE v.product_id = ${products.id}
+      AND v.is_active
+      AND v.deleted_at IS NULL
+  ), 0)`;
+
+/** Cheapest variant, which is the figure the catalogue row shows. */
+const MIN_PRICE_SQL = sql<string | null>`(
+    SELECT MIN(v.price_minor)
+    FROM public.product_variants v
+    WHERE v.product_id = ${products.id}
+      AND v.deleted_at IS NULL
+  )`;
+
+const VARIANT_COUNT_SQL = sql<string>`(
+    SELECT count(*)
+    FROM public.product_variants v
+    WHERE v.product_id = ${products.id}
+      AND v.deleted_at IS NULL
+  )`;
+
+const CURRENT_STAR_RATING_SQL = sql<number | null>`(
+    SELECT c.star_rating
+    FROM public.product_certifications c
+    WHERE c.product_id = ${products.id}
+      AND c.is_current
+      AND c.status = 'VERIFIED'
+      AND c.deleted_at IS NULL
+    LIMIT 1
+  )`;
+
+const CURRENT_CERT_EXPIRES_AT_SQL = sql<Date | null>`(
+    SELECT c.expires_at
+    FROM public.product_certifications c
+    WHERE c.product_id = ${products.id}
+      AND c.is_current
+      AND c.status = 'VERIFIED'
+      AND c.deleted_at IS NULL
+    LIMIT 1
+  )`;
+
+function hasCurrentCertification(extra: SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1
+    FROM public.product_certifications c
+    WHERE c.product_id = ${products.id}
+      AND c.is_current
+      AND c.status = 'VERIFIED'
+      AND c.deleted_at IS NULL
+      AND ${extra}
+  )`;
+}
+
+const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
+  createdAt: products.createdAt,
+  updatedAt: products.updatedAt,
+  name: products.name,
+  stockQuantity: AVAILABLE_STOCK_SQL,
+  priceMinor: MIN_PRICE_SQL,
+};
 
 @Injectable()
 export class ProductsRepository {
@@ -296,6 +392,13 @@ export class ProductsRepository {
         currencyCode: 'VND',
         isDefault: dto.isDefault,
         isActive: dto.isActive,
+        netWeightGrams: dto.netWeightGrams,
+        grossWeightGrams: dto.grossWeightGrams,
+        lengthCm: dto.lengthCm,
+        widthCm: dto.widthCm,
+        heightCm: dto.heightCm,
+        shelfLifeDays: dto.shelfLifeDays,
+        packagingSpec: dto.packagingSpec,
       })
       .returning();
     if (!created) {
@@ -336,6 +439,13 @@ export class ProductsRepository {
         ...(dto.stockQuantity !== undefined && { stockQuantity: dto.stockQuantity }),
         ...(dto.isDefault !== undefined && { isDefault: dto.isDefault }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+        ...(dto.netWeightGrams !== undefined && { netWeightGrams: dto.netWeightGrams }),
+        ...(dto.grossWeightGrams !== undefined && { grossWeightGrams: dto.grossWeightGrams }),
+        ...(dto.lengthCm !== undefined && { lengthCm: dto.lengthCm }),
+        ...(dto.widthCm !== undefined && { widthCm: dto.widthCm }),
+        ...(dto.heightCm !== undefined && { heightCm: dto.heightCm }),
+        ...(dto.shelfLifeDays !== undefined && { shelfLifeDays: dto.shelfLifeDays }),
+        ...(dto.packagingSpec !== undefined && { packagingSpec: dto.packagingSpec }),
         updatedAt: new Date(),
       })
       .where(and(eq(productVariants.id, id), isNull(productVariants.deletedAt)))
@@ -481,6 +591,272 @@ export class ProductsRepository {
         updatedAt: new Date(),
       })
       .where(and(eq(productCertifications.id, id), isNull(productCertifications.deletedAt)))
+      .returning();
+    return updated ?? null;
+  }
+
+  // ===========================================================================
+  // Vendor surface (plan/02-vendor-catalog.md §6). Everything below runs in a
+  // `vendor`-mode transaction, so RLS already restricts the rows; the explicit
+  // `vendor_id` predicate is kept anyway because a platform admin reaching
+  // these paths would be in `admin` mode, where RLS restricts nothing.
+  // ===========================================================================
+
+  /** Nhật ký kiểm toán cho hành động của gian hàng, có ghi `vendorId` */
+  async auditVendorMutation(
+    actorId: string,
+    vendorId: string,
+    resourceId: string,
+    action: string,
+    tx: Tx,
+  ): Promise<void> {
+    await tx
+      .insert(auditLogs)
+      .values({ actorId, vendorId, resourceId, resourceType: 'Product', action });
+  }
+
+  /** Gian hàng tra cứu danh sách sản phẩm của chính mình */
+  async findAllForVendor(
+    vendorId: string,
+    dto: QueryVendorProductsDto,
+    tx: Tx,
+  ): Promise<{ items: VendorProductRow[]; total: number }> {
+    const whereClause = and(...this.vendorProductConditions(vendorId, dto));
+
+    const [totalResult] = await tx.select({ val: count() }).from(products).where(whereClause);
+    const total = totalResult?.val ?? 0;
+
+    const direction = dto.sortOrder === 'asc' ? asc : desc;
+    const items = await tx
+      .select({
+        product: products,
+        availableStock: AVAILABLE_STOCK_SQL,
+        minPriceMinor: MIN_PRICE_SQL,
+        variantCount: VARIANT_COUNT_SQL,
+        currentStarRating: CURRENT_STAR_RATING_SQL,
+        currentCertificationExpiresAt: CURRENT_CERT_EXPIRES_AT_SQL,
+      })
+      .from(products)
+      .where(whereClause)
+      // `id` as the tiebreaker: two products created in the same millisecond
+      // would otherwise drift between pages.
+      .orderBy(direction(SORT_TARGETS[dto.sortBy]), desc(products.id))
+      .limit(dto.limit)
+      .offset((dto.page - 1) * dto.limit);
+
+    return { items, total };
+  }
+
+  private vendorProductConditions(
+    vendorId: string,
+    dto: QueryVendorProductsDto,
+  ): (SQL | undefined)[] {
+    const conditions: (SQL | undefined)[] = [
+      eq(products.vendorId, vendorId),
+      isNull(products.deletedAt),
+    ];
+
+    if (dto.search) {
+      const pattern = `%${dto.search}%`;
+      // Name or SKU: a storekeeper looking for one jar knows the SKU, a
+      // manager knows the name.
+      conditions.push(sql`(
+        ${products.name} ILIKE ${pattern}
+        OR EXISTS (
+          SELECT 1 FROM public.product_variants v
+          WHERE v.product_id = ${products.id}
+            AND v.deleted_at IS NULL
+            AND v.sku ILIKE ${pattern}
+        )
+      )`);
+    }
+    if (dto.status) {
+      conditions.push(eq(products.status, dto.status));
+    }
+    if (dto.categoryId) {
+      conditions.push(eq(products.categoryId, dto.categoryId));
+    }
+    if (dto.stockState === 'OUT') {
+      conditions.push(sql`${AVAILABLE_STOCK_SQL} = 0`);
+    }
+    if (dto.stockState === 'LOW') {
+      conditions.push(
+        sql`${AVAILABLE_STOCK_SQL} > 0 AND ${AVAILABLE_STOCK_SQL} <= ${LOW_STOCK_THRESHOLD}`,
+      );
+    }
+    if (dto.stockState === 'IN_STOCK') {
+      conditions.push(sql`${AVAILABLE_STOCK_SQL} > ${LOW_STOCK_THRESHOLD}`);
+    }
+    if (dto.certificationState === 'VALID') {
+      conditions.push(
+        hasCurrentCertification(
+          sql`c.expires_at > statement_timestamp()
+              + make_interval(days => ${CERTIFICATION_EXPIRY_WARNING_DAYS}::int)`,
+        ),
+      );
+    }
+    if (dto.certificationState === 'EXPIRING') {
+      conditions.push(
+        hasCurrentCertification(
+          sql`c.expires_at > statement_timestamp()
+              AND c.expires_at <= statement_timestamp()
+              + make_interval(days => ${CERTIFICATION_EXPIRY_WARNING_DAYS}::int)`,
+        ),
+      );
+    }
+    if (dto.certificationState === 'EXPIRED') {
+      // No current, verified, in-date certificate at all: the product has
+      // dropped off the storefront even though its status is still PUBLISHED.
+      conditions.push(
+        sql`NOT ${hasCurrentCertification(sql`c.expires_at > statement_timestamp()`)}`,
+      );
+    }
+
+    return conditions;
+  }
+
+  /** Lấy biến thể của nhiều sản phẩm trong một truy vấn (tránh N+1) */
+  async findVariantsByProductIds(productIds: string[], tx: Tx): Promise<ProductVariantEntity[]> {
+    if (productIds.length === 0) return [];
+    return tx
+      .select()
+      .from(productVariants)
+      .where(and(inArray(productVariants.productId, productIds), isNull(productVariants.deletedAt)))
+      .orderBy(desc(productVariants.isDefault), asc(productVariants.name));
+  }
+
+  /**
+   * Ba thẻ số đầu trang, đếm trên toàn bộ gian hàng.
+   *
+   * Counted over every SKU the shop owns, not over the current page: a
+   * cooperative with 48 products reading "5 low on stock" from the 20 rows it
+   * can see would be reading a number that means nothing.
+   */
+  async countVendorCatalogStats(vendorId: string, tx: Tx): Promise<VendorCatalogStats> {
+    const result = await tx.execute<{ selling: string; low: string; out_of_stock: string }>(sql`
+      SELECT
+        count(*) FILTER (
+          WHERE v.is_active AND v.stock_quantity > 0 AND p.status = 'PUBLISHED'
+        ) AS selling,
+        count(*) FILTER (
+          WHERE v.is_active
+            AND v.stock_quantity > 0
+            AND v.stock_quantity <= ${LOW_STOCK_THRESHOLD}
+        ) AS low,
+        count(*) FILTER (WHERE NOT v.is_active OR v.stock_quantity = 0) AS out_of_stock
+      FROM public.product_variants v
+      JOIN public.products p ON p.id = v.product_id
+      WHERE v.vendor_id = ${vendorId}::uuid
+        AND v.deleted_at IS NULL
+        AND p.deleted_at IS NULL
+    `);
+
+    const row = result.rows[0];
+    return {
+      sellingSkuCount: Number(row?.selling ?? 0),
+      lowStockCount: Number(row?.low ?? 0),
+      outOfStockCount: Number(row?.out_of_stock ?? 0),
+    };
+  }
+
+  /** Gian hàng tra cứu chứng nhận OCOP của chính mình */
+  async findCertificationsForVendor(
+    vendorId: string,
+    dto: QueryVendorCertificationsDto,
+    tx: Tx,
+  ): Promise<{ items: VendorCertificationRow[]; total: number }> {
+    const conditions: (SQL | undefined)[] = [
+      eq(productCertifications.vendorId, vendorId),
+      isNull(productCertifications.deletedAt),
+      isNull(products.deletedAt),
+    ];
+
+    if (dto.productId) {
+      conditions.push(eq(productCertifications.productId, dto.productId));
+    }
+    if (dto.status) {
+      conditions.push(eq(productCertifications.status, dto.status));
+    }
+    if (dto.isCurrent !== undefined) {
+      conditions.push(eq(productCertifications.isCurrent, dto.isCurrent));
+    }
+    if (dto.state === 'VALID') {
+      conditions.push(
+        sql`${productCertifications.expiresAt} > statement_timestamp()
+            + make_interval(days => ${CERTIFICATION_EXPIRY_WARNING_DAYS}::int)`,
+      );
+    }
+    if (dto.state === 'EXPIRING') {
+      conditions.push(
+        sql`${productCertifications.expiresAt} > statement_timestamp()
+            AND ${productCertifications.expiresAt} <= statement_timestamp()
+            + make_interval(days => ${CERTIFICATION_EXPIRY_WARNING_DAYS}::int)`,
+      );
+    }
+    if (dto.state === 'EXPIRED') {
+      conditions.push(sql`${productCertifications.expiresAt} <= statement_timestamp()`);
+    }
+
+    const whereClause = and(...conditions);
+    const direction = dto.sortOrder === 'asc' ? asc : desc;
+    const sortColumn =
+      dto.sortBy === 'createdAt'
+        ? productCertifications.createdAt
+        : productCertifications.expiresAt;
+
+    const [totalResult] = await tx
+      .select({ val: count() })
+      .from(productCertifications)
+      .innerJoin(products, eq(products.id, productCertifications.productId))
+      .where(whereClause);
+
+    const items = await tx
+      .select({
+        certification: productCertifications,
+        productName: products.name,
+        productSlug: products.slug,
+      })
+      .from(productCertifications)
+      .innerJoin(products, eq(products.id, productCertifications.productId))
+      .where(whereClause)
+      .orderBy(direction(sortColumn), desc(productCertifications.id))
+      .limit(dto.limit)
+      .offset((dto.page - 1) * dto.limit);
+
+    return { items, total: totalResult?.val ?? 0 };
+  }
+
+  /**
+   * Gửi duyệt: `DRAFT` → `PENDING_REVIEW`.
+   *
+   * The only status change a vendor-mode transaction survives — anything else
+   * is refused by `trg_products_vendor_status_guard` with SQLSTATE 42501
+   * (DR-0012 Q12). `published_at` is deliberately left untouched: the same
+   * trigger refuses a vendor writing it at all.
+   */
+  async submitProductForReview(id: string, tx: Tx): Promise<ProductEntity | null> {
+    const [updated] = await tx
+      .update(products)
+      .set({ status: 'PENDING_REVIEW', updatedAt: new Date() })
+      .where(and(eq(products.id, id), eq(products.status, 'DRAFT'), isNull(products.deletedAt)))
+      .returning();
+    return updated ?? null;
+  }
+
+  /** Cập nhật tồn kho của một biến thể (đường nóng của bảng sửa tại chỗ) */
+  async updateVariantStock(
+    id: string,
+    dto: UpdateVariantStockDto,
+    tx: Tx,
+  ): Promise<ProductVariantEntity | null> {
+    const [updated] = await tx
+      .update(productVariants)
+      .set({
+        stockQuantity: dto.stockQuantity,
+        ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(productVariants.id, id), isNull(productVariants.deletedAt)))
       .returning();
     return updated ?? null;
   }

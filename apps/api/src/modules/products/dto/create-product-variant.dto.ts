@@ -1,6 +1,11 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
+import {
+  PRODUCT_VARIANT_PACKAGING_SHAPE,
+  checkPackagingWeightOrder,
+} from './product-variant-packaging.js';
+
 export const CreateProductVariantSchema = z
   .object({
     sku: z.string().trim().min(1).max(100),
@@ -9,7 +14,9 @@ export const CreateProductVariantSchema = z
     stockQuantity: z.number().int().min(0).default(0),
     isDefault: z.boolean().default(false),
     isActive: z.boolean().default(true),
+    ...PRODUCT_VARIANT_PACKAGING_SHAPE,
   })
-  .strict();
+  .strict()
+  .superRefine(checkPackagingWeightOrder);
 
 export class CreateProductVariantDto extends createZodDto(CreateProductVariantSchema) {}

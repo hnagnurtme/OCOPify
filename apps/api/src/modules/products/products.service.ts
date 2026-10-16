@@ -1,12 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
 
 import type { PaginationMeta } from '@repo/shared-types';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
-import { categories } from '@/core/database/schema/categories.js';
-import { provinces } from '@/core/database/schema/provinces.js';
-import { vendors } from '@/core/database/schema/vendors.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 import {
@@ -32,9 +28,9 @@ import {
   ProductVariantNotFoundError,
 } from './errors/product.errors.js';
 import { ProductCertificationService } from './product-certification.service.js';
+import { readProductDetail } from './product-detail.reader.js';
 import { ProductPublicationService } from './product-publication.service.js';
 import {
-  toAdminProductDetail,
   toProductCard,
   toProductDetail,
   type AdminProductDetail,
@@ -285,58 +281,7 @@ export class ProductsService {
   }
 
   private async readAdminDetail(id: string, tx: Tx): Promise<AdminProductDetail> {
-    const product = await this.repo.findById(id, tx);
-    if (!product) throw new ProductNotFoundError(id);
-
-    const variants = await this.repo.findVariantsByProductId(id, tx);
-    const images = await this.repo.findImagesByProductId(id, tx);
-    const certifications = await this.repo.findCertificationsByProductId(id, tx);
-
-    const [vendor] = await tx
-      .select({
-        id: vendors.id,
-        slug: vendors.slug,
-        name: vendors.name,
-        displayName: vendors.displayName,
-      })
-      .from(vendors)
-      .where(eq(vendors.id, product.vendorId));
-
-    const [category] = await tx
-      .select({
-        id: categories.id,
-        slug: categories.slug,
-        name: categories.name,
-      })
-      .from(categories)
-      .where(eq(categories.id, product.categoryId));
-
-    const [province] = await tx
-      .select({
-        id: provinces.id,
-        code: provinces.code,
-        name: provinces.name,
-      })
-      .from(provinces)
-      .where(eq(provinces.id, product.originProvinceId));
-
-    const mappedImages = images.map((img) => ({
-      ...img,
-      url:
-        img.asset?.visibility === 'PUBLIC' && img.asset.status === 'PUBLISHED'
-          ? this.storage.getPublicUrl(img.asset.storageKey)
-          : undefined,
-    }));
-
-    return toAdminProductDetail(
-      product,
-      vendor ?? { id: product.vendorId, slug: '', name: 'N/A', displayName: null },
-      category ?? { id: product.categoryId, name: 'N/A', slug: '' },
-      province ?? { id: product.originProvinceId, code: '', name: 'N/A' },
-      variants,
-      mappedImages,
-      certifications,
-    );
+    return readProductDetail(this.repo, this.storage, id, tx);
   }
 
   /** Admin tạo mới sản phẩm cho một HTX */
