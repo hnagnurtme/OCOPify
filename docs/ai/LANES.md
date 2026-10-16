@@ -295,6 +295,54 @@ Bài học cho lane sau: một gate chỉ kiểm được thứ nó nhìn. Khôn
 
 ---
 
+## 4k. `runAsAdmin(reason, fn)` đang nhận `userId` ở ~55 chỗ
+
+`TransactionManager.runAsAdmin` khai tham số đầu là `reason: string`
+(`apps/api/src/core/database/transaction.manager.ts:97`) — một chuỗi lý do đi vào log kiểm toán
+của `run()`. Nhưng bảy service đang truyền `user.id` vào đó:
+`products.service.ts` (15 chỗ), `promotions.service.ts` (11), `vendors.service.ts` (5),
+`media.service.ts` (5), `catalog.service.ts` (5), `banners.service.ts` (7), `stories.service.ts` (7).
+`vendor-application-review.service.ts` làm đúng — nó truyền `'admin:list-vendor-applications'`,
+`'admin:view-vendor-application:<id>'`.
+
+Hệ quả: dòng log `Executing cross-vendor operation` mang `reason` là một UUID, nên khi cần trả lời
+"ai đã làm gì, vì sao" thì cột lý do vô dụng. Không sai về RLS — `accessMode` vẫn là `admin` — nên
+đây là nợ quan sát, không phải lỗ bảo mật.
+
+Không sửa trong đợt ba: đổi tên đúng là một lượt sửa xuyên bảy module, tức bảy lane đang/đã đóng.
+Việc của một lane riêng, và lane đó nên sửa cả `run()` để log kèm `app.user_id` nếu cần người thực
+hiện, chứ không nhét userId vào ô lý do.
+
+---
+
+## 4l. Cửa sổ 15 phút sau khi hạ quyền một người dùng
+
+[DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) Q-U6 chốt: đổi role hoặc vô hiệu một
+người dùng thì thu hồi mọi phiên trong **cùng** transaction, qua `AuthRepository.revokeAllForUser`.
+Việc đó cắt đường gia hạn, nhưng `role` và `vendorId` đã được nướng vào access token đang lưu hành,
+và token sống 15 phút (rule 07 §D3). Nên trần thời gian một người giữ quyền cũ sau khi bị hạ quyền
+là 15 phút.
+
+Vá đúng là một danh sách `jti` bị thu hồi trong Redis, kiểm ở `JwtAuthGuard`. Đó là thay đổi ở
+`core/auth` ảnh hưởng mọi request có token — lớn hơn chính màn hình cần nó, nên để lại cho lane sở
+hữu `core/`.
+
+---
+
+## 4m. Hai thứ DR-0012 cố ý không làm
+
+**Không thêm `SUSPENDED` vào `VENDOR_OPERATIONAL_STATUSES`.** Functional Spec 8.3 nói tạm khoá gian
+hàng vi phạm 07 ngày, và hôm nay việc đó diễn đạt bằng `operational_status = 'OFFLINE'`. Nghĩa là
+"tự tắt" và "bị phạt" trông giống nhau trong dữ liệu. Thêm một giá trị enum là một migration cho
+một nhu cầu báo cáo chưa ai nêu; khi nào có màn chế tài người bán (IA Cụm 3 màn 7) thì nó là câu
+hỏi của lane đó.
+
+**Không kiểm "sản phẩm còn trên đơn chưa kết thúc" khi archive.** Kiểm đó đọc bảng của module
+`orders`, ngoài cột `Sở hữu` của `vendor-catalog`. Phần chặn archive khi `PUBLISHED` đã đủ để không
+ai lưu kho được hàng đang bán.
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
