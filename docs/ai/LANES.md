@@ -255,6 +255,10 @@ Dọn bảy lỗi đó là việc của lane sở hữu `apps/api/test/**`, tứ
 
 ## 5. Lịch sử merge
 
-| Ngày | Lane | Nhánh | Ghi chú   |
-| :--- | :--- | :---- | :-------- |
-| —    | —    | —     | _chưa có_ |
+| Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
+| :--------- | :-------------- | :------------------------ | :----------- | :----------------------------------------------------------------------------------------------------------------- |
+| 2026-10-17 | `contract`      | `feat/lane-contract`      | `7066291`    | Endpoint `wards` + `banks`, địa chỉ hai cấp, dữ liệu hành chính thật, RLS ba bảng nội dung gian hàng. DR-0002…0005 |
+| 2026-10-17 | `ui-foundation` | `feat/lane-ui-foundation` | `1612884`    | `lint-ui` 864 → 0, hai công tắc đã bật, bốn entry sidebar xử lý xong. DR-0006, DR-0007                             |
+| 2026-10-17 | `auth-polish`   | `feat/lane-auth-polish`   | `3567f44`    | `RoleSelector` thành `radiogroup`, ba trạng thái OTP về locale, xoá re-export cũ. DR-0008                          |
+
+Sau ba merge này, `just verify` trên `feat/vendor-admin` exit `0` — gồm cả bước `lint-ui` mới thêm. Đợt một của `docs/ai/00-orchestration.md` §7 Gate 1 xong.
