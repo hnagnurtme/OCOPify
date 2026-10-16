@@ -1,9 +1,21 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
 import { RouteGuard } from './components/route-guard';
+import { AppLayout } from './layouts/app-layout';
+import { WizardLayout } from './layouts/wizard-layout';
+
+/*
+ * Every page is `lazy()`: the onboarding wizard and the approvals table are
+ * reachable by a fraction of visitors, and a storefront shopper should not pay
+ * for either in the first bundle.
+ *
+ * No route carries its own permission predicate. The requirement lives in
+ * `app/navigation/nav.ts` and `RouteGuard` reads it from there, so a page
+ * cannot be reachable by URL while hidden from the menu (rule: plan §3).
+ */
 
 const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
@@ -25,36 +37,76 @@ const ProductDetailPage = lazy(() =>
   import('@/features/products').then((module) => ({ default: module.ProductDetailPage })),
 );
 
+const VendorApplyPage = lazy(() =>
+  import('@/features/vendor-onboarding').then((module) => ({ default: module.VendorApplyPage })),
+);
+
+const ApplicationStatusPage = lazy(() =>
+  import('@/features/vendor-onboarding').then((module) => ({
+    default: module.ApplicationStatusPage,
+  })),
+);
+
+const VendorDashboardPage = lazy(() =>
+  import('@/features/vendor-dashboard').then((module) => ({
+    default: module.VendorDashboardPage,
+  })),
+);
+
+const ApplicationsListPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.ApplicationsListPage,
+  })),
+);
+
+const ApplicationDetailPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.ApplicationDetailPage,
+  })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />
+
+          {/*
+            The wizard gets its own frame, not the signed-in shell: an applicant
+            holds no vendor ability yet, so every row the sidebar could offer is
+            one they may not open, and a menu of refusals reads as a broken
+            account rather than an application in progress.
+          */}
           <Route
-            path="/vendor/*"
             element={
-              <RouteGuard allowedRoles={['VENDOR_ADMIN', 'VENDOR_STAFF']}>
-                <div className="p-8 text-center text-xl font-bold">
-                  Dashboard Quản Trị HTX (Coming Soon)
-                </div>
+              <RouteGuard>
+                <WizardLayout />
               </RouteGuard>
             }
-          />
+          >
+            <Route path="/vendor/apply" element={<VendorApplyPage />} />
+            <Route path="/vendor/apply/status" element={<ApplicationStatusPage />} />
+          </Route>
+
+          {/* Working pages, behind the shell. */}
           <Route
-            path="/admin/*"
             element={
-              <RouteGuard allowedRoles={['PLATFORM_ADMIN']}>
-                <div className="p-8 text-center text-xl font-bold">
-                  Dashboard Quản Trị Toàn Sàn (Coming Soon)
-                </div>
+              <RouteGuard>
+                <AppLayout />
               </RouteGuard>
             }
-          />
+          >
+            <Route path="/vendor" element={<VendorDashboardPage />} />
+            <Route path="/admin/vendor-applications" element={<ApplicationsListPage />} />
+            <Route path="/admin/vendor-applications/:id" element={<ApplicationDetailPage />} />
+          </Route>
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

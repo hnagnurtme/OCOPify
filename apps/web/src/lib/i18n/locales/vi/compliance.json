@@ -1,0 +1,131 @@
+{
+  "title": "Xét duyệt hồ sơ HTX",
+  "subtitle": "Hồ sơ đăng ký mở gian hàng OCOP đang chờ thẩm định.",
+  "empty": "Không có hồ sơ nào",
+  "searchLabel": "Tìm theo tên pháp nhân hoặc mã số thuế",
+  "searchPlaceholder": "Tên pháp nhân, mã số thuế...",
+  "clearSearch": "Xoá tìm kiếm",
+  "reload": "Tải lại",
+  "allStatuses": "Tất cả trạng thái",
+  "previous": "Trước",
+  "next": "Sau",
+  "pageSummary": "Tổng {{total}} hồ sơ",
+  "loadFailed": "Không tải được hồ sơ",
+  "close": "Đóng",
+  "cancel": "Huỷ",
+  "noCertificates": "Chưa khai chứng nhận OCOP nào",
+  "noDocuments": "Chưa có tài liệu đính kèm",
+  "noEvents": "Chưa có hoạt động nào",
+  "stars": "{{count}} sao",
+  "columns": {
+    "legalName": "Tên pháp nhân",
+    "entityType": "Loại hình",
+    "submittedAt": "Ngày nộp",
+    "sla": "Hạn xử lý",
+    "status": "Trạng thái"
+  },
+  "sections": {
+    "legal": "Pháp lý & Đại diện",
+    "certificates": "Chứng nhận OCOP",
+    "documents": "Tài liệu đính kèm",
+    "history": "Lịch sử xử lý"
+  },
+  "sla": {
+    "remaining": "còn {{hours}} giờ",
+    "overdue": "quá hạn {{hours}} giờ",
+    "overdueBanner": "Hồ sơ đã quá hạn xử lý {{hours}} giờ. Ưu tiên thẩm định ngay."
+  },
+  "actions": {
+    "requestInfo": "Yêu cầu bổ sung",
+    "reject": "Từ chối",
+    "accept": "Phê duyệt"
+  },
+  "toasts": {
+    "accepted": "Đã phê duyệt hồ sơ thành công. Email đã được gửi cho đối tác.",
+    "rejected": "Đã từ chối hồ sơ. Email đã được gửi cho đối tác.",
+    "infoRequested": "Đã gửi yêu cầu bổ sung thông tin cho đối tác."
+  },
+  "reject": {
+    "title": "Từ chối hồ sơ",
+    "reasonLabel": "Lý do từ chối",
+    "reasonTooShort": "Lý do phải có ít nhất 5 ký tự",
+    "submit": "Từ chối hồ sơ",
+    "confirm": "Xác nhận từ chối",
+    "confirmHint": "Từ chối là trạng thái kết thúc, không thể hoàn tác qua giao diện. Email sẽ được gửi cho đối tác."
+  },
+  "revision": {
+    "title": "Yêu cầu bổ sung thông tin",
+    "messageLabel": "Nội dung yêu cầu",
+    "messageTooShort": "Nội dung phải có ít nhất 5 ký tự",
+    "fieldsLabel": "Chọn mục cần bổ sung",
+    "submit": "Gửi yêu cầu"
+  },
+  "steps": {
+    "account": "Đăng ký",
+    "legal": "Khai báo pháp lý",
+    "certification": "Chứng nhận OCOP",
+    "storefront": "Thiết lập gian hàng"
+  },
+  "status": {
+    "DRAFT": "Bản nháp",
+    "SUBMITTED": "Chờ thẩm định",
+    "NEED_INFO": "Cần bổ sung",
+    "RESUBMITTED": "Đã nộp lại",
+    "ACCEPTED": "Đã phê duyệt",
+    "REJECTED": "Không chấp thuận",
+    "WITHDRAWN": "Đã rút hồ sơ"
+  },
+  "entityTypes": {
+    "COOPERATIVE": "Hợp tác xã",
+    "SME": "Doanh nghiệp vừa & nhỏ",
+    "COOPERATIVE_GROUP": "Tổ hợp tác",
+    "HOUSEHOLD_BUSINESS": "Hộ kinh doanh cá thể"
+  },
+  "fields": {
+    "taxId": "Mã số thuế",
+    "hotline": "Hotline",
+    "repName": "Người đại diện",
+    "repCccd": "Số CCCD",
+    "address": "Địa chỉ trụ sở"
+  },
+  "fieldNames": {
+    "entityType": "Loại hình chủ thể",
+    "legalName": "Tên pháp nhân",
+    "taxId": "Mã số thuế",
+    "hotline": "Hotline",
+    "legalRepName": "Họ tên người đại diện",
+    "legalRepCccd": "Số CCCD",
+    "addressProvince": "Tỉnh/Thành (trụ sở)",
+    "addressDistrict": "Quận/Huyện (trụ sở)",
+    "addressWard": "Phường/Xã (trụ sở)",
+    "addressDetail": "Địa chỉ chi tiết (trụ sở)",
+    "brandName": "Tên gian hàng",
+    "hotlineZaloEnabled": "Zalo nhận thông báo",
+    "pickupAddressProvince": "Tỉnh/Thành (lấy hàng)",
+    "pickupAddressDistrict": "Quận/Huyện (lấy hàng)",
+    "pickupAddressWard": "Phường/Xã (lấy hàng)",
+    "pickupAddressDetail": "Địa chỉ lấy hàng",
+    "bankName": "Ngân hàng",
+    "bankAccountNumber": "Số tài khoản",
+    "bankAccountHolder": "Tên chủ tài khoản"
+  },
+  "events": {
+    "APPLICATION_CREATED": "Khởi tạo hồ sơ",
+    "APPLICATION_SUBMITTED": "Nộp hồ sơ",
+    "APPLICATION_NEED_INFO": "Yêu cầu bổ sung thông tin",
+    "APPLICATION_RESUBMITTED": "Nộp lại hồ sơ",
+    "APPLICATION_ACCEPTED": "Phê duyệt hồ sơ",
+    "APPLICATION_REJECTED": "Từ chối hồ sơ",
+    "APPLICATION_WITHDRAWN": "Rút hồ sơ"
+  },
+  "documentTypes": {
+    "BUSINESS_LICENSE": "Giấy phép ĐKKD",
+    "TAX_CERTIFICATE": "Chứng nhận thuế",
+    "CCCD_FRONT": "CCCD mặt trước",
+    "CCCD_BACK": "CCCD mặt sau",
+    "OCOP_CERTIFICATE": "Quyết định OCOP",
+    "STORE_LOGO": "Logo gian hàng",
+    "STORE_COVER": "Ảnh bìa gian hàng",
+    "OTHER": "Tài liệu khác"
+  }
+}

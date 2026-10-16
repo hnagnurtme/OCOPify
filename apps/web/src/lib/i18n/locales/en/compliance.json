@@ -1,0 +1,131 @@
+{
+  "title": "Application review",
+  "subtitle": "Cooperative applications awaiting a compliance decision.",
+  "empty": "No applications",
+  "searchLabel": "Search by registered name or tax id",
+  "searchPlaceholder": "Registered name, tax id...",
+  "clearSearch": "Clear search",
+  "reload": "Reload",
+  "allStatuses": "All statuses",
+  "previous": "Previous",
+  "next": "Next",
+  "pageSummary": "{{total}} application(s)",
+  "loadFailed": "Could not load the application",
+  "close": "Close",
+  "cancel": "Cancel",
+  "noCertificates": "No OCOP certificate declared",
+  "noDocuments": "No attachments yet",
+  "noEvents": "No activity yet",
+  "stars": "{{count}} star(s)",
+  "columns": {
+    "legalName": "Registered name",
+    "entityType": "Entity type",
+    "submittedAt": "Submitted",
+    "sla": "SLA",
+    "status": "Status"
+  },
+  "sections": {
+    "legal": "Legal entity & representative",
+    "certificates": "OCOP certification",
+    "documents": "Attachments",
+    "history": "Activity"
+  },
+  "sla": {
+    "remaining": "{{hours}}h left",
+    "overdue": "{{hours}}h overdue",
+    "overdueBanner": "This application is {{hours}} hours past its review deadline. Prioritise it."
+  },
+  "actions": {
+    "requestInfo": "Request information",
+    "reject": "Reject",
+    "accept": "Approve"
+  },
+  "toasts": {
+    "accepted": "Application approved. The applicant has been emailed.",
+    "rejected": "Application rejected. The applicant has been emailed.",
+    "infoRequested": "The request for information has been sent."
+  },
+  "reject": {
+    "title": "Reject the application",
+    "reasonLabel": "Reason for rejection",
+    "reasonTooShort": "The reason needs at least 5 characters",
+    "submit": "Reject",
+    "confirm": "Confirm rejection",
+    "confirmHint": "Rejection is final and cannot be undone through the interface. The applicant will be emailed."
+  },
+  "revision": {
+    "title": "Request more information",
+    "messageLabel": "What is needed",
+    "messageTooShort": "The message needs at least 5 characters",
+    "fieldsLabel": "Fields to revisit",
+    "submit": "Send the request"
+  },
+  "steps": {
+    "account": "Sign up",
+    "legal": "Legal details",
+    "certification": "OCOP certification",
+    "storefront": "Storefront setup"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "SUBMITTED": "Under review",
+    "NEED_INFO": "More information needed",
+    "RESUBMITTED": "Resubmitted",
+    "ACCEPTED": "Approved",
+    "REJECTED": "Not approved",
+    "WITHDRAWN": "Withdrawn"
+  },
+  "entityTypes": {
+    "COOPERATIVE": "Cooperative",
+    "SME": "Small or medium enterprise",
+    "COOPERATIVE_GROUP": "Cooperative group",
+    "HOUSEHOLD_BUSINESS": "Household business"
+  },
+  "fields": {
+    "taxId": "Tax id",
+    "hotline": "Hotline",
+    "repName": "Representative",
+    "repCccd": "National ID",
+    "address": "Registered address"
+  },
+  "fieldNames": {
+    "entityType": "Entity type",
+    "legalName": "Registered name",
+    "taxId": "Tax id",
+    "hotline": "Hotline",
+    "legalRepName": "Representative name",
+    "legalRepCccd": "National ID",
+    "addressProvince": "Province (seat)",
+    "addressDistrict": "District (seat)",
+    "addressWard": "Ward (seat)",
+    "addressDetail": "Street address (seat)",
+    "brandName": "Storefront name",
+    "hotlineZaloEnabled": "Zalo notifications",
+    "pickupAddressProvince": "Province (pickup)",
+    "pickupAddressDistrict": "District (pickup)",
+    "pickupAddressWard": "Ward (pickup)",
+    "pickupAddressDetail": "Pickup address",
+    "bankName": "Bank",
+    "bankAccountNumber": "Account number",
+    "bankAccountHolder": "Account holder"
+  },
+  "events": {
+    "APPLICATION_CREATED": "Application created",
+    "APPLICATION_SUBMITTED": "Application submitted",
+    "APPLICATION_NEED_INFO": "More information requested",
+    "APPLICATION_RESUBMITTED": "Application resubmitted",
+    "APPLICATION_ACCEPTED": "Application approved",
+    "APPLICATION_REJECTED": "Application rejected",
+    "APPLICATION_WITHDRAWN": "Application withdrawn"
+  },
+  "documentTypes": {
+    "BUSINESS_LICENSE": "Business licence",
+    "TAX_CERTIFICATE": "Tax certificate",
+    "CCCD_FRONT": "National ID (front)",
+    "CCCD_BACK": "National ID (back)",
+    "OCOP_CERTIFICATE": "OCOP decision",
+    "STORE_LOGO": "Storefront logo",
+    "STORE_COVER": "Storefront cover",
+    "OTHER": "Other document"
+  }
+}

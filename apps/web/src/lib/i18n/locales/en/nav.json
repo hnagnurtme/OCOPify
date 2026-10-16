@@ -1,0 +1,23 @@
+{
+  "skipToContent": "Skip to main content",
+  "sidebarLabel": "Navigation",
+  "openSidebar": "Open menu",
+  "closeSidebar": "Close menu",
+  "groups": {
+    "vendor": "Storefront",
+    "admin": "Platform admin"
+  },
+  "vendorApply": "Register a storefront",
+  "vendorApplyStatus": "Application status",
+  "vendorDashboard": "Overview",
+  "vendorProducts": "Products",
+  "vendorOrders": "Orders",
+  "adminApplications": "Application review",
+  "adminVendors": "Storefronts",
+  "adminUsers": "Users",
+  "userMenu": {
+    "label": "Account",
+    "logout": "Sign out"
+  },
+  "comingSoon": "This section is being built."
+}

@@ -30,7 +30,7 @@ describe('Phase 1: 401 Interceptor & Refresh (R1-R10)', () => {
     setRefreshHandler((outcome) => {
       const store = useAuthStore.getState();
       if (outcome.kind === 'refreshed') {
-        store.setAuth(outcome.accessToken, outcome.user as never);
+        store.setAuth(outcome.accessToken, outcome.user);
       } else if (outcome.kind === 'unauthenticated' || outcome.kind === 'reuse-detected') {
         store.clearAuth();
         unauthorizedHandlerMock();
