@@ -6064,6 +6064,20 @@
         ]
       }
     },
+    "/api/v1/trending-searches": {
+      "get": {
+        "operationId": "CatalogController_getTrendingSearches_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Catalog (Storefront)"
+        ]
+      }
+    },
     "/api/v1/admin/categories": {
       "get": {
         "operationId": "AdminCatalogController_getCategories_v1",
