@@ -10,8 +10,8 @@ export function useLogin(): UseMutationResult<AuthResponse, ApiError, LoginDto> 
 
   return useMutation<AuthResponse, ApiError, LoginDto>({
     mutationFn: (credentials: LoginDto) => apiClient.post(AUTH_ENDPOINTS.LOGIN, credentials),
-    onSuccess: ({ accessToken, user }) => {
-      setAuth(accessToken, user);
+    onSuccess: ({ accessToken, user, context }) => {
+      setAuth(accessToken, user, context);
     },
   });
 }

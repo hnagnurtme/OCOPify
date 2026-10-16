@@ -23,8 +23,8 @@ setRefreshHandler((outcome) => {
 
   switch (outcome.kind) {
     case 'refreshed':
-      store.setAuth(outcome.accessToken, outcome.user as never);
-      broadcastRefreshed(outcome.accessToken, outcome.user);
+      store.setAuth(outcome.accessToken, outcome.user, outcome.context);
+      broadcastRefreshed(outcome.accessToken, outcome.user, outcome.context);
       break;
 
     case 'unauthenticated':

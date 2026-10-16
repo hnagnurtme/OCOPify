@@ -1,17 +1,34 @@
-// Temporary types until backend Phase 2A is merged
-export interface PublicUser {
-  id: string;
-  email: string;
-  fullName: string;
-  role: 'PLATFORM_ADMIN' | 'VENDOR_ADMIN' | 'VENDOR_STAFF' | 'CUSTOMER';
-  vendorId?: string | null;
-}
+import type { SessionContext } from '@repo/shared-types';
+
+import type { SessionUser } from '@/lib/http/session-user';
+
+export type PublicUser = SessionUser;
 
 export interface AuthBody {
   accessToken: string;
   user: PublicUser;
+  context: SessionContext;
   csrfToken?: string;
   refreshToken?: string;
+}
+
+/** A customer with no gian hàng: the shape most tests should see. */
+export function makeSessionContext(overrides?: Partial<SessionContext>): SessionContext {
+  return {
+    activeVendorId: null,
+    activeVendorRole: null,
+    memberships: [],
+    ...overrides,
+  };
+}
+
+/** An owner of one gian hàng, for the tests that exercise vendor abilities. */
+export function makeVendorContext(vendorId = 'vendor-a'): SessionContext {
+  return {
+    activeVendorId: vendorId,
+    activeVendorRole: 'OWNER',
+    memberships: [{ vendorId, role: 'OWNER', status: 'ACTIVE' }],
+  };
 }
 
 export function makeUser(overrides?: Partial<PublicUser>): PublicUser {
@@ -30,6 +47,7 @@ export function makeRefreshResponse(overrides?: Partial<AuthBody>): { data: Auth
     data: {
       accessToken: 'mock-access-token',
       user: makeUser(),
+      context: makeSessionContext(),
       csrfToken: 'mock-csrf-token',
       ...overrides,
     },

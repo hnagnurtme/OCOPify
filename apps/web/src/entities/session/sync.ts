@@ -6,10 +6,23 @@
 
 import { useEffect } from 'react';
 
-import { useAuthStore } from './store';
+import type { SessionContext } from '@repo/shared-types';
 
+import { useAuthStore, type PublicUser } from './store';
+
+/*
+ * `context` travels with the message. Without it, a second tab that hears
+ * `refreshed` rebuilds its ability from a null context and the gian hàng menu
+ * disappears in that tab alone — the kind of bug nobody reproduces on purpose.
+ */
 type SessionMessage =
-  { type: 'logout' } | { type: 'refreshed'; accessToken: string; user: unknown };
+  | { type: 'logout' }
+  | {
+      type: 'refreshed';
+      accessToken: string;
+      user: PublicUser;
+      context: SessionContext;
+    };
 
 const CHANNEL_NAME = 'ocopify_session';
 
@@ -31,7 +44,7 @@ export function useSessionSync(): void {
           break;
 
         case 'refreshed':
-          useAuthStore.getState().setAuth(message.accessToken, message.user as never);
+          useAuthStore.getState().setAuth(message.accessToken, message.user, message.context);
           break;
       }
     };
@@ -56,10 +69,19 @@ export function broadcastLogout(): void {
 /**
  * Broadcast session refresh to other tabs.
  */
-export function broadcastRefreshed(accessToken: string, user: unknown): void {
+export function broadcastRefreshed(
+  accessToken: string,
+  user: PublicUser,
+  context: SessionContext,
+): void {
   if (typeof BroadcastChannel === 'undefined') return;
 
   const channel = new BroadcastChannel(CHANNEL_NAME);
-  channel.postMessage({ type: 'refreshed', accessToken, user } satisfies SessionMessage);
+  channel.postMessage({
+    type: 'refreshed',
+    accessToken,
+    user,
+    context,
+  } satisfies SessionMessage);
   channel.close();
 }

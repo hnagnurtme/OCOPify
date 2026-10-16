@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useAuthStore } from '@/entities/session';
 import { AbilityProvider, CanAction, useAbility } from '@/features/auth';
 
+import { makeUser } from './fixtures/auth';
+
 function TestConsumer() {
   const ability = useAbility();
   return (
@@ -191,5 +193,85 @@ describe('Phase 2: AbilityProvider & CanAction (P1-P6)', () => {
     );
 
     expect(screen.getByTestId('can-manage-all').textContent).toBe('no');
+  });
+
+  /*
+   * `mode="disable"` exists because hiding a control is not always the kind
+   * answer: in the approvals table a missing `Phê duyệt` button reads as "this
+   * application has no action", not "you may not take it".
+   */
+  describe('CanAction disable mode (P7-P10)', () => {
+    function signInAsCustomer(): void {
+      useAuthStore.setState({
+        status: 'authenticated',
+        accessToken: 'token-cust',
+        user: makeUser({ id: 'cust-1', role: 'CUSTOMER' }),
+        sessionContext: null,
+      });
+    }
+
+    it('P7: hide is the default and leaves no DOM behind', () => {
+      signInAsCustomer();
+
+      render(
+        <AbilityProvider>
+          <CanAction I="manage" a="Vendor">
+            <button data-testid="forbidden">Quản lý sàn</button>
+          </CanAction>
+        </AbilityProvider>,
+      );
+
+      expect(screen.queryByTestId('forbidden')).not.toBeInTheDocument();
+    });
+
+    it('P8: disable keeps the control, disabled, with the reason as its tooltip', () => {
+      signInAsCustomer();
+
+      render(
+        <AbilityProvider>
+          <CanAction I="manage" a="Vendor" mode="disable" reason="Chỉ quản trị sàn">
+            <button data-testid="guarded">Quản lý sàn</button>
+          </CanAction>
+        </AbilityProvider>,
+      );
+
+      const button = screen.getByTestId('guarded');
+      expect(button).toBeInTheDocument();
+      expect(button).toBeDisabled();
+      // `title` rather than a hover-only wrapper: it is announced, and it is
+      // reachable by keyboard focus as well as by pointer.
+      expect(button).toHaveAttribute('title', 'Chỉ quản trị sàn');
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('P9: an allowed action is rendered untouched in disable mode', () => {
+      signInAsCustomer();
+
+      render(
+        <AbilityProvider>
+          <CanAction I="create" a="Order" mode="disable" reason="unused">
+            <button data-testid="allowed">Đặt hàng</button>
+          </CanAction>
+        </AbilityProvider>,
+      );
+
+      const button = screen.getByTestId('allowed');
+      expect(button).not.toBeDisabled();
+      expect(button).not.toHaveAttribute('title');
+    });
+
+    it('P10: no subject at all denies rather than allows', () => {
+      signInAsCustomer();
+
+      render(
+        <AbilityProvider>
+          <CanAction I="create">
+            <button data-testid="no-subject">Không rõ</button>
+          </CanAction>
+        </AbilityProvider>,
+      );
+
+      expect(screen.queryByTestId('no-subject')).not.toBeInTheDocument();
+    });
   });
 });

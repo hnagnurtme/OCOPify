@@ -3,12 +3,22 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import type { AppAbility } from '@repo/shared-types';
 
+import { guardFor } from '@/app/navigation/nav';
 import { useAuthStore, type PublicUser } from '@/entities/session';
-import { useAbility } from '@/features/auth';
+import { useAbility } from '@/lib/auth';
 import { PageLoader } from '@/shared/ui';
 
 interface RouteGuardProps {
+  /**
+   * Kept for the storefront routes that predate the registry. New routes do
+   * not use it: a role list and an ability answer the same question in two
+   * voices, and the ability is the one the API enforces.
+   */
   allowedRoles?: PublicUser['role'][];
+  /**
+   * Overrides the registry for this route. Left out, the requirement comes
+   * from `app/navigation/nav.ts`, so the menu and the guard cannot disagree.
+   */
   checkAbility?: (ability: AppAbility) => boolean;
   children: ReactNode;
 }
@@ -38,8 +48,13 @@ export function RouteGuard({
     return <Navigate to="/" replace />;
   }
 
-  // Check CASL ability
-  if (checkAbility && !checkAbility(ability)) {
+  /*
+   * An explicit predicate wins; otherwise the registry answers. A path with no
+   * entry has no stated requirement, and being signed in is then enough —
+   * inventing one would lock out a page by omission.
+   */
+  const check = checkAbility ?? guardFor(location.pathname);
+  if (check !== undefined && !check(ability)) {
     return <Navigate to="/" replace />;
   }
 

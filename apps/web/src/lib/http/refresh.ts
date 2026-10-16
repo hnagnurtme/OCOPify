@@ -6,8 +6,24 @@
  * avoiding TOKEN_REUSE_DETECTED from backend.
  */
 
+import type { SessionContext } from '@repo/shared-types';
+
+import type { SessionUser } from './session-user';
+
+/**
+ * The session as `/auth/refresh` returns it. Typed, not `unknown`: the handler
+ * writes this straight into the store, and an `as never` there is what let
+ * `context` go missing for as long as it did.
+ */
+export interface RefreshedSession {
+  accessToken: string;
+  user: SessionUser;
+  context: SessionContext;
+  csrfToken?: string;
+}
+
 export type RefreshOutcome =
-  | { kind: 'refreshed'; accessToken: string; user: unknown; csrfToken?: string }
+  | ({ kind: 'refreshed' } & RefreshedSession)
   | { kind: 'unauthenticated' } // 401 UNAUTHENTICATED: not logged in / expired
   | { kind: 'reuse-detected' } // 401 TOKEN_REUSE_DETECTED: family revoked
   | { kind: 'unavailable' }; // 429 / 5xx / network error
@@ -79,13 +95,12 @@ async function performRefresh(): Promise<RefreshOutcome> {
     });
 
     if (response.ok) {
-      const body = (await response.json()) as {
-        data: { accessToken: string; user: unknown; csrfToken?: string };
-      };
+      const body = (await response.json()) as { data: RefreshedSession };
       const result: RefreshOutcome = {
         kind: 'refreshed',
         accessToken: body.data.accessToken,
         user: body.data.user,
+        context: body.data.context,
       };
       if (body.data.csrfToken) {
         result.csrfToken = body.data.csrfToken;
