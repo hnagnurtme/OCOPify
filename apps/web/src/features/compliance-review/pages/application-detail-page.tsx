@@ -95,10 +95,10 @@ export function ApplicationDetailPage() {
                   id: 'address',
                   label: t('fields.address'),
                   isStacked: true,
+                  // Two levels, narrowest first, as an envelope is addressed.
                   value: [
                     application.addressDetail,
                     application.addressWard,
-                    application.addressDistrict,
                     application.addressProvince,
                   ].join(', '),
                 },

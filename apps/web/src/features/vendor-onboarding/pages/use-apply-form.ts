@@ -28,8 +28,12 @@ const EMPTY_LEGAL: LegalStepValues = {
   entityType: 'COOPERATIVE',
   legalName: '',
   taxId: '',
+  hotline: '',
   legalRepName: '',
   legalRepCccd: '',
+  addressProvince: '',
+  addressWard: '',
+  addressDetail: '',
 };
 
 const EMPTY_STOREFRONT: StorefrontStepValues = {
@@ -110,6 +114,7 @@ export interface ApplyForm {
   provinces: readonly SelectOption[];
   isLoadingProvinces: boolean;
   wards: { options: readonly SelectOption[]; isPending: boolean; isEnabled: boolean };
+  legalWards: { options: readonly SelectOption[]; isPending: boolean; isEnabled: boolean };
   banks: readonly SelectOption[];
 }
 
@@ -132,6 +137,8 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
    * provinces list rather than kept as a second field in the form.
    */
   const wardOptions = useWardOptions(storefront.pickupAddressProvince, provinceOptions.codeByName);
+  /** The same list for the legal seat on step 2, keyed by its own province. */
+  const legalWardOptions = useWardOptions(legal.addressProvince, provinceOptions.codeByName);
   const [legalErrors, setLegalErrors] = useState<Partial<Record<keyof LegalStepValues, string>>>(
     {},
   );
@@ -158,6 +165,10 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       entityType: application.entityType,
       legalName: application.legalName,
       taxId: application.taxId,
+      hotline: application.hotline,
+      addressProvince: application.addressProvince,
+      addressWard: application.addressWard,
+      addressDetail: application.addressDetail,
       legalRepName: application.legalRepName,
       // Masked for the applicant, so it is never pre-filled from the response:
       // showing `040099****56` in an editable field invites saving that back.
@@ -182,6 +193,14 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     <K extends keyof LegalStepValues>(field: K, value: LegalStepValues[K]) => {
       setLegal((current) => {
         const next = { ...current, [field]: value };
+
+        // Same rule as the pickup address: a new province invalidates the ward
+        // under it, and posting a mismatched pair puts the seat in a place that
+        // does not exist.
+        if (field === 'addressProvince') {
+          next.addressWard = '';
+        }
+
         draftStore.save(next);
         return next;
       });
@@ -407,6 +426,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     provinces: provinceOptions.options,
     isLoadingProvinces: provinceOptions.isPending,
     wards: wardOptions,
+    legalWards: legalWardOptions,
     banks: bankOptions.options,
   };
 }

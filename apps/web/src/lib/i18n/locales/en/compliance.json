@@ -97,7 +97,6 @@
     "legalRepName": "Representative name",
     "legalRepCccd": "National ID",
     "addressProvince": "Province (seat)",
-    "addressDistrict": "District (seat)",
     "addressWard": "Ward (seat)",
     "addressDetail": "Street address (seat)",
     "brandName": "Storefront name",

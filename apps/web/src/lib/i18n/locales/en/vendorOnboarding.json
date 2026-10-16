@@ -52,7 +52,19 @@
     "repCccd": "National ID number",
     "repCccdPlaceholder": "12-digit national ID",
     "cccdFront": "National ID (front)",
-    "cccdBack": "National ID (back)"
+    "cccdBack": "National ID (back)",
+    "hotline": "Contact number",
+    "hotlinePlaceholder": "Mobile number for order notifications",
+    "addressHeading": "Registered seat address",
+    "province": "Province/City",
+    "provincePlaceholder": "Select a province",
+    "provinceLoading": "Loading provinces…",
+    "ward": "Ward",
+    "wardPlaceholder": "Select a ward",
+    "wardLoading": "Loading wards…",
+    "wardNeedsProvince": "Choose a province first",
+    "addressDetail": "Street address",
+    "addressDetailPlaceholder": "House number, street, hamlet"
   },
   "certification": {
     "title": "OCOP certification",

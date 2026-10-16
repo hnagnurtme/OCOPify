@@ -127,6 +127,13 @@
       "when": 1792171800000,
       "tag": "0017_vendor_scoped_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792175797982,
+      "tag": "0018_secret_darkhawk",
+      "breakpoints": true
     }
   ]
 }

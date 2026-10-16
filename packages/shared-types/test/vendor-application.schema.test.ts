@@ -18,7 +18,6 @@ function validApplication(overrides: Record<string, unknown> = {}) {
     legalRepName: 'Nguyễn Văn An',
     legalRepCccd: '040099123456',
     addressProvince: 'Đắk Lắk',
-    addressDistrict: 'Buôn Đôn',
     addressWard: 'Ea Wer',
     addressDetail: 'Thôn 3, xã Ea Wer',
     ...overrides,
