@@ -33,10 +33,13 @@ export function RegisterPage() {
 
           <main className="my-auto flex w-full flex-1 flex-col items-center justify-center gap-5 py-6">
             <div className="max-w-form w-full">
-              <p className="text-label text-muted-foreground mb-2">{t('roles.question')}</p>
+              <p id="register-role-question" className="text-label text-muted-foreground mb-2">
+                {t('roles.question')}
+              </p>
               <RoleSelector
-                role={intent}
-                onRoleChange={(next) => {
+                labelledBy="register-role-question"
+                value={intent}
+                onChange={(next) => {
                   const updated = new URLSearchParams(params);
                   if (next === 'vendor') updated.set('intent', 'vendor');
                   else updated.delete('intent');

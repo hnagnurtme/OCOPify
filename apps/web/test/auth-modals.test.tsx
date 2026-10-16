@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -123,6 +123,73 @@ describe('OtpModal', () => {
     expect(inputs[0]).toHaveValue('6');
     expect(inputs[5]).toHaveValue('1');
     expect(screen.getByRole('button', { name: /Xác nhận/ })).toBeEnabled();
+  });
+
+  /*
+   * The three resend states Figma draws, all in this one modal rather than a
+   * second one: counting down, ready, and sent (DR-0008). Each reads its text
+   * from `auth.json`, so an English session gets English here too.
+   */
+  describe('the three resend states', () => {
+    /** The resend mutation's arguments, typed, so the assertions are not `any`. */
+    function resendCall(): [{ email: string }, { onSuccess: () => void }] {
+      const call = mockResendOtpMutate.mock.calls[0] as
+        [{ email: string }, { onSuccess: () => void }] | undefined;
+
+      if (call === undefined) throw new Error('resend mutation was never called');
+      return call;
+    }
+
+    it('counts down first, with no resend button to press', () => {
+      renderWithProviders(<OtpModal isOpen={true} onClose={vi.fn()} email={defaultEmail} />);
+
+      expect(screen.getByText(/Gửi lại mã sau 60s/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Gửi lại mã' })).not.toBeInTheDocument();
+    });
+
+    it('offers the resend button once the countdown runs out', () => {
+      vi.useFakeTimers();
+
+      try {
+        renderWithProviders(<OtpModal isOpen={true} onClose={vi.fn()} email={defaultEmail} />);
+
+        act(() => {
+          vi.advanceTimersByTime(60_000);
+        });
+
+        expect(screen.getByRole('button', { name: 'Gửi lại mã' })).toBeEnabled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('confirms a successful resend, and asks the API once', () => {
+      vi.useFakeTimers();
+
+      try {
+        renderWithProviders(<OtpModal isOpen={true} onClose={vi.fn()} email={defaultEmail} />);
+
+        act(() => {
+          vi.advanceTimersByTime(60_000);
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Gửi lại mã' }));
+
+        expect(mockResendOtpMutate).toHaveBeenCalledTimes(1);
+
+        const [body, handlers] = resendCall();
+        expect(body).toEqual({ email: defaultEmail });
+
+        // The mutation's onSuccess is what raises the banner.
+        act(() => {
+          handlers.onSuccess();
+        });
+
+        expect(screen.getByText('Mã OTP mới đã được gửi thành công!')).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
 

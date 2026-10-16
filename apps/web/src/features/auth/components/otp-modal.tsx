@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type SyntheticEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { useResendOtp } from '@/features/auth/api/use-resend-otp';
@@ -32,6 +33,7 @@ const OTP_LENGTH = 6;
 const OTP_SLOTS = ['slot-0', 'slot-1', 'slot-2', 'slot-3', 'slot-4', 'slot-5'] as const;
 
 export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpModalProps) {
+  const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -267,7 +269,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
         {resendSuccess && (
           <div className="rounded-overlay text-label border-primary-200 bg-primary-50 text-primary-800 mt-2.5 flex items-center gap-2 border px-3.5 py-2.5">
             <CheckCircle2 className="text-primary size-4 shrink-0" />
-            <span>Đã gửi lại mã mới thành công.</span>
+            <span>{t('otpModal.resendSuccess')}</span>
           </div>
         )}
 
@@ -302,22 +304,22 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
           <div className="text-muted-foreground text-label sm:text-body flex items-center justify-center">
             {countdown > 0 ? (
               <span className="inline-flex items-center gap-1.5">
-                <Clock className="size-4" />
+                <Clock aria-hidden="true" className="size-4" />
                 <span>
-                  Chưa nhận được mã? Gửi lại sau{' '}
-                  <strong className="text-foreground font-semibold">{countdown}s</strong>
+                  {t('otpModal.notReceivedPrompt')}
+                  {t('otpModal.resendCountdown', { seconds: countdown })}
                 </span>
               </span>
             ) : (
               <span>
-                Chưa nhận được mã?{' '}
+                {t('otpModal.notReceivedPrompt')}
                 <button
                   type="button"
                   onClick={handleResend}
                   disabled={resendMutation.isPending}
                   className="text-primary hover:text-primary-hover cursor-pointer font-semibold transition-colors disabled:opacity-50"
                 >
-                  {resendMutation.isPending ? 'Đang gửi...' : 'Gửi lại mã'}
+                  {resendMutation.isPending ? t('otpModal.resending') : t('otpModal.resend')}
                 </button>
               </span>
             )}

@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useAuthStore } from '@/entities/session';
-import { AbilityProvider, CanAction, useAbility } from '@/features/auth';
+import { AbilityProvider } from '@/entities/session';
+import { useAbility } from '@/lib/auth';
+import { CanAction } from '@/shared/ui';
 
 import { makeUser } from './fixtures/auth';
 
