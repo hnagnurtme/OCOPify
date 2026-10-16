@@ -16793,7 +16793,15 @@ export interface operations {
     };
     AdminVendorApplicationsController_listApplications_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                search?: string;
+                submittedFrom?: string;
+                submittedTo?: string;
+                overdueOnly?: boolean | ("true" | "false");
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16808,87 +16816,85 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
-                            items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
+                            /** @enum {string} */
+                            entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
+                            legalName: string;
+                            brandName?: string | null;
+                            taxId: string;
+                            hotline: string;
+                            hotlineZaloEnabled: boolean;
+                            legalRepName: string;
+                            legalRepCccd?: string | null;
+                            addressProvince: string;
+                            addressDistrict: string;
+                            addressWard: string;
+                            addressDetail: string;
+                            pickupAddressProvince?: string | null;
+                            pickupAddressDistrict?: string | null;
+                            pickupAddressWard?: string | null;
+                            pickupAddressDetail?: string | null;
+                            bankName?: string | null;
+                            bankAccountNumber?: string | null;
+                            bankAccountHolder?: string | null;
+                            /** Format: date-time */
+                            submittedAt?: string | null;
+                            /** Format: date-time */
+                            reviewDueAt?: string | null;
+                            /** Format: date-time */
+                            reviewedAt?: string | null;
+                            rejectionReason?: string | null;
+                            needInfoMessage?: string | null;
+                            requestedChanges?: {
+                                fields?: string[];
+                                documents?: string[];
+                            } | null;
+                            /** Format: uuid */
+                            approvedVendorId?: string | null;
+                            documents: {
                                 /** Format: uuid */
                                 id: string;
-                                /** @enum {string} */
-                                status: "DRAFT" | "SUBMITTED" | "NEED_INFO" | "RESUBMITTED" | "ACCEPTED" | "REJECTED" | "WITHDRAWN";
-                                /** @enum {string} */
-                                entityType: "COOPERATIVE" | "SME" | "COOPERATIVE_GROUP" | "HOUSEHOLD_BUSINESS";
-                                legalName: string;
-                                brandName?: string | null;
-                                taxId: string;
-                                hotline: string;
-                                hotlineZaloEnabled: boolean;
-                                legalRepName: string;
-                                legalRepCccd?: string | null;
-                                addressProvince: string;
-                                addressDistrict: string;
-                                addressWard: string;
-                                addressDetail: string;
-                                pickupAddressProvince?: string | null;
-                                pickupAddressDistrict?: string | null;
-                                pickupAddressWard?: string | null;
-                                pickupAddressDetail?: string | null;
-                                bankName?: string | null;
-                                bankAccountNumber?: string | null;
-                                bankAccountHolder?: string | null;
-                                /** Format: date-time */
-                                submittedAt?: string | null;
-                                /** Format: date-time */
-                                reviewDueAt?: string | null;
-                                /** Format: date-time */
-                                reviewedAt?: string | null;
-                                rejectionReason?: string | null;
-                                needInfoMessage?: string | null;
-                                requestedChanges?: {
-                                    fields?: string[];
-                                    documents?: string[];
-                                } | null;
                                 /** Format: uuid */
-                                approvedVendorId?: string | null;
-                                documents: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    applicationId: string;
-                                    /** @enum {string} */
-                                    documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
-                                    storageKey?: string;
-                                    fileName: string;
-                                    mimeType?: string;
-                                    fileSizeBytes?: number;
-                                    /** Format: date-time */
-                                    createdAt: string;
-                                    signedUrl?: string | null;
-                                }[];
-                                products: {
-                                    /** Format: uuid */
-                                    id: string;
-                                    /** Format: uuid */
-                                    applicationId: string;
-                                    productName: string;
-                                    starRating: number;
-                                    certificateNumber?: string | null;
-                                    issuingAuthority?: string | null;
-                                    /** Format: date-time */
-                                    issuedDate: string;
-                                    /** Format: date-time */
-                                    expiresAt: string;
-                                    /** Format: uuid */
-                                    documentFileId?: string | null;
-                                }[];
+                                applicationId: string;
+                                /** @enum {string} */
+                                documentType: "BUSINESS_LICENSE" | "TAX_CERTIFICATE" | "CCCD_FRONT" | "CCCD_BACK" | "OCOP_CERTIFICATE" | "STORE_LOGO" | "STORE_COVER" | "OTHER";
+                                storageKey?: string;
+                                fileName: string;
+                                mimeType?: string;
+                                fileSizeBytes?: number;
                                 /** Format: date-time */
                                 createdAt: string;
-                                /** Format: date-time */
-                                updatedAt: string;
+                                signedUrl?: string | null;
                             }[];
-                            meta: {
-                                page: number;
-                                limit: number;
-                                total: number;
-                                totalPages: number;
-                            };
+                            products: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                applicationId: string;
+                                productName: string;
+                                starRating: number;
+                                certificateNumber?: string | null;
+                                issuingAuthority?: string | null;
+                                /** Format: date-time */
+                                issuedDate: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: uuid */
+                                documentFileId?: string | null;
+                            }[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                        meta: {
+                            page: number;
+                            limit: number;
+                            total: number;
+                            totalPages: number;
                         };
                     };
                 };

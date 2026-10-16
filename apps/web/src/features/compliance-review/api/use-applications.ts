@@ -31,8 +31,12 @@ export function useApplications(
 ): UseQueryResult<AdminApplicationList, ApiError> {
   return useQuery<AdminApplicationList, ApiError>({
     queryKey: complianceKeys.list(query),
-    queryFn: () =>
-      apiClient.get(ADMIN_APPLICATION_ENDPOINTS.LIST, {
+    /*
+     * `getEnvelope`, not `get`: the pagination meta is a sibling of `data`, and
+     * the unwrapping `get` does would return the rows and drop the page count.
+     */
+    queryFn: async () => {
+      const envelope = await apiClient.getEnvelope(ADMIN_APPLICATION_ENDPOINTS.LIST, {
         params: {
           page: query.page,
           limit: query.limit,
@@ -42,7 +46,10 @@ export function useApplications(
           ...(query.submittedTo === undefined ? {} : { submittedTo: query.submittedTo }),
           ...(query.overdueOnly === true ? { overdueOnly: 'true' } : {}),
         },
-      }),
+      });
+
+      return { items: envelope.data, meta: envelope.meta };
+    },
     placeholderData: keepPreviousData,
   });
 }

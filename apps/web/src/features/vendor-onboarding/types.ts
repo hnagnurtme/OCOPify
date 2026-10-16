@@ -18,9 +18,25 @@ export type PresignedUpload = Data<
   operations['VendorApplicationsController_getPresignedUploadUrl_v1']['responses'][201]
 >;
 
-export type AdminApplicationList = Data<
-  operations['AdminVendorApplicationsController_listApplications_v1']['responses'][200]
->;
+/**
+ * The admin queue's response, envelope and all.
+ *
+ * `meta` sits beside `data` rather than inside it, because the paginated branch
+ * of `TransformInterceptor` flattens `{ items, meta }` to `{ data, meta }`.
+ * Reading it through `Data<...>` would hand back the array alone and lose the
+ * page count.
+ */
+export type AdminApplicationListEnvelope =
+  operations['AdminVendorApplicationsController_listApplications_v1']['responses'][200] extends {
+    content: { 'application/json': infer E };
+  }
+    ? E
+    : never;
+
+export interface AdminApplicationList {
+  items: AdminApplicationListEnvelope['data'];
+  meta: AdminApplicationListEnvelope['meta'];
+}
 
 export type AdminApplicationDetail = Data<
   operations['AdminVendorApplicationsController_getApplicationDetails_v1']['responses'][200]

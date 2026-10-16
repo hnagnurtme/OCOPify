@@ -164,11 +164,21 @@ const VENDOR_SCHEMA = {
   },
 } as const satisfies OpenApiSchema;
 
-const PAGINATED_APPLICATIONS_SCHEMA = {
+/**
+ * The shape `TransformInterceptor` actually puts on the wire.
+ *
+ * A handler returning `{ items, meta }` is recognised as paginated and
+ * flattened to `{ data: items, meta }` — `meta` sits beside `data`, not inside
+ * it. Declaring it as `dataEnvelope({ items, meta })` made the generated
+ * contract promise `data.meta`, and the queue page read `data.meta.page` off an
+ * array: "Cannot read properties of undefined (reading 'page')". This matches
+ * `ProductCardPageResponseDto` and the rest of the paginated endpoints.
+ */
+const PAGINATED_APPLICATIONS_RESPONSE = {
   type: 'object',
-  required: ['items', 'meta'],
+  required: ['data', 'meta'],
   properties: {
-    items: { type: 'array', items: APPLICATION_SCHEMA },
+    data: { type: 'array', items: APPLICATION_SCHEMA },
     meta: {
       type: 'object',
       required: ['page', 'limit', 'total', 'totalPages'],
@@ -222,7 +232,7 @@ export const ApiApplicationListResponse = (description: string): MethodDecorator
   ApiResponse({
     status: HttpStatus.OK,
     description,
-    schema: dataEnvelope(PAGINATED_APPLICATIONS_SCHEMA),
+    schema: PAGINATED_APPLICATIONS_RESPONSE,
   });
 
 const QUEUE_STATS_SCHEMA = {
