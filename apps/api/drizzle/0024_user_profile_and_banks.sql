@@ -56,3 +56,55 @@ CREATE INDEX IF NOT EXISTS "idx_user_payment_cards_user_id" ON "user_payment_car
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "user_bank_accounts" TO boilerplate_app;--> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "user_payment_cards" TO boilerplate_app;--> statement-breakpoint
+
+ALTER TABLE public.user_bank_accounts ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE public.user_bank_accounts FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+
+CREATE POLICY user_bank_accounts_access_policy
+ON public.user_bank_accounts
+FOR ALL
+TO boilerplate_app
+USING (
+  CASE WHEN current_user = 'boilerplate_owner' THEN true ELSE
+    current_setting('app.access_mode', true) = 'admin'
+    OR (
+      current_setting('app.access_mode', true) = 'customer'
+      AND user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+    )
+  END
+)
+WITH CHECK (
+  CASE WHEN current_user = 'boilerplate_owner' THEN true ELSE
+    current_setting('app.access_mode', true) = 'admin'
+    OR (
+      current_setting('app.access_mode', true) = 'customer'
+      AND user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+    )
+  END
+);--> statement-breakpoint
+
+ALTER TABLE public.user_payment_cards ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE public.user_payment_cards FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+
+CREATE POLICY user_payment_cards_access_policy
+ON public.user_payment_cards
+FOR ALL
+TO boilerplate_app
+USING (
+  CASE WHEN current_user = 'boilerplate_owner' THEN true ELSE
+    current_setting('app.access_mode', true) = 'admin'
+    OR (
+      current_setting('app.access_mode', true) = 'customer'
+      AND user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+    )
+  END
+)
+WITH CHECK (
+  CASE WHEN current_user = 'boilerplate_owner' THEN true ELSE
+    current_setting('app.access_mode', true) = 'admin'
+    OR (
+      current_setting('app.access_mode', true) = 'customer'
+      AND user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+    )
+  END
+);
