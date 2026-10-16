@@ -61,11 +61,11 @@ owner: Solution Architecture
 
 Đợt ba — ba lane mở ngày 2026-10-17:
 
-| Lane             | Chủ (model) | Nhánh                      | Trạng thái     | Plan                                                           | Việc tiếp theo                                                                          | Chặn bởi |
-| :--------------- | :---------- | :------------------------- | :------------- | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :------- |
-| `vendor-catalog` | Opus 5      | `feat/lane-vendor-catalog` | Pha A đang làm | [`plan/02-vendor-catalog.md`](../../plan/02-vendor-catalog.md) | Khảo sát xong thì chốt câu hỏi §D2, rồi pha B                                           | —        |
-| `admin-vendors`  | Opus 5      | `feat/lane-admin-vendors`  | Pha A đang làm | [`plan/03-admin-vendors.md`](../../plan/03-admin-vendors.md)   | Khảo sát xong thì chốt câu hỏi §D2, rồi pha B                                           | —        |
-| `admin-users`    | Opus 5      | `feat/lane-admin-users`    | Pha A đang làm | [`plan/04-admin-users.md`](../../plan/04-admin-users.md)       | Khảo sát xong thì chốt câu hỏi §D2, rồi pha B; có thể cần migration của lane `contract` | —        |
+| Lane             | Chủ (model) | Nhánh                      | Trạng thái                         | Plan                                                           | Việc tiếp theo                                                                                                                                                                   | Chặn bởi                                                                                                                         |
+| :--------------- | :---------- | :------------------------- | :--------------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-catalog` | Opus 5      | `feat/lane-vendor-catalog` | Pha B: backend xong, frontend chưa | [`plan/02-vendor-catalog.md`](../../plan/02-vendor-catalog.md) | Backend: 11/13 endpoint §6 đã bật (`vendor/products*`, `vendor/product-variants*`, `vendor/product-certifications`). Tiếp theo là frontend `features/vendor-catalog/**`          | Endpoint 9 và 13 — xem Q18 §3. `catalog-schema.integration.spec.ts` của lane `contract` đỏ 12 test sau migration `0020` — xem §4 |
+| `admin-vendors`  | Opus 5      | `feat/lane-admin-vendors`  | Pha A xong, chờ pha B              | [`plan/03-admin-vendors.md`](../../plan/03-admin-vendors.md)   | Bảy câu hỏi chốt ở [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md); backend không phải sửa gì; `apiClient.patch` đã thêm                                                 | —                                                                                                                                |
+| `admin-users`    | Opus 5      | `feat/lane-admin-users`    | Pha A xong, chờ pha B              | [`plan/04-admin-users.md`](../../plan/04-admin-users.md)       | Bảy câu hỏi chốt ở [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md); **không cần migration** — `users_access_policy` đã có nhánh `admin` ở cả `USING` và `WITH CHECK` | —                                                                                                                                |
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
@@ -93,19 +93,23 @@ Câu 4 và câu 5 đã chốt ngày 2026-10-17 và đã thi công. Còn một c�
 Đợt ba, pha A (2026-10-17). Mười bảy câu, **đã chốt hết** bằng hai DR, theo thẩm quyền người chủ phiên giao
 ("bạn tự quyết định code, merge") — thẩm quyền đó ghi trong mục Bối cảnh của từng DR.
 
-| #        | Câu hỏi                                                | Trạng thái | Chốt ở đâu                                                                                         |
-| :------- | :----------------------------------------------------- | :--------- | :------------------------------------------------------------------------------------------------- |
-| Q7       | Ai xuất bản sản phẩm: gian hàng hay sàn?               | Đã chốt    | [DR-0012](decisions/0012-quyen-tren-san-pham-cua-gian-hang.md) — gian hàng gửi duyệt, sàn xuất bản |
-| Q8       | Gian hàng bị khoá thì sản phẩm đang bán xử lý thế nào? | Đã chốt    | DR-0012 — không đổi `products.status`, khoá ở cấp gian hàng                                        |
-| Q9       | Sửa sản phẩm đang `PUBLISHED` được không?              | Đã chốt    | DR-0012 — hai nhóm trường, một nhóm phải gỡ bán và duyệt lại                                       |
-| Q10      | Gian hàng archive sản phẩm của mình được không?        | Đã chốt    | DR-0012 — được với `DRAFT`/`PENDING_REVIEW`, không với `PUBLISHED`                                 |
-| Q11      | Ai tạo bản ghi chứng nhận OCOP?                        | Đã chốt    | DR-0012 — gian hàng khai `PENDING`, sàn xác thực                                                   |
-| Q12      | Chặn gian hàng tự đổi `status` bằng gì?                | Đã chốt    | DR-0012 — trigger `trg_products_vendor_status_guard`, không bằng `WITH CHECK`                      |
-| Q13      | Bảy cột quy cách và kích thước có vào MVP không?       | Đã chốt    | DR-0012 — có, trên `product_variants`, migration `0019`                                            |
-| Q14      | Lưu lô tồn kho: n request hay batch?                   | Đã chốt    | DR-0012 — n request song song                                                                      |
-| Q15      | Ai sửa `lib/i18n/index.ts` để khai namespace?          | Đã chốt    | DR-0012 — lane dùng namespace tự khai, bốn dòng, ghi vào §4e                                       |
-| Q16      | Test frontend của lane đặt ở đâu?                      | Đã chốt    | DR-0012 — `src/modules/**/__tests__/` và `apps/web/test/<lane>*.test.tsx`                          |
-| Q-U1..U7 | Bảy câu của màn quản lý người dùng                     | Đã chốt    | [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) — nửa đọc cộng ba hành động đảo được   |
+| #        | Câu hỏi                                                | Trạng thái       | Chốt ở đâu                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| :------- | :----------------------------------------------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q7       | Ai xuất bản sản phẩm: gian hàng hay sàn?               | Đã chốt          | [DR-0012](decisions/0012-quyen-tren-san-pham-cua-gian-hang.md) — gian hàng gửi duyệt, sàn xuất bản                                                                                                                                                                                                                                                                                                                                                                        |
+| Q8       | Gian hàng bị khoá thì sản phẩm đang bán xử lý thế nào? | Đã chốt          | DR-0012 — không đổi `products.status`, khoá ở cấp gian hàng                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q9       | Sửa sản phẩm đang `PUBLISHED` được không?              | Đã chốt          | DR-0012 — hai nhóm trường, một nhóm phải gỡ bán và duyệt lại                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Q10      | Gian hàng archive sản phẩm của mình được không?        | Đã chốt          | DR-0012 — được với `DRAFT`/`PENDING_REVIEW`, không với `PUBLISHED`                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Q11      | Ai tạo bản ghi chứng nhận OCOP?                        | Đã chốt          | DR-0012 — gian hàng khai `PENDING`, sàn xác thực                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Q12      | Chặn gian hàng tự đổi `status` bằng gì?                | Đã chốt          | DR-0012 — trigger `trg_products_vendor_status_guard`, không bằng `WITH CHECK`                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q13      | Bảy cột quy cách và kích thước có vào MVP không?       | Đã chốt          | DR-0012 — có, trên `product_variants`, migration `0019`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q14      | Lưu lô tồn kho: n request hay batch?                   | Đã chốt          | DR-0012 — n request song song                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q15      | Ai sửa `lib/i18n/index.ts` để khai namespace?          | Đã chốt          | DR-0012 — lane dùng namespace tự khai, bốn dòng, ghi vào §4e                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Q16      | Test frontend của lane đặt ở đâu?                      | Đã chốt          | DR-0012 — `src/modules/**/__tests__/` và `apps/web/test/<lane>*.test.tsx`                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Q-U1..U7 | Bảy câu của màn quản lý người dùng                     | Đã chốt          | [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) — nửa đọc cộng ba hành động đảo được                                                                                                                                                                                                                                                                                                                                                                          |
+| Q-V1..V7 | Bảy câu của màn quản gian hàng trên bề mặt admin       | Đã chốt          | [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md) — `OFFLINE` là công tắc hiển thị, `isActive` là công tắc riêng                                                                                                                                                                                                                                                                                                                                                    |
+| Q17      | Gian hàng `Tạm ẩn` sản phẩm đang bán bằng đường nào?   | Đã chốt          | **Đã mở** bằng migration `0020_vendor_unpublish_and_reference_reads.sql`: trigger nay cho hai chuyển gian hàng sở hữu (`DRAFT → PENDING_REVIEW`, `PUBLISHED → DRAFT`) và cho **xoá** `published_at` nhưng không cho đặt. Endpoint 11 `DELETE /api/v1/vendor/products/{id}/publication` đã bật                                                                                                                                                                             |
+| Q18      | Gian hàng khai chứng nhận OCOP bằng tài liệu nào?      | Chờ lane `media` | Đúng như khảo sát: `CreateProductCertificationSchema` buộc `documentAssetId`, `ProductCertificationService.createCertification` đòi asset `PRIVATE` + `VERIFIED`, mà `media_assets_access_policy` (`drizzle/0003_medical_micromax.sql:115-130`) chỉ có nhánh `admin` và `public` và `AdminMediaController` gác `manage all`. Endpoint 13 và endpoint 9 **giữ nguyên không bật**. Mở bề mặt vendor cho `media` là một lane riêng; hạ chốt kiểm asset để cho chạy thì không |
+| Q19      | `categories` và `provinces` có cần nhánh RLS `vendor`? | Đã chốt          | **Đã mở** bằng migration `0020`: `regions`, `provinces` và `categories` có nhánh đọc cho mode `vendor` (chỉ `USING`; `admin` vẫn là mode duy nhất ghi). `validateReferences` đã bật lại trên đường tạo và sửa sản phẩm của gian hàng, và chi tiết sản phẩm trả tên ngành hàng, tên tỉnh thật                                                                                                                                                                              |
 
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
@@ -113,15 +117,16 @@ Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã
 
 ## 4. Nợ đã biết, không phải việc của lane nào trừ khi ghi rõ
 
-| Nợ                                                                                        | Chủ         | Ghi chú                                                                                                                                                                                                            |
-| :---------------------------------------------------------------------------------------- | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ~~864 vi phạm `lint-ui`~~                                                                 | —           | **Đã về 0 ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md)                                                                                                    |
-| ~~`--color-*: initial` và `lint-ui` trong `verify` chưa bật~~                             | —           | **Đã bật 2026-10-17**, cùng PR với lần về 0. `bg-slate-500` nay không compile được                                                                                                                                 |
-| ~~3 token alias có `TODO(ui-tokens)` trong `globals.css`, 33 call site~~                  | —           | **Đã xoá 2026-10-17** cùng với call site cuối                                                                                                                                                                      |
-| Chuỗi tiếng Việt hard-code trong `features/home`, `features/vendors`, `features/products` | chưa có chủ | Thấy khi dọn emoji: menu phân hạng sao OCOP trong `storefront-header.tsx` in chữ trực tiếp trong JSX, không qua locale. Plan §10 đòi mọi chuỗi UI có ở cả `vi` và `en`. Lane storefront chưa tồn tại trong bảng §2 |
-| ~~`features/auth/index.ts` còn re-export `AbilityContext`/`AbilityProvider`/`CanAction`~~ | —           | **Đã xoá 2026-10-17.** Ba call site (`app/providers.tsx`, hai test) nay import từ `@/entities/session`, `@/lib/auth`, `@/shared/ui`                                                                                |
-| ~~`.env` local: `DATABASE_URL` sai mật khẩu~~                                             | —           | **Đã sửa 2026-10-16**, xem §4b. Lời khuyên `$$Secure` trong `plan/HANDOFF.md` §7 sai                                                                                                                               |
-| ~~`FIGMA_API_KEY` để nguyên văn trong `.mcp.json`~~                                       | người       | **Đã sửa 2026-10-16**: `.mcp.json` và `.agents/mcp_config.json` nay đọc `${FIGMA_API_KEY}`. Việc còn lại của người: **xoay token Figma**                                                                           |
+| Nợ                                                                                        | Chủ         | Ghi chú                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| :---------------------------------------------------------------------------------------- | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~~864 vi phạm `lint-ui`~~                                                                 | —           | **Đã về 0 ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ~~`--color-*: initial` và `lint-ui` trong `verify` chưa bật~~                             | —           | **Đã bật 2026-10-17**, cùng PR với lần về 0. `bg-slate-500` nay không compile được                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ~~3 token alias có `TODO(ui-tokens)` trong `globals.css`, 33 call site~~                  | —           | **Đã xoá 2026-10-17** cùng với call site cuối                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Chuỗi tiếng Việt hard-code trong `features/home`, `features/vendors`, `features/products` | chưa có chủ | Thấy khi dọn emoji: menu phân hạng sao OCOP trong `storefront-header.tsx` in chữ trực tiếp trong JSX, không qua locale. Plan §10 đòi mọi chuỗi UI có ở cả `vi` và `en`. Lane storefront chưa tồn tại trong bảng §2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ~~`features/auth/index.ts` còn re-export `AbilityContext`/`AbilityProvider`/`CanAction`~~ | —           | **Đã xoá 2026-10-17.** Ba call site (`app/providers.tsx`, hai test) nay import từ `@/entities/session`, `@/lib/auth`, `@/shared/ui`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ~~`.env` local: `DATABASE_URL` sai mật khẩu~~                                             | —           | **Đã sửa 2026-10-16**, xem §4b. Lời khuyên `$$Secure` trong `plan/HANDOFF.md` §7 sai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ~~`FIGMA_API_KEY` để nguyên văn trong `.mcp.json`~~                                       | người       | **Đã sửa 2026-10-16**: `.mcp.json` và `.agents/mcp_config.json` nay đọc `${FIGMA_API_KEY}`. Việc còn lại của người: **xoay token Figma**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 12 test đỏ trong `src/core/database/__tests__/catalog-schema.integration.spec.ts`         | `contract`  | Migration `0020` cho mode `vendor` **đọc** `regions`/`provinces`/`categories`, nhưng block `catalog context permissions` (dòng 465-496) vẫn khẳng định hành vi trước `0020`: `cannot read $table directly` đòi 0 dòng, `cannot update $table` đòi `rowCount === 0`. Nay đọc được 1 dòng, và UPDATE bị `WITH CHECK` từ chối bằng `new row violates row-level security policy` (42501) thay vì âm thầm 0 dòng — tức **chặt hơn**, không phải lỏng hơn. Hai actor `customer` và `visitor` trong cùng block vẫn xanh. File thuộc `apps/api/src/core/**` nên lane `vendor-catalog` không sửa (rule 12 §E1): cần `contract` tách `vendor` ra khỏi `deniedActors` và khẳng định đúng hai điều mới (đọc được dòng `is_active`, ghi bị 42501) |
 
 ---
 
@@ -216,6 +221,18 @@ Hai việc còn lại, lane `contract` **không** làm, vì chúng là code sả
 1. `features/vendor-onboarding/banks.ts` vẫn giữ `PAYOUT_BANKS`. Danh sách nay nằm ở hai nơi — hằng số đó và bảng `banks` — cho tới khi lane `vendor` chuyển sang `GET /api/v1/banks`.
 2. `api/use-reference-data.ts` vẫn đặt `value: bank.code` cho một form gửi lên `bankName`. Nay đã có `bankCode` trong hợp đồng, nên cách sửa là gửi `bankCode`, không phải đổi `value` thành tên.
 
+Thêm ngày 2026-10-17, theo [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md): điều phối thêm
+`patch` vào `apps/web/src/lib/http/client.ts`. File đó không thuộc cột `Sở hữu` của lane nào, và cả
+ba hành động của `admin-vendors` cộng bốn của `admin-users` đều là PATCH — `apiClient` chỉ có
+`get/getEnvelope/post/put/delete`. Thêm một lần, chép hình `put`; không lane nào gọi `rawRequest` để
+đi vòng, vì `rawRequest` bỏ qua refresh token, problem details và retry.
+
+Cùng DR đó chốt ba quyền sở hữu còn thiếu: `apps/web/src/lib/i18n/index.ts` — mỗi lane tự khai
+namespace của mình đúng bốn dòng; `apps/web/test/<tên-lane>*.test.tsx` — lane tự viết test của mình;
+`apps/api/src/modules/vendors/**` — giao lane `contract`, xem §4n.
+
+---
+
 ## 4f. `vendor_collections` và `vendor_vouchers` không có RLS — lỗ cách ly giữa hai gian hàng
 
 Phát hiện ngày 2026-10-17 khi chạy `just test-integration`, không phải do thay đổi của lane `contract`.
@@ -292,6 +309,71 @@ Ghi lại vì nó là lý do tồn tại của năm kịch bản smoke.
 Cách sửa và phần địa chỉ pháp lý về hai cấp: [DR-0010](decisions/0010-buoc-2-thu-du-truong-cua-schema.md), migration `0018`. Cùng lần đó bộ E2E còn tìm ra hai lỗ nữa — submit bị từ chối không hiện lỗi, và `NEED_INFO` mở không đúng bước — xem commit `17c11e1`.
 
 Bài học cho lane sau: một gate chỉ kiểm được thứ nó nhìn. Không gate nào trong `just verify` mở một trình duyệt và bấm nút, nên `just e2e` là bước duy nhất trả lời được câu "luồng này có chạy không".
+
+---
+
+## 4k. `runAsAdmin(reason, fn)` đang nhận `userId` ở ~55 chỗ
+
+`TransactionManager.runAsAdmin` khai tham số đầu là `reason: string`
+(`apps/api/src/core/database/transaction.manager.ts:97`) — một chuỗi lý do đi vào log kiểm toán
+của `run()`. Nhưng bảy service đang truyền `user.id` vào đó:
+`products.service.ts` (15 chỗ), `promotions.service.ts` (11), `vendors.service.ts` (5),
+`media.service.ts` (5), `catalog.service.ts` (5), `banners.service.ts` (7), `stories.service.ts` (7).
+`vendor-application-review.service.ts` làm đúng — nó truyền `'admin:list-vendor-applications'`,
+`'admin:view-vendor-application:<id>'`.
+
+Hệ quả: dòng log `Executing cross-vendor operation` mang `reason` là một UUID, nên khi cần trả lời
+"ai đã làm gì, vì sao" thì cột lý do vô dụng. Không sai về RLS — `accessMode` vẫn là `admin` — nên
+đây là nợ quan sát, không phải lỗ bảo mật.
+
+Không sửa trong đợt ba: đổi tên đúng là một lượt sửa xuyên bảy module, tức bảy lane đang/đã đóng.
+Việc của một lane riêng, và lane đó nên sửa cả `run()` để log kèm `app.user_id` nếu cần người thực
+hiện, chứ không nhét userId vào ô lý do.
+
+---
+
+## 4l. Cửa sổ 15 phút sau khi hạ quyền một người dùng
+
+[DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) Q-U6 chốt: đổi role hoặc vô hiệu một
+người dùng thì thu hồi mọi phiên trong **cùng** transaction, qua `AuthRepository.revokeAllForUser`.
+Việc đó cắt đường gia hạn, nhưng `role` và `vendorId` đã được nướng vào access token đang lưu hành,
+và token sống 15 phút (rule 07 §D3). Nên trần thời gian một người giữ quyền cũ sau khi bị hạ quyền
+là 15 phút.
+
+Vá đúng là một danh sách `jti` bị thu hồi trong Redis, kiểm ở `JwtAuthGuard`. Đó là thay đổi ở
+`core/auth` ảnh hưởng mọi request có token — lớn hơn chính màn hình cần nó, nên để lại cho lane sở
+hữu `core/`.
+
+---
+
+## 4m. Hai thứ DR-0012 cố ý không làm
+
+**Không thêm `SUSPENDED` vào `VENDOR_OPERATIONAL_STATUSES`.** Functional Spec 8.3 nói tạm khoá gian
+hàng vi phạm 07 ngày, và hôm nay việc đó diễn đạt bằng `operational_status = 'OFFLINE'`. Nghĩa là
+"tự tắt" và "bị phạt" trông giống nhau trong dữ liệu. Thêm một giá trị enum là một migration cho
+một nhu cầu báo cáo chưa ai nêu; khi nào có màn chế tài người bán (IA Cụm 3 màn 7) thì nó là câu
+hỏi của lane đó.
+
+**Không kiểm "sản phẩm còn trên đơn chưa kết thúc" khi archive.** Kiểm đó đọc bảng của module
+`orders`, ngoài cột `Sở hữu` của `vendor-catalog`. Phần chặn archive khi `PUBLISHED` đã đủ để không
+ai lưu kho được hàng đang bán.
+
+---
+
+## 4n. Ba món nợ trong `apps/api/src/modules/vendors/**`
+
+`docs/ai/00-orchestration.md` §6 phân `vendor-applications` cho `contract`, `products` cho
+`vendor-catalog`, `users` cho `admin-users` — và **bỏ sót `vendors`**. [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md)
+giao module đó cho lane `contract`. Ba món:
+
+1. **Mapper bỏ hai con số repository đã tính.** `vendors.repository.ts:198-199` chạy hai subquery mỗi
+   dòng để lấy `publishedProductCount` và `fiveStarProductCount`, nhưng `vendor.mapper.ts:169-199`
+   không đưa chúng ra. Tức mỗi lần liệt kê gian hàng là trả tiền cho hai subquery rồi bỏ kết quả.
+2. **`runAsAdmin(userId, …)` ở năm chỗ** (`vendors.service.ts:105,125,141,183,222`) — xem §4k.
+3. **`AdminVendorDetailSchema.operationalStatus` khai `z.string()`** thay vì enum
+   (`vendors.response.ts:50`). Hệ quả: `openapi.json` trả `string`, nên frontend phải hẹp kiểu bằng
+   `VENDOR_OPERATIONAL_STATUSES.find(...)`; dùng `as` ở đó là vi phạm rule 12 §I.3. Sửa nó **là** đổi
+   hợp đồng API, nên lane `contract` phải viết DR riêng.
 
 ---
 

@@ -1,5 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 
+import type { ProductStatus } from '@repo/shared-types';
+
 import { ERROR_CODES } from '@/common/index.js';
 import { AppError } from '@/core/errors/app.error.js';
 
@@ -46,5 +48,78 @@ export class ProductPublicationEligibilityError extends AppError {
   readonly status = HttpStatus.UNPROCESSABLE_ENTITY;
   constructor(reason: string, details?: Record<string, unknown>) {
     super(`Sản phẩm chưa đủ điều kiện xuất bản: ${reason}`, details);
+  }
+}
+
+/**
+ * A vendor asked for a status change it does not own. The table-level guard
+ * `trg_products_vendor_status_guard` refuses the same transitions with
+ * SQLSTATE 42501, which reaches the client as a bare "You are not allowed to
+ * perform this action" — this error exists so the refusal arrives with the
+ * two statuses in it and in a language the cooperative reads (DR-0012 Q12).
+ */
+export class ProductStatusTransitionError extends AppError {
+  readonly code = ERROR_CODES.RESOURCE_CONFLICT;
+  readonly status = HttpStatus.CONFLICT;
+
+  constructor(current: ProductStatus, attempted: ProductStatus, hint: string) {
+    super(`Không thể chuyển sản phẩm từ trạng thái "${current}" sang "${attempted}". ${hint}`, {
+      currentStatus: current,
+      attemptedStatus: attempted,
+    });
+  }
+}
+
+/**
+ * The second half of DR-0012 Q9: a published product keeps the fields the
+ * platform reviewed. Changing them is not forbidden forever — it needs the
+ * product taken off sale and reviewed again.
+ */
+export class ProductPublishedFieldsLockedError extends AppError {
+  readonly code = ERROR_CODES.RESOURCE_CONFLICT;
+  readonly status = HttpStatus.CONFLICT;
+
+  constructor(fields: string[]) {
+    super(
+      `Sản phẩm đang bán nên không sửa được các trường: ${fields.join(', ')}. ` +
+        'Vui lòng đề nghị quản trị sàn tạm ẩn sản phẩm, sau đó sửa và gửi duyệt lại.',
+      { fields },
+    );
+  }
+}
+
+/**
+ * The caller holds `manage Product` through some other route (a platform
+ * admin, or a session that lost its active membership) but has no shop bound
+ * to it, so there is no vendor scope to run the request in. Fail closed rather
+ * than fall back to a wider scope.
+ */
+export class VendorContextRequiredError extends AppError {
+  readonly code = ERROR_CODES.FORBIDDEN;
+  readonly status = HttpStatus.FORBIDDEN;
+
+  constructor() {
+    super('Phiên làm việc chưa gắn với gian hàng nào, không thể quản lý sản phẩm của gian hàng');
+  }
+}
+
+/**
+ * `ck_product_variants_default_active` (`schema/product-variants.ts:97`) says a
+ * default variant must stay active, and `catalog_product_is_public` needs a
+ * default active variant for the product to appear at all. So switching the
+ * default variant off would not mark one SKU as out of stock, it would take the
+ * whole product off the storefront while its status still reads `PUBLISHED`.
+ *
+ * Setting the stock to 0 is the operation the vendor actually wants: it blocks
+ * the buy button (Functional Spec 2.2) and keeps the listing visible.
+ */
+export class ProductVariantDefaultLockedError extends AppError {
+  readonly code = ERROR_CODES.RESOURCE_CONFLICT;
+  readonly status = HttpStatus.CONFLICT;
+
+  constructor(reason: string) {
+    super(
+      `Biến thể mặc định không thể ${reason}. Hãy đặt tồn kho về 0, hoặc chọn một biến thể khác làm mặc định trước.`,
+    );
   }
 }
