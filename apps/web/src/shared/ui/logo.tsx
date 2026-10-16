@@ -38,15 +38,21 @@ export function OcopifyLogo({ className, variant = 'full', size = 'md' }: Ocopif
         className={cn(sizeClasses.emblem, 'shrink-0 object-contain')}
       />
       {variant === 'full' && (
-        <div className="flex flex-col">
+        /* `min-w-0` so the strap line truncates instead of wrapping: in the
+           sidebar the mark sits in a 16rem column with a fixed-height bar, and
+           a second line of strap line pushes the emblem out of it. */
+        <div className="flex min-w-0 flex-col">
           <span
-            className={cn('text-primary font-black leading-none tracking-wider', sizeClasses.title)}
+            className={cn(
+              'text-primary truncate font-black leading-none tracking-wider',
+              sizeClasses.title,
+            )}
           >
             OCOPIFY
           </span>
           <span
             className={cn(
-              'text-muted-foreground mt-0.5 font-semibold tracking-tight',
+              'text-muted-foreground mt-0.5 truncate font-semibold tracking-tight',
               sizeClasses.subtitle,
             )}
           >

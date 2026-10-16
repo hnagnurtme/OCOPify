@@ -39,6 +39,7 @@ import {
   type VendorProductSortField,
 } from './dto/index.js';
 import {
+  type AdminProductRow,
   type MediaAssetEntity,
   type ProductCertificationEntity,
   type ProductEntity,
@@ -62,11 +63,19 @@ import {
  * Correlated sub-selects rather than a lateral join because the same
  * expression has to appear in `SELECT`, in `WHERE` and in `ORDER BY`, and
  * `product_variants` is indexed on `product_id`.
+ *
+ * The outer column is written out as `public.products.<col>` instead of being
+ * interpolated as a Drizzle column: with a single table in the query Drizzle
+ * drops the qualifier and emits a bare `"id"`, which inside the sub-query
+ * resolves against `product_variants` — so the correlation silently compared
+ * `v.product_id` with `v.id` and every row came back with no stock, no price
+ * and no star rating. `public.` and not `products.` because an alias on the
+ * outer table would shadow the short form.
  */
 const AVAILABLE_STOCK_SQL = sql<string>`COALESCE((
     SELECT SUM(v.stock_quantity)
     FROM public.product_variants v
-    WHERE v.product_id = ${products.id}
+    WHERE v.product_id = public.products.id
       AND v.is_active
       AND v.deleted_at IS NULL
   ), 0)`;
@@ -75,21 +84,21 @@ const AVAILABLE_STOCK_SQL = sql<string>`COALESCE((
 const MIN_PRICE_SQL = sql<string | null>`(
     SELECT MIN(v.price_minor)
     FROM public.product_variants v
-    WHERE v.product_id = ${products.id}
+    WHERE v.product_id = public.products.id
       AND v.deleted_at IS NULL
   )`;
 
 const VARIANT_COUNT_SQL = sql<string>`(
     SELECT count(*)
     FROM public.product_variants v
-    WHERE v.product_id = ${products.id}
+    WHERE v.product_id = public.products.id
       AND v.deleted_at IS NULL
   )`;
 
 const CURRENT_STAR_RATING_SQL = sql<number | null>`(
     SELECT c.star_rating
     FROM public.product_certifications c
-    WHERE c.product_id = ${products.id}
+    WHERE c.product_id = public.products.id
       AND c.is_current
       AND c.status = 'VERIFIED'
       AND c.deleted_at IS NULL
@@ -99,7 +108,7 @@ const CURRENT_STAR_RATING_SQL = sql<number | null>`(
 const CURRENT_CERT_EXPIRES_AT_SQL = sql<Date | null>`(
     SELECT c.expires_at
     FROM public.product_certifications c
-    WHERE c.product_id = ${products.id}
+    WHERE c.product_id = public.products.id
       AND c.is_current
       AND c.status = 'VERIFIED'
       AND c.deleted_at IS NULL
@@ -110,13 +119,36 @@ function hasCurrentCertification(extra: SQL): SQL {
   return sql`EXISTS (
     SELECT 1
     FROM public.product_certifications c
-    WHERE c.product_id = ${products.id}
+    WHERE c.product_id = public.products.id
       AND c.is_current
       AND c.status = 'VERIFIED'
       AND c.deleted_at IS NULL
       AND ${extra}
   )`;
 }
+
+/**
+ * Owning shop and category, as the review queue has to print them.
+ *
+ * Correlated sub-selects rather than joins so that the row count of the list
+ * stays the row count of `products`: a join would silently drop a product
+ * whose shop row was soft-deleted, and the separate `count()` above would then
+ * disagree with the page. `display_name` first because that is the name the
+ * storefront shows (`VendorSummary`).
+ */
+const VENDOR_NAME_SQL = sql<string | null>`(
+    SELECT COALESCE(v.display_name, v.name)
+    FROM public.vendors v
+    WHERE v.id = public.products.vendor_id
+    LIMIT 1
+  )`;
+
+const CATEGORY_NAME_SQL = sql<string | null>`(
+    SELECT c.name
+    FROM public.categories c
+    WHERE c.id = public.products.category_id
+    LIMIT 1
+  )`;
 
 const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
   createdAt: products.createdAt,
@@ -261,7 +293,7 @@ export class ProductsRepository {
   async findAllForAdmin(
     dto: QueryAdminProductsDto,
     tx: Tx,
-  ): Promise<{ items: ProductEntity[]; total: number }> {
+  ): Promise<{ items: AdminProductRow[]; total: number }> {
     const conditions: (SQL | undefined)[] = [isNull(products.deletedAt)];
 
     if (dto.search) {
@@ -269,7 +301,7 @@ export class ProductsRepository {
     }
     if (dto.vendorSlug) {
       conditions.push(
-        sql`EXISTS(SELECT 1 FROM public.vendors v WHERE v.id = ${products.vendorId} AND v.slug = ${dto.vendorSlug})`,
+        sql`EXISTS(SELECT 1 FROM public.vendors v WHERE v.id = public.products.vendor_id AND v.slug = ${dto.vendorSlug})`,
       );
     }
     if (dto.categoryId) {
@@ -288,11 +320,21 @@ export class ProductsRepository {
     const total = totalResult?.val ?? 0;
 
     const offset = (dto.page - 1) * dto.limit;
+    const direction = dto.sortOrder === 'asc' ? asc : desc;
     const items = await tx
-      .select()
+      .select({
+        product: products,
+        vendorName: VENDOR_NAME_SQL,
+        categoryName: CATEGORY_NAME_SQL,
+        availableStock: AVAILABLE_STOCK_SQL,
+        minPriceMinor: MIN_PRICE_SQL,
+        currentStarRating: CURRENT_STAR_RATING_SQL,
+      })
       .from(products)
       .where(whereClause)
-      .orderBy(desc(products.createdAt))
+      // Same tiebreaker as the vendor surface: without it two products sharing
+      // a sort value drift between pages.
+      .orderBy(direction(SORT_TARGETS[dto.sortBy]), desc(products.id))
       .limit(dto.limit)
       .offset(offset);
 
@@ -664,7 +706,7 @@ export class ProductsRepository {
         ${products.name} ILIKE ${pattern}
         OR EXISTS (
           SELECT 1 FROM public.product_variants v
-          WHERE v.product_id = ${products.id}
+          WHERE v.product_id = public.products.id
             AND v.deleted_at IS NULL
             AND v.sku ILIKE ${pattern}
         )

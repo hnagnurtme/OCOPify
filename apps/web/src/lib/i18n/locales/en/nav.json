@@ -13,11 +13,33 @@
   "vendorProducts": "Products",
   "vendorOrders": "Orders",
   "adminApplications": "Application review",
+  "adminProducts": "Product review",
   "adminVendors": "Storefronts",
   "adminUsers": "Users",
   "userMenu": {
     "label": "Account",
     "logout": "Sign out"
   },
-  "comingSoon": "This section is being built."
+  "comingSoon": "This section is being built.",
+  "breadcrumbLabel": "Breadcrumb",
+  "backToStorefront": "Back to the shop",
+  "workspace": {
+    "admin": "Platform admin",
+    "adminDetail": "Full platform access",
+    "vendor": "Storefront",
+    "roles": {
+      "OWNER": "Storefront owner",
+      "ADMIN": "Storefront manager",
+      "STAFF": "Storefront staff"
+    }
+  },
+  "theme": {
+    "toDark": "Switch to dark",
+    "toLight": "Switch to light"
+  },
+  "language": {
+    "switchTo": "Switch to {{language}}",
+    "vi": "Vietnamese",
+    "en": "English"
+  }
 }

@@ -54,6 +54,18 @@ const VendorDashboardPage = lazy(() =>
   })),
 );
 
+const VendorProductsPage = lazy(() =>
+  import('@/features/vendor-catalog').then((module) => ({
+    default: module.VendorProductsPage,
+  })),
+);
+
+const AdminProductsPage = lazy(() =>
+  import('@/features/admin-products').then((module) => ({
+    default: module.AdminProductsPage,
+  })),
+);
+
 const ApplicationsListPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.ApplicationsListPage,
@@ -128,7 +140,11 @@ export function AppRouter() {
               three lanes swap the element for their page and touch nothing else
               in this file (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
             */}
-            <Route path="/vendor/products" element={<UnderConstruction />} />
+            <Route path="/vendor/products" element={<VendorProductsPage />} />
+            {/* The platform's half of the catalogue: a different surface, a
+                different set of endpoints and a different rule about who may
+                publish (DR-0016). */}
+            <Route path="/admin/products" element={<AdminProductsPage />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
           </Route>

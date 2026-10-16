@@ -277,7 +277,7 @@ Không được viết giao diện khi primitive tương ứng còn thiếu — 
 | Hành động  | `Button`, `IconButton`, `LinkButton`, `TEXT_LINK`                                                                                                                    |
 | Nhập liệu  | `Input`, `Textarea`, `Select`, `CheckboxField`, `Label`, `FieldError`                                                                                                |
 | Bề mặt     | `Card`, `Dialog`, `ConfirmDialog`, `Divider`, `DividerLabel`                                                                                                         |
-| Hiển thị   | `Badge`, `DataTable`, `Pagination`, `IconText`, `SegmentedControl`                                                                                                   |
+| Hiển thị   | `Badge`, `Avatar`, `DataTable`, `Pagination`, `IconText`, `SegmentedControl`                                                                                         |
 | Bảng       | `TableToolbar`, `FilterChips`, `ColumnVisibilityMenu`, `TextCell`/`IdentityCell`/`CodeCell`/`NumberCell`/`DateTimeCell`/`BooleanCell`/`BadgeGroupCell`/`ActionsCell` |
 | Trạng thái | `Spinner`, `Skeleton`, `SkeletonTable`, `EmptyState`, `ErrorState`, `Alert`, `ToastProvider`                                                                         |
 | Bố cục     | `PageShell`, `PageHeader`, `Stack`                                                                                                                                   |

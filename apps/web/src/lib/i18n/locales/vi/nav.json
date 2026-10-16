@@ -13,11 +13,33 @@
   "vendorProducts": "Sản phẩm",
   "vendorOrders": "Đơn hàng",
   "adminApplications": "Xét duyệt hồ sơ",
+  "adminProducts": "Kiểm duyệt sản phẩm",
   "adminVendors": "Gian hàng",
   "adminUsers": "Người dùng",
   "userMenu": {
     "label": "Tài khoản",
     "logout": "Đăng xuất"
   },
-  "comingSoon": "Phần này đang được xây dựng."
+  "comingSoon": "Phần này đang được xây dựng.",
+  "breadcrumbLabel": "Đường dẫn trang",
+  "backToStorefront": "Về trang bán hàng",
+  "workspace": {
+    "admin": "Quản trị sàn",
+    "adminDetail": "Toàn quyền trên sàn",
+    "vendor": "Gian hàng",
+    "roles": {
+      "OWNER": "Chủ gian hàng",
+      "ADMIN": "Quản lý gian hàng",
+      "STAFF": "Nhân viên gian hàng"
+    }
+  },
+  "theme": {
+    "toDark": "Chuyển sang nền tối",
+    "toLight": "Chuyển sang nền sáng"
+  },
+  "language": {
+    "switchTo": "Chuyển sang {{language}}",
+    "vi": "Tiếng Việt",
+    "en": "Tiếng Anh"
+  }
 }

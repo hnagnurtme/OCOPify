@@ -38,6 +38,13 @@ export const RegionSummarySchema = z.object({
 });
 
 export const ProvinceSummarySchema = z.object({
+  /*
+   * The id is here because every write that names a province takes one:
+   * `CreateProductDto.originProvinceId` and `UpdateVendorProfileDto.provinceId`
+   * are both UUIDs, and this is the only endpoint that lists provinces. Without
+   * it a form could show the list and still not submit (DR-0015).
+   */
+  id: z.string().uuid(),
   code: z.string(),
   name: z.string(),
   regionCode: z.string(),
