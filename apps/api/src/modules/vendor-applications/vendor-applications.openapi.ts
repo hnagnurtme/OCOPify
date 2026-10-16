@@ -174,23 +174,25 @@ const VENDOR_SCHEMA = {
  * array: "Cannot read properties of undefined (reading 'page')". This matches
  * `ProductCardPageResponseDto` and the rest of the paginated endpoints.
  */
-const PAGINATED_APPLICATIONS_RESPONSE = {
-  type: 'object',
-  required: ['data', 'meta'],
-  properties: {
-    data: { type: 'array', items: APPLICATION_SCHEMA },
-    meta: {
-      type: 'object',
-      required: ['page', 'limit', 'total', 'totalPages'],
-      properties: {
-        page: { type: 'integer' },
-        limit: { type: 'integer' },
-        total: { type: 'integer' },
-        totalPages: { type: 'integer' },
+function paginatedEnvelope(itemSchema: OpenApiSchema): OpenApiSchema {
+  return {
+    type: 'object',
+    required: ['data', 'meta'],
+    properties: {
+      data: { type: 'array', items: itemSchema },
+      meta: {
+        type: 'object',
+        required: ['page', 'limit', 'total', 'totalPages'],
+        properties: {
+          page: { type: 'integer' },
+          limit: { type: 'integer' },
+          total: { type: 'integer' },
+          totalPages: { type: 'integer' },
+        },
       },
     },
-  },
-} as const satisfies OpenApiSchema;
+  };
+}
 
 const PRESIGNED_UPLOAD_SCHEMA = {
   type: 'object',
@@ -232,7 +234,7 @@ export const ApiApplicationListResponse = (description: string): MethodDecorator
   ApiResponse({
     status: HttpStatus.OK,
     description,
-    schema: PAGINATED_APPLICATIONS_RESPONSE,
+    schema: paginatedEnvelope(APPLICATION_SCHEMA),
   });
 
 const QUEUE_STATS_SCHEMA = {

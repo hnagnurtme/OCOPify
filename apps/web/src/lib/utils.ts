@@ -26,12 +26,8 @@ const twMerge = extendTailwindMerge({
     classGroups: {
       rounded: [{ rounded: ['inner', 'control', 'surface', 'overlay', 'pill'] }],
       shadow: ['shadow-raised', 'shadow-floating', 'shadow-overlay'],
-      'font-size': [
-        { text: ['caption', 'label', 'body', 'heading', 'title', 'display', '2xs'] },
-      ],
-      'max-w': [
-        { 'max-w': ['form', 'page', 'dialog-sm', 'dialog-md', 'dialog-lg', 'wizard'] },
-      ],
+      'font-size': [{ text: ['caption', 'label', 'body', 'heading', 'title', 'display', '2xs'] }],
+      'max-w': [{ 'max-w': ['form', 'page', 'dialog-sm', 'dialog-md', 'dialog-lg', 'wizard'] }],
     },
   },
 });

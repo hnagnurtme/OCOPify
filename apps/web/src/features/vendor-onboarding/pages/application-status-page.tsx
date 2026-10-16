@@ -40,7 +40,11 @@ function timelineFor(status: string, t: (key: string) => string): readonly StepC
   const isSentBack = status === 'NEED_INFO';
 
   return [
-    { id: 'submitted', label: t('pending.timeline.submitted'), state: isSubmitted ? 'done' : 'current' },
+    {
+      id: 'submitted',
+      label: t('pending.timeline.submitted'),
+      state: isSubmitted ? 'done' : 'current',
+    },
     {
       id: 'review',
       label: t('pending.timeline.review'),

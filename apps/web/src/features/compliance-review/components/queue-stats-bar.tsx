@@ -82,7 +82,9 @@ export function QueueStatsBar({
               <tile.icon
                 aria-hidden="true"
                 className={
-                  tile.tone === 'danger' ? 'text-destructive size-5' : 'text-muted-foreground size-5'
+                  tile.tone === 'danger'
+                    ? 'text-destructive size-5'
+                    : 'text-muted-foreground size-5'
                 }
               />
               <div>

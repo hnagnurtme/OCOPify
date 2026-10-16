@@ -252,41 +252,41 @@ export function ApplicationsListPage() {
             isReloading={isFetching}
             filters={
               <>
-              <Select
-                size="sm"
-                aria-label={t('columns.status')}
-                value={status ?? ''}
-                placeholder={t('allStatuses')}
-                options={APPLICATION_STATUSES.map((candidate) => ({
-                  value: candidate,
-                  label: t(`status.${candidate}`),
-                }))}
-                onChange={(event) => {
-                  setParam('status', event.target.value);
-                }}
-              />
-              {/* A range, not a single day: "what came in last week" is the
+                <Select
+                  size="sm"
+                  aria-label={t('columns.status')}
+                  value={status ?? ''}
+                  placeholder={t('allStatuses')}
+                  options={APPLICATION_STATUSES.map((candidate) => ({
+                    value: candidate,
+                    label: t(`status.${candidate}`),
+                  }))}
+                  onChange={(event) => {
+                    setParam('status', event.target.value);
+                  }}
+                />
+                {/* A range, not a single day: "what came in last week" is the
                   question, and two bounds are the shortest way to ask it. */}
-              <DateTimeField
-                size="sm"
-                mode="date"
-                aria-label={t('filters.from')}
-                value={submittedFrom}
-                max={submittedTo === '' ? undefined : submittedTo}
-                onChange={(event) => {
-                  setParam('from', event.target.value);
-                }}
-              />
-              <DateTimeField
-                size="sm"
-                mode="date"
-                aria-label={t('filters.to')}
-                value={submittedTo}
-                min={submittedFrom === '' ? undefined : submittedFrom}
-                onChange={(event) => {
-                  setParam('to', event.target.value);
-                }}
-              />
+                <DateTimeField
+                  size="sm"
+                  mode="date"
+                  aria-label={t('filters.from')}
+                  value={submittedFrom}
+                  max={submittedTo === '' ? undefined : submittedTo}
+                  onChange={(event) => {
+                    setParam('from', event.target.value);
+                  }}
+                />
+                <DateTimeField
+                  size="sm"
+                  mode="date"
+                  aria-label={t('filters.to')}
+                  value={submittedTo}
+                  min={submittedFrom === '' ? undefined : submittedFrom}
+                  onChange={(event) => {
+                    setParam('to', event.target.value);
+                  }}
+                />
               </>
             }
           />

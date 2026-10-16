@@ -57,9 +57,7 @@ export class AuthorizationContextService {
      */
     const selected = requestedVendorId
       ? summaries.find((m) => m.vendorId === requestedVendorId)
-      : [...summaries].sort(
-          (a, b) => MEMBERSHIP_PRIORITY[a.role] - MEMBERSHIP_PRIORITY[b.role],
-        )[0];
+      : [...summaries].sort((a, b) => MEMBERSHIP_PRIORITY[a.role] - MEMBERSHIP_PRIORITY[b.role])[0];
 
     if (selected) {
       activeVendorId = selected.vendorId;

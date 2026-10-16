@@ -32,7 +32,7 @@ export function RegisterPage() {
           <AuthHeader />
 
           <main className="my-auto flex w-full flex-1 flex-col items-center justify-center gap-5 py-6">
-            <div className="w-full max-w-form">
+            <div className="max-w-form w-full">
               <p className="text-label text-muted-foreground mb-2">{t('roles.question')}</p>
               <RoleSelector
                 role={intent}
