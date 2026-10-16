@@ -305,7 +305,7 @@ Mọi gọi API qua `lib/http/client.ts`. `fetch` thô và `axios` trong feature
 
 **Upload R2 ba nhịp, không hai.** `POST :id/documents/presigned-url` → `PUT` thẳng lên R2 bằng URL vừa nhận → `POST :id/documents/confirm` để lưu metadata. Nhịp giữa **không** đi qua `lib/http/client.ts`: nó là một request tới R2, không mang access token của mình. Viết một hàm riêng trong `features/vendor-onboarding/api/upload-document.ts` dùng `XMLHttpRequest` để có `onprogress` cho thanh tiến trình.
 
-Giới hạn: backend chặn 10MB và 4 MIME type (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`). Figma ghi `PNG, JPG tối đa 5MB`. Chốt một số và sửa chỗ còn lại — khuyến nghị giữ 10MB của backend vì ảnh chụp giấy ĐKKD từ điện thoại thường 6–8MB, và đổi dòng chữ trong Figma.
+Giới hạn: backend chặn 10MB và 4 MIME type (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`). Figma ghi `PNG, JPG tối đa 5MB`. **Đã chốt 10MB** — [DR-0001](../docs/ai/decisions/0001-gioi-han-file-upload-10mb.md). Code hai phía đã đúng và FE sinh dòng hướng dẫn từ `MAX_DOCUMENT_SIZE_BYTES`; việc còn lại là sửa dòng chữ trong Figma thành `PNG, JPG, WEBP, PDF — tối đa 10MB`.
 
 Nếu nhịp 3 thất bại sau khi nhịp 2 đã xong thì có một file rác trên R2 không có bản ghi. Cho nút `Thử lại` gọi lại `confirm` với cùng `storageKey`, đừng upload lại từ đầu.
 
@@ -402,11 +402,11 @@ Wizard (bước 6) đi trước ApprovalsTab (bước 8), không phải sau. App
 
 ## 14. Câu hỏi còn mở
 
-Ba thứ cần chốt với người ra quyết định, không chốt được bằng cách đọc code:
+Cả ba đã chốt. Giữ lại để biết chúng được chốt thế nào, không mở lại.
 
 1. ~~**`acceptApplication` có gửi email không?**~~ **Đã xong.** Trước đó là không — `vendor-application-review.service.ts` không gửi gì, nên câu toast trong Figma hứa một email không tồn tại. Nay cả ba hành động `accept` / `reject` / `request-info` đều gửi thư qua `MailService.sendNotificationMail`, **sau khi** transaction commit (xem §15).
-2. **Mã số thuế 13 số** — dạng có gạch hay không gạch (§2.8). Ảnh hưởng tới regex ở `shared-types` và tới dữ liệu đã nhập, nếu có.
-3. **Giới hạn file: 5MB hay 10MB** (§8). Figma và backend đang nói hai số khác nhau.
+2. ~~**Mã số thuế 13 số** — dạng có gạch hay không gạch (§2.8).~~ **Đã chốt: lưu dạng có gạch.** `normalizeTaxId` trong `packages/shared-types/src/domain/vendor-application.schema.ts` nhận cả `0101234567001` và `0101234567-001`, chuẩn hoá về dạng có gạch (HANDOFF §2 bước 3).
+3. ~~**Giới hạn file: 5MB hay 10MB** (§8).~~ **Đã chốt: 10MB** — [DR-0001](../docs/ai/decisions/0001-gioi-han-file-upload-10mb.md). Backend và FE đều đã 10MB, không phải sửa code; dòng chữ `5MB` trong Figma là chỗ sai.
 
 ---
 

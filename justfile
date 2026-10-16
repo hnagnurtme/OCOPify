@@ -51,6 +51,11 @@ lint:
 lint-ui:
   pnpm lint:ui
 
+# Enforces docs/rules/12-ai-agent-protocol.md §D3: shared-layer changes need a
+# Decision Record. Pass a base ref when not branching off develop.
+lint-dr base="origin/develop":
+  node scripts/check-decision-records.mjs {{base}}
+
 typecheck:
   pnpm typecheck
 

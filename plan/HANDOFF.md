@@ -162,6 +162,6 @@ pnpm --filter @repo/shared-types build   # sau mỗi lần đổi schema dùng c
 node scripts/check-ui-conventions.mjs    # lint-ui, chưa gắn vào verify
 ```
 
-**Một lỗi có sẵn trong `.env` local, không phải do phiên này:** `DATABASE_URL` dòng 13 chứa `Boilerplate_App_2026$Secure!Key`. Docker Compose nội suy `$Secure` thành chuỗi rỗng → container nhận mật khẩu sai. Escape thành `$$Secure`. `.env` không git track nên chưa sửa.
+**~~Một lỗi có sẵn trong `.env` local~~ — đã sửa 2026-10-16, và chẩn đoán cũ ở đây sai.** Mục này trước ghi: `DATABASE_URL` dòng 13 chứa `Boilerplate_App_2026$Secure!Key`, Docker Compose nội suy `$Secure` thành rỗng, sửa bằng cách escape thành `$$Secure`. Thật ra vai `boilerplate_app` có mật khẩu `'app'` (`sql/00-roles.sql:17`, khớp `.env.example:11`) — mật khẩu kia không thuộc vai nào, nên escape không sửa được gì; và dotenv không nội suy biến nên `$$` sẽ thành hai ký tự `$` thật. Đã đặt về `app` và xác minh đăng nhập được với `is_superuser = off`. Phân tích đầy đủ: `docs/ai/LANES.md` §4b.
 
 **Nguồn tham khảo:** `/Users/anhnon/Viot/rts` là hậu duệ mới nhất của cùng boilerplate — `docs/rules/` của nó giống `react-nest-monorepo` từng byte, và `shared/ui/` của nó còn 12 primitive chưa port (`chart/`, `weekday-picker`, `time-field`, `reorder-list`, `tabs`, `side-panel`, `panel-form`, `data-list`, `disclosure-row`, `fact-strip`, `toggle-chip`, `collapsible`). Lấy thêm khi cần, đừng port cả bộ.

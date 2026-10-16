@@ -2,7 +2,7 @@
 title: Quy tắc Code
 description: Bộ quy tắc bắt buộc cho Frontend, Backend, Database và Infra
 status: stable
-updated: 2026-09-14
+updated: 2026-10-16
 owner: Platform Team
 ---
 
@@ -29,20 +29,21 @@ Mỗi quy tắc được trình bày theo đúng 4 phần:
 
 ## Mục lục
 
-| #   | Quy tắc                                      | Áp dụng cho                                   |
-| :-- | :------------------------------------------- | :-------------------------------------------- |
-| 00  | [Nguyên tắc chung](00-nguyen-tac-chung.md)   | Toàn bộ codebase — SOLID, naming, readability |
-| 01  | [TypeScript & Path Alias](01-typescript.md)  | Toàn bộ code TS                               |
-| 02  | [Backend NestJS](02-backend-nestjs.md)       | `apps/api`                                    |
-| 03  | [Database & Drizzle](03-database-drizzle.md) | Schema, migration, RLS                        |
-| 04  | [Frontend React](04-frontend-react.md)       | `apps/web`                                    |
-| 05  | [Mobile Expo](05-mobile-expo.md)             | `apps/mobile`                                 |
-| 06  | [API Design](06-api-design.md)               | Mọi endpoint HTTP                             |
-| 07  | [Security](07-security.md)                   | Toàn bộ codebase                              |
-| 08  | [Testing](08-testing.md)                     | Toàn bộ codebase                              |
-| 09  | [Git & CI](09-git-va-ci.md)                  | Quy trình làm việc                            |
-| 10  | [Infra & DevOps](10-infra-devops.md)         | Hạ tầng, triển khai                           |
-| 11  | [UI & Design System](11-ui-design-system.md) | `apps/web` — token, primitive, Tailwind, icon |
+| #   | Quy tắc                                      | Áp dụng cho                                                       |
+| :-- | :------------------------------------------- | :---------------------------------------------------------------- |
+| 00  | [Nguyên tắc chung](00-nguyen-tac-chung.md)   | Toàn bộ codebase — SOLID, naming, readability                     |
+| 01  | [TypeScript & Path Alias](01-typescript.md)  | Toàn bộ code TS                                                   |
+| 02  | [Backend NestJS](02-backend-nestjs.md)       | `apps/api`                                                        |
+| 03  | [Database & Drizzle](03-database-drizzle.md) | Schema, migration, RLS                                            |
+| 04  | [Frontend React](04-frontend-react.md)       | `apps/web`                                                        |
+| 05  | [Mobile Expo](05-mobile-expo.md)             | `apps/mobile`                                                     |
+| 06  | [API Design](06-api-design.md)               | Mọi endpoint HTTP                                                 |
+| 07  | [Security](07-security.md)                   | Toàn bộ codebase                                                  |
+| 08  | [Testing](08-testing.md)                     | Toàn bộ codebase                                                  |
+| 09  | [Git & CI](09-git-va-ci.md)                  | Quy trình làm việc                                                |
+| 10  | [Infra & DevOps](10-infra-devops.md)         | Hạ tầng, triển khai                                               |
+| 11  | [UI & Design System](11-ui-design-system.md) | `apps/web` — token, primitive, Tailwind, icon                     |
+| 12  | [AI Agent Protocol](12-ai-agent-protocol.md) | Mọi phiên agent — nguồn chân lý, Figma, CodeGraph, quyền tự quyết |
 
 ## Khi quy tắc cản trở công việc
 
