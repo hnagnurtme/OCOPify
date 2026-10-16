@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 
 import { Tx } from '@/core/database/drizzle.module.js';
+import { users } from '@/core/database/schema/users.js';
 import {
   NewVendorApplicationDocument,
   VendorApplicationDocument,
@@ -27,6 +28,12 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { QueryVendorApplicationsDto } from './dto/query-vendor-applications.dto.js';
 
 type LoosePartial<T> = { [K in keyof T]?: T[K] | undefined };
+
+/** Just enough of the applicant to address a mail to them. */
+export interface ApplicantContact {
+  email: string;
+  fullName: string;
+}
 
 export interface AdminVendorApplicationsList {
   items: VendorApplication[];
@@ -57,6 +64,21 @@ export class VendorApplicationsRepository {
         ),
       )
       .orderBy(desc(vendorApplications.createdAt))
+      .limit(1);
+
+    return rows[0];
+  }
+
+  /**
+   * Địa chỉ nhận thư của ứng viên. Hồ sơ chỉ lưu `applicantUserId`, nên phần
+   * này phải đọc sang bảng `users`; giữ ở repository để module không phải phụ
+   * thuộc vào module auth chỉ vì một lượt tra cứu.
+   */
+  async findApplicantContact(userId: string, tx: Tx): Promise<ApplicantContact | undefined> {
+    const rows = await tx
+      .select({ email: users.email, fullName: users.fullName })
+      .from(users)
+      .where(eq(users.id, userId))
       .limit(1);
 
     return rows[0];

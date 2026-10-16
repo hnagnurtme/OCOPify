@@ -357,7 +357,8 @@
                       "type": "object",
                       "required": [
                         "accessToken",
-                        "user"
+                        "user",
+                        "context"
                       ],
                       "properties": {
                         "accessToken": {
@@ -393,6 +394,63 @@
                             },
                             "vendorId": {
                               "type": "string"
+                            }
+                          }
+                        },
+                        "context": {
+                          "type": "object",
+                          "required": [
+                            "activeVendorId",
+                            "activeVendorRole",
+                            "memberships"
+                          ],
+                          "properties": {
+                            "activeVendorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "activeVendorRole": {
+                              "type": "string",
+                              "enum": [
+                                "OWNER",
+                                "ADMIN",
+                                "STAFF"
+                              ],
+                              "nullable": true
+                            },
+                            "memberships": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "vendorId",
+                                  "role",
+                                  "status"
+                                ],
+                                "properties": {
+                                  "vendorId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "OWNER",
+                                      "ADMIN",
+                                      "STAFF"
+                                    ]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ACTIVE",
+                                      "SUSPENDED",
+                                      "REVOKED"
+                                    ]
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -1233,7 +1291,8 @@
                       "type": "object",
                       "required": [
                         "accessToken",
-                        "user"
+                        "user",
+                        "context"
                       ],
                       "properties": {
                         "accessToken": {
@@ -1269,6 +1328,63 @@
                             },
                             "vendorId": {
                               "type": "string"
+                            }
+                          }
+                        },
+                        "context": {
+                          "type": "object",
+                          "required": [
+                            "activeVendorId",
+                            "activeVendorRole",
+                            "memberships"
+                          ],
+                          "properties": {
+                            "activeVendorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "activeVendorRole": {
+                              "type": "string",
+                              "enum": [
+                                "OWNER",
+                                "ADMIN",
+                                "STAFF"
+                              ],
+                              "nullable": true
+                            },
+                            "memberships": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "vendorId",
+                                  "role",
+                                  "status"
+                                ],
+                                "properties": {
+                                  "vendorId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "OWNER",
+                                      "ADMIN",
+                                      "STAFF"
+                                    ]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ACTIVE",
+                                      "SUSPENDED",
+                                      "REVOKED"
+                                    ]
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -2811,7 +2927,8 @@
                         "id",
                         "email",
                         "fullName",
-                        "role"
+                        "role",
+                        "context"
                       ],
                       "properties": {
                         "id": {
@@ -2835,6 +2952,63 @@
                         },
                         "vendorId": {
                           "type": "string"
+                        },
+                        "context": {
+                          "type": "object",
+                          "required": [
+                            "activeVendorId",
+                            "activeVendorRole",
+                            "memberships"
+                          ],
+                          "properties": {
+                            "activeVendorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "activeVendorRole": {
+                              "type": "string",
+                              "enum": [
+                                "OWNER",
+                                "ADMIN",
+                                "STAFF"
+                              ],
+                              "nullable": true
+                            },
+                            "memberships": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "vendorId",
+                                  "role",
+                                  "status"
+                                ],
+                                "properties": {
+                                  "vendorId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "OWNER",
+                                      "ADMIN",
+                                      "STAFF"
+                                    ]
+                                  },
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ACTIVE",
+                                      "SUSPENDED",
+                                      "REVOKED"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     }
@@ -34837,9 +35011,305 @@
       "post": {
         "operationId": "VendorApplicationsController_getOrCreateDraft_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVendorApplicationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Hồ sơ nháp của người dùng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34859,7 +35329,293 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34877,9 +35633,305 @@
       "put": {
         "operationId": "VendorApplicationsController_updateDraft_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVendorApplicationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ sau khi cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34897,9 +35949,49 @@
       "post": {
         "operationId": "VendorApplicationsController_getPresignedUploadUrl_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetDocumentUploadUrlDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "URL tải lên có thời hạn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "uploadUrl",
+                        "storageKey"
+                      ],
+                      "properties": {
+                        "uploadUrl": {
+                          "type": "string"
+                        },
+                        "storageKey": {
+                          "type": "string"
+                        },
+                        "expiresInSeconds": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34917,9 +36009,84 @@
       "post": {
         "operationId": "VendorApplicationsController_confirmDocumentUpload_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDocumentUploadDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Tài liệu đã được ghi nhận",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "documentType",
+                        "fileName",
+                        "createdAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "documentType": {
+                          "type": "string",
+                          "enum": [
+                            "BUSINESS_LICENSE",
+                            "TAX_CERTIFICATE",
+                            "CCCD_FRONT",
+                            "CCCD_BACK",
+                            "OCOP_CERTIFICATE",
+                            "STORE_LOGO",
+                            "STORE_COVER",
+                            "OTHER"
+                          ]
+                        },
+                        "storageKey": {
+                          "type": "string"
+                        },
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "mimeType": {
+                          "type": "string"
+                        },
+                        "fileSizeBytes": {
+                          "type": "integer"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "signedUrl": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34939,7 +36106,30 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Tài liệu đã được xoá",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "success"
+                      ],
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34957,9 +36147,81 @@
       "post": {
         "operationId": "VendorApplicationsController_addProduct_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductDeclarationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Chứng nhận đã được thêm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "productName",
+                        "starRating",
+                        "issuedDate",
+                        "expiresAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "starRating": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 5
+                        },
+                        "certificateNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "issuingAuthority": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "issuedDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "documentFileId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34977,9 +36239,81 @@
       "put": {
         "operationId": "VendorApplicationsController_updateProduct_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDeclarationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Chứng nhận sau khi cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "productName",
+                        "starRating",
+                        "issuedDate",
+                        "expiresAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "starRating": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 5
+                        },
+                        "certificateNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "issuingAuthority": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "issuedDate": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "documentFileId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -34997,7 +36331,30 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Chứng nhận đã được xoá",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "success"
+                      ],
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35017,7 +36374,293 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ đã được nộp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35037,7 +36680,293 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ đã được rút",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35057,7 +36986,328 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Danh sách hồ sơ, phân trang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "meta"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "status",
+                              "entityType",
+                              "legalName",
+                              "taxId",
+                              "hotline",
+                              "hotlineZaloEnabled",
+                              "legalRepName",
+                              "addressProvince",
+                              "addressDistrict",
+                              "addressWard",
+                              "addressDetail",
+                              "documents",
+                              "products",
+                              "createdAt",
+                              "updatedAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DRAFT",
+                                  "SUBMITTED",
+                                  "NEED_INFO",
+                                  "RESUBMITTED",
+                                  "ACCEPTED",
+                                  "REJECTED",
+                                  "WITHDRAWN"
+                                ]
+                              },
+                              "entityType": {
+                                "type": "string",
+                                "enum": [
+                                  "COOPERATIVE",
+                                  "SME",
+                                  "COOPERATIVE_GROUP",
+                                  "HOUSEHOLD_BUSINESS"
+                                ]
+                              },
+                              "legalName": {
+                                "type": "string"
+                              },
+                              "brandName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "taxId": {
+                                "type": "string"
+                              },
+                              "hotline": {
+                                "type": "string"
+                              },
+                              "hotlineZaloEnabled": {
+                                "type": "boolean"
+                              },
+                              "legalRepName": {
+                                "type": "string"
+                              },
+                              "legalRepCccd": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "addressProvince": {
+                                "type": "string"
+                              },
+                              "addressDistrict": {
+                                "type": "string"
+                              },
+                              "addressWard": {
+                                "type": "string"
+                              },
+                              "addressDetail": {
+                                "type": "string"
+                              },
+                              "pickupAddressProvince": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "pickupAddressDistrict": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "pickupAddressWard": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "pickupAddressDetail": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "bankName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "bankAccountNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "bankAccountHolder": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "submittedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "reviewDueAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "reviewedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "rejectionReason": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "needInfoMessage": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "requestedChanges": {
+                                "type": "object",
+                                "nullable": true,
+                                "properties": {
+                                  "fields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "documents": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              },
+                              "approvedVendorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "documents": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "id",
+                                    "applicationId",
+                                    "documentType",
+                                    "fileName",
+                                    "createdAt"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "applicationId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "documentType": {
+                                      "type": "string",
+                                      "enum": [
+                                        "BUSINESS_LICENSE",
+                                        "TAX_CERTIFICATE",
+                                        "CCCD_FRONT",
+                                        "CCCD_BACK",
+                                        "OCOP_CERTIFICATE",
+                                        "STORE_LOGO",
+                                        "STORE_COVER",
+                                        "OTHER"
+                                      ]
+                                    },
+                                    "storageKey": {
+                                      "type": "string"
+                                    },
+                                    "fileName": {
+                                      "type": "string"
+                                    },
+                                    "mimeType": {
+                                      "type": "string"
+                                    },
+                                    "fileSizeBytes": {
+                                      "type": "integer"
+                                    },
+                                    "createdAt": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "signedUrl": {
+                                      "type": "string",
+                                      "nullable": true
+                                    }
+                                  }
+                                }
+                              },
+                              "products": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "id",
+                                    "applicationId",
+                                    "productName",
+                                    "starRating",
+                                    "issuedDate",
+                                    "expiresAt"
+                                  ],
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "applicationId": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "productName": {
+                                      "type": "string"
+                                    },
+                                    "starRating": {
+                                      "type": "integer",
+                                      "minimum": 3,
+                                      "maximum": 5
+                                    },
+                                    "certificateNumber": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "issuingAuthority": {
+                                      "type": "string",
+                                      "nullable": true
+                                    },
+                                    "issuedDate": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "expiresAt": {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    },
+                                    "documentFileId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "nullable": true
+                                    }
+                                  }
+                                }
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        },
+                        "meta": {
+                          "type": "object",
+                          "required": [
+                            "page",
+                            "limit",
+                            "total",
+                            "totalPages"
+                          ],
+                          "properties": {
+                            "page": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "total": {
+                              "type": "integer"
+                            },
+                            "totalPages": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35077,7 +37327,333 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Chi tiết hồ sơ kèm lịch sử xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt",
+                        "events"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "eventType",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "actorId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              },
+                              "eventType": {
+                                "type": "string"
+                              },
+                              "payload": {
+                                "type": "object",
+                                "additionalProperties": true,
+                                "nullable": true
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35095,9 +37671,305 @@
       "post": {
         "operationId": "AdminVendorApplicationsController_requestInfo_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeedInfoVendorApplicationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ đã chuyển sang NEED_INFO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35115,9 +37987,305 @@
       "post": {
         "operationId": "AdminVendorApplicationsController_rejectApplication_v1",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectVendorApplicationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ đã bị từ chối",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "status",
+                        "entityType",
+                        "legalName",
+                        "taxId",
+                        "hotline",
+                        "hotlineZaloEnabled",
+                        "legalRepName",
+                        "addressProvince",
+                        "addressDistrict",
+                        "addressWard",
+                        "addressDetail",
+                        "documents",
+                        "products",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "DRAFT",
+                            "SUBMITTED",
+                            "NEED_INFO",
+                            "RESUBMITTED",
+                            "ACCEPTED",
+                            "REJECTED",
+                            "WITHDRAWN"
+                          ]
+                        },
+                        "entityType": {
+                          "type": "string",
+                          "enum": [
+                            "COOPERATIVE",
+                            "SME",
+                            "COOPERATIVE_GROUP",
+                            "HOUSEHOLD_BUSINESS"
+                          ]
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "brandName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "hotline": {
+                          "type": "string"
+                        },
+                        "hotlineZaloEnabled": {
+                          "type": "boolean"
+                        },
+                        "legalRepName": {
+                          "type": "string"
+                        },
+                        "legalRepCccd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "addressProvince": {
+                          "type": "string"
+                        },
+                        "addressDistrict": {
+                          "type": "string"
+                        },
+                        "addressWard": {
+                          "type": "string"
+                        },
+                        "addressDetail": {
+                          "type": "string"
+                        },
+                        "pickupAddressProvince": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDistrict": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressWard": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "pickupAddressDetail": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankName": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountNumber": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bankAccountHolder": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "rejectionReason": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "needInfoMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "requestedChanges": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "fields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "approvedVendorId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "documents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "documentType",
+                              "fileName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "documentType": {
+                                "type": "string",
+                                "enum": [
+                                  "BUSINESS_LICENSE",
+                                  "TAX_CERTIFICATE",
+                                  "CCCD_FRONT",
+                                  "CCCD_BACK",
+                                  "OCOP_CERTIFICATE",
+                                  "STORE_LOGO",
+                                  "STORE_COVER",
+                                  "OTHER"
+                                ]
+                              },
+                              "storageKey": {
+                                "type": "string"
+                              },
+                              "fileName": {
+                                "type": "string"
+                              },
+                              "mimeType": {
+                                "type": "string"
+                              },
+                              "fileSizeBytes": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "signedUrl": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "productName",
+                              "starRating",
+                              "issuedDate",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "productName": {
+                                "type": "string"
+                              },
+                              "starRating": {
+                                "type": "integer",
+                                "minimum": 3,
+                                "maximum": 5
+                              },
+                              "certificateNumber": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuingAuthority": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "issuedDate": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "documentFileId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -35137,7 +38305,334 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hồ sơ đã duyệt và gian hàng đã được tạo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "application",
+                        "vendor"
+                      ],
+                      "properties": {
+                        "application": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "entityType",
+                            "legalName",
+                            "taxId",
+                            "hotline",
+                            "hotlineZaloEnabled",
+                            "legalRepName",
+                            "addressProvince",
+                            "addressDistrict",
+                            "addressWard",
+                            "addressDetail",
+                            "documents",
+                            "products",
+                            "createdAt",
+                            "updatedAt"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "DRAFT",
+                                "SUBMITTED",
+                                "NEED_INFO",
+                                "RESUBMITTED",
+                                "ACCEPTED",
+                                "REJECTED",
+                                "WITHDRAWN"
+                              ]
+                            },
+                            "entityType": {
+                              "type": "string",
+                              "enum": [
+                                "COOPERATIVE",
+                                "SME",
+                                "COOPERATIVE_GROUP",
+                                "HOUSEHOLD_BUSINESS"
+                              ]
+                            },
+                            "legalName": {
+                              "type": "string"
+                            },
+                            "brandName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "taxId": {
+                              "type": "string"
+                            },
+                            "hotline": {
+                              "type": "string"
+                            },
+                            "hotlineZaloEnabled": {
+                              "type": "boolean"
+                            },
+                            "legalRepName": {
+                              "type": "string"
+                            },
+                            "legalRepCccd": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "addressProvince": {
+                              "type": "string"
+                            },
+                            "addressDistrict": {
+                              "type": "string"
+                            },
+                            "addressWard": {
+                              "type": "string"
+                            },
+                            "addressDetail": {
+                              "type": "string"
+                            },
+                            "pickupAddressProvince": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "pickupAddressDistrict": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "pickupAddressWard": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "pickupAddressDetail": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "bankName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "bankAccountNumber": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "bankAccountHolder": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewDueAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "rejectionReason": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "needInfoMessage": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "requestedChanges": {
+                              "type": "object",
+                              "nullable": true,
+                              "properties": {
+                                "fields": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "documents": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "approvedVendorId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "nullable": true
+                            },
+                            "documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "applicationId",
+                                  "documentType",
+                                  "fileName",
+                                  "createdAt"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "applicationId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "documentType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "BUSINESS_LICENSE",
+                                      "TAX_CERTIFICATE",
+                                      "CCCD_FRONT",
+                                      "CCCD_BACK",
+                                      "OCOP_CERTIFICATE",
+                                      "STORE_LOGO",
+                                      "STORE_COVER",
+                                      "OTHER"
+                                    ]
+                                  },
+                                  "storageKey": {
+                                    "type": "string"
+                                  },
+                                  "fileName": {
+                                    "type": "string"
+                                  },
+                                  "mimeType": {
+                                    "type": "string"
+                                  },
+                                  "fileSizeBytes": {
+                                    "type": "integer"
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "signedUrl": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "products": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "applicationId",
+                                  "productName",
+                                  "starRating",
+                                  "issuedDate",
+                                  "expiresAt"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "applicationId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "productName": {
+                                    "type": "string"
+                                  },
+                                  "starRating": {
+                                    "type": "integer",
+                                    "minimum": 3,
+                                    "maximum": 5
+                                  },
+                                  "certificateNumber": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "issuingAuthority": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "issuedDate": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "expiresAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "documentFileId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "slug",
+                            "operationalStatus",
+                            "isActive"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "slug": {
+                              "type": "string"
+                            },
+                            "operationalStatus": {
+                              "type": "string"
+                            },
+                            "isActive": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -43768,6 +47263,407 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "CreateVendorApplicationDto": {
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "COOPERATIVE",
+              "SME",
+              "COOPERATIVE_GROUP",
+              "HOUSEHOLD_BUSINESS"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "brandName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "taxId": {
+            "type": "string"
+          },
+          "hotline": {
+            "type": "string",
+            "pattern": "^(0|\\+84)[3|5|7|8|9][0-9]{8}$"
+          },
+          "hotlineZaloEnabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "legalRepName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "legalRepCccd": {
+            "type": "string",
+            "pattern": "^[0-9]{9,12}$"
+          },
+          "addressProvince": {
+            "type": "string",
+            "minLength": 1
+          },
+          "addressDistrict": {
+            "type": "string",
+            "minLength": 1
+          },
+          "addressWard": {
+            "type": "string",
+            "minLength": 1
+          },
+          "addressDetail": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "pickupAddressProvince": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupAddressDistrict": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupAddressWard": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupAddressDetail": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "bankName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "bankAccountNumber": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "bankAccountHolder": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "entityType",
+          "legalName",
+          "taxId",
+          "hotline",
+          "legalRepName",
+          "legalRepCccd",
+          "addressProvince",
+          "addressDistrict",
+          "addressWard",
+          "addressDetail"
+        ]
+      },
+      "UpdateVendorApplicationDto": {
+        "type": "object",
+        "properties": {
+          "entityType": {
+            "type": "string",
+            "enum": [
+              "COOPERATIVE",
+              "SME",
+              "COOPERATIVE_GROUP",
+              "HOUSEHOLD_BUSINESS"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "brandName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "taxId": {
+            "type": "string"
+          },
+          "hotline": {
+            "type": "string",
+            "pattern": "^(0|\\+84)[3|5|7|8|9][0-9]{8}$"
+          },
+          "hotlineZaloEnabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "legalRepName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "legalRepCccd": {
+            "type": "string",
+            "pattern": "^[0-9]{9,12}$"
+          },
+          "addressProvince": {
+            "type": "string",
+            "minLength": 1
+          },
+          "addressDistrict": {
+            "type": "string",
+            "minLength": 1
+          },
+          "addressWard": {
+            "type": "string",
+            "minLength": 1
+          },
+          "addressDetail": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "pickupAddressProvince": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupAddressDistrict": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupAddressWard": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "pickupAddressDetail": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "bankName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "bankAccountNumber": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "bankAccountHolder": {
+            "type": "string",
+            "maxLength": 100
+          }
+        }
+      },
+      "GetDocumentUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "BUSINESS_LICENSE",
+              "TAX_CERTIFICATE",
+              "CCCD_FRONT",
+              "CCCD_BACK",
+              "OCOP_CERTIFICATE",
+              "STORE_LOGO",
+              "STORE_COVER",
+              "OTHER"
+            ]
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ]
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 10485760,
+            "exclusiveMaximum": false
+          }
+        },
+        "required": [
+          "documentType",
+          "fileName",
+          "mimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "ConfirmDocumentUploadDto": {
+        "type": "object",
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "BUSINESS_LICENSE",
+              "TAX_CERTIFICATE",
+              "CCCD_FRONT",
+              "CCCD_BACK",
+              "OCOP_CERTIFICATE",
+              "STORE_LOGO",
+              "STORE_COVER",
+              "OTHER"
+            ]
+          },
+          "storageKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "mimeType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "documentType",
+          "storageKey",
+          "fileName",
+          "mimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "AddProductDeclarationDto": {
+        "type": "object",
+        "properties": {
+          "productName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "starRating": {
+            "type": "integer",
+            "minimum": 3,
+            "exclusiveMinimum": false,
+            "maximum": 5,
+            "exclusiveMaximum": false
+          },
+          "certificateNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "issuingAuthority": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "issuedDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "documentFileId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "productName",
+          "starRating",
+          "issuedDate",
+          "expiresAt"
+        ]
+      },
+      "UpdateProductDeclarationDto": {
+        "type": "object",
+        "properties": {
+          "productName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "starRating": {
+            "type": "integer",
+            "minimum": 3,
+            "exclusiveMinimum": false,
+            "maximum": 5,
+            "exclusiveMaximum": false
+          },
+          "certificateNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "issuingAuthority": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "issuedDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "documentFileId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "NeedInfoVendorApplicationDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "requestedChanges": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "documents": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "RejectVendorApplicationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "VendorCardPageResponseDto": {

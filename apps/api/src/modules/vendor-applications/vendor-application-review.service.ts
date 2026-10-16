@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 
+import { AppConfig } from '@/config/index.js';
 import type { Vendor, VendorApplicationEvent } from '@/core/database/schema/index.js';
 import { vendorMemberships, vendors } from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { MailService } from '@/core/mail/mail.service.js';
 
 import type {
   NeedInfoVendorApplicationDto,
@@ -17,7 +19,10 @@ import {
 } from './errors/index.js';
 import { canTransitionApplicationState, slugify } from './vendor-application-state.js';
 import { VendorApplicationMapper, type MappedApplication } from './vendor-application.mapper.js';
-import { VendorApplicationsRepository } from './vendor-applications.repository.js';
+import {
+  VendorApplicationsRepository,
+  type ApplicantContact,
+} from './vendor-applications.repository.js';
 
 interface AdminListResult {
   items: MappedApplication[];
@@ -55,6 +60,8 @@ export class VendorApplicationReviewService {
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(VendorApplicationsRepository) private readonly repo: VendorApplicationsRepository,
     @Inject(VendorApplicationMapper) private readonly mapper: VendorApplicationMapper,
+    @Inject(MailService) private readonly mail: MailService,
+    @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
   /** Admin tra cứu danh sách hồ sơ */
@@ -97,38 +104,56 @@ export class VendorApplicationReviewService {
     adminUserId: string,
     dto: NeedInfoVendorApplicationDto,
   ): Promise<MappedApplication> {
-    return this.txManager.runAsAdmin(`admin:request-info-application:${id}`, async (tx) => {
-      const app = await this.repo.findByIdForUpdate(id, tx);
-      if (!app) throw new VendorApplicationNotFoundError(id);
+    const { application, contact } = await this.txManager.runAsAdmin(
+      `admin:request-info-application:${id}`,
+      async (tx) => {
+        const app = await this.repo.findByIdForUpdate(id, tx);
+        if (!app) throw new VendorApplicationNotFoundError(id);
 
-      if (!canTransitionApplicationState(app.status, 'NEED_INFO')) {
-        throw new InvalidApplicationStateTransitionError(app.status, 'NEED_INFO');
-      }
+        if (!canTransitionApplicationState(app.status, 'NEED_INFO')) {
+          throw new InvalidApplicationStateTransitionError(app.status, 'NEED_INFO');
+        }
 
-      const updated = await this.repo.update(
-        id,
-        {
-          status: 'NEED_INFO',
-          reviewedByUserId: adminUserId,
-          reviewedAt: new Date(),
-          needInfoMessage: dto.message,
-          requestedChanges: dto.requestedChanges,
-        },
-        tx,
-      );
+        const updated = await this.repo.update(
+          id,
+          {
+            status: 'NEED_INFO',
+            reviewedByUserId: adminUserId,
+            reviewedAt: new Date(),
+            needInfoMessage: dto.message,
+            requestedChanges: dto.requestedChanges,
+          },
+          tx,
+        );
 
-      await this.repo.insertEvent(
-        {
-          applicationId: id,
-          actorId: adminUserId,
-          eventType: 'APPLICATION_NEED_INFO',
-          payload: { message: dto.message, requestedChanges: dto.requestedChanges },
-        },
-        tx,
-      );
+        await this.repo.insertEvent(
+          {
+            applicationId: id,
+            actorId: adminUserId,
+            eventType: 'APPLICATION_NEED_INFO',
+            payload: { message: dto.message, requestedChanges: dto.requestedChanges },
+          },
+          tx,
+        );
 
-      return this.mapper.toResponse(updated, [], [], { maskPii: false });
+        return {
+          application: await this.mapper.toResponse(updated, [], [], { maskPii: false }),
+          contact: await this.repo.findApplicantContact(app.applicantUserId, tx),
+        };
+      },
+    );
+
+    await this.notifyApplicant(contact, {
+      subject: `[${this.appName()}] Hồ sơ cần bổ sung thông tin`,
+      preheader: 'Một vài thông tin trong hồ sơ cần được chỉnh lại.',
+      headline: 'Hồ sơ cần bổ sung thông tin',
+      body: dto.message,
+      facts: [{ label: 'Tên pháp nhân', value: application.legalName }],
+      ctaLabel: 'Bổ sung hồ sơ',
+      ctaPath: '/vendor/apply',
     });
+
+    return application;
   }
 
   /** Admin từ chối hồ sơ */
@@ -137,153 +162,227 @@ export class VendorApplicationReviewService {
     adminUserId: string,
     dto: RejectVendorApplicationDto,
   ): Promise<MappedApplication> {
-    return this.txManager.runAsAdmin(`admin:reject-application:${id}`, async (tx) => {
-      const app = await this.repo.findByIdForUpdate(id, tx);
-      if (!app) throw new VendorApplicationNotFoundError(id);
+    const { application, contact } = await this.txManager.runAsAdmin(
+      `admin:reject-application:${id}`,
+      async (tx) => {
+        const app = await this.repo.findByIdForUpdate(id, tx);
+        if (!app) throw new VendorApplicationNotFoundError(id);
 
-      if (!canTransitionApplicationState(app.status, 'REJECTED')) {
-        throw new InvalidApplicationStateTransitionError(app.status, 'REJECTED');
-      }
+        if (!canTransitionApplicationState(app.status, 'REJECTED')) {
+          throw new InvalidApplicationStateTransitionError(app.status, 'REJECTED');
+        }
 
-      const updated = await this.repo.update(
-        id,
-        {
-          status: 'REJECTED',
-          reviewedByUserId: adminUserId,
-          reviewedAt: new Date(),
-          rejectionReason: dto.reason,
-        },
-        tx,
-      );
+        const updated = await this.repo.update(
+          id,
+          {
+            status: 'REJECTED',
+            reviewedByUserId: adminUserId,
+            reviewedAt: new Date(),
+            rejectionReason: dto.reason,
+          },
+          tx,
+        );
 
-      await this.repo.insertEvent(
-        {
-          applicationId: id,
-          actorId: adminUserId,
-          eventType: 'APPLICATION_REJECTED',
-          payload: { reason: dto.reason },
-        },
-        tx,
-      );
+        await this.repo.insertEvent(
+          {
+            applicationId: id,
+            actorId: adminUserId,
+            eventType: 'APPLICATION_REJECTED',
+            payload: { reason: dto.reason },
+          },
+          tx,
+        );
 
-      return this.mapper.toResponse(updated, [], [], { maskPii: false });
+        return {
+          application: await this.mapper.toResponse(updated, [], [], { maskPii: false }),
+          contact: await this.repo.findApplicantContact(app.applicantUserId, tx),
+        };
+      },
+    );
+
+    await this.notifyApplicant(contact, {
+      subject: `[${this.appName()}] Hồ sơ đăng ký gian hàng không được chấp thuận`,
+      preheader: 'Hồ sơ của bạn chưa đáp ứng điều kiện mở gian hàng.',
+      headline: 'Hồ sơ không được chấp thuận',
+      body: dto.reason,
+      facts: [{ label: 'Tên pháp nhân', value: application.legalName }],
+      ctaLabel: 'Liên hệ hỗ trợ',
+      ctaPath: '/vendor/apply',
     });
+
+    return application;
   }
 
   /** Admin phê duyệt hồ sơ & Kích hoạt Vendor Atomic */
   async acceptApplication(id: string, adminUserId: string): Promise<AdminAcceptResult> {
-    return this.txManager.runAsAdmin(`admin:accept-application:${id}`, async (tx) => {
-      const app = await this.repo.findByIdForUpdate(id, tx);
-      if (!app) throw new VendorApplicationNotFoundError(id);
+    const { result, contact } = await this.txManager.runAsAdmin(
+      `admin:accept-application:${id}`,
+      async (tx) => {
+        const app = await this.repo.findByIdForUpdate(id, tx);
+        if (!app) throw new VendorApplicationNotFoundError(id);
 
-      if (!canTransitionApplicationState(app.status, 'ACCEPTED')) {
-        throw new InvalidApplicationStateTransitionError(app.status, 'ACCEPTED');
-      }
+        if (!canTransitionApplicationState(app.status, 'ACCEPTED')) {
+          throw new InvalidApplicationStateTransitionError(app.status, 'ACCEPTED');
+        }
 
-      // 1. Kiểm tra tính duy nhất của Mã số thuế trên bảng vendors
-      const existingVendorWithTaxId = await tx
-        .select({ id: vendors.id })
-        .from(vendors)
-        .where(eq(vendors.taxId, app.taxId))
-        .limit(1);
-
-      if (existingVendorWithTaxId.length > 0) {
-        throw new DuplicateTaxCodeError(app.taxId);
-      }
-
-      // 2. Tạo slug duy nhất cho Vendor (bounded, RLS/role-safe — rely on DB constraint for races)
-      const baseSlug = slugify(app.brandName ?? app.legalName);
-      let uniqueSlug = baseSlug;
-      const MAX_SLUG_ATTEMPTS = 20;
-      for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
-        const found = await tx
+        // 1. Kiểm tra tính duy nhất của Mã số thuế trên bảng vendors
+        const existingVendorWithTaxId = await tx
           .select({ id: vendors.id })
           .from(vendors)
-          .where(eq(vendors.slug, uniqueSlug))
+          .where(eq(vendors.taxId, app.taxId))
           .limit(1);
 
-        if (found.length === 0) break;
-        uniqueSlug = `${baseSlug}-${String(attempt + 1)}`;
-        if (attempt === MAX_SLUG_ATTEMPTS - 1) {
-          throw new Error('Failed to generate unique vendor slug');
-        }
-      }
-
-      // 3. Tạo tổ chức Vendor mới
-      let newVendor: Vendor;
-      try {
-        const [inserted] = await tx
-          .insert(vendors)
-          .values({
-            name: app.legalName,
-            displayName: app.brandName ?? app.legalName,
-            slug: uniqueSlug,
-            entityType: app.entityType,
-            taxId: app.taxId,
-            hotline: app.hotline,
-            legalRepresentativeName: app.legalRepName,
-            addressProvince: app.addressProvince,
-            addressDistrict: app.addressDistrict,
-            addressWard: app.addressWard,
-            addressDetail: app.addressDetail,
-            operationalStatus: 'ONBOARDING',
-            isActive: true,
-          })
-          .returning();
-
-        if (!inserted) {
-          throw new Error('Failed to create vendor organization');
-        }
-        newVendor = inserted;
-      } catch (error: unknown) {
-        if (isUniqueViolation(error, 'uq_vendors_slug')) {
-          throw new Error('Vendor slug already exists — please retry');
-        }
-        if (isUniqueViolation(error, 'uq_vendors_tax_id')) {
+        if (existingVendorWithTaxId.length > 0) {
           throw new DuplicateTaxCodeError(app.taxId);
         }
-        throw error;
-      }
 
-      // 4. Tạo quan hệ Vendor Membership (ReBAC) với vai trò OWNER
-      await tx.insert(vendorMemberships).values({
-        userId: app.applicantUserId,
-        vendorId: newVendor.id,
-        role: 'OWNER',
-        status: 'ACTIVE',
-      });
+        // 2. Tạo slug duy nhất cho Vendor (bounded, RLS/role-safe — rely on DB constraint for races)
+        const baseSlug = slugify(app.brandName ?? app.legalName);
+        let uniqueSlug = baseSlug;
+        const MAX_SLUG_ATTEMPTS = 20;
+        for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
+          const found = await tx
+            .select({ id: vendors.id })
+            .from(vendors)
+            .where(eq(vendors.slug, uniqueSlug))
+            .limit(1);
 
-      // 5. Cập nhật hồ sơ thành ACCEPTED
-      const updated = await this.repo.update(
-        id,
-        {
-          status: 'ACCEPTED',
-          reviewedByUserId: adminUserId,
-          reviewedAt: new Date(),
-          approvedVendorId: newVendor.id,
-        },
-        tx,
-      );
+          if (found.length === 0) break;
+          uniqueSlug = `${baseSlug}-${String(attempt + 1)}`;
+          if (attempt === MAX_SLUG_ATTEMPTS - 1) {
+            throw new Error('Failed to generate unique vendor slug');
+          }
+        }
 
-      // 6. Ghi Audit Event
-      await this.repo.insertEvent(
-        {
-          applicationId: id,
-          actorId: adminUserId,
-          eventType: 'APPLICATION_ACCEPTED',
-          payload: {
-            vendorId: newVendor.id,
-            vendorSlug: newVendor.slug,
-            role: 'OWNER',
+        // 3. Tạo tổ chức Vendor mới
+        let newVendor: Vendor;
+        try {
+          const [inserted] = await tx
+            .insert(vendors)
+            .values({
+              name: app.legalName,
+              displayName: app.brandName ?? app.legalName,
+              slug: uniqueSlug,
+              entityType: app.entityType,
+              taxId: app.taxId,
+              hotline: app.hotline,
+              legalRepresentativeName: app.legalRepName,
+              addressProvince: app.addressProvince,
+              addressDistrict: app.addressDistrict,
+              addressWard: app.addressWard,
+              addressDetail: app.addressDetail,
+              operationalStatus: 'ONBOARDING',
+              isActive: true,
+            })
+            .returning();
+
+          if (!inserted) {
+            throw new Error('Failed to create vendor organization');
+          }
+          newVendor = inserted;
+        } catch (error: unknown) {
+          if (isUniqueViolation(error, 'uq_vendors_slug')) {
+            throw new Error('Vendor slug already exists — please retry');
+          }
+          if (isUniqueViolation(error, 'uq_vendors_tax_id')) {
+            throw new DuplicateTaxCodeError(app.taxId);
+          }
+          throw error;
+        }
+
+        // 4. Tạo quan hệ Vendor Membership (ReBAC) với vai trò OWNER
+        await tx.insert(vendorMemberships).values({
+          userId: app.applicantUserId,
+          vendorId: newVendor.id,
+          role: 'OWNER',
+          status: 'ACTIVE',
+        });
+
+        // 5. Cập nhật hồ sơ thành ACCEPTED
+        const updated = await this.repo.update(
+          id,
+          {
+            status: 'ACCEPTED',
+            reviewedByUserId: adminUserId,
+            reviewedAt: new Date(),
+            approvedVendorId: newVendor.id,
           },
-        },
-        tx,
-      );
+          tx,
+        );
 
-      return {
-        application: await this.mapper.toResponse(updated, [], [], { maskPii: false }),
-        vendor: newVendor,
-      };
+        // 6. Ghi Audit Event
+        await this.repo.insertEvent(
+          {
+            applicationId: id,
+            actorId: adminUserId,
+            eventType: 'APPLICATION_ACCEPTED',
+            payload: {
+              vendorId: newVendor.id,
+              vendorSlug: newVendor.slug,
+              role: 'OWNER',
+            },
+          },
+          tx,
+        );
+
+        return {
+          result: {
+            application: await this.mapper.toResponse(updated, [], [], { maskPii: false }),
+            vendor: newVendor,
+          },
+          contact: await this.repo.findApplicantContact(app.applicantUserId, tx),
+        };
+      },
+    );
+
+    await this.notifyApplicant(contact, {
+      subject: `[${this.appName()}] Hồ sơ đã được phê duyệt`,
+      preheader: 'Gian hàng của bạn đã được mở.',
+      headline: 'Hồ sơ đã được phê duyệt',
+      body: 'Gian hàng của bạn đã được mở. Bước tiếp theo là đăng sản phẩm và thiết lập vận chuyển.',
+      facts: [
+        { label: 'Tên gian hàng', value: result.vendor.displayName ?? result.vendor.name },
+        { label: 'Đường dẫn gian hàng', value: `/vendors/${result.vendor.slug}` },
+      ],
+      ctaLabel: 'Mở gian hàng',
+      ctaPath: '/vendor',
+    });
+
+    return result;
+  }
+
+  private appName(): string {
+    return this.config.appName;
+  }
+  /**
+   * Thư gửi SAU khi transaction commit, không gửi trong đó.
+   *
+   * Gửi bên trong transaction nghĩa là một lần rollback vẫn để lại một email đã
+   * nằm trong hộp thư HTX nói rằng hồ sơ đã được duyệt — trong khi cơ sở dữ
+   * liệu không ghi gì. Thư nói sai thì không rút lại được.
+   *
+   * Lỗi gửi thư không làm hành động của Compliance Officer thất bại: hồ sơ đã
+   * chuyển trạng thái, và `MailService.sendMail` đã log lỗi. Ứng viên vẫn thấy
+   * trạng thái mới trên `/vendor/apply/status`.
+   */
+  private async notifyApplicant(
+    contact: ApplicantContact | undefined,
+    mail: {
+      subject: string;
+      preheader: string;
+      headline: string;
+      body: string;
+      facts: readonly { label: string; value: string }[];
+      ctaLabel: string;
+      ctaPath: string;
+    },
+  ): Promise<void> {
+    if (contact === undefined) return;
+
+    await this.mail.sendNotificationMail({
+      toEmail: contact.email,
+      recipientName: contact.fullName,
+      ...mail,
     });
   }
 }
