@@ -24,6 +24,28 @@ owner: Solution Architecture
 
 Đo lại và cập nhật bảng này sau mỗi lần merge vào `feat/vendor-admin`.
 
+> **Con số cơ sở `lint-ui` đang sai, chờ người chốt (ghi 2026-10-16, phiên điều phối).**
+> `node scripts/check-ui-conventions.mjs` trên `feat/vendor-admin` (worktree sạch, commit `a3ad7f4`) báo **864 vi phạm trên 64 file**, không phải 669. Đo lại ở commit `8eb7f5e` — chính commit thêm script — cũng ra **864**, nên đây không phải hồi quy do commit sau đó, mà là con số cơ sở chưa bao giờ khớp với script. Repo còn một con số thứ ba: `plan/01-plan.md` §2.7b ghi 682 và bảng phân bố trong đó cộng lại chỉ 363.
+>
+> Script đếm **một vi phạm cho mỗi cặp (dòng, luật)**, nên một dòng khớp hai luật bị đếm hai lần; đó là cách giải thích khả dĩ cho chênh lệch giữa ba con số, nhưng chưa ai xác nhận.
+>
+> Phân bố thật đo được hôm nay:
+>
+> | Nhóm                         |  Số |
+> | :--------------------------- | --: |
+> | B2 cỡ chữ ngoài thang        | 243 |
+> | A2 radius ngoài thang        | 179 |
+> | B4 icon viết `h-N w-N`       | 173 |
+> | A4 palette Tailwind mặc định | 144 |
+> | A4 màu hard-code `[#...]`    |  57 |
+> | A5 arbitrary length          |  33 |
+> | A2 shadow ngoài thang        |  26 |
+> | C4 emoji trên giao diện      |   9 |
+>
+> Theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1. Lưu ý `shared/ui` có 43 vi phạm, trong khi `plan/HANDOFF.md` §2 bước 4 ghi 61 primitive port vào với **0 vi phạm** — hai câu này không thể cùng đúng.
+>
+> Gate 0 chưa xanh vì mục này. Lane `ui-foundation` **không** bắt đầu dọn trước khi người chốt con số cơ sở, vì ngưỡng "không được tăng" của mọi lane khác treo vào nó.
+
 ---
 
 ## 2. Lane
