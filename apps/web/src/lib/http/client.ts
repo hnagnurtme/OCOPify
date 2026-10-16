@@ -137,6 +137,12 @@ function buildHeaders(headers?: HeadersInit, isFormData = false, method?: string
   if (token) {
     requestHeaders.set('Authorization', `Bearer ${token}`);
   }
+
+  const guestToken =
+    typeof window !== 'undefined' ? localStorage.getItem('ocopify_guest_cart_token') : null;
+  if (guestToken && !requestHeaders.has('x-guest-token')) {
+    requestHeaders.set('x-guest-token', guestToken);
+  }
   return requestHeaders;
 }
 
@@ -184,6 +190,11 @@ export async function rawRequest<T>(endpoint: string, options: RequestOptions = 
   }
 
   const response = await fetch(url, fetchOptions);
+
+  const receivedGuestToken = response.headers.get('x-guest-token');
+  if (receivedGuestToken && typeof window !== 'undefined') {
+    localStorage.setItem('ocopify_guest_cart_token', receivedGuestToken);
+  }
 
   // 401 Interceptor: attempt refresh and retry once
   if (response.status === HTTP_STATUS.UNAUTHORIZED && !skipAuthRefresh && !isRetry) {
@@ -251,6 +262,17 @@ export const apiClient = {
     rawRequest<ApiResponseData<P, 'put'>>(endpoint, {
       ...options,
       method: 'PUT',
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    }),
+
+  patch: <P extends keyof paths>(
+    endpoint: P,
+    body?: ApiRequestBody<P, 'patch'>,
+    options?: RequestOptions,
+  ): Promise<ApiResponseData<P, 'patch'>> =>
+    rawRequest<ApiResponseData<P, 'patch'>>(endpoint, {
+      ...options,
+      method: 'PATCH',
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     }),
 

@@ -38,6 +38,7 @@ export const RegionSummarySchema = z.object({
 });
 
 export const ProvinceSummarySchema = z.object({
+  id: z.string().uuid(),
   code: z.string(),
   name: z.string(),
   regionCode: z.string(),
