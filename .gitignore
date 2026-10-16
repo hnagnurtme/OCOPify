@@ -26,7 +26,10 @@ __pycache__/
 .agents/mcp_config.json
 
 # AI agent tool directories (local developer tooling)
-.claude/
+# .claude/ is shared on purpose: agents/ and commands/ carry the per-role model
+# split and the lane workflow that docs/ai/ documents. Only machine-local state
+# stays out.
+.claude/settings.local.json
 .codex/
 .cursor/
 .gemini/
