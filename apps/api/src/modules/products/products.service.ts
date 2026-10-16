@@ -31,6 +31,7 @@ import { ProductCertificationService } from './product-certification.service.js'
 import { readProductDetail } from './product-detail.reader.js';
 import { ProductPublicationService } from './product-publication.service.js';
 import {
+  toAdminProductSummary,
   toProductCard,
   toProductDetail,
   type AdminProductDetail,
@@ -253,15 +254,11 @@ export class ProductsService {
     return this.txManager.runAsAdmin(userId, async (tx) => {
       const { items, total } = await this.repo.findAllForAdmin(dto, tx);
 
-      const data: AdminProductSummary[] = items.map((product) => ({
-        id: product.id,
-        name: product.name,
-        slug: product.slug,
-        vendorId: product.vendorId,
-        status: product.status,
-        isFeatured: product.isFeatured,
-        updatedAt: product.updatedAt.toISOString(),
-      }));
+      // One statement for the whole page: the shop name, the category name,
+      // the cheapest price, the sellable stock and the star rating all arrive
+      // as correlated sub-selects on the list query, so adding a column here
+      // never adds a query per row.
+      const data: AdminProductSummary[] = items.map(toAdminProductSummary);
 
       return {
         items: data,

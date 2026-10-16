@@ -150,11 +150,30 @@ export const AdminProductDetailSchema = z.object({
   updatedAt: z.string(),
 });
 
+/**
+ * One row of the platform's product review queue (DR-0016).
+ *
+ * `vendorId` alone cannot answer the reviewer's questions — whose shop, what
+ * price, is there stock — so the row carries the owning shop's name, the
+ * category name, the cheapest variant's price, the sellable stock and the
+ * current OCOP star rating.
+ *
+ * The five nullable cases are spelled out instead of being left optional: a
+ * product with no variant has no price, a product whose certificate is not
+ * verified yet has no star rating, and the two names are read through
+ * correlated sub-selects that return `null` if the referenced row has been
+ * soft-deleted under the reviewer's feet.
+ */
 export const AdminProductSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
   vendorId: z.string(),
+  vendorName: z.union([z.string(), z.null()]),
+  categoryName: z.union([z.string(), z.null()]),
+  priceMinor: z.union([z.number(), z.null()]),
+  stockQuantity: z.number().int(),
+  starRating: z.union([z.literal(3), z.literal(4), z.literal(5), z.null()]),
   status: z.string(),
   isFeatured: z.boolean(),
   updatedAt: z.string(),

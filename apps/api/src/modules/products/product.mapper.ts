@@ -89,6 +89,22 @@ export interface VendorProductRow {
   currentCertificationExpiresAt: Date | null;
 }
 
+/**
+ * One row of the platform's review queue as the repository reads it (DR-0016).
+ *
+ * The aggregates come back as strings for the same reason as
+ * `VendorProductRow`: Postgres renders `sum()` and `min()` over
+ * `bigint`/`integer` as text.
+ */
+export interface AdminProductRow {
+  product: ProductEntity;
+  vendorName: string | null;
+  categoryName: string | null;
+  availableStock: string;
+  minPriceMinor: string | null;
+  currentStarRating: number | null;
+}
+
 /** The three counters above the table (plan/02-vendor-catalog.md §5.1). */
 export interface VendorCatalogStats {
   sellingSkuCount: number;
@@ -298,6 +314,30 @@ export function toAdminProductDetail(
 }
 
 export type AdminProductSummary = z.infer<typeof AdminProductSummarySchema>;
+
+/**
+ * The review-queue row. Price and stock are derived the same way as the vendor
+ * catalogue — cheapest variant, sum of sellable stock — so the two screens
+ * never disagree about the same product.
+ */
+export function toAdminProductSummary(row: AdminProductRow): AdminProductSummary {
+  const starRating = row.currentStarRating;
+
+  return {
+    id: row.product.id,
+    name: row.product.name,
+    slug: row.product.slug,
+    vendorId: row.product.vendorId,
+    vendorName: row.vendorName,
+    categoryName: row.categoryName,
+    priceMinor: row.minPriceMinor === null ? null : Number(row.minPriceMinor),
+    stockQuantity: Number(row.availableStock),
+    starRating: starRating === null ? null : (starRating as 3 | 4 | 5),
+    status: row.product.status,
+    isFeatured: row.product.isFeatured,
+    updatedAt: row.product.updatedAt.toISOString(),
+  };
+}
 
 export type VendorProductSummary = z.infer<typeof VendorProductSummarySchema>;
 

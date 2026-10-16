@@ -2451,6 +2451,11 @@ export interface components {
                 name: string;
                 slug: string;
                 vendorId: string;
+                vendorName: string | unknown;
+                categoryName: string | unknown;
+                priceMinor: number | unknown;
+                stockQuantity: number;
+                starRating: number | unknown;
                 status: string;
                 isFeatured: boolean;
                 updatedAt: string;
@@ -11206,6 +11211,8 @@ export interface operations {
                 categoryId?: string;
                 status?: string;
                 isFeatured?: string;
+                sortBy?: string;
+                sortOrder?: string;
             };
             header?: never;
             path?: never;

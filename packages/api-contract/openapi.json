@@ -20967,6 +20967,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "required": false,
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "default": "createdAt",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "sortOrder",
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -53686,6 +53704,53 @@
                 "vendorId": {
                   "type": "string"
                 },
+                "vendorName": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "categoryName": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "priceMinor": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
+                "stockQuantity": {
+                  "type": "integer"
+                },
+                "starRating": {
+                  "oneOf": [
+                    {
+                      "type": "number",
+                      "minimum": 3,
+                      "maximum": 3
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 4,
+                      "maximum": 4
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 5,
+                      "maximum": 5
+                    },
+                    {}
+                  ]
+                },
                 "status": {
                   "type": "string"
                 },
@@ -53701,6 +53766,11 @@
                 "name",
                 "slug",
                 "vendorId",
+                "vendorName",
+                "categoryName",
+                "priceMinor",
+                "stockQuantity",
+                "starRating",
                 "status",
                 "isFeatured",
                 "updatedAt"
