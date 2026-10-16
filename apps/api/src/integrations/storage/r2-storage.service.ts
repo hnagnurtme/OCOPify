@@ -52,8 +52,13 @@ export class R2StorageService implements StorageProvider {
     this.publicDomain = storageConfig.publicDomain;
 
     const accountId = storageConfig.accountId;
+    /*
+     * An explicit endpoint stands in for the account id: MinIO has no account,
+     * so requiring one would make the local stack unusable.
+     */
+    const override = storageConfig.endpoint;
     const isConfigured = Boolean(
-      accountId && storageConfig.accessKeyId && storageConfig.secretAccessKey,
+      (accountId ?? override) && storageConfig.accessKeyId && storageConfig.secretAccessKey,
     );
 
     if (!isConfigured) {
@@ -64,20 +69,37 @@ export class R2StorageService implements StorageProvider {
 
     this.s3Client = new S3Client({
       region: 'auto',
-      endpoint: `https://${accountId ?? 'placeholder'}.r2.cloudflarestorage.com`,
+      endpoint: override ?? `https://${accountId ?? 'placeholder'}.r2.cloudflarestorage.com`,
+      /*
+       * MinIO serves `host/bucket/key`; R2 serves `bucket.host/key`. Without
+       * this, a signed URL against MinIO resolves a bucket subdomain that has
+       * no DNS entry and the upload fails with NoSuchBucket.
+       */
+      forcePathStyle: override !== undefined,
       credentials: {
         accessKeyId: storageConfig.accessKeyId ?? 'placeholder',
         secretAccessKey: storageConfig.secretAccessKey ?? 'placeholder',
       },
     });
 
-    this.logger.log(`Initialized Cloudflare R2 Storage Provider (Bucket: ${this.bucketName})`);
+    this.logger.log(
+      override === undefined
+        ? `Initialized Cloudflare R2 Storage Provider (Bucket: ${this.bucketName})`
+        : `Initialized S3-compatible Storage Provider at ${override} (Bucket: ${this.bucketName})`,
+    );
   }
 
   private ensureConfigured(): void {
     const storageConfig = this.config.storage;
-    if (!storageConfig.accountId || !storageConfig.accessKeyId || !storageConfig.secretAccessKey) {
-      throw new Error('Cloudflare R2 credentials are not fully configured in environment.');
+    // Same substitution as the constructor: an endpoint stands in for the account.
+    if (
+      (!storageConfig.accountId && !storageConfig.endpoint) ||
+      !storageConfig.accessKeyId ||
+      !storageConfig.secretAccessKey
+    ) {
+      throw new Error(
+        'Storage credentials are not fully configured: set R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and either R2_ACCOUNT_ID or R2_ENDPOINT.',
+      );
     }
   }
 
