@@ -169,12 +169,12 @@ export class VendorProductsService {
       }
 
       /*
-       * No `validateReferences` call: it reads `categories` and `provinces`,
-       * and neither policy has a `vendor` branch, so it would report every
-       * category as missing. The composite foreign keys reject an unknown
-       * category or province with SQLSTATE 23503, which the filter maps to a
-       * 409 — see `product-detail.reader.ts` for the same gap on reads.
+       * Readable in vendor mode since migration 0020 gave `categories`,
+       * `provinces` and `regions` a read branch, so an unknown or deactivated
+       * category is a 404 naming the reference rather than a foreign-key
+       * violation reported as a generic 409.
        */
+      await this.repo.validateReferences(vendorId, dto.categoryId, dto.originProvinceId, tx);
       const created = await this.repo.createProduct(vendorId, dto, tx);
       await this.repo.auditVendorMutation(
         user.id,
@@ -209,6 +209,12 @@ export class VendorProductsService {
         if (existing) throw new ProductSlugConflictError(dto.slug);
       }
 
+      await this.repo.validateReferences(
+        vendorId,
+        dto.categoryId ?? current.categoryId,
+        dto.originProvinceId ?? current.originProvinceId,
+        tx,
+      );
       await this.repo.updateProduct(id, dto, tx);
       await this.repo.auditVendorMutation(user.id, vendorId, id, 'VENDOR_PRODUCT_UPDATED', tx);
       return readProductDetail(this.repo, this.storage, id, tx);
@@ -362,6 +368,38 @@ export class VendorProductsService {
       if (!submitted) throw new ProductNotFoundError(id);
 
       await this.repo.auditVendorMutation(user.id, vendorId, id, 'VENDOR_PRODUCT_SUBMITTED', tx);
+      return readProductDetail(this.repo, this.storage, id, tx);
+    });
+  }
+
+  /**
+   * Tạm ẩn: `PUBLISHED` → `DRAFT`, và `published_at` về `NULL`.
+   *
+   * The second transition a vendor owns since migration 0020. It is what
+   * DR-0012 Q9 means by "gỡ bán": the product leaves the storefront, keeps its
+   * variants and its stock, and goes back through review once the locked
+   * fields have been edited. Publishing it again is the platform's call, so
+   * `ProductPublicationService` is never reached from here.
+   */
+  async withdrawFromSale(id: string, user: AuthContext): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(id, tx);
+      const current = await this.readOwnProduct(id, vendorId, user, tx);
+
+      if (current.status !== 'PUBLISHED') {
+        throw new ProductStatusTransitionError(
+          current.status,
+          'DRAFT',
+          'Chỉ sản phẩm đang bán mới tạm ẩn được.',
+        );
+      }
+
+      const withdrawn = await this.repo.withdrawProductFromSale(id, tx);
+      if (!withdrawn) throw new ProductNotFoundError(id);
+
+      await this.repo.auditVendorMutation(user.id, vendorId, id, 'VENDOR_PRODUCT_UNPUBLISHED', tx);
       return readProductDetail(this.repo, this.storage, id, tx);
     });
   }

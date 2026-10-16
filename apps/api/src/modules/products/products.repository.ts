@@ -829,16 +829,36 @@ export class ProductsRepository {
   /**
    * Gửi duyệt: `DRAFT` → `PENDING_REVIEW`.
    *
-   * The only status change a vendor-mode transaction survives — anything else
-   * is refused by `trg_products_vendor_status_guard` with SQLSTATE 42501
-   * (DR-0012 Q12). `published_at` is deliberately left untouched: the same
-   * trigger refuses a vendor writing it at all.
+   * One of the two status changes a vendor-mode transaction survives; anything
+   * else is refused by `trg_products_vendor_status_guard` with SQLSTATE 42501
+   * (DR-0012 Q12, migration 0020). `published_at` is deliberately left
+   * untouched — the same trigger refuses a vendor *setting* it.
    */
   async submitProductForReview(id: string, tx: Tx): Promise<ProductEntity | null> {
     const [updated] = await tx
       .update(products)
       .set({ status: 'PENDING_REVIEW', updatedAt: new Date() })
       .where(and(eq(products.id, id), eq(products.status, 'DRAFT'), isNull(products.deletedAt)))
+      .returning();
+    return updated ?? null;
+  }
+
+  /**
+   * Tạm ẩn: `PUBLISHED` → `DRAFT`, xoá `published_at`.
+   *
+   * Both columns move in a single statement, because the trigger inspects one
+   * row: clearing `published_at` in a second `UPDATE` would be a write to
+   * `published_at` on a row that is no longer `PUBLISHED`, and leaving it set
+   * would strand a publication date on a draft.
+   *
+   * `ck_products_published_at` only requires `status <> 'PUBLISHED' OR
+   * published_at IS NOT NULL`, so a `DRAFT` with a null date is valid.
+   */
+  async withdrawProductFromSale(id: string, tx: Tx): Promise<ProductEntity | null> {
+    const [updated] = await tx
+      .update(products)
+      .set({ status: 'DRAFT', publishedAt: null, updatedAt: new Date() })
+      .where(and(eq(products.id, id), eq(products.status, 'PUBLISHED'), isNull(products.deletedAt)))
       .returning();
     return updated ?? null;
   }

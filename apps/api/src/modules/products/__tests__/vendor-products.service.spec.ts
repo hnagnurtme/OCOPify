@@ -106,12 +106,17 @@ describe('VendorProductsService', () => {
         .fn()
         .mockResolvedValue({ sellingSkuCount: 7, lowStockCount: 2, outOfStockCount: 1 }),
       lockProduct: vi.fn(),
+      validateReferences: vi.fn(),
+      createProduct: vi.fn().mockResolvedValue(makeProduct()),
       auditVendorMutation: vi.fn(),
       updateProduct: vi.fn().mockResolvedValue(makeProduct()),
       updateVariant: vi.fn().mockResolvedValue(makeVariant()),
       updateVariantStock: vi.fn().mockResolvedValue(makeVariant({ stockQuantity: 0 })),
       archiveVariant: vi.fn(),
       submitProductForReview: vi.fn().mockResolvedValue(makeProduct({ status: 'PENDING_REVIEW' })),
+      withdrawProductFromSale: vi
+        .fn()
+        .mockResolvedValue(makeProduct({ status: 'DRAFT', publishedAt: null })),
     };
 
     storage = { getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.test/x.png') };
@@ -197,6 +202,74 @@ describe('VendorProductsService', () => {
 
       await expect(service.submitForReview(PRODUCT_ID, staffOf(VENDOR_A))).rejects.toThrow(
         ProductStatusTransitionError,
+      );
+    });
+  });
+
+  describe('tạm ẩn', () => {
+    it('rút sản phẩm đang bán về bản thảo và ghi nhật ký kiểm toán', async () => {
+      (repo.findById as ReturnType<typeof vi.fn>).mockResolvedValue(
+        makeProduct({ status: 'PUBLISHED', publishedAt: new Date('2026-02-01') }),
+      );
+
+      await service.withdrawFromSale(PRODUCT_ID, staffOf(VENDOR_A));
+
+      expect(repo.withdrawProductFromSale).toHaveBeenCalledWith(PRODUCT_ID, dummyTx);
+      expect(repo.auditVendorMutation).toHaveBeenCalledWith(
+        USER_ID,
+        VENDOR_A,
+        PRODUCT_ID,
+        'VENDOR_PRODUCT_UNPUBLISHED',
+        dummyTx,
+      );
+    });
+
+    it('từ chối tạm ẩn một bản thảo ở tầng service, không để trigger bắn 42501', async () => {
+      await expect(service.withdrawFromSale(PRODUCT_ID, staffOf(VENDOR_A))).rejects.toThrow(
+        ProductStatusTransitionError,
+      );
+      expect(repo.withdrawProductFromSale).not.toHaveBeenCalled();
+    });
+
+    it('từ chối tạm ẩn sản phẩm đang chờ duyệt', async () => {
+      (repo.findById as ReturnType<typeof vi.fn>).mockResolvedValue(
+        makeProduct({ status: 'PENDING_REVIEW' }),
+      );
+
+      await expect(service.withdrawFromSale(PRODUCT_ID, staffOf(VENDOR_A))).rejects.toThrow(
+        ProductStatusTransitionError,
+      );
+    });
+  });
+
+  describe('tham chiếu ngành hàng và tỉnh', () => {
+    it('kiểm tham chiếu khi tạo sản phẩm', async () => {
+      await service.createProduct(
+        {
+          name: 'Chè Tà Xùa',
+          slug: 'che-ta-xua',
+          categoryId: '66666666-6666-6666-6666-666666666666',
+          originProvinceId: '77777777-7777-7777-7777-777777777777',
+        },
+        staffOf(VENDOR_A),
+      );
+
+      expect(repo.validateReferences).toHaveBeenCalledWith(
+        VENDOR_A,
+        '66666666-6666-6666-6666-666666666666',
+        '77777777-7777-7777-7777-777777777777',
+        dummyTx,
+      );
+    });
+
+    it('kiểm tham chiếu khi sửa, lấy giá trị hiện tại cho trường không gửi lên', async () => {
+      await service.updateProduct(PRODUCT_ID, { summary: 'Trà cổ thụ' }, staffOf(VENDOR_A));
+
+      expect(repo.validateReferences).toHaveBeenCalledWith(
+        VENDOR_A,
+        '66666666-6666-6666-6666-666666666666',
+        '77777777-7777-7777-7777-777777777777',
+        dummyTx,
       );
     });
   });

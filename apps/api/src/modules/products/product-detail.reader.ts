@@ -15,13 +15,10 @@ import type { ProductsRepository } from './products.repository.js';
  * transaction, so the same shape serves the platform surface and the vendor
  * surface without either one reaching into the other's service.
  *
- * Two of the three lookups below are visible only in `admin` mode:
- * `categories_access_policy` and `provinces_access_policy`
- * (`apps/api/drizzle/0003_medical_micromax.sql:159,186`, widened for `public`
- * by `0006_storefront_access.sql:90`) still have no `vendor` branch. A
- * vendor-mode read therefore falls back to the `'N/A'` placeholder for the
- * category and province names, exactly as it already did when a row was
- * missing. Fixing that needs a migration, which belongs to lane `contract`.
+ * All three lookups resolve in `vendor` mode as well: migration 0020 gave
+ * `categories`, `provinces` and `regions` a read branch for it, so the
+ * `'N/A'` fallbacks below are back to meaning what they say — a reference row
+ * that is genuinely missing or deactivated, not one the caller cannot see.
  */
 export async function readProductDetail(
   repo: ProductsRepository,

@@ -13,6 +13,7 @@ import { DATABASE } from '@/core/database/drizzle.module.js';
 import { CLS_KEYS, type AppClsStore } from '@/core/database/request-context.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 import { STORAGE_PROVIDER } from '@/integrations/storage/storage.interface.js';
 import {
   ProductNotFoundError,
@@ -43,6 +44,10 @@ const vendorA = { id: randomUUID(), slug: `vp-a-${suffix}` };
 const vendorB = { id: randomUUID(), slug: `vp-b-${suffix}` };
 const draftA = { id: randomUUID(), slug: `vp-draft-a-${suffix}` };
 const publishedA = { id: randomUUID(), slug: `vp-live-a-${suffix}` };
+// A second published product, used only by the `Tạm ẩn` test: sharing one row
+// with the submit-refusal test would make the suite order-dependent
+// (docs/rules/08-testing.md B4).
+const withdrawA = { id: randomUUID(), slug: `vp-withdraw-a-${suffix}` };
 const productB = { id: randomUUID(), slug: `vp-b-prod-${suffix}` };
 const variantA = { id: randomUUID(), sku: `vp-sku-a-${suffix}` };
 const staffUser = { id: randomUUID(), email: `vp-staff-${suffix}@ocopify.test` };
@@ -103,6 +108,7 @@ beforeAll(async () => {
     `INSERT INTO products (id, vendor_id, category_id, origin_province_id, name, slug, status, published_at)
      VALUES ($1, $4, $7, $8, 'VP Draft A', $2, 'DRAFT', NULL),
             ($3, $4, $7, $8, 'VP Live A', $5, 'PUBLISHED', now()),
+            ($11, $4, $7, $8, 'VP Withdraw A', $12, 'PUBLISHED', now()),
             ($6, $9, $7, $8, 'VP Product B', $10, 'DRAFT', NULL)`,
     [
       draftA.id,
@@ -115,6 +121,8 @@ beforeAll(async () => {
       province.id,
       vendorB.id,
       productB.slug,
+      withdrawA.id,
+      withdrawA.slug,
     ],
   );
   await ownerPool.query(
@@ -213,6 +221,77 @@ describe('VendorProductsService — cách ly hai gian hàng', () => {
         service.updateProduct(productB.id, { summary: 'hijacked' }, authFor(vendorA.id)),
       ),
     ).rejects.toThrow(ProductNotFoundError);
+  });
+});
+
+describe('VendorProductsService — đọc dữ liệu tham chiếu trong chế độ vendor', () => {
+  it('trả tên ngành hàng và tên tỉnh thật, không còn N/A', async () => {
+    const detail = await asVendor(vendorA.id, () =>
+      service.getProduct(draftA.id, authFor(vendorA.id)),
+    );
+
+    expect(detail.category).toMatchObject({ id: category.id, name: 'VP Category' });
+    expect(detail.originProvince).toMatchObject({ id: province.id, name: 'VP Province' });
+  });
+
+  it('cho tạo sản phẩm mới với ngành hàng và tỉnh đang hoạt động', async () => {
+    const slug = `vp-created-${suffix}`;
+    const created = await asVendor(vendorA.id, () =>
+      service.createProduct(
+        {
+          name: 'VP Created',
+          slug,
+          categoryId: category.id,
+          originProvinceId: province.id,
+        },
+        authFor(vendorA.id),
+      ),
+    );
+
+    expect(created).toMatchObject({ slug, status: 'DRAFT', vendorId: vendorA.id });
+    expect(created.category.name).toBe('VP Category');
+  });
+
+  it('từ chối ngành hàng không tồn tại bằng lỗi domain, không bằng lỗi khoá ngoại', async () => {
+    await expect(
+      asVendor(vendorA.id, () =>
+        service.createProduct(
+          {
+            name: 'VP Orphan',
+            slug: `vp-orphan-${suffix}`,
+            categoryId: randomUUID(),
+            originProvinceId: province.id,
+          },
+          authFor(vendorA.id),
+        ),
+      ),
+    ).rejects.toThrow(ResourceNotFoundError);
+  });
+});
+
+describe('VendorProductsService — tạm ẩn', () => {
+  it('rút sản phẩm đang bán về bản thảo và xoá ngày xuất bản trong một câu UPDATE', async () => {
+    const detail = await asVendor(vendorA.id, () =>
+      service.withdrawFromSale(withdrawA.id, authFor(vendorA.id)),
+    );
+
+    expect(detail.status).toBe('DRAFT');
+    expect(detail.publishedAt).toBeNull();
+
+    const row = await ownerPool.query<{ status: string; published_at: Date | null }>(
+      'SELECT status, published_at FROM products WHERE id = $1',
+      [withdrawA.id],
+    );
+    expect(row.rows).toEqual([{ status: 'DRAFT', published_at: null }]);
+  });
+
+  it('từ chối tạm ẩn một bản thảo ở tầng service, không để trigger bắn 42501', async () => {
+    const promise = asVendor(vendorA.id, () =>
+      service.withdrawFromSale(draftA.id, authFor(vendorA.id)),
+    );
+
+    await expect(promise).rejects.toThrow(ProductStatusTransitionError);
+    await expect(promise).rejects.not.toMatchObject({ code: '42501' });
   });
 });
 

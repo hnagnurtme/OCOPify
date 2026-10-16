@@ -467,8 +467,6 @@ describe('catalog context permissions', () => {
   const deniedActors: { label: string; context: AccessContext }[] = [
     { label: 'customer', context: { accessMode: 'customer', userId: ids.user } },
     { label: 'visitor', context: { accessMode: 'visitor', visitorId: randomUUID() } },
-    { label: 'vendor A', context: { accessMode: 'vendor', vendorId: randomUUID() } },
-    { label: 'vendor B', context: { accessMode: 'vendor', vendorId: randomUUID() } },
   ];
 
   describe.each(deniedActors)('$label context', ({ context }) => {
@@ -499,6 +497,73 @@ describe('catalog context permissions', () => {
       await expect(
         withContext(context, (client) => insertValidRow(client, table)),
       ).rejects.toMatchObject({ code: '42501' });
+    });
+  });
+
+  /*
+   * `vendor` is no longer among the denied actors for three of these tables.
+   * Migration 0020 gave the administrative map — regions, provinces, categories
+   * — a read-only `vendor` branch, because a cooperative filling in the
+   * category of its own product has to be able to list the categories, and
+   * `validateReferences` reported every one of them as missing without it.
+   *
+   * The other three stay closed in vendor mode: media assets are an admin
+   * surface (DR-0012 keeps it that way), and wards and banks are read through
+   * the public onboarding endpoints.
+   */
+  const vendorReadableTables = ['regions', 'provinces', 'categories'] as const;
+  const vendorContext: AccessContext = { accessMode: 'vendor', vendorId: randomUUID() };
+
+  describe('vendor context', () => {
+    it.each(visibilityCases)('reads only the eligible row in $table', async (visibilityCase) => {
+      const { table, visibleId, hiddenId } = visibilityCase;
+      const result = await withContext(vendorContext, (client) =>
+        client.query<{ id: string }>(`SELECT id FROM public.${table} WHERE id = ANY($1::uuid[])`, [
+          [visibleId, hiddenId],
+        ]),
+      );
+
+      const isReadable = (vendorReadableTables as readonly string[]).includes(table);
+      expect(result.rows).toEqual(isReadable ? [{ id: visibleId }] : []);
+    });
+
+    /*
+     * Two different refusals, both of them a refusal. On a table the vendor can
+     * read, WITH CHECK rejects the write outright (42501). On a table it cannot
+     * read, the row is invisible, so the UPDATE matches nothing and reports
+     * zero rows. Asserting a single shape here would hide which one happened.
+     */
+    it.each(visibilityCases)('cannot update $table', async (visibilityCase) => {
+      const { table, visibleId } = visibilityCase;
+      const update = withContext(vendorContext, (client) =>
+        client.query(
+          `UPDATE public.${table} SET updated_at = updated_at WHERE id = $1 RETURNING id`,
+          [visibleId],
+        ),
+      );
+
+      if ((vendorReadableTables as readonly string[]).includes(table)) {
+        await expect(update).rejects.toMatchObject({ code: '42501' });
+        return;
+      }
+
+      const result = await update;
+      expect(result.rowCount).toBe(0);
+      expect(result.rows).toEqual([]);
+    });
+
+    it.each(tableNames)('cannot insert into %s', async (table) => {
+      await expect(
+        withContext(vendorContext, (client) => insertValidRow(client, table)),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+
+    it('cannot read a row that is switched off', async () => {
+      const result = await withContext(vendorContext, (client) =>
+        client.query('SELECT id FROM categories WHERE id = $1', [ids.inactiveCategory]),
+      );
+
+      expect(result.rows).toEqual([]);
     });
   });
 

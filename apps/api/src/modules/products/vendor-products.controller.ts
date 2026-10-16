@@ -41,6 +41,7 @@ import {
   ApiUpdateVendorProductVariant,
   ApiUpdateVendorVariantStock,
   ApiVendorProducts,
+  ApiWithdrawVendorProduct,
 } from './products.openapi.js';
 import {
   VendorProductsService,
@@ -63,10 +64,6 @@ import {
  *
  * - `PUT vendor/products/:id/images` (9) — `media` is an admin-only surface and
  *   belongs to no lane (plan §2.4).
- * - `DELETE vendor/products/:id/publication` (11) — `trg_products_vendor_status_guard`
- *   refuses `PUBLISHED -> DRAFT` and any write to `published_at` in vendor
- *   mode (`drizzle/0019_slimy_clea.sql:120-130`), so this endpoint cannot do
- *   what DR-0012 Q9 asks of it. TODO(Q17) in `docs/ai/LANES.md` §3.
  * - `POST vendor/products/:id/certifications` (13) — the required
  *   `documentAssetId` must be a `PRIVATE`, `VERIFIED` media asset, and a
  *   vendor-mode transaction can neither create nor read one. TODO(Q18) in
@@ -181,6 +178,17 @@ export class VendorProductsController {
     @CurrentUser() user: AuthContext,
   ): Promise<AdminProductDetail> {
     return this.service.submitForReview(id, user);
+  }
+
+  @Delete('vendor/products/:id/publication')
+  @HttpCode(HttpStatus.OK)
+  @ApiWithdrawVendorProduct()
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async withdrawFromSale(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    return this.service.withdrawFromSale(id, user);
   }
 
   @Get('vendor/product-certifications')

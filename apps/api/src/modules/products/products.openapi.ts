@@ -571,6 +571,24 @@ export function ApiSubmitVendorProduct(): MethodDecorator {
   );
 }
 
+export function ApiWithdrawVendorProduct(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng tạm ẩn sản phẩm đang bán (PUBLISHED → DRAFT)',
+      description:
+        'Rút sản phẩm khỏi gian hàng và xoá ngày xuất bản. Biến thể và tồn kho giữ nguyên. ' +
+        'Chỉ sản phẩm đang `PUBLISHED` tạm ẩn được; xuất bản lại vẫn là việc của quản trị sàn ' +
+        '(DR-0012 Q7, Q9).',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Đã tạm ẩn sản phẩm',
+    }),
+  );
+}
+
 export function ApiGetVendorProductCertifications(): MethodDecorator {
   return applyDecorators(
     ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
