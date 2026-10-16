@@ -57,7 +57,8 @@ test('need-info sends the applicant to the flagged step and back out again', asy
   // The reviewer's sentence, not a status label.
   await expect(page.getByText('Ảnh ĐKKD bị mờ, vui lòng tải lại.')).toBeVisible();
 
-  await wizard.goto(4);
+  await wizard.fillCccd('040099001156');
+  await wizard.advanceTo(4);
   await wizard.submit().click();
 
   /*

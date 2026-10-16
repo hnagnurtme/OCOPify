@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   APPLICATION_ID,
   application,
+  envelope,
   problem,
   stubMyApplication,
   stubReferenceData,
@@ -22,7 +23,13 @@ import { WizardPage } from './support/wizard-page';
 test('a second submit shows the reason, not a dead button', async ({ page }) => {
   await stubSession(page);
   await stubReferenceData(page);
-  await stubMyApplication(page, () => application({ status: 'DRAFT' }));
+  const current = application({ status: 'DRAFT' });
+  await stubMyApplication(page, () => current);
+
+  // The patch each "Tiếp tục" sends; the row comes back unchanged.
+  await page.route(`**/api/v1/vendor-applications/${APPLICATION_ID}`, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: envelope(current) }),
+  );
 
   let submitCount = 0;
 
@@ -37,7 +44,8 @@ test('a second submit shows the reason, not a dead button', async ({ page }) => 
   });
 
   const wizard = new WizardPage(page);
-  await wizard.goto(4);
+  await wizard.fillCccd('040099001156');
+  await wizard.advanceTo(4);
 
   await wizard.submit().click();
 

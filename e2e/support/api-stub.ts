@@ -83,7 +83,22 @@ export function application(overrides: ApplicationOverrides = {}): Record<string
     approvedVendorId: null,
     createdAt: '2026-10-16T02:00:00.000Z',
     updatedAt: '2026-10-16T02:00:00.000Z',
-    products: overrides.products ?? [],
+    /*
+     * One certificate by default. `missingEntries` treats a row with no product
+     * as incomplete and opens the "còn thiếu" dialog instead of submitting, so
+     * a scenario about submitting needs a complete row.
+     */
+    products: overrides.products ?? [
+      {
+        id: '44444444-4444-4444-4444-444444444444',
+        productName: 'Cà phê Robusta Ea Tam',
+        starRating: 4,
+        issuedDate: '2026-01-15',
+        expiresAt: '2029-01-15',
+        certificateNumber: '',
+        issuingAuthority: '',
+      },
+    ],
     documents: overrides.documents ?? [],
   };
 }

@@ -35,6 +35,31 @@ export class WizardPage {
     await this.page.reload();
   }
 
+  /**
+   * Re-types the representative's ID number.
+   *
+   * The wizard never pre-fills it: the API returns it masked, and writing
+   * `040099****56` back into an editable field would save the mask over the
+   * real number. Every submit therefore starts by entering it again, and a
+   * scenario that submits has to do the same.
+   */
+  async fillCccd(value: string): Promise<void> {
+    await this.goto(2);
+    await this.page.getByLabel('Số CCCD / CMND').fill(value);
+  }
+
+  /**
+   * Walks from step 2 to a later step through the UI.
+   *
+   * Not `goto(4)`: that is a full page load, which throws away the id number
+   * just typed — the wizard holds the form in component state and the server
+   * never returns that number unmasked.
+   */
+  async advanceTo(step: 3 | 4): Promise<void> {
+    await this.next().click();
+    if (step === 4) await this.next().click();
+  }
+
   next(): Locator {
     return this.page.getByRole('button', { name: 'Tiếp tục' });
   }

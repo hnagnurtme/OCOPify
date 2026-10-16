@@ -21,4 +21,7 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0007](0007-bon-entry-sidebar-chua-co-route.md)      | Ba entry sidebar đợt ba trỏ `UnderConstruction`; `/vendor/orders` tắt khỏi sidebar | `ui-foundation` | Đã chốt    | 2026-10-17 |
 | [DR-0008](0008-role-selector-la-radiogroup.md)          | `RoleSelector` là `radiogroup`; ba trạng thái OTP về locale                        | `auth-polish`   | Đã chốt    | 2026-10-17 |
 
+| [DR-0009](0009-e2e-smoke-chan-api-o-tang-mang.md) | Năm kịch bản E2E chạy trên web thật, API chặn ở tầng mạng | `qa` | Đã chốt | 2026-10-17 |
+| [DR-0010](0010-buoc-2-thu-du-truong-cua-schema.md) | Bước 2 thu đủ trường của schema; địa chỉ pháp lý về hai cấp | `contract` + `vendor` | Đã chốt | 2026-10-17 |
+
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
