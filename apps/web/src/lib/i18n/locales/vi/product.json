@@ -1,0 +1,94 @@
+{
+  "badge": {
+    "ocopNational": "OCOP {{stars}} SAO QUỐC GIA",
+    "harvestSeason": "Vụ thu hái: Xuân 2025"
+  },
+  "gallery": {
+    "zoom": "Phóng to",
+    "traceQr": "Truy xuất tem số",
+    "prev": "Ảnh trước",
+    "next": "Ảnh sau"
+  },
+  "purchase": {
+    "sold": "{{count}} đã bán",
+    "reviews": "{{count}} đánh giá",
+    "typeLabel": "Loại:",
+    "quantityLabel": "Số lượng:",
+    "stockRemaining": "Còn lại {{count}} hộp tại kho",
+    "outOfStock": "Hết hàng",
+    "addToCart": "Thêm vào giỏ hàng",
+    "buyNow": "Mua ngay",
+    "addedToCartSuccess": "Đã thêm vào giỏ hàng!",
+    "buyNowSuccess": "Chuyển tới thanh toán cho {{name}} (x{{qty}})"
+  },
+  "vendor": {
+    "verified": "Gian hàng OCOP được xác thực",
+    "rating": "Đánh giá: {{rating}} / 5.0",
+    "productsCount": "Sản phẩm: {{count}} đặc sản OCOP",
+    "consult": "Tư vấn trực tiếp",
+    "visitShop": "Xem Gian Hàng"
+  },
+  "tabs": {
+    "specs": "Thông số & Chứng nhận OCOP",
+    "story": "Câu chuyện OCOP",
+    "reviews": "Đánh giá sản phẩm ({{count}})"
+  },
+  "specs": {
+    "tableTitle": "Bảng chỉ tiêu kỹ thuật & Chất lượng cảm quan",
+    "productName": "Tên thương phẩm",
+    "materialArea": "Vùng nguyên liệu",
+    "harvestStandard": "Quy chuẩn hái",
+    "certification": "Chứng nhận OCOP",
+    "safetyStandard": "Tiêu chuẩn an toàn",
+    "shelfLife": "Hạn sử dụng",
+    "guideTitle": "Hướng dẫn sử dụng & thưởng thức chuẩn nghệ nhân:",
+    "tempTitle": "1. Nhiệt độ nước",
+    "tempDesc": "Dùng nước sôi hạ nhiệt độ khoảng 85°C - 90°C để không làm cháy lớp lông tuyết mịn.",
+    "amountTitle": "2. Lượng trà & Thức",
+    "amountDesc": "Dùng 5g - 8g trà cho ấm dung tích 150ml. Đánh thức trà nhanh trong 5 giây rồi rót bỏ.",
+    "timeTitle": "3. Thời gian hãm",
+    "timeDesc": "Hãm nước 1: 20-25 giây. Các nước sau tăng thêm 5-10 giây. Rót cạn ấm vào chén tống.",
+    "certTitle": "Giấy chứng nhận OCOP",
+    "certSubtitle": "Bản quét giấy chứng nhận sản phẩm OCOP chính thức",
+    "certNumber": "Số chứng nhận: {{number}}",
+    "authority": "Cơ quan cấp: {{authority}}",
+    "viewCertificate": "Xem chứng nhận đầy đủ"
+  },
+  "story": {
+    "badge": "CÂU CHUYỆN TERROIR",
+    "title": "Hương vị thời gian từ mây ngàn",
+    "p1": "Nằm ở độ cao hơn 1.400m so với mực nước biển, xã Suối Giàng (Văn Chấn, Yên Bái) quanh năm mây mù bao phủ. Nơi đây sở hữu quần thể hơn 40.000 cây chè Shan Tuyết cổ thụ từ 100 đến 300 năm tuổi. Búp chè ngậm sương sớm, vươn mình chắt lọc tinh hoa của đất trời, tạo nên lớp lông tơ trắng muốt như tuyết phủ - cội nguồn của cái tên \"Shan Tuyết\".",
+    "p2": "Nghệ thuật sao chè thủ công của đồng bào Mông Để giữ trọn hương vị nguyên bản, 100% búp chè Suối Giàng được bà con người Mông thu hái thủ công vào lúc sáng sớm, khi sương chưa tan. Qua đôi bàn tay khéo léo và kinh nghiệm sao chè truyền đời trên chảo gang đượm lửa củi, từng cánh chè săn lại, phủ lớp phấn trắng mờ. Nước trà khi pha có màu vàng óng ánh như mật ong, hương thơm tựa hoa lan rừng, vị chát thanh nơi đầu lưỡi và hậu ngọt sâu lắng kéo dài.",
+    "p3": "Hành trình vươn tầm OCOP 5 Sao Quốc gia Không chỉ là thức uống thượng hạng, mỗi hộp Trà Shan Tuyết Suối Giàng còn mang theo câu chuyện sinh kế của hàng trăm hộ đồng bào dân tộc thiểu số. Hợp tác xã Nông nghiệp Suối Giàng ra đời với sứ mệnh bảo tồn giống chè cổ, chuẩn hóa quy trình sản xuất theo tiêu chuẩn VietGAP và vinh dự đạt danh hiệu OCOP 5 Sao. Thưởng thức một chén trà Shan Tuyết chính là góp phần gìn giữ di sản văn hóa và nâng tầm giá trị nông sản bản địa.",
+    "imageTag": "THU HOẠCH THỦ CÔNG",
+    "imageCaption": "Búp chè được hái vào sáng sớm, khi sương chưa tan, để giữ trọn tinh chất."
+  },
+  "reviews": {
+    "scoreOutOf": "trên 5",
+    "filterAll": "Tất cả",
+    "filterStar": "{{star}} Sao",
+    "filterMedia": "Có hình ảnh/video",
+    "verified": "Đã mua hàng từ OCOPify",
+    "vendorReply": "Phản hồi của Người Bán:",
+    "helpful": "Hữu ích ({{count}})",
+    "empty": "Chưa có đánh giá nào phù hợp với bộ lọc.",
+    "anonymous": "Khách hàng OCOPify"
+  },
+  "related": {
+    "title": "Sản phẩm cùng Hợp tác xã {{vendor}}",
+    "viewAll": "Xem tất cả {{count}} sản phẩm"
+  },
+  "traceModal": {
+    "title": "Truy xuất Tem số & Nguồn gốc OCOP",
+    "subtitle": "Xác thực nguồn gốc điện tử trên Cổng thông tin OCOP Quốc gia",
+    "product": "Sản phẩm",
+    "vendor": "Hợp tác xã / Cơ sở sản xuất",
+    "origin": "Xuất xứ",
+    "starRating": "Hạng sao OCOP",
+    "certNumber": "Số giấy chứng nhận",
+    "authority": "Cơ quan cấp",
+    "validUntil": "Thời hạn hiệu lực",
+    "verifiedNotice": "Tem số được mã hóa và xác thực chính chủ. Dữ liệu đồng bộ với cơ sở dữ liệu quốc gia về OCOP và An toàn thực phẩm.",
+    "close": "Đóng"
+  }
+}

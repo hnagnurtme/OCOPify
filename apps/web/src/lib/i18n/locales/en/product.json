@@ -1,0 +1,94 @@
+{
+  "badge": {
+    "ocopNational": "NATIONAL OCOP {{stars}} STARS",
+    "harvestSeason": "Harvest: Spring 2025"
+  },
+  "gallery": {
+    "zoom": "Zoom in",
+    "traceQr": "Trace QR Stamp",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "purchase": {
+    "sold": "{{count}} sold",
+    "reviews": "{{count}} reviews",
+    "typeLabel": "Variant:",
+    "quantityLabel": "Quantity:",
+    "stockRemaining": "{{count}} units left in stock",
+    "outOfStock": "Out of stock",
+    "addToCart": "Add to Cart",
+    "buyNow": "Buy Now",
+    "addedToCartSuccess": "Added to cart successfully!",
+    "buyNowSuccess": "Proceeding to checkout for {{name}} (x{{qty}})"
+  },
+  "vendor": {
+    "verified": "Verified OCOP Cooperative",
+    "rating": "Rating: {{rating}} / 5.0",
+    "productsCount": "Products: {{count}} OCOP specialties",
+    "consult": "Chat with Vendor",
+    "visitShop": "Visit Store"
+  },
+  "tabs": {
+    "specs": "Specifications & OCOP Certificate",
+    "story": "OCOP Story",
+    "reviews": "Product Reviews ({{count}})"
+  },
+  "specs": {
+    "tableTitle": "Technical Specifications & Organoleptic Quality",
+    "productName": "Commercial Name",
+    "materialArea": "Origin / Raw Material Area",
+    "harvestStandard": "Harvest Standard",
+    "certification": "OCOP Certification",
+    "safetyStandard": "Safety Standards",
+    "shelfLife": "Shelf Life",
+    "guideTitle": "Artisan Brewing & Enjoyment Guide:",
+    "tempTitle": "1. Water Temperature",
+    "tempDesc": "Use boiled water cooled down to 85°C - 90°C to preserve the delicate snowy tea tips.",
+    "amountTitle": "2. Tea Amount & Awakening",
+    "amountDesc": "Use 5g - 8g tea for a 150ml pot. Awaken quickly for 5 seconds and discard the initial water.",
+    "timeTitle": "3. Infusion Time",
+    "timeDesc": "First steep for 20-25 seconds, add 5-10s for subsequent infusions.",
+    "certTitle": "OCOP Certification",
+    "certSubtitle": "Official scan of OCOP certificate verified by authorities",
+    "certNumber": "Certificate No: {{number}}",
+    "authority": "Issuing Authority: {{authority}}",
+    "viewCertificate": "View Full Certificate"
+  },
+  "story": {
+    "badge": "TERROIR STORY",
+    "title": "Flavor of Time from the Misty Mountains",
+    "p1": "Situated at over 1,400 meters above sea level, Suoi Giang commune is blanketed in clouds year-round. It is home to over 40,000 ancient Shan Tuyet tea trees ranging from 100 to 300 years old.",
+    "p2": "Handcrafted tea-making artistry by the H'Mong people. To retain authentic terroir flavor, 100% of tea buds are hand-picked at dawn while morning dew still clings.",
+    "p3": "Journey to 5-Star National OCOP. More than just a premium beverage, each box of tea carries the livelihoods of hundreds of ethnic minority families.",
+    "imageTag": "HAND HARVESTED",
+    "imageCaption": "Tea buds are hand-picked at dawn while dew remains, keeping pure essence."
+  },
+  "reviews": {
+    "scoreOutOf": "out of 5",
+    "filterAll": "All",
+    "filterStar": "{{star}} Stars",
+    "filterMedia": "With photos/videos",
+    "verified": "Verified Purchase on OCOPify",
+    "vendorReply": "Vendor Reply:",
+    "helpful": "Helpful ({{count}})",
+    "empty": "No reviews match this filter.",
+    "anonymous": "OCOPify Customer"
+  },
+  "related": {
+    "title": "More products from {{vendor}}",
+    "viewAll": "View all {{count}} products"
+  },
+  "traceModal": {
+    "title": "OCOP Traceability & Digital Stamp",
+    "subtitle": "Digital provenance verification via the National OCOP Portal",
+    "product": "Product",
+    "vendor": "Producer / Cooperative",
+    "origin": "Origin",
+    "starRating": "OCOP Rating",
+    "certNumber": "Certificate Number",
+    "authority": "Authority",
+    "validUntil": "Valid Until",
+    "verifiedNotice": "Cryptographically signed digital stamp verified against official agricultural database.",
+    "close": "Close"
+  }
+}

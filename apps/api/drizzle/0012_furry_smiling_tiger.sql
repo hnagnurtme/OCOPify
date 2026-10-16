@@ -1,0 +1,2 @@
+ALTER TABLE "product_variants" ADD COLUMN "stock_quantity" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "product_variants" ADD CONSTRAINT "ck_product_variants_stock_quantity" CHECK ("product_variants"."stock_quantity" >= 0);
