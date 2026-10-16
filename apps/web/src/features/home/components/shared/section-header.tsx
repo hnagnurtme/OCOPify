@@ -29,10 +29,12 @@ export function SectionHeader({
     >
       <div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="text-foreground text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
+          <h2 className="text-foreground text-heading sm:text-title font-bold tracking-tight">
+            {title}
+          </h2>
           {badge}
         </div>
-        {subtitle && <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>}
+        {subtitle && <p className="text-muted-foreground text-body mt-1">{subtitle}</p>}
       </div>
 
       <div className="flex items-center gap-3">
@@ -40,10 +42,10 @@ export function SectionHeader({
         {viewAllLink && (
           <Link
             to={viewAllLink}
-            className="text-primary hover:text-primary-hover inline-flex items-center gap-1 text-sm font-semibold transition-colors"
+            className="text-primary hover:text-primary-hover text-body inline-flex items-center gap-1 font-semibold transition-colors"
           >
             <span>{viewAllText}</span>
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="size-4" />
           </Link>
         )}
       </div>

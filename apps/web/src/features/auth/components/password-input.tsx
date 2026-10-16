@@ -31,7 +31,7 @@ export function PasswordInput({
       <PasswordHeader onForgotPassword={onForgotPassword} />
       <div className="relative">
         <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <Lock className="h-4 w-4" />
+          <Lock className="size-4" />
         </span>
         <Input
           id="auth-password"
@@ -49,7 +49,7 @@ export function PasswordInput({
           className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3"
           tabIndex={-1}
         >
-          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>
       </div>
     </div>

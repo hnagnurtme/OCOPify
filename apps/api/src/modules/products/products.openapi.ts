@@ -9,7 +9,26 @@ import {
   ProductCardPageResponseDto,
   ProductDetailResponseDto,
   ProductReviewsResponseDto,
+  VendorProductCertificationPageResponseDto,
+  VendorProductSummaryPageResponseDto,
+  VendorProductVariantResponseDto,
 } from './products.response.js';
+
+/**
+ * Every vendor endpoint answers with the same set of problem statuses, so the
+ * list is stated once: 403 when the session carries no shop, 404 when the row
+ * belongs to another shop (rule 06 §C5), 409 for a status or a locked field.
+ */
+const VENDOR_PROBLEM_STATUSES = [
+  HttpStatus.BAD_REQUEST,
+  HttpStatus.UNAUTHORIZED,
+  HttpStatus.FORBIDDEN,
+  HttpStatus.NOT_FOUND,
+  HttpStatus.CONFLICT,
+  HttpStatus.UNPROCESSABLE_ENTITY,
+  HttpStatus.TOO_MANY_REQUESTS,
+  HttpStatus.INTERNAL_SERVER_ERROR,
+];
 
 export function ApiPublicProducts(): MethodDecorator & ClassDecorator {
   return applyDecorators(ApiTags('Products (Storefront)'));
@@ -406,6 +425,181 @@ export function ApiGetProductReviews(): MethodDecorator {
       type: ProductReviewsResponseDto,
       status: 200,
       description: 'Danh sách đánh giá kèm thống kê trung bình và phân bố sao',
+    }),
+  );
+}
+
+export function ApiVendorProducts(): MethodDecorator & ClassDecorator {
+  return applyDecorators(ApiTags('Vendor Products'), ApiBearerAuth('access-token'));
+}
+
+export function ApiGetVendorProducts(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng tra cứu danh sách sản phẩm của chính mình',
+      description:
+        'Gồm cả bản thảo và sản phẩm chờ duyệt. `meta.stats` đếm trên toàn bộ gian hàng, ' +
+        'không theo trang hiện tại: SKU đang bán, sắp hết hàng và tạm hết hàng.',
+    }),
+    ApiResponse({
+      type: VendorProductSummaryPageResponseDto,
+      status: 200,
+      description: 'Danh sách sản phẩm của gian hàng kèm phân trang và ba thẻ số',
+    }),
+  );
+}
+
+export function ApiGetVendorProductById(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({ summary: 'Gian hàng xem chi tiết một sản phẩm của chính mình' }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Chi tiết sản phẩm kèm biến thể, ảnh và chứng nhận',
+    }),
+  );
+}
+
+export function ApiCreateVendorProduct(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng tạo bản thảo sản phẩm mới (DRAFT)',
+      description: 'Gian hàng lấy từ phiên làm việc; body không nhận `vendorId`.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 201,
+      headers: {
+        Location: { description: 'Resource representation URL', schema: { type: 'string' } },
+      },
+      description: 'Tạo sản phẩm thành công',
+    }),
+  );
+}
+
+export function ApiUpdateVendorProduct(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng cập nhật thông tin sản phẩm của chính mình',
+      description:
+        'Khi sản phẩm đang `PUBLISHED`, chỉ `summary` và `description` sửa được; ' +
+        '`name`, `slug`, `categoryId` và `originProvinceId` trả 409.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Cập nhật thành công',
+    }),
+  );
+}
+
+export function ApiCreateVendorProductVariant(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({ summary: 'Gian hàng thêm biến thể cho sản phẩm của chính mình' }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 201,
+      headers: {
+        Location: { description: 'Resource representation URL', schema: { type: 'string' } },
+      },
+      description: 'Thêm biến thể thành công',
+    }),
+  );
+}
+
+export function ApiUpdateVendorProductVariant(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng cập nhật biến thể của chính mình',
+      description:
+        'Khi sản phẩm đang `PUBLISHED`, quy cách đóng gói, `sku`, `name` và `isDefault` ' +
+        'bị khóa; giá, tồn kho và cờ đang bán vẫn sửa được.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Cập nhật biến thể thành công',
+    }),
+  );
+}
+
+export function ApiUpdateVendorVariantStock(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng cập nhật tồn kho của một biến thể',
+      description:
+        'Đường nóng của bảng sửa tồn kho tại chỗ: mỗi biến thể một request ' +
+        '(DR-0012 Q14). Trả về đúng biến thể vừa sửa.',
+    }),
+    ApiResponse({
+      type: VendorProductVariantResponseDto,
+      status: 200,
+      description: 'Cập nhật tồn kho thành công',
+    }),
+  );
+}
+
+export function ApiArchiveVendorProductVariant(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({ summary: 'Gian hàng xóa mềm một biến thể của chính mình' }),
+    ApiResponse({ status: 204, description: 'Xóa biến thể thành công' }),
+  );
+}
+
+export function ApiSubmitVendorProduct(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng gửi sản phẩm đi duyệt (DRAFT → PENDING_REVIEW)',
+      description:
+        'Chỉ sản phẩm ở trạng thái `DRAFT` gửi duyệt được. Việc xuất bản thuộc ' +
+        'quản trị sàn (DR-0012 Q7).',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Đã gửi duyệt',
+    }),
+  );
+}
+
+export function ApiWithdrawVendorProduct(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng tạm ẩn sản phẩm đang bán (PUBLISHED → DRAFT)',
+      description:
+        'Rút sản phẩm khỏi gian hàng và xoá ngày xuất bản. Biến thể và tồn kho giữ nguyên. ' +
+        'Chỉ sản phẩm đang `PUBLISHED` tạm ẩn được; xuất bản lại vẫn là việc của quản trị sàn ' +
+        '(DR-0012 Q7, Q9).',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Đã tạm ẩn sản phẩm',
+    }),
+  );
+}
+
+export function ApiGetVendorProductCertifications(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng tra cứu chứng nhận OCOP của chính mình',
+      description: 'Nuôi dải cảnh báo chứng nhận sắp hết hạn ở đầu trang sản phẩm.',
+    }),
+    ApiResponse({
+      type: VendorProductCertificationPageResponseDto,
+      status: 200,
+      description: 'Danh sách chứng nhận OCOP của gian hàng',
     }),
   );
 }

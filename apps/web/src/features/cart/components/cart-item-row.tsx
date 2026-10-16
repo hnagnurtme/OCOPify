@@ -77,7 +77,7 @@ export function CartItemRow({ item }: CartItemRowProps) {
     <div
       className={cn(
         'group flex flex-col gap-3 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between',
-        !isAvailable && 'rounded-xl bg-amber-50/40 px-2.5',
+        !isAvailable && 'rounded-overlay bg-warning-light/40 px-2.5',
       )}
     >
       {/* 1. Left: Selection + Image + Product info */}
@@ -89,14 +89,14 @@ export function CartItemRow({ item }: CartItemRowProps) {
             checked={item.isSelected}
             onChange={handleToggleSelect}
             disabled={updateItemMutation.isPending}
-            className="h-4 w-4 rounded border-gray-300 text-[#1E6915] focus:ring-[#1E6915]/30 focus:ring-offset-0"
+            className="border-border-strong text-primary focus:ring-primary/30 size-4 rounded focus:ring-offset-0"
           />
         </div>
 
         {/* Thumbnail Image */}
         <Link
           to={`/products/${item.productSlug}`}
-          className="bg-surface-subtle relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-gray-100"
+          className="bg-surface-subtle rounded-overlay border-border relative size-20 shrink-0 overflow-hidden border"
         >
           {imageUrl && !imageError ? (
             <img
@@ -108,14 +108,14 @@ export function CartItemRow({ item }: CartItemRowProps) {
               }}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gray-50 text-xs text-gray-400">
-              <Package className="h-6 w-6 stroke-[1.5]" />
+            <div className="bg-background text-label text-muted-foreground flex h-full w-full items-center justify-center">
+              <Package className="size-6 stroke-[1.5]" />
             </div>
           )}
 
           {item.isFlashSaleApplied && (
-            <div className="shadow-xs absolute left-1 top-1 flex items-center gap-0.5 rounded-sm bg-red-600 px-1 py-0.5 text-[9px] font-bold text-white">
-              <Zap className="h-2.5 w-2.5 fill-white" />
+            <div className="shadow-xs rounded-inner bg-destructive text-caption absolute left-1 top-1 flex items-center gap-0.5 px-1 py-0.5 font-bold text-white">
+              <Zap className="size-2.5 fill-white" />
               <span>FLASH</span>
             </div>
           )}
@@ -125,48 +125,48 @@ export function CartItemRow({ item }: CartItemRowProps) {
         <div className="flex min-w-0 flex-1 flex-col pr-2">
           <Link
             to={`/products/${item.productSlug}`}
-            className="truncate text-sm font-semibold text-[#151E19] transition-colors hover:text-[#1E6915]"
+            className="text-body text-foreground hover:text-primary truncate font-semibold transition-colors"
             title={item.productName}
           >
             {item.productName}
           </Link>
 
           {/* OCOP Dynamic Attributes */}
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#66736B]">
+          <div className="text-label text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
             {item.formattedVariantAttributes ? (
-              <span className="text-2xs inline-block rounded-md bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
+              <span className="text-caption rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
                 {item.formattedVariantAttributes}
               </span>
             ) : item.variantName ? (
-              <span className="text-2xs inline-block rounded-md bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
+              <span className="text-caption rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
                 {item.variantName}
               </span>
             ) : null}
 
             {item.unitLabel && (
-              <span className="text-2xs text-gray-500">
+              <span className="text-caption text-muted-foreground">
                 • {t('item.unit')} {item.unitLabel}
               </span>
             )}
           </div>
 
-          <div className="mt-1 text-[11px] text-[#66736B]/80">
+          <div className="text-caption text-muted-foreground/80 mt-1">
             {t('item.sku')} <span className="font-mono">{item.sku}</span>
           </div>
 
           {/* Stock / Availability Badges */}
           {isOutOfStock && (
-            <span className="text-2xs mt-1.5 inline-flex w-fit items-center rounded-md border border-red-200 bg-red-50 px-2 py-0.5 font-bold text-red-700">
+            <span className="text-caption rounded-control border-destructive-border bg-destructive-light text-destructive mt-1.5 inline-flex w-fit items-center border px-2 py-0.5 font-bold">
               {t('item.status.outOfStock')}
             </span>
           )}
           {isInsufficient && (
-            <span className="text-2xs mt-1.5 inline-flex w-fit items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-bold text-amber-800">
+            <span className="text-caption rounded-control border-warning-border bg-warning-light text-warning mt-1.5 inline-flex w-fit items-center border px-2 py-0.5 font-bold">
               {t('item.status.insufficientStock', { stock: item.stockQuantity })}
             </span>
           )}
           {isUnavailable && (
-            <span className="text-2xs mt-1.5 inline-flex w-fit items-center rounded-md bg-gray-100 px-2 py-0.5 font-bold text-gray-600">
+            <span className="text-caption rounded-control bg-muted text-muted-foreground mt-1.5 inline-flex w-fit items-center px-2 py-0.5 font-bold">
               {t('item.status.unavailable')}
             </span>
           )}
@@ -177,28 +177,28 @@ export function CartItemRow({ item }: CartItemRowProps) {
       <div className="flex items-center justify-between gap-4 pl-7 sm:justify-end sm:pl-0">
         {/* Unit Price */}
         <div className="shrink-0 text-right sm:w-28">
-          <div className="text-sm font-bold text-[#1E6915]">{formatVnd(item.unitPriceMinor)}</div>
+          <div className="text-body text-primary font-bold">{formatVnd(item.unitPriceMinor)}</div>
           {item.isFlashSaleApplied && item.originalUnitPriceMinor > item.unitPriceMinor ? (
-            <div className="text-2xs text-gray-400 line-through">
+            <div className="text-caption text-muted-foreground line-through">
               {formatVnd(item.originalUnitPriceMinor)}
             </div>
           ) : (
-            <div className="text-2xs text-[#66736B]">{t('item.originalPriceLabel')}</div>
+            <div className="text-caption text-muted-foreground">{t('item.originalPriceLabel')}</div>
           )}
         </div>
 
         {/* Stepper */}
-        <div className="flex items-center rounded-lg border border-[#E6F0E8] bg-white">
+        <div className="rounded-surface border-border flex items-center border bg-white">
           <button
             type="button"
             onClick={handleDecreaseQuantity}
             disabled={item.quantity <= 1 || updateItemMutation.isPending}
-            className="flex h-8 w-8 items-center justify-center rounded-l-lg text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-l-surface text-muted-foreground hover:bg-muted flex size-8 items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             aria-label="Decrease quantity"
           >
-            <Minus className="h-3 w-3" />
+            <Minus className="size-3" />
           </button>
-          <span className="flex h-8 w-10 select-none items-center justify-center text-xs font-bold text-[#151E19]">
+          <span className="text-label text-foreground flex h-8 w-10 select-none items-center justify-center font-bold">
             {item.quantity}
           </span>
           <button
@@ -207,15 +207,15 @@ export function CartItemRow({ item }: CartItemRowProps) {
             disabled={
               item.quantity >= item.stockQuantity || !isAvailable || updateItemMutation.isPending
             }
-            className="flex h-8 w-8 items-center justify-center rounded-r-lg text-gray-600 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
+            className="rounded-r-surface text-muted-foreground hover:bg-muted flex size-8 items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-30"
             aria-label="Increase quantity"
           >
-            <Plus className="h-3 w-3" />
+            <Plus className="size-3" />
           </button>
         </div>
 
         {/* Line Total */}
-        <div className="w-24 shrink-0 text-right text-sm font-bold text-[#151E19]">
+        <div className="text-body text-foreground w-24 shrink-0 text-right font-bold">
           {formatVnd(item.lineTotalMinor)}
         </div>
 
@@ -224,10 +224,10 @@ export function CartItemRow({ item }: CartItemRowProps) {
           type="button"
           onClick={handleRemove}
           disabled={removeItemMutation.isPending}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
+          className="rounded-surface text-muted-foreground hover:bg-destructive-light hover:text-destructive flex size-8 items-center justify-center transition-colors disabled:opacity-30"
           title={t('item.deleteTooltip')}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className="size-4" />
         </button>
       </div>
     </div>

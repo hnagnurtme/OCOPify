@@ -19,6 +19,8 @@ ON TABLE
   public.categories,
   public.regions,
   public.provinces,
+  public.wards,
+  public.banks,
   public.products,
   public.product_variants,
   public.product_images,

@@ -1,6 +1,8 @@
 # AGENTS.md — AI Agent Guidance & Operating Protocols
 
 > **Source of truth for coding rules:** [`docs/rules/`](docs/rules/) (written in Vietnamese). **Architectural decisions:** [`docs/adr/`](docs/adr/). This file covers only what an agent would likely get wrong without help. Where docs conflict with this file, `docs/` wins.
+>
+> **Read first, every session:** [`docs/rules/12-ai-agent-protocol.md`](docs/rules/12-ai-agent-protocol.md) — source-of-truth hierarchy, what an agent may decide alone, what it must escalate, Figma and CodeGraph rules, Decision Records. Running several agents in parallel: [`docs/ai/`](docs/ai/) and the live lane board [`docs/ai/LANES.md`](docs/ai/LANES.md).
 
 ---
 
@@ -326,15 +328,17 @@ When adding a feature that touches both backend and frontend, this order is requ
 
 ## 17. Coding Rules Reference
 
-| Area           | Read                                                                                                  |
-| :------------- | :---------------------------------------------------------------------------------------------------- |
-| Every change   | `docs/rules/00-nguyen-tac-chung.md`, `docs/rules/01-typescript.md`                                    |
-| `apps/api`     | `docs/rules/02-backend-nestjs.md`, `docs/rules/03-database-drizzle.md`, `docs/rules/06-api-design.md` |
-| `apps/web`     | `docs/rules/04-frontend-react.md`                                                                     |
-| `apps/mobile`  | `docs/rules/05-mobile-expo.md`                                                                        |
-| Auth / secrets | `docs/rules/07-security.md`                                                                           |
-| Tests          | `docs/rules/08-testing.md`                                                                            |
-| Commits / CI   | `docs/rules/09-git-va-ci.md`, `docs/rules/10-infra-devops.md`                                         |
+| Area            | Read                                                                                                     |
+| :-------------- | :------------------------------------------------------------------------------------------------------- |
+| Every change    | `docs/rules/00-nguyen-tac-chung.md`, `docs/rules/01-typescript.md`, `docs/rules/12-ai-agent-protocol.md` |
+| `apps/api`      | `docs/rules/02-backend-nestjs.md`, `docs/rules/03-database-drizzle.md`, `docs/rules/06-api-design.md`    |
+| `apps/web`      | `docs/rules/04-frontend-react.md`                                                                        |
+| `apps/mobile`   | `docs/rules/05-mobile-expo.md`                                                                           |
+| Auth / secrets  | `docs/rules/07-security.md`                                                                              |
+| Tests           | `docs/rules/08-testing.md`                                                                               |
+| Commits / CI    | `docs/rules/09-git-va-ci.md`, `docs/rules/10-infra-devops.md`                                            |
+| UI / Figma      | `docs/rules/11-ui-design-system.md`, `docs/ai/03-figma-ui-workflow.md`                                   |
+| Parallel agents | `docs/ai/00-orchestration.md`, `docs/ai/LANES.md`                                                        |
 
 ADR constraints in brief:
 

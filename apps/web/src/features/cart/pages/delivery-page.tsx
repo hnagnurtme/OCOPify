@@ -53,17 +53,17 @@ export function DeliveryPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F9F8]">
+    <div className="bg-background flex min-h-screen flex-col">
       {/* 1. Global Storefront Header */}
       <StorefrontHeader />
 
       {/* 2. Main Delivery & Payment Content */}
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <main className="max-w-storefront mx-auto w-full flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {isLoading ? (
           <CartSkeleton />
         ) : isError ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-            <p className="text-sm font-bold text-red-800">
+          <div className="rounded-overlay border-destructive-border bg-destructive-light border p-6 text-center">
+            <p className="text-body text-destructive font-bold">
               {t('page.loadError', {
                 message: error.message || t('page.defaultErrorMessage'),
               })}
@@ -73,25 +73,25 @@ export function DeliveryPage() {
               onClick={() => {
                 void refetch();
               }}
-              className="mt-4 rounded-xl bg-[#1E6915] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#165010]"
+              className="rounded-overlay bg-primary text-label hover:bg-primary-hover mt-4 px-5 py-2.5 font-bold text-white"
             >
               {t('page.retry')}
             </button>
           </div>
         ) : !cart || cart.selectedItemCount === 0 ? (
-          <div className="shadow-xs mx-auto max-w-lg rounded-2xl border border-gray-100 bg-white p-8 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-[#1E6915]">
-              <ShoppingBag className="h-7 w-7" />
+          <div className="shadow-xs rounded-overlay border-border mx-auto max-w-lg border bg-white p-8 text-center">
+            <div className="rounded-pill bg-primary-subtle text-primary mx-auto flex size-14 items-center justify-center">
+              <ShoppingBag className="size-7" />
             </div>
-            <h1 className="mt-4 text-lg font-bold text-[#151E19]">
+            <h1 className="text-heading text-foreground mt-4 font-bold">
               {t('delivery.noSelectedItems.title')}
             </h1>
-            <p className="mt-2 text-xs leading-relaxed text-[#66736B]">
+            <p className="text-label text-muted-foreground mt-2 leading-relaxed">
               {t('delivery.noSelectedItems.description')}
             </p>
             <Link
               to="/cart"
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-[#1E6915] px-6 text-xs font-bold text-white transition-colors hover:bg-[#165010]"
+              className="rounded-overlay bg-primary text-label hover:bg-primary-hover mt-6 inline-flex h-11 items-center justify-center px-6 font-bold text-white transition-colors"
             >
               {t('delivery.noSelectedItems.backToCart')}
             </Link>

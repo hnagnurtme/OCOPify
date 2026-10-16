@@ -9,8 +9,9 @@ import {
   useSaveApplication,
 } from '@/features/vendor-onboarding/api';
 import {
-  BANK_OPTIONS,
+  useBankOptions,
   useProvinceOptions,
+  useWardOptions,
 } from '@/features/vendor-onboarding/api/use-reference-data';
 import type { CertificateDraft } from '@/features/vendor-onboarding/components/certification-step';
 import type { LegalStepValues } from '@/features/vendor-onboarding/components/legal-step';
@@ -27,8 +28,12 @@ const EMPTY_LEGAL: LegalStepValues = {
   entityType: 'COOPERATIVE',
   legalName: '',
   taxId: '',
+  hotline: '',
   legalRepName: '',
   legalRepCccd: '',
+  addressProvince: '',
+  addressWard: '',
+  addressDetail: '',
 };
 
 const EMPTY_STOREFRONT: StorefrontStepValues = {
@@ -38,6 +43,7 @@ const EMPTY_STOREFRONT: StorefrontStepValues = {
   pickupAddressProvince: '',
   pickupAddressWard: '',
   pickupAddressDetail: '',
+  bankCode: '',
   bankName: '',
   bankAccountNumber: '',
   bankAccountHolder: '',
@@ -107,6 +113,8 @@ export interface ApplyForm {
   setLastUploadName: (name: string) => void;
   provinces: readonly SelectOption[];
   isLoadingProvinces: boolean;
+  wards: { options: readonly SelectOption[]; isPending: boolean; isEnabled: boolean };
+  legalWards: { options: readonly SelectOption[]; isPending: boolean; isEnabled: boolean };
   banks: readonly SelectOption[];
 }
 
@@ -121,6 +129,16 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
 
   const [legal, setLegal] = useState<LegalStepValues>(EMPTY_LEGAL);
   const [storefront, setStorefront] = useState<StorefrontStepValues>(EMPTY_STOREFRONT);
+
+  const bankOptions = useBankOptions();
+  /*
+   * The wards of the chosen province, by name: the row stores names, and the
+   * endpoint filters by code, so the province name is resolved through the
+   * provinces list rather than kept as a second field in the form.
+   */
+  const wardOptions = useWardOptions(storefront.pickupAddressProvince, provinceOptions.codeByName);
+  /** The same list for the legal seat on step 2, keyed by its own province. */
+  const legalWardOptions = useWardOptions(legal.addressProvince, provinceOptions.codeByName);
   const [legalErrors, setLegalErrors] = useState<Partial<Record<keyof LegalStepValues, string>>>(
     {},
   );
@@ -147,6 +165,10 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       entityType: application.entityType,
       legalName: application.legalName,
       taxId: application.taxId,
+      hotline: application.hotline,
+      addressProvince: application.addressProvince,
+      addressWard: application.addressWard,
+      addressDetail: application.addressDetail,
       legalRepName: application.legalRepName,
       // Masked for the applicant, so it is never pre-filled from the response:
       // showing `040099****56` in an editable field invites saving that back.
@@ -160,6 +182,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       pickupAddressProvince: application.pickupAddressProvince ?? '',
       pickupAddressWard: application.pickupAddressWard ?? '',
       pickupAddressDetail: application.pickupAddressDetail ?? '',
+      bankCode: application.bankCode ?? '',
       bankName: application.bankName ?? '',
       bankAccountNumber: '',
       bankAccountHolder: application.bankAccountHolder ?? '',
@@ -170,6 +193,14 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     <K extends keyof LegalStepValues>(field: K, value: LegalStepValues[K]) => {
       setLegal((current) => {
         const next = { ...current, [field]: value };
+
+        // Same rule as the pickup address: a new province invalidates the ward
+        // under it, and posting a mismatched pair puts the seat in a place that
+        // does not exist.
+        if (field === 'addressProvince') {
+          next.addressWard = '';
+        }
+
         draftStore.save(next);
         return next;
       });
@@ -194,12 +225,23 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
           next.pickupAddressWard = '';
         }
 
+        /*
+         * The bank travels as a pair: the code for a transfer integration, the
+         * name as the evidence this application was signed off with. The person
+         * types or picks a name, so the code is resolved here rather than asked
+         * for (DR-0003). An unrecognised name clears the code instead of
+         * keeping a stale one from a previous pick.
+         */
+        if (field === 'bankName') {
+          next.bankCode = bankOptions.codeByName.get(next.bankName) ?? '';
+        }
+
         draftStore.save(next);
         return next;
       });
       setStorefrontErrors((current) => ({ ...current, [field]: undefined }));
     },
-    [draftStore],
+    [bankOptions.codeByName, draftStore],
   );
 
   /** Runs the shared schema for whichever step owns these fields. */
@@ -383,6 +425,8 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
      */
     provinces: provinceOptions.options,
     isLoadingProvinces: provinceOptions.isPending,
-    banks: BANK_OPTIONS,
+    wards: wardOptions,
+    legalWards: legalWardOptions,
+    banks: bankOptions.options,
   };
 }

@@ -1,0 +1,232 @@
+{
+  "title": "Products & inventory",
+  "subtitle": "Change sellable quantities and product states without leaving the list.",
+  "tableCaption": "This shop's product list",
+  "tabsLabel": "Filter by product state",
+  "tabs": {
+    "all": "All",
+    "selling": "On sale",
+    "pending": "In review",
+    "hidden": "Hidden",
+    "outOfStock": "Out of stock"
+  },
+  "stats": {
+    "selling": "SKUs on sale",
+    "lowStock": "Running low",
+    "outOfStock": "Out of stock",
+    "loading": "Counting"
+  },
+  "columns": {
+    "product": "Product",
+    "sku": "SKU",
+    "ocop": "OCOP rating",
+    "stock": "Sellable stock",
+    "price": "Price",
+    "outOfStock": "Out of stock",
+    "status": "State",
+    "updated": "Updated",
+    "actions": "Actions"
+  },
+  "status": {
+    "DRAFT": "Hidden",
+    "PENDING_REVIEW": "In review",
+    "PUBLISHED": "On sale",
+    "ARCHIVED": "Archived",
+    "unknown": "Unknown"
+  },
+  "ocop": {
+    "stars": "OCOP {{count}} stars"
+  },
+  "actions": {
+    "create": "Add a product",
+    "edit": "Edit",
+    "view": "View details",
+    "submit": "Submit for review",
+    "withdraw": "Take off sale",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "retry": "Try again",
+    "reload": "Reload"
+  },
+  "stock": {
+    "fieldLabel": "Stock for {{name}}",
+    "unit": "pcs",
+    "unsaved": "Unsaved",
+    "outOfStockLabel": "Out of stock: {{name}}",
+    "save": "Save {{count}} changes",
+    "saving": "Saving...",
+    "revert": "Undo",
+    "pending": "{{count}} rows waiting to save",
+    "noVariant": "No variant yet",
+    "defaultLocked": "The default variant of a product on sale cannot be switched off. Set its stock to 0 instead.",
+    "defaultLockedShort": "Set stock to 0 instead",
+    "toggleOn": "On",
+    "toggleOff": "Off"
+  },
+  "search": {
+    "label": "Search products",
+    "placeholder": "Search by product name or SKU...",
+    "clear": "Clear search"
+  },
+  "filters": {
+    "certification": "OCOP certificate",
+    "certificationAll": "All",
+    "certificationState": {
+      "VALID": "Valid",
+      "EXPIRING": "Expiring",
+      "EXPIRED": "Expired"
+    },
+    "remove": "Remove the {{name}} filter",
+    "clearAll": "Clear all filters"
+  },
+  "table": {
+    "sortBy": "Sort by {{column}}",
+    "columns": "Choose columns",
+    "columnsReset": "Show all columns",
+    "pageSummary": "{{total}} products",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "empty": {
+    "title": "You have no products yet",
+    "description": "Add your first product so the shop has something to sell. A new product is saved as a draft until you submit it for review."
+  },
+  "noResults": {
+    "title": "No product matches these filters",
+    "description": "The shop still has products. Clear the filters to see the whole list again.",
+    "clear": "Clear filters"
+  },
+  "error": {
+    "title": "The product list could not be loaded",
+    "description": "Check the connection and try again. Unsaved stock edits are still on screen.",
+    "detailTitle": "The product details could not be loaded",
+    "saveFailed": "The changes could not be saved. Check the marked fields and try again."
+  },
+  "certification": {
+    "expiringTitle": "Certificate {{number}} expires in {{days}} days",
+    "expiringBody": "File the renewal before {{date}} so the linked products stay visible.",
+    "expiredTitle": "{{count}} certificates have expired",
+    "expiredBody": "The linked products are no longer shown in the shop until a renewal is approved. The products are still on sale — buyers simply cannot see them.",
+    "remaining": "{{days}} days left",
+    "expired": "expired",
+    "state": {
+      "VALID": "Valid",
+      "EXPIRING": "Renew soon",
+      "EXPIRED": "Expired"
+    },
+    "status": {
+      "PENDING": "Awaiting verification",
+      "VERIFIED": "Verified",
+      "REVOKED": "Revoked"
+    },
+    "listTitle": "Linked OCOP certificates",
+    "listEmpty": "This product has no linked certificate.",
+    "readOnly": "Declaring a new certificate is not open to shops yet, because the filing must carry a decision document the platform has verified. Ask the platform team to add one.",
+    "number": "Certificate number",
+    "authority": "Issuing authority",
+    "validity": "Valid until"
+  },
+  "panel": {
+    "title": "Product details",
+    "description": "The attributes, variants, certificates and images of one product.",
+    "loading": "Loading the product details",
+    "fields": {
+      "name": "Product name",
+      "slug": "Slug",
+      "category": "Category",
+      "province": "Province of origin",
+      "status": "State",
+      "publishedAt": "Published on",
+      "updatedAt": "Last updated",
+      "summary": "Short description",
+      "featured": "Featured on the home page"
+    },
+    "notPublished": "Not published",
+    "featuredYes": "Yes, position {{order}}",
+    "variantsTitle": "Variants",
+    "variantDefault": "Default",
+    "variantInactive": "Out of stock",
+    "variantStock": "Stock {{count}}",
+    "variantPackaging": "Packaging",
+    "variantWeight": "Net {{net}} g · gross {{gross}} g",
+    "variantDimensions": "{{length}} × {{width}} × {{height}} cm",
+    "variantShelfLife": "{{days}} days from production",
+    "imagesTitle": "Product images",
+    "imagesEmpty": "This product has no images yet.",
+    "imagesReadOnly": "Uploading images is not open to shops yet, because the media library only accepts files created by the platform team. Send the images to them to have them added.",
+    "submitOnlyDraft": "Only a hidden product can be submitted for review.",
+    "withdrawOnlyPublished": "Only a product on sale can be taken off sale.",
+    "withdrawTitle": "Take this product off sale?",
+    "withdrawMessage": "The product leaves the shop immediately. Variants and stock are kept, but selling it again means another round of review.",
+    "withdrawConfirm": "Take off sale"
+  },
+  "form": {
+    "createTitle": "Add a product",
+    "createDescription": "A new product is saved as a draft. Submit it for review once the filing is complete.",
+    "editTitle": "Edit product",
+    "editDescription": "What buyers see on the product page and on the invoice.",
+    "sectionBasic": "1. Basics",
+    "sectionBasicHint": "What buyers see on the product page and on the invoice.",
+    "sectionCertification": "2. OCOP certificate",
+    "sectionCertificationHint": "The certificate must be valid and belong to this producer.",
+    "sectionPackaging": "3. Packaging & weight",
+    "sectionPackagingHint": "Couriers quote freight from volumetric weight, so the boxed dimensions have to be right.",
+    "name": "Product name",
+    "namePlaceholder": "Shan Tuyet ancient-tree green tea",
+    "slug": "Slug",
+    "slugPlaceholder": "shan-tuyet-green-tea",
+    "slugHint": "Lower-case letters, digits and hyphens only.",
+    "category": "Category",
+    "categoryPlaceholder": "Choose a category",
+    "province": "Province of origin",
+    "summary": "Short description",
+    "summaryPlaceholder": "One sentence: what it is and where it is made.",
+    "description": "Full description",
+    "sku": "SKU",
+    "skuPlaceholder": "OCOP-TEA-200",
+    "variantName": "Variant name",
+    "variantNamePlaceholder": "200 g pouch",
+    "price": "Price",
+    "stock": "Opening stock",
+    "packagingSpec": "Packaging",
+    "packagingSpecPlaceholder": "Box of 6 × 200 g",
+    "netWeight": "Net weight",
+    "grossWeight": "Gross weight",
+    "dimensions": "Boxed dimensions",
+    "length": "Length",
+    "width": "Width",
+    "height": "Height",
+    "shelfLife": "Shelf life",
+    "unitGram": "g",
+    "unitCm": "cm",
+    "unitDay": "days",
+    "unitVnd": "VND",
+    "submit": "Save draft",
+    "submitEdit": "Save changes",
+    "lockedWhilePublished": "Take the product off sale before changing this.",
+    "errors": {
+      "nameRequired": "Enter a product name.",
+      "slugRequired": "Enter a slug.",
+      "slugFormat": "A slug may only contain lower-case letters, digits and hyphens.",
+      "categoryRequired": "Choose a category.",
+      "skuRequired": "Enter an SKU.",
+      "variantNameRequired": "Enter a variant name.",
+      "priceRequired": "Enter a price above 0.",
+      "stockRequired": "Stock cannot be negative.",
+      "grossWeightOrder": "Gross weight must be at least the net weight.",
+      "positiveInteger": "Enter a positive whole number.",
+      "provinceRequired": "Choose a province of origin."
+    },
+    "provincePlaceholder": "Choose a province"
+  },
+  "toast": {
+    "stockSaved": "Saved {{count}} stock changes",
+    "stockPartial": "Saved {{saved}} rows, {{failed}} still failing",
+    "stockFailed": "The stock changes could not be saved",
+    "created": "The product draft was created",
+    "updated": "The changes were saved",
+    "submitted": "The product was submitted for review. It appears once it is approved.",
+    "withdrawn": "The product was taken off sale"
+  }
+}

@@ -56,13 +56,13 @@ export function VendorCollectionDetailPage() {
       <div className="bg-background flex min-h-screen flex-col">
         <StorefrontHeader />
         <main className="flex flex-1 flex-col items-center justify-center py-20 text-center">
-          <h2 className="text-foreground text-xl font-bold">Không tìm thấy bộ sưu tập</h2>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <h2 className="text-foreground text-heading font-bold">Không tìm thấy bộ sưu tập</h2>
+          <p className="text-muted-foreground text-body mt-2">
             {error?.message ?? 'Bộ sưu tập không tồn tại hoặc đã bị xóa.'}
           </p>
           <Link
             to={slug ? `/vendors/${slug}?tab=collections` : '/'}
-            className="mt-6 rounded-xl bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay text-body bg-primary hover:bg-primary-800 mt-6 px-6 py-2.5 font-semibold text-white transition-colors"
           >
             Quay lại danh sách bộ sưu tập
           </Link>
@@ -89,13 +89,13 @@ export function VendorCollectionDetailPage() {
 
           {/* 4. Products in Collection Grid */}
           <section className="my-10">
-            <h2 className="text-foreground mb-6 text-xl font-bold sm:text-2xl">
+            <h2 className="text-foreground text-heading sm:text-title mb-6 font-bold">
               {t('collections.productsInCollection')}
             </h2>
 
             {collectionDetail.products.length === 0 ? (
               <div className="text-muted-foreground py-16 text-center">
-                <p className="text-sm font-medium">{t('collections.emptyProducts')}</p>
+                <p className="text-body font-medium">{t('collections.emptyProducts')}</p>
               </div>
             ) : (
               <>

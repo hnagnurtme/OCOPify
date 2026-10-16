@@ -1,0 +1,17 @@
+import type { paths } from '@repo/api-contract';
+
+/**
+ * The platform-facing half of the product module, narrowed to the six paths
+ * this screen uses. The other seven admin endpoints (variants, images,
+ * certifications, verification) are absent on purpose: moderation reads those
+ * three regions and never writes them, and a path that is not in this map
+ * cannot grow a caller by accident (DR-0016, DR-0018).
+ *
+ * `satisfies Record<string, keyof paths>` is what keeps a typo here a compile
+ * error rather than a 404 at runtime.
+ */
+export const ADMIN_PRODUCT_ENDPOINTS = {
+  PRODUCTS: '/api/v1/admin/products',
+  PRODUCT: '/api/v1/admin/products/{id}',
+  PUBLICATION: '/api/v1/admin/products/{id}/publication',
+} as const satisfies Record<string, keyof paths>;

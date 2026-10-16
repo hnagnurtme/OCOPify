@@ -25,18 +25,22 @@
     "secrets:scan": "if ! command -v gitleaks >/dev/null 2>&1; then echo 'gitleaks is required. Install it from https://github.com/gitleaks/gitleaks.' >&2; exit 1; fi; gitleaks detect --config .gitleaks.toml --no-banner --redact",
     "audit:ci": "node scripts/audit.mjs",
     "prepare": "husky",
-    "lint:ui": "node scripts/check-ui-conventions.mjs"
+    "lint:ui": "node scripts/check-ui-conventions.mjs",
+    "lint:dr": "node scripts/check-decision-records.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.1",
     "@commitlint/config-conventional": "^19.6.0",
+    "@playwright/test": "1.64.1",
     "husky": "^9.1.7",
     "lint-staged": "^15.3.0",
     "prettier": "^3.4.2",
     "prettier-plugin-tailwindcss": "^0.6.9",
+    "tsx": "^4.19.2",
     "turbo": "^2.3.4",
-    "typescript": "^5.7.3",
-    "tsx": "^4.19.2"
+    "typescript": "^5.7.3"
   },
   "pnpm": {
     "overrides": {

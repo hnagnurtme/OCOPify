@@ -3,7 +3,7 @@ interface GoogleIconProps {
   title?: string | undefined;
 }
 
-export function GoogleIcon({ className = 'h-4 w-4', title }: GoogleIconProps) {
+export function GoogleIcon({ className = 'size-4', title }: GoogleIconProps) {
   return (
     <svg
       aria-hidden={title === undefined}

@@ -23,42 +23,43 @@ export function OcopBadge({
     return (
       <span
         className={cn(
-          'text-2xs backdrop-blur-xs shadow-2xs inline-flex items-center gap-1 rounded border border-slate-200/60 bg-white/95 px-2 py-0.5 font-semibold tracking-tight',
+          'text-caption backdrop-blur-xs shadow-2xs border-border/60 inline-flex items-center gap-1 rounded border bg-white/95 px-2 py-0.5 font-semibold tracking-tight',
           starCount === 5
-            ? 'border-amber-300 bg-amber-50/95 font-bold text-amber-700'
-            : 'text-slate-700',
+            ? 'border-ocop-star bg-ocop-star-light/95 text-ocop-star-foreground font-bold'
+            : 'text-foreground-secondary',
           className,
         )}
       >
-        <span>☆ OCOP {starCount}★</span>
+        <Star aria-hidden="true" className="fill-ocop-star text-ocop-star size-2.5" />
+        <span>OCOP {starCount}</span>
       </span>
     );
   }
 
   const sizeClasses = {
-    sm: 'text-[10px] px-1.5 py-0.5 gap-0.5',
-    md: 'text-xs px-2 py-0.5 gap-1',
-    lg: 'text-sm px-2.5 py-1 gap-1.5',
+    sm: 'text-caption px-1.5 py-0.5 gap-0.5',
+    md: 'text-label px-2 py-0.5 gap-1',
+    lg: 'text-body px-2.5 py-1 gap-1.5',
   };
 
   const starIconSizes = {
-    sm: 'h-2.5 w-2.5',
-    md: 'h-3 w-3',
-    lg: 'h-3.5 w-3.5',
+    sm: 'size-2.5',
+    md: 'size-3',
+    lg: 'size-3.5',
   };
 
   // Badge màu sắc theo số sao OCOP
   const colorClasses =
     starCount === 5
-      ? 'bg-amber-500/10 text-amber-700 border-amber-300 font-bold'
+      ? 'bg-ocop-star/10 text-ocop-star-foreground border-ocop-star font-bold'
       : starCount === 4
-        ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 font-semibold'
-        : 'bg-orange-500/10 text-orange-700 border-orange-300 font-medium';
+        ? 'bg-primary-500/10 text-primary border-primary-300 font-semibold'
+        : 'bg-terracotta/10 text-terracotta border-terracotta font-medium';
 
   return (
     <span
       className={cn(
-        'shadow-2xs backdrop-blur-xs inline-flex items-center rounded-full border transition-colors',
+        'shadow-2xs backdrop-blur-xs rounded-pill inline-flex items-center border transition-colors',
         colorClasses,
         sizeClasses[size],
         className,

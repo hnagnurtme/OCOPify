@@ -35,6 +35,12 @@ export type { NewRegion, Region } from './regions.js';
 export { provinces } from './provinces.js';
 export type { NewProvince, Province } from './provinces.js';
 
+export { wards } from './wards.js';
+export type { NewWard, Ward } from './wards.js';
+
+export { banks } from './banks.js';
+export type { Bank, NewBank } from './banks.js';
+
 export { mediaAssets } from './media-assets.js';
 export type {
   MediaAsset,

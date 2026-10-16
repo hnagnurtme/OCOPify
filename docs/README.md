@@ -2,7 +2,7 @@
 title: Tài liệu Kỹ thuật
 description: Mục lục tài liệu thiết kế và quy tắc code của boilerplate
 status: stable
-updated: 2026-09-14
+updated: 2026-10-16
 owner: Platform Team
 ---
 
@@ -31,20 +31,34 @@ Tài liệu chia làm ba nhóm, đọc theo thứ tự khi onboard:
 
 ## 2. Quy tắc Code — [`rules/`](rules/)
 
-| #   | Quy tắc                                            | Áp dụng cho                                   |
-| :-- | :------------------------------------------------- | :-------------------------------------------- |
-| 00  | [Nguyên tắc chung](rules/00-nguyen-tac-chung.md)   | Toàn bộ codebase                              |
-| 01  | [TypeScript & Path Alias](rules/01-typescript.md)  | Toàn bộ code TS                               |
-| 02  | [Backend NestJS](rules/02-backend-nestjs.md)       | `apps/api`                                    |
-| 03  | [Database & Drizzle](rules/03-database-drizzle.md) | Schema, migration                             |
-| 04  | [Frontend React](rules/04-frontend-react.md)       | `apps/web`                                    |
-| 05  | [Mobile Expo](rules/05-mobile-expo.md)             | `apps/mobile`                                 |
-| 06  | [API Design](rules/06-api-design.md)               | Mọi endpoint HTTP                             |
-| 07  | [Security](rules/07-security.md)                   | Toàn bộ codebase                              |
-| 08  | [Testing](rules/08-testing.md)                     | Toàn bộ codebase                              |
-| 09  | [Git & CI](rules/09-git-va-ci.md)                  | Quy trình làm việc                            |
-| 10  | [Infra & DevOps](rules/10-infra-devops.md)         | Hạ tầng, triển khai                           |
-| 11  | [UI & Design System](rules/11-ui-design-system.md) | `apps/web` — token, primitive, Tailwind, icon |
+| #   | Quy tắc                                            | Áp dụng cho                                                       |
+| :-- | :------------------------------------------------- | :---------------------------------------------------------------- |
+| 00  | [Nguyên tắc chung](rules/00-nguyen-tac-chung.md)   | Toàn bộ codebase                                                  |
+| 01  | [TypeScript & Path Alias](rules/01-typescript.md)  | Toàn bộ code TS                                                   |
+| 02  | [Backend NestJS](rules/02-backend-nestjs.md)       | `apps/api`                                                        |
+| 03  | [Database & Drizzle](rules/03-database-drizzle.md) | Schema, migration                                                 |
+| 04  | [Frontend React](rules/04-frontend-react.md)       | `apps/web`                                                        |
+| 05  | [Mobile Expo](rules/05-mobile-expo.md)             | `apps/mobile`                                                     |
+| 06  | [API Design](rules/06-api-design.md)               | Mọi endpoint HTTP                                                 |
+| 07  | [Security](rules/07-security.md)                   | Toàn bộ codebase                                                  |
+| 08  | [Testing](rules/08-testing.md)                     | Toàn bộ codebase                                                  |
+| 09  | [Git & CI](rules/09-git-va-ci.md)                  | Quy trình làm việc                                                |
+| 10  | [Infra & DevOps](rules/10-infra-devops.md)         | Hạ tầng, triển khai                                               |
+| 11  | [UI & Design System](rules/11-ui-design-system.md) | `apps/web` — token, primitive, Tailwind, icon                     |
+| 12  | [AI Agent Protocol](rules/12-ai-agent-protocol.md) | Mọi phiên agent — nguồn chân lý, Figma, CodeGraph, quyền tự quyết |
+
+## 2b. Phối hợp nhiều agent — [`ai/`](ai/)
+
+| File                                                       | Trả lời                                                  |
+| :--------------------------------------------------------- | :------------------------------------------------------- |
+| [`ai/00-orchestration.md`](ai/00-orchestration.md)         | Chia lane, phụ thuộc, worktree, thứ tự merge, phase gate |
+| [`ai/01-agent-roles.md`](ai/01-agent-roles.md)             | Sáu vai agent: đầu vào, đầu ra, model, điều kiện dừng    |
+| [`ai/02-decision-records.md`](ai/02-decision-records.md)   | Khi nào agent phải ghi quyết định, và cưỡng chế bằng gì  |
+| [`ai/03-figma-ui-workflow.md`](ai/03-figma-ui-workflow.md) | Figma → component đạt `lint-ui`, bảng quy đổi token      |
+| [`ai/04-prompt-contracts.md`](ai/04-prompt-contracts.md)   | Prompt mở phiên cho từng lane                            |
+| [`ai/LANES.md`](ai/LANES.md)                               | Bảng sống: lane, chủ, cái đang chặn, câu hỏi mở          |
+
+---
 
 ## 3. Quyết định Kiến trúc — [`adr/`](adr/)
 

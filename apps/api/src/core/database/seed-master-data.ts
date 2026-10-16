@@ -2,13 +2,16 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import * as argon2 from 'argon2';
-import { eq, sql } from 'drizzle-orm';
+import { eq, notInArray, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
 import { loadEnvFile, validateEnv } from '@/config/index.js';
 
 import * as schema from './schema/index.js';
+
+/** `apps/api`, three levels up from `src/core/database`. */
+const API_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 
 // ============================================================================
 // 1. TỪ ĐIỂN 6 VÙNG SINH THÁI & 34 TỈNH THÀNH PHỐ MỚI (NQ 202/2025/QH15)
@@ -49,8 +52,122 @@ interface ProvinceDef {
   name: string;
   regionCode: string;
 }
+interface BankDef {
+  code: string;
+  name: string;
+  shortName: string;
+}
 
-const PROVINCES_34: ProvinceDef[] = [
+/**
+ * The payout banks, as of 2026-10. `name` is the registered name a transfer has
+ * to be addressed to, `shortName` the trading name a narrow column can print.
+ * Not translated: a bank name in English addresses no transfer (plan §10).
+ */
+const BANKS: BankDef[] = [
+  {
+    code: 'VCB',
+    name: 'Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)',
+    shortName: 'Vietcombank',
+  },
+  { code: 'BIDV', name: 'Ngân hàng TMCP Đầu tư và Phát triển Việt Nam (BIDV)', shortName: 'BIDV' },
+  {
+    code: 'VBA',
+    name: 'Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam (Agribank)',
+    shortName: 'Agribank',
+  },
+  {
+    code: 'CTG',
+    name: 'Ngân hàng TMCP Công thương Việt Nam (VietinBank)',
+    shortName: 'VietinBank',
+  },
+  {
+    code: 'TCB',
+    name: 'Ngân hàng TMCP Kỹ thương Việt Nam (Techcombank)',
+    shortName: 'Techcombank',
+  },
+  { code: 'MB', name: 'Ngân hàng TMCP Quân đội (MB)', shortName: 'MB' },
+  { code: 'ACB', name: 'Ngân hàng TMCP Á Châu (ACB)', shortName: 'ACB' },
+  { code: 'VPB', name: 'Ngân hàng TMCP Việt Nam Thịnh Vượng (VPBank)', shortName: 'VPBank' },
+  { code: 'TPB', name: 'Ngân hàng TMCP Tiên Phong (TPBank)', shortName: 'TPBank' },
+  { code: 'STB', name: 'Ngân hàng TMCP Sài Gòn Thương Tín (Sacombank)', shortName: 'Sacombank' },
+  {
+    code: 'HDB',
+    name: 'Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh (HDBank)',
+    shortName: 'HDBank',
+  },
+  { code: 'VIB', name: 'Ngân hàng TMCP Quốc tế Việt Nam (VIB)', shortName: 'VIB' },
+  { code: 'SHB', name: 'Ngân hàng TMCP Sài Gòn — Hà Nội (SHB)', shortName: 'SHB' },
+  { code: 'OCB', name: 'Ngân hàng TMCP Phương Đông (OCB)', shortName: 'OCB' },
+  { code: 'MSB', name: 'Ngân hàng TMCP Hàng hải Việt Nam (MSB)', shortName: 'MSB' },
+  { code: 'SEAB', name: 'Ngân hàng TMCP Đông Nam Á (SeABank)', shortName: 'SeABank' },
+  { code: 'EIB', name: 'Ngân hàng TMCP Xuất Nhập khẩu Việt Nam (Eximbank)', shortName: 'Eximbank' },
+  { code: 'LPB', name: 'Ngân hàng TMCP Lộc Phát Việt Nam (LPBank)', shortName: 'LPBank' },
+  { code: 'NAB', name: 'Ngân hàng TMCP Nam Á (Nam A Bank)', shortName: 'Nam A Bank' },
+  { code: 'ABB', name: 'Ngân hàng TMCP An Bình (ABBANK)', shortName: 'ABBANK' },
+  { code: 'BVB', name: 'Ngân hàng TMCP Bản Việt (BVBank)', shortName: 'BVBank' },
+  { code: 'PVCB', name: 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)', shortName: 'PVcomBank' },
+  { code: 'BAB', name: 'Ngân hàng TMCP Bắc Á (BAC A BANK)', shortName: 'BAC A BANK' },
+  { code: 'VAB', name: 'Ngân hàng TMCP Việt Á (VietABank)', shortName: 'VietABank' },
+  { code: 'KLB', name: 'Ngân hàng TMCP Kiên Long (KienlongBank)', shortName: 'KienlongBank' },
+  { code: 'VCCB', name: 'Ngân hàng TMCP Việt Nam Thương Tín (VietBank)', shortName: 'VietBank' },
+  { code: 'NCB', name: 'Ngân hàng TMCP Quốc Dân (NCB)', shortName: 'NCB' },
+  { code: 'PGB', name: 'Ngân hàng TMCP Thịnh vượng và Phát triển (PGBank)', shortName: 'PGBank' },
+  {
+    code: 'SGICB',
+    name: 'Ngân hàng TMCP Sài Gòn Công Thương (Saigonbank)',
+    shortName: 'Saigonbank',
+  },
+  { code: 'VRB', name: 'Ngân hàng Liên doanh Việt — Nga (VRB)', shortName: 'VRB' },
+  { code: 'CAKE', name: 'Ngân hàng số Cake by VPBank', shortName: 'Cake by VPBank' },
+  { code: 'TIMO', name: 'Ngân hàng số Timo by BVBank', shortName: 'Timo by BVBank' },
+  { code: 'CIMB', name: 'Ngân hàng TNHH MTV CIMB Việt Nam (CIMB)', shortName: 'CIMB' },
+  {
+    code: 'SCVN',
+    name: 'Ngân hàng TNHH MTV Standard Chartered Việt Nam',
+    shortName: 'TNHH MTV Standard Chartered Việt Nam',
+  },
+  {
+    code: 'SHBVN',
+    name: 'Ngân hàng TNHH MTV Shinhan Việt Nam (Shinhan Bank)',
+    shortName: 'Shinhan Bank',
+  },
+  { code: 'HSBC', name: 'Ngân hàng TNHH MTV HSBC Việt Nam', shortName: 'TNHH MTV HSBC Việt Nam' },
+  { code: 'WOO', name: 'Ngân hàng TNHH MTV Woori Việt Nam (Woori Bank)', shortName: 'Woori Bank' },
+  { code: 'UOB', name: 'Ngân hàng TNHH MTV United Overseas Bank Việt Nam (UOB)', shortName: 'UOB' },
+  {
+    code: 'PBVN',
+    name: 'Ngân hàng TNHH MTV Public Việt Nam (Public Bank)',
+    shortName: 'Public Bank',
+  },
+  { code: 'COOPB', name: 'Ngân hàng Hợp tác xã Việt Nam (Co-opBank)', shortName: 'Co-opBank' },
+];
+
+/** One row of `data/administrative-units.json`: a province or one of its wards. */
+interface AdministrativeUnit {
+  code: string;
+  name: string;
+  fullName: string;
+  level: 'PROVINCE' | 'WARD';
+  parentCode: string | null;
+}
+
+/**
+ * The 34 provinces and cities in force after NQ 202/2025/QH15.
+ *
+ * `name` is also the join key against `data/administrative-units.json`, which
+ * is where the wards come from, so the two lists cannot drift apart unnoticed:
+ * the seed reports any province name the dump does not carry.
+ *
+ * It used to hold 40 rows — the 34 plus eight provinces the mergers dissolved
+ * (Quảng Bình, Bình Định, Bình Thuận, Bình Dương, Bà Rịa - Vũng Tàu, Long An,
+ * Tiền Giang, Trà Vinh) — while missing Quảng Trị and Vĩnh Long, two of the
+ * units that survived. `PROVINCE_MAPPING` below sends the old names to the
+ * province each was merged into.
+ *
+ * The letter codes stay: `provinces.code` already holds them, and rows in
+ * other tables point at these provinces by id.
+ */
+const PROVINCES: ProvinceDef[] = [
   // 1. Đồng bằng sông Hồng (6 đơn vị)
   { code: 'HN', name: 'Thành phố Hà Nội', regionCode: 'DBSH' },
   { code: 'HP', name: 'Thành phố Hải Phòng', regionCode: 'DBSH' },
@@ -70,40 +187,42 @@ const PROVINCES_34: ProvinceDef[] = [
   { code: 'LC', name: 'Tỉnh Lào Cai', regionCode: 'TDMNPB' },
   { code: 'TN', name: 'Tỉnh Thái Nguyên', regionCode: 'TDMNPB' },
 
-  // 3. Bắc Trung Bộ & Duyên hải miền Trung (10 đơn vị)
+  // 3. Bắc Trung Bộ & Duyên hải miền Trung (8 đơn vị)
   { code: 'TH', name: 'Tỉnh Thanh Hóa', regionCode: 'BTB_DHMT' },
   { code: 'NA', name: 'Tỉnh Nghệ An', regionCode: 'BTB_DHMT' },
   { code: 'HT', name: 'Tỉnh Hà Tĩnh', regionCode: 'BTB_DHMT' },
-  { code: 'QB', name: 'Tỉnh Quảng Bình', regionCode: 'BTB_DHMT' },
+  { code: 'QT', name: 'Tỉnh Quảng Trị', regionCode: 'BTB_DHMT' },
   { code: 'HUE', name: 'Thành phố Huế', regionCode: 'BTB_DHMT' },
   { code: 'DN', name: 'Thành phố Đà Nẵng', regionCode: 'BTB_DHMT' },
   { code: 'QNG', name: 'Tỉnh Quảng Ngãi', regionCode: 'BTB_DHMT' },
-  { code: 'BDH', name: 'Tỉnh Bình Định', regionCode: 'BTB_DHMT' },
   { code: 'KH', name: 'Tỉnh Khánh Hòa', regionCode: 'BTB_DHMT' },
-  { code: 'BT', name: 'Tỉnh Bình Thuận', regionCode: 'BTB_DHMT' },
 
   // 4. Tây Nguyên (3 đơn vị)
   { code: 'GL', name: 'Tỉnh Gia Lai', regionCode: 'TAY_NGUYEN' },
   { code: 'DLK', name: 'Tỉnh Đắk Lắk', regionCode: 'TAY_NGUYEN' },
   { code: 'LD', name: 'Tỉnh Lâm Đồng', regionCode: 'TAY_NGUYEN' },
 
-  // 5. Đông Nam Bộ (5 đơn vị)
+  // 5. Đông Nam Bộ (3 đơn vị)
   { code: 'HCM', name: 'Thành phố Hồ Chí Minh', regionCode: 'DONG_NAM_BO' },
   { code: 'DNA', name: 'Tỉnh Đồng Nai', regionCode: 'DONG_NAM_BO' },
-  { code: 'BD', name: 'Tỉnh Bình Dương', regionCode: 'DONG_NAM_BO' },
   { code: 'TNIN', name: 'Tỉnh Tây Ninh', regionCode: 'DONG_NAM_BO' },
-  { code: 'BRVT', name: 'Tỉnh Bà Rịa - Vũng Tàu', regionCode: 'DONG_NAM_BO' },
 
-  // 6. Đồng bằng sông Cửu Long (7 đơn vị)
+  // 6. Đồng bằng sông Cửu Long (5 đơn vị)
   { code: 'CT', name: 'Thành phố Cần Thơ', regionCode: 'DBSCL' },
-  { code: 'LA', name: 'Tỉnh Long An', regionCode: 'DBSCL' },
-  { code: 'TG', name: 'Tỉnh Tiền Giang', regionCode: 'DBSCL' },
   { code: 'DT', name: 'Tỉnh Đồng Tháp', regionCode: 'DBSCL' },
   { code: 'AG', name: 'Tỉnh An Giang', regionCode: 'DBSCL' },
+  { code: 'VL', name: 'Tỉnh Vĩnh Long', regionCode: 'DBSCL' },
   { code: 'CM', name: 'Tỉnh Cà Mau', regionCode: 'DBSCL' },
-  { code: 'TV', name: 'Tỉnh Trà Vinh', regionCode: 'DBSCL' },
 ];
 
+/**
+ * Crawler province names to the province that survived the 2025 mergers.
+ *
+ * The crawl predates NQ 202/2025/QH15, so it still names provinces that no
+ * longer exist. Each one points at the unit it was merged into; dropping those
+ * stores instead would lose a large part of the catalogue, and keeping the old
+ * names as provinces would put a dissolved province in a courier address.
+ */
 const PROVINCE_MAPPING: Record<string, string> = {
   'Hà Nội': 'HN',
   'Hải Phòng': 'HP',
@@ -133,18 +252,18 @@ const PROVINCE_MAPPING: Record<string, string> = {
   'Thanh Hóa': 'TH',
   'Nghệ An': 'NA',
   'Hà Tĩnh': 'HT',
-  'Quảng Bình': 'QB',
-  'Quảng Trị': 'QB',
+  'Quảng Bình': 'QT',
+  'Quảng Trị': 'QT',
   'Thừa Thiên Huế': 'HUE',
   Huế: 'HUE',
   'Đà Nẵng': 'DN',
   'Quảng Nam': 'DN',
   'Quảng Ngãi': 'QNG',
-  'Bình Định': 'BDH',
-  'Phú Yên': 'BDH',
+  'Bình Định': 'GL',
+  'Phú Yên': 'DLK',
   'Khánh Hòa': 'KH',
   'Ninh Thuận': 'KH',
-  'Bình Thuận': 'BT',
+  'Bình Thuận': 'LD',
   'Kon Tum': 'GL',
   'Gia Lai': 'GL',
   'Đắk Lắk': 'DLK',
@@ -152,16 +271,16 @@ const PROVINCE_MAPPING: Record<string, string> = {
   'Lâm Đồng': 'LD',
   'Bình Phước': 'DNA',
   'Tây Ninh': 'TNIN',
-  'Bình Dương': 'BD',
+  'Bình Dương': 'HCM',
   'Đồng Nai': 'DNA',
-  'Bà Rịa - Vũng Tàu': 'BRVT',
+  'Bà Rịa - Vũng Tàu': 'HCM',
   'TP. Hồ Chí Minh': 'HCM',
   'Hồ Chí Minh': 'HCM',
-  'Long An': 'LA',
-  'Tiền Giang': 'TG',
-  'Bến Tre': 'TG',
-  'Trà Vinh': 'TV',
-  'Vĩnh Long': 'DT',
+  'Long An': 'TNIN',
+  'Tiền Giang': 'DT',
+  'Bến Tre': 'VL',
+  'Trà Vinh': 'VL',
+  'Vĩnh Long': 'VL',
   'Đồng Tháp': 'DT',
   'An Giang': 'AG',
   'Kiên Giang': 'AG',
@@ -260,19 +379,18 @@ async function main() {
   const pool = new Pool({ connectionString: env.MIGRATION_DATABASE_URL, max: 2 });
   const db = drizzle(pool, { schema, casing: 'snake_case' });
 
+  /*
+   * The crawler dataset is not in the repository: it is ~360 products with
+   * media, produced by a separate scraper. The path was a literal pointing at
+   * one developer's home directory, so the recipe could not run anywhere else —
+   * and it threw before the regions and provinces below, which are declared in
+   * this file and need no dataset at all. Reference data is what the onboarding
+   * wizard reads, so it must not depend on a file only one machine has.
+   */
   const datasetPath = path.resolve(
-    '/Users/luongvanvo/Documents/DUT/KY 7/PBL6/crawler/data/output/ocop_master_dataset.json',
+    process.env['OCOP_MASTER_DATASET'] ?? path.join(API_ROOT, 'data/ocop_master_dataset.json'),
   );
-
-  if (!fs.existsSync(datasetPath)) {
-    throw new Error(`Tập tin dataset không tồn tại tại: ${datasetPath}`);
-  }
-
-  process.stdout.write(`Đang đọc dữ liệu từ ${datasetPath}...\n`);
-  const rawData = fs.readFileSync(datasetPath, 'utf-8');
-  const masterData = JSON.parse(rawData) as MasterDataset;
-
-  process.stdout.write(`Đã đọc thành công master dataset. Bắt đầu seed vào database...\n`);
+  const hasDataset = fs.existsSync(datasetPath);
 
   try {
     // ------------------------------------------------------------------------
@@ -328,7 +446,7 @@ async function main() {
 
     const provinceIdMap = new Map<string, string>();
 
-    for (const p of PROVINCES_34) {
+    for (const p of PROVINCES) {
       const regionId = regionIdMap.get(p.regionCode);
       if (!regionId) continue;
 
@@ -347,6 +465,149 @@ async function main() {
         .returning();
       if (inserted) provinceIdMap.set(p.code, inserted.id);
     }
+
+    /*
+     * Provinces dissolved by the mergers stay as rows and lose `is_active`:
+     * other tables point at them by id, and an application submitted last month
+     * named one of them. Deactivated keeps the history readable while taking
+     * the province out of every public list, which a DELETE could not do.
+     */
+    const retired = await db
+      .update(schema.provinces)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(
+        notInArray(
+          schema.provinces.code,
+          PROVINCES.map((p) => p.code),
+        ),
+      )
+      .returning({ code: schema.provinces.code });
+
+    if (retired.length > 0) {
+      process.stdout.write(
+        `   Đã tắt ${String(retired.length)} tỉnh không còn trong bản đồ hành chính: ` +
+          `${retired.map((r) => r.code).join(', ')}.\n`,
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // B2. Seed phường/xã và danh mục ngân hàng nhận tiền
+    // ------------------------------------------------------------------------
+    /*
+     * The ward list comes from `data/administrative-units.json`, a committed
+     * dump of the 34 provinces and their 3,321 wards — the same file the `rts`
+     * repository migrates from. A committed file rather than a call to a public
+     * API: CI has no outbound internet, and a division list that changes under a
+     * running seed is worse than one that changes in a review.
+     *
+     * The dump keys provinces by their numeric code, this repository by letter
+     * code, so the join goes through the province name. A name in the dump that
+     * this seed does not know is reported rather than skipped silently: it means
+     * the two lists have drifted, and a missing province means missing wards.
+     */
+    const unitsPath = path.resolve(
+      process.env['OCOP_ADMIN_UNITS'] ?? path.join(API_ROOT, 'data/administrative-units.json'),
+    );
+
+    if (fs.existsSync(unitsPath)) {
+      const units = JSON.parse(fs.readFileSync(unitsPath, 'utf-8')) as AdministrativeUnit[];
+
+      const provinceCodeByDumpCode = new Map<string, string>();
+      const unknownProvinces: string[] = [];
+
+      for (const unit of units) {
+        if (unit.level !== 'PROVINCE') continue;
+
+        const known = PROVINCES.find((p) => p.name === unit.name);
+        if (known === undefined) {
+          unknownProvinces.push(unit.name);
+          continue;
+        }
+        provinceCodeByDumpCode.set(unit.code, known.code);
+      }
+
+      if (unknownProvinces.length > 0) {
+        process.stdout.write(
+          `   CẢNH BÁO: dump có tỉnh mà PROVINCES không có: ${unknownProvinces.join(', ')}. ` +
+            `Phường/xã của chúng không được nạp.\n`,
+        );
+      }
+
+      let seededWards = 0;
+      let orphanWards = 0;
+
+      for (const unit of units) {
+        if (unit.level !== 'WARD' || unit.parentCode === null) continue;
+
+        const provinceCode = provinceCodeByDumpCode.get(unit.parentCode);
+        const provinceId = provinceCode === undefined ? undefined : provinceIdMap.get(provinceCode);
+
+        if (provinceId === undefined) {
+          orphanWards += 1;
+          continue;
+        }
+
+        await db
+          .insert(schema.wards)
+          .values({ code: unit.code, name: unit.name, provinceId, isActive: true })
+          .onConflictDoUpdate({
+            target: schema.wards.code,
+            set: { name: unit.name, provinceId, isActive: true },
+          });
+        seededWards += 1;
+      }
+
+      process.stdout.write(
+        `   Đã nạp ${String(seededWards)} phường/xã từ ${unitsPath}` +
+          (orphanWards > 0 ? `, bỏ qua ${String(orphanWards)} phường không khớp tỉnh` : '') +
+          `.\n`,
+      );
+    } else {
+      process.stdout.write(
+        `   Bỏ qua phường/xã: không có dump tại ${unitsPath}. ` + `Đặt OCOP_ADMIN_UNITS để nạp.\n`,
+      );
+    }
+
+    process.stdout.write(`   Đang nạp ${String(BANKS.length)} ngân hàng nhận tiền...\n`);
+
+    for (const [position, bank] of BANKS.entries()) {
+      await db
+        .insert(schema.banks)
+        .values({
+          code: bank.code,
+          name: bank.name,
+          shortName: bank.shortName,
+          sortOrder: position,
+          isActive: true,
+        })
+        .onConflictDoUpdate({
+          target: schema.banks.code,
+          set: {
+            name: bank.name,
+            shortName: bank.shortName,
+            sortOrder: position,
+            isActive: true,
+          },
+        });
+    }
+
+    /*
+     * Everything from here on is built from the crawler dataset. Without it the
+     * run stops here, successfully: the reference data above is seeded, which is
+     * what /api/v1/provinces and the wizard's address step need.
+     */
+    if (!hasDataset) {
+      process.stdout.write(
+        `\nDataset không có tại ${datasetPath}, nên dừng sau phần dữ liệu tham chiếu.\n` +
+          `Đã nạp: 6 vùng sinh thái, ${String(provinceIdMap.size)} tỉnh thành, ` +
+          `${String(BANKS.length)} ngân hàng.\n` +
+          `Nạp tiếp danh mục, HTX và sản phẩm: đặt OCOP_MASTER_DATASET trỏ tới ocop_master_dataset.json.\n`,
+      );
+      return;
+    }
+
+    process.stdout.write(`Đang đọc dữ liệu từ ${datasetPath}...\n`);
+    const masterData = JSON.parse(fs.readFileSync(datasetPath, 'utf-8')) as MasterDataset;
 
     // ------------------------------------------------------------------------
     // C. Seed Categories (Cây 2 cấp)
@@ -451,6 +712,59 @@ async function main() {
         .returning();
 
       if (inserted) storeIdToVendorId.set(s.id, inserted.id);
+
+      /*
+       * One login per cooperative, and an ACTIVE membership to go with it.
+       * The row in `users` is not enough on its own: `resolveUserContext` reads
+       * `vendor_memberships`, and `defineAbilityFor` opens nothing without an
+       * `activeVendorId`, so a seeded account without a membership can sign in
+       * and then find every gian hàng screen closed.
+       *
+       * The address is derived from the slug so the credential list in
+       * `docs/seed-accounts.md` can be regenerated from the dataset alone.
+       */
+      if (inserted) {
+        const vendorEmail = `${vendorSlug}@vendor.ocopify.test`;
+
+        const [vendorUser] = await db
+          .insert(schema.users)
+          .values({
+            email: vendorEmail,
+            fullName: `Chủ gian hàng ${s.store_name}`,
+            phoneNumber: s.contact_phone ?? null,
+            role: 'VENDOR_ADMIN',
+            vendorId: inserted.id,
+            passwordHash,
+            isEmailVerified: true,
+          })
+          .onConflictDoUpdate({
+            target: schema.users.email,
+            set: {
+              fullName: `Chủ gian hàng ${s.store_name}`,
+              role: 'VENDOR_ADMIN',
+              vendorId: inserted.id,
+              passwordHash,
+              isActive: true,
+              isEmailVerified: true,
+            },
+          })
+          .returning();
+
+        if (vendorUser) {
+          await db
+            .insert(schema.vendorMemberships)
+            .values({
+              userId: vendorUser.id,
+              vendorId: inserted.id,
+              role: 'OWNER',
+              status: 'ACTIVE',
+            })
+            .onConflictDoUpdate({
+              target: [schema.vendorMemberships.userId, schema.vendorMemberships.vendorId],
+              set: { role: 'OWNER', status: 'ACTIVE' },
+            });
+        }
+      }
     }
 
     // ------------------------------------------------------------------------
@@ -517,6 +831,12 @@ async function main() {
         .onConflictDoUpdate({
           target: schema.products.slug,
           set: {
+            // Re-running the seed must pick up an edited dataset, not just flip the status.
+            name: p.name,
+            summary: p.short_description ?? p.name,
+            description: p.description ?? p.short_description ?? p.name,
+            categoryId,
+            vendorId,
             status: 'PUBLISHED',
             isFeatured,
             updatedAt: sql`now()`,

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { RouteGuard } from '@/app/components/route-guard';
 import { useAuthStore } from '@/entities/session';
-import { AbilityProvider } from '@/features/auth';
+import { AbilityProvider } from '@/entities/session';
 
 function ProtectedPage() {
   return <div data-testid="protected-page">Protected Content</div>;

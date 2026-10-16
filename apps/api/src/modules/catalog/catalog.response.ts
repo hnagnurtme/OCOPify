@@ -38,10 +38,27 @@ export const RegionSummarySchema = z.object({
 });
 
 export const ProvinceSummarySchema = z.object({
+  /*
+   * The id is here because every write that names a province takes one:
+   * `CreateProductDto.originProvinceId` and `UpdateVendorProfileDto.provinceId`
+   * are both UUIDs, and this is the only endpoint that lists provinces. Without
+   * it a form could show the list and still not submit (DR-0015).
+   */
   id: z.string().uuid(),
   code: z.string(),
   name: z.string(),
   regionCode: z.string(),
+});
+
+export const WardSummarySchema = z.object({
+  code: z.string(),
+  name: z.string(),
+});
+
+export const BankSummarySchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  shortName: z.string(),
 });
 
 export class CategorySummaryListResponseDto extends createZodDto(
@@ -54,6 +71,14 @@ export class RegionSummaryListResponseDto extends createZodDto(
 
 export class ProvinceSummaryListResponseDto extends createZodDto(
   z.object({ data: z.array(ProvinceSummarySchema) }),
+) {}
+
+export class WardSummaryListResponseDto extends createZodDto(
+  z.object({ data: z.array(WardSummarySchema) }),
+) {}
+
+export class BankSummaryListResponseDto extends createZodDto(
+  z.object({ data: z.array(BankSummarySchema) }),
 ) {}
 
 export class AdminCategoryResponseListResponseDto extends createZodDto(

@@ -30,6 +30,7 @@ export function RouteGuard({
 }: RouteGuardProps): React.ReactNode {
   const status = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
+  const hasActiveVendor = useAuthStore((s) => s.sessionContext?.activeVendorId != null);
   const location = useLocation();
   const ability = useAbility();
 
@@ -53,8 +54,10 @@ export function RouteGuard({
    * entry has no stated requirement, and being signed in is then enough —
    * inventing one would lock out a page by omission.
    */
-  const check = checkAbility ?? guardFor(location.pathname);
-  if (check !== undefined && !check(ability)) {
+  const check = checkAbility
+    ? (candidate: AppAbility) => checkAbility(candidate)
+    : guardFor(location.pathname);
+  if (check !== undefined && !check(ability, { hasActiveVendor })) {
     return <Navigate to="/" replace />;
   }
 

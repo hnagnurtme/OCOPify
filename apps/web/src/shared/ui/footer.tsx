@@ -8,28 +8,28 @@ export function StorefrontFooter() {
   const { t } = useTranslation('home');
 
   return (
-    <footer className="border-border border-t bg-white text-slate-700">
+    <footer className="border-border text-foreground-secondary border-t bg-white">
       {/* 4-column Container matching Figma 185:3608 / 264:9814 */}
-      <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div className="max-w-storefront mx-auto px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Cột 1: Brand & Contact matching Figma 59:2843 */}
           <div className="flex flex-col">
             <OcopifyLogo variant="full" size="md" />
-            <p className="text-muted-foreground mt-4 text-xs leading-relaxed">
+            <p className="text-muted-foreground text-label mt-4 leading-relaxed">
               {t('footer.brandDescription')}
             </p>
 
-            <div className="mt-6 flex flex-col gap-2.5 text-xs text-slate-600">
+            <div className="text-label text-foreground-secondary mt-6 flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
-                <Phone className="text-primary h-4 w-4 shrink-0" />
+                <Phone className="text-primary size-4 shrink-0" />
                 <span>{t('footer.hotline')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="text-primary h-4 w-4 shrink-0" />
+                <Mail className="text-primary size-4 shrink-0" />
                 <span>{t('footer.email')}</span>
               </div>
               <div className="flex items-center gap-2">
-                <MapPin className="text-primary h-4 w-4 shrink-0" />
+                <MapPin className="text-primary size-4 shrink-0" />
                 <span>{t('footer.address')}</span>
               </div>
             </div>
@@ -37,8 +37,8 @@ export function StorefrontFooter() {
 
           {/* Cột 2: Hỗ trợ khách hàng matching Figma 59:2866 */}
           <div>
-            <h4 className="text-foreground text-sm font-bold">{t('footer.supportHeading')}</h4>
-            <ul className="text-muted-foreground mt-4 space-y-2.5 text-xs">
+            <h4 className="text-foreground text-body font-bold">{t('footer.supportHeading')}</h4>
+            <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
                 <Link to="/help" className="hover:text-primary transition-colors">
                   {t('footer.helpFaq')}
@@ -64,8 +64,8 @@ export function StorefrontFooter() {
 
           {/* Cột 3: Về OCOPify matching Figma 59:2880 */}
           <div>
-            <h4 className="text-foreground text-sm font-bold">{t('footer.aboutHeading')}</h4>
-            <ul className="text-muted-foreground mt-4 space-y-2.5 text-xs">
+            <h4 className="text-foreground text-body font-bold">{t('footer.aboutHeading')}</h4>
+            <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
                 <Link to="/about" className="hover:text-primary transition-colors">
                   {t('footer.aboutProgram')}
@@ -91,8 +91,10 @@ export function StorefrontFooter() {
 
           {/* Cột 4: Hợp tác & Chứng nhận thanh toán matching Figma 59:2894 */}
           <div>
-            <h4 className="text-foreground text-sm font-bold">{t('footer.cooperationHeading')}</h4>
-            <ul className="text-muted-foreground mt-4 space-y-2.5 text-xs">
+            <h4 className="text-foreground text-body font-bold">
+              {t('footer.cooperationHeading')}
+            </h4>
+            <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
                 <Link to="/vendor/register" className="hover:text-primary transition-colors">
                   {t('footer.vendorRegister')}
@@ -106,7 +108,7 @@ export function StorefrontFooter() {
             </ul>
 
             <div className="mt-6">
-              <h5 className="text-foreground text-[11px] font-bold uppercase tracking-wider">
+              <h5 className="text-foreground text-caption font-bold uppercase tracking-wider">
                 {t('footer.certificationsHeading')}
               </h5>
 
@@ -115,7 +117,7 @@ export function StorefrontFooter() {
                 <img
                   src="/footer-certifications-payments.png"
                   alt={t('footer.certificationsAlt')}
-                  className="w-full max-w-[280px] object-contain"
+                  className="max-w-70 w-full object-contain"
                   loading="lazy"
                 />
               </div>
@@ -124,7 +126,7 @@ export function StorefrontFooter() {
         </div>
 
         {/* Bottom Bar matching Figma */}
-        <div className="border-border/60 text-muted-foreground mt-10 border-t pt-6 text-center text-xs">
+        <div className="border-border/60 text-muted-foreground text-label mt-10 border-t pt-6 text-center">
           <p>{t('footer.copyright')}</p>
         </div>
       </div>

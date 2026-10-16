@@ -22,7 +22,6 @@ export const legalStepSchema = createVendorApplicationSchema.pick({
   legalRepName: true,
   legalRepCccd: true,
   addressProvince: true,
-  addressDistrict: true,
   addressWard: true,
   addressDetail: true,
 });
@@ -32,9 +31,9 @@ export const storefrontStepSchema = createVendorApplicationSchema.pick({
   brandName: true,
   hotlineZaloEnabled: true,
   pickupAddressProvince: true,
-  pickupAddressDistrict: true,
   pickupAddressWard: true,
   pickupAddressDetail: true,
+  bankCode: true,
   bankName: true,
   bankAccountNumber: true,
   bankAccountHolder: true,

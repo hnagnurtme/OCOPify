@@ -80,7 +80,7 @@ Lý do cần `disable`: trong ApprovalsTab, nút `Phê duyệt` ẩn đi làm Co
 
 Xem §4. Đây là lý do wizard không thể bắt đầu bằng việc viết page. Phần lớn đã có sẵn ở `/Users/anhnon/Viot/rts`, nên đây là việc port chứ không phải thiết kế.
 
-### 2.7b. Nền design system vừa được đặt, 682 vi phạm đang chờ dọn
+### 2.7b. Nền design system vừa được đặt, 864 vi phạm đang chờ dọn
 
 Đã port vào repo: `docs/rules/11-ui-design-system.md`, `scripts/check-ui-conventions.mjs`, `just lint-ui`, và `apps/web/src/app/styles/globals.css` dựng lại theo kiến trúc hai tầng (ramp `primary-50..950`/`base-*`/`success`/`warning`/`danger`/`info` → token ngữ nghĩa) kèm dark mode và thang radius / type / elevation.
 
@@ -89,30 +89,32 @@ Hai công tắc **chưa** bật, cố ý:
 - `--color-*: initial` trong `@theme` (đóng palette, làm `bg-slate-500` không compile được nữa).
 - `lint-ui` trong recipe `verify`.
 
-Lý do: `node scripts/check-ui-conventions.mjs` đang báo **682 vi phạm trên 64 file**. Bật ngay là CI đỏ và không ai merge được gì. Phân bố:
+Lý do: `node scripts/check-ui-conventions.mjs` đang báo **864 vi phạm trên 64 file**. Bật ngay là CI đỏ và không ai merge được gì. Phân bố:
 
 | Nhóm                                                               |  Số | Việc phải làm                                                                                  |
 | :----------------------------------------------------------------- | --: | :--------------------------------------------------------------------------------------------- |
-| B2 cỡ chữ ngoài thang (`text-sm`, `text-xl`…)                      | 106 | → `text-body` / `text-label` / `text-heading` / `text-title` / `text-display` / `text-caption` |
-| B4 icon viết `h-N w-N`                                             | 104 | → `size-N`                                                                                     |
-| A2 radius ngoài thang (`rounded-lg`, `rounded-2xl`…)               |  79 | → `rounded-control` / `surface` / `overlay` / `inner` / `pill`                                 |
-| A4 palette Tailwind mặc định (`bg-slate-100`, `text-emerald-600`…) |  41 | → token dự án                                                                                  |
-| A5 arbitrary length (`-[16px]`)                                    |  17 | → khai token trong `@theme`                                                                    |
-| A2 shadow ngoài thang (`shadow-sm`…)                               |  12 | → `shadow-raised` / `floating` / `overlay`                                                     |
-| A4 màu hard-code `[#...]`                                          |   3 | → token                                                                                        |
-| C4 emoji trên giao diện                                            |   1 | → icon `lucide-react` + token màu                                                              |
+| B2 cỡ chữ ngoài thang (`text-sm`, `text-xl`…)                      | 243 | → `text-body` / `text-label` / `text-heading` / `text-title` / `text-display` / `text-caption` |
+| A2 radius ngoài thang (`rounded-lg`, `rounded-2xl`…)               | 179 | → `rounded-control` / `surface` / `overlay` / `inner` / `pill`                                 |
+| B4 icon viết `h-N w-N`                                             | 173 | → `size-N`                                                                                     |
+| A4 palette Tailwind mặc định (`bg-slate-100`, `text-emerald-600`…) | 144 | → token dự án                                                                                  |
+| A4 màu hard-code `[#...]`                                          |  57 | → token                                                                                        |
+| A5 arbitrary length (`-[16px]`)                                    |  33 | → khai token trong `@theme`                                                                    |
+| A2 shadow ngoài thang (`shadow-sm`…)                               |  26 | → `shadow-raised` / `floating` / `overlay`                                                     |
+| C4 emoji trên giao diện                                            |   9 | → icon `lucide-react` + token màu                                                              |
 
-Dọn theo từng PR, mỗi PR một nhóm, bắt đầu từ B4 và A2 (cơ học, không đổi hình). Hết 682 thì bật hai công tắc trong cùng một PR.
+Phân bố theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1. Script đếm một vi phạm cho mỗi cặp (dòng, luật), nên một dòng khớp hai luật bị đếm hai lần — con số cơ sở chốt trong `docs/ai/LANES.md` §1 theo đúng cách đếm đó.
+
+Dọn theo từng PR, mỗi PR một nhóm, bắt đầu từ B4 và A2 (cơ học, không đổi hình). Hết 864 thì bật hai công tắc trong cùng một PR.
 
 Ba token cũ (`surface-subtlest`, `gold-*`, `text-2xs`) hiện là alias có đánh dấu `TODO(ui-tokens)` trong `globals.css` để 33 call site đang dùng không vỡ — thay call site rồi xoá block alias.
 
 ### 2.8. Hợp đồng lệch Figma ở ba chỗ (cần migration)
 
-| Figma                                                                                    | Hợp đồng hiện tại                                                                                | Phải làm                                                                                                                                                                             |
-| :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bước 4 — `Địa chỉ lấy hàng` có đủ Tỉnh/Thành · Quận/Huyện · Phường/Xã · Địa chỉ chi tiết | `vendor_applications` chỉ có `pickupAddressDetail`; 4 cột `address*` là địa chỉ pháp lý          | Thêm `pickup_address_province`, `pickup_address_district`, `pickup_address_ward` + nới `createVendorApplicationSchema`                                                               |
-| Bước 4 — checkbox `Số này đã đăng ký Zalo để nhận thông báo đơn hàng tự động`            | không có cột                                                                                     | Thêm `hotline_zalo_enabled boolean not null default false`                                                                                                                           |
-| Bước 2 — placeholder `10 hoặc 13 số` cho mã số thuế                                      | `TAX_ID_REGEX = /^[0-9]{10}(-[0-9]{3})?$/` chỉ nhận dạng `0101234567-001`, không nhận 13 số liền | Chốt một dạng. Khuyến nghị: backend chuẩn hoá — nhận cả `0101234567001` và `0101234567-001`, lưu dạng có gạch; đổi placeholder Figma thành `10 số, hoặc 13 số cho đơn vị trực thuộc` |
+| Figma                                                                                    | Hợp đồng hiện tại                                                                                  | Phải làm                                                                                                                                                                                                                          |
+| :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bước 4 — `Địa chỉ lấy hàng` có đủ Tỉnh/Thành · Quận/Huyện · Phường/Xã · Địa chỉ chi tiết | `vendor_applications` có `pickup_address_province`, `pickup_address_ward`, `pickup_address_detail` | **Đã làm, hai cấp không ba** — [DR-0002](../docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md). Cấp quận/huyện không còn trong bản đồ hành chính, nên Figma sai ở đây; cột `pickup_address_district` đã bị bỏ ở migration `0016` |
+| Bước 4 — checkbox `Số này đã đăng ký Zalo để nhận thông báo đơn hàng tự động`            | không có cột                                                                                       | Thêm `hotline_zalo_enabled boolean not null default false`                                                                                                                                                                        |
+| Bước 2 — placeholder `10 hoặc 13 số` cho mã số thuế                                      | `TAX_ID_REGEX = /^[0-9]{10}(-[0-9]{3})?$/` chỉ nhận dạng `0101234567-001`, không nhận 13 số liền   | Chốt một dạng. Khuyến nghị: backend chuẩn hoá — nhận cả `0101234567001` và `0101234567-001`, lưu dạng có gạch; đổi placeholder Figma thành `10 số, hoặc 13 số cho đơn vị trực thuộc`                                              |
 
 Chú ý hai chỗ **không** lệch, đừng sửa: logo và ảnh bìa gian hàng đi qua bảng `vendor_application_documents` với `DOCUMENT_TYPES` đã có `STORE_LOGO`, `STORE_COVER`; chứng nhận OCOP nhiều bản đi qua `vendor_application_products` với endpoint `POST/PUT/DELETE :id/products`.
 
@@ -188,7 +190,7 @@ Port kèm 3 dependency `apps/web` chưa có: `class-variance-authority` (rule 11
 | :---------------- | :-------------------------------------------------------------------------------------------- |
 | `upload-progress` | nhịp 2 của luồng R2 (§8) cần `onprogress`; `file-input` của `rts` nhận file, chưa biết upload |
 | `tax-id-field`    | định dạng mã số thuế 10 / 13 số theo luật chốt ở §2.8, dựng trên `input`                      |
-| `address-select`  | 4 cấp Tỉnh → Quận → Phường → chi tiết, load theo tầng, reset cấp dưới khi cấp trên đổi        |
+| `address-select`  | 2 cấp Tỉnh → Phường/Xã → chi tiết, load theo tầng, reset cấp dưới khi cấp trên đổi (DR-0002)  |
 
 Không primitive nào nhận `h-*` hay `w-[88px]` từ call site: chiều cao đặt bằng prop `size` (rule 11 §B3). `file-input` không biết `DocumentType` là gì — nó nhận `accept`/`maxSizeBytes`/`onSelected`; ánh xạ sang `DOCUMENT_TYPES` là việc của feature (rule 04 §A4).
 
@@ -226,7 +228,7 @@ Backend validate `expiresAt > issuedDate`. FE validate cùng luật bằng cùng
 
 Dòng nhắc đó không phải trang trí: lệch tên chủ tài khoản là lý do hoàn tiền thất bại phổ biến nhất. Nếu `bankAccountHolder` khác `legalName` và khác `legalRepName` sau khi bỏ dấu và viết hoa, hiện cảnh báo vàng — cảnh báo, không chặn, vì tên trên sao kê ngân hàng có thể viết tắt.
 
-Địa chỉ 4 cấp: `Tỉnh/Thành` và `Quận/Huyện` lấy từ dữ liệu đã có (`apps/api/src/core/database/schema/provinces.ts`), load theo tầng; chọn lại tỉnh thì reset quận và phường, nếu không sẽ gửi lên một tổ hợp không tồn tại.
+Địa chỉ 2 cấp: `Tỉnh/Thành` từ `GET /api/v1/provinces`, `Phường/Xã` từ `GET /api/v1/wards?provinceCode=`, load theo tầng; chọn lại tỉnh thì reset phường, nếu không sẽ gửi lên một tổ hợp không tồn tại. Cấp quận/huyện đã bỏ — [DR-0002](../docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md). Ngân hàng từ `GET /api/v1/banks`, và trường gửi lên là `bankCode` kèm `bankName` — [DR-0003](../docs/ai/decisions/0003-danh-muc-ngan-hang-nhan-tien.md).
 
 **Nộp hồ sơ.** `POST :id/submit`. Trước khi gọi, hiện một `dialog` liệt kê đúng những gì còn thiếu, mỗi mục là một link `scrollIntoView` + `focus()` tới control đó ở bước tương ứng. Không toast `Vui lòng điền đầy đủ`.
 
@@ -305,7 +307,7 @@ Mọi gọi API qua `lib/http/client.ts`. `fetch` thô và `axios` trong feature
 
 **Upload R2 ba nhịp, không hai.** `POST :id/documents/presigned-url` → `PUT` thẳng lên R2 bằng URL vừa nhận → `POST :id/documents/confirm` để lưu metadata. Nhịp giữa **không** đi qua `lib/http/client.ts`: nó là một request tới R2, không mang access token của mình. Viết một hàm riêng trong `features/vendor-onboarding/api/upload-document.ts` dùng `XMLHttpRequest` để có `onprogress` cho thanh tiến trình.
 
-Giới hạn: backend chặn 10MB và 4 MIME type (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`). Figma ghi `PNG, JPG tối đa 5MB`. Chốt một số và sửa chỗ còn lại — khuyến nghị giữ 10MB của backend vì ảnh chụp giấy ĐKKD từ điện thoại thường 6–8MB, và đổi dòng chữ trong Figma.
+Giới hạn: backend chặn 10MB và 4 MIME type (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`). Figma ghi `PNG, JPG tối đa 5MB`. **Đã chốt 10MB** — [DR-0001](../docs/ai/decisions/0001-gioi-han-file-upload-10mb.md). Code hai phía đã đúng và FE sinh dòng hướng dẫn từ `MAX_DOCUMENT_SIZE_BYTES`; việc còn lại là sửa dòng chữ trong Figma thành `PNG, JPG, WEBP, PDF — tối đa 10MB`.
 
 Nếu nhịp 3 thất bại sau khi nhịp 2 đã xong thì có một file rác trên R2 không có bản ghi. Cho nút `Thử lại` gọi lại `confirm` với cùng `storageKey`, đừng upload lại từ đầu.
 
@@ -365,7 +367,7 @@ Một bước của luồng xong khi:
 1. `just typecheck` và `just lint` sạch — `--max-warnings=0` như CI.
 2. Boundary xanh: `lib/auth` không import `entities`; `shared/ui/can-action.tsx` không import `features`; mọi import xuyên feature đi qua `index.ts`.
 3. Không raw `<button>` / `<input>` / `<select>` / `<textarea>` ngoài `shared/ui`.
-   3b. `node scripts/check-ui-conventions.mjs` sạch **cho những file PR chạm vào** — không hex, không palette Tailwind mặc định, không arbitrary px, không radius / cỡ chữ / shadow ngoài thang, không `h-4 w-4`, không emoji. File mới không được thêm vi phạm vào con số 682 ở §2.7b.
+   3b. `node scripts/check-ui-conventions.mjs` sạch **cho những file PR chạm vào** — không hex, không palette Tailwind mặc định, không arbitrary px, không radius / cỡ chữ / shadow ngoài thang, không `h-4 w-4`, không emoji. File mới không được thêm vi phạm vào con số 864 ở §2.7b.
 4. Không `any`, không `@ts-ignore`, không `as never` — kể cả trong `test/`.
 5. Type response lấy từ `@repo/api-contract`; luật validate lấy từ `@repo/shared-types` (§6); `just contract` đã chạy nếu DTO đổi.
 6. Mọi chuỗi UI có mặt ở cả `vi` và `en`.
@@ -392,7 +394,7 @@ Một bước của luồng xong khi:
 | 8    | §5.4 + §5.5 ApprovalsTab, chi tiết, ba modal, màn SLA quá hạn                                                                                         | Dựng được trên `data-table` và `dialog` đã có; phần lớn là wiring                                  |
 | 9    | §2.5 `SupportModal`, §2.6 dọn component mồ côi, §5.1 `/register` phân nhánh                                                                           | Nhỏ, độc lập, nhưng phải xong trước khi mở luồng cho HTX thật                                      |
 | 10   | E2E smoke: F5 giữa bước 3 · deep link `?step=` sau F5 · nộp hồ sơ hai lần · `NEED_INFO` → sửa → `RESUBMITTED` → `ACCEPTED` · upload mất mạng ở nhịp 2 | Năm kịch bản này là nơi wizard thật sự vỡ                                                          |
-| 11   | Dọn 682 vi phạm `lint-ui` (§2.7b), rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`                                                        | Chạy song song được với mọi bước trên; chỉ phải xong trước khi nói design system đã được cưỡng chế |
+| 11   | Dọn 864 vi phạm `lint-ui` (§2.7b), rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`                                                        | Chạy song song được với mọi bước trên; chỉ phải xong trước khi nói design system đã được cưỡng chế |
 
 Bước 1 không gộp vào bước nào khác và không chạy song song với bước 2. Nó là một PR backend riêng, merge trước, vì nếu `context` đổi shape sau khi FE đã dựng provider thì phải sửa cả hai phía cùng lúc.
 
@@ -402,11 +404,11 @@ Wizard (bước 6) đi trước ApprovalsTab (bước 8), không phải sau. App
 
 ## 14. Câu hỏi còn mở
 
-Ba thứ cần chốt với người ra quyết định, không chốt được bằng cách đọc code:
+Cả ba đã chốt. Giữ lại để biết chúng được chốt thế nào, không mở lại.
 
 1. ~~**`acceptApplication` có gửi email không?**~~ **Đã xong.** Trước đó là không — `vendor-application-review.service.ts` không gửi gì, nên câu toast trong Figma hứa một email không tồn tại. Nay cả ba hành động `accept` / `reject` / `request-info` đều gửi thư qua `MailService.sendNotificationMail`, **sau khi** transaction commit (xem §15).
-2. **Mã số thuế 13 số** — dạng có gạch hay không gạch (§2.8). Ảnh hưởng tới regex ở `shared-types` và tới dữ liệu đã nhập, nếu có.
-3. **Giới hạn file: 5MB hay 10MB** (§8). Figma và backend đang nói hai số khác nhau.
+2. ~~**Mã số thuế 13 số** — dạng có gạch hay không gạch (§2.8).~~ **Đã chốt: lưu dạng có gạch.** `normalizeTaxId` trong `packages/shared-types/src/domain/vendor-application.schema.ts` nhận cả `0101234567001` và `0101234567-001`, chuẩn hoá về dạng có gạch (HANDOFF §2 bước 3).
+3. ~~**Giới hạn file: 5MB hay 10MB** (§8).~~ **Đã chốt: 10MB** — [DR-0001](../docs/ai/decisions/0001-gioi-han-file-upload-10mb.md). Backend và FE đều đã 10MB, không phải sửa code; dòng chữ `5MB` trong Figma là chỗ sai.
 
 ---
 
