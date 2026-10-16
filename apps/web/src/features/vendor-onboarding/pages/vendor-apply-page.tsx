@@ -200,6 +200,7 @@ export function VendorApplyPage() {
           application={application}
           provinces={form.provinces}
           isLoadingProvinces={form.isLoadingProvinces}
+          wards={form.wards}
           banks={form.banks}
           hasHolderMismatch={form.hasHolderMismatch}
           onChange={form.setStorefrontField}

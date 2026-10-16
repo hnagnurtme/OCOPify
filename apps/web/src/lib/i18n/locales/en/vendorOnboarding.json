@@ -98,7 +98,9 @@
     "bankHolderMismatch": "The account holder differs from both the registered name and the representative. Check it to avoid failed payouts.",
     "provincePlaceholder": "Select a province",
     "provinceLoading": "Loading provinces…",
-    "wardPlaceholder": "For example: Hoan Kiem ward"
+    "wardPlaceholder": "Select a ward",
+    "wardLoading": "Loading wards…",
+    "wardNeedsProvince": "Choose a province first"
   },
   "pending": {
     "title": "Your application is under review",
