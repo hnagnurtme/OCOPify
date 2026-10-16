@@ -2,6 +2,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
+import { useAuthStore } from '@/entities/session';
 import { useAbility } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { IconButton, NavItem, OcopifyLogo } from '@/shared/ui';
@@ -29,8 +30,9 @@ export function Sidebar({ isCollapsed, onToggleCollapsed, onNavigate }: SidebarP
   const { t } = useTranslation('nav');
   const location = useLocation();
   const ability = useAbility();
+  const hasActiveVendor = useAuthStore((state) => state.sessionContext?.activeVendorId != null);
 
-  const entries = visibleNavEntries(ability);
+  const entries = visibleNavEntries(ability, { hasActiveVendor });
 
   const isCurrent = (entry: NavEntry): boolean =>
     location.pathname === entry.path || location.pathname.startsWith(`${entry.path}/`);

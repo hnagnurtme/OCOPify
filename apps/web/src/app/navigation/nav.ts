@@ -44,6 +44,15 @@ export interface NavEntry {
   inSidebar: boolean;
   /** Sidebar grouping. Entries with the same group render under one heading. */
   group?: 'storefront' | 'vendor' | 'admin';
+  /*
+   * The page acts on one gian hàng, so it needs a session bound to one. An
+   * ability cannot say this: `PLATFORM_ADMIN` holds `manage all`, which answers
+   * yes to every question on this registry, and the vendor endpoints still
+   * refuse it — they read `activeVendorId` from the session and there is none,
+   * so the API returns 403 "Phiên làm việc chưa gắn với gian hàng nào". Without
+   * this flag the sidebar offers a platform admin three rows that cannot load.
+   */
+  requiresActiveVendor?: boolean;
 }
 
 export const NAV_ENTRIES: readonly NavEntry[] = [
@@ -79,6 +88,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
+    requiresActiveVendor: true,
   },
   {
     path: '/vendor/products',
@@ -87,6 +97,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
+    requiresActiveVendor: true,
   },
   {
     path: '/vendor/orders',
@@ -102,6 +113,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
      */
     inSidebar: false,
     group: 'vendor',
+    requiresActiveVendor: true,
   },
 
   /* ── Quản trị sàn ─────────────────────────────────────────────────────── */
@@ -148,16 +160,40 @@ export function navRequirementFor(path: string): NavRequirement | undefined {
   return matches[0]?.can;
 }
 
-export function guardFor(path: string): ((ability: AppAbility) => boolean) | undefined {
-  const requirement = navRequirementFor(path);
-  if (requirement === undefined) return undefined;
+/** The registry entry that answers for a path, longest match first. */
+export function navEntryFor(path: string): NavEntry | undefined {
+  const matches = NAV_ENTRIES.filter(
+    (entry) => path === entry.path || path.startsWith(`${entry.path}/`),
+  ).sort((a, b) => b.path.length - a.path.length);
 
-  return (ability) => ability.can(requirement.action, requirement.subject);
+  return matches[0];
 }
 
-/** The entries one ability may see, in registry order, for the sidebar. */
-export function visibleNavEntries(ability: AppAbility): NavEntry[] {
-  return NAV_ENTRIES.filter(
-    (entry) => entry.inSidebar && ability.can(entry.can.action, entry.can.subject),
-  );
+/**
+ * What the viewer brings besides an ability. Only one field today, and it is
+ * the one an ability cannot express: whether this session is acting as a
+ * member of one gian hàng.
+ */
+export interface NavViewer {
+  hasActiveVendor: boolean;
+}
+
+function isReachable(entry: NavEntry, ability: AppAbility, viewer: NavViewer): boolean {
+  if (entry.requiresActiveVendor === true && !viewer.hasActiveVendor) return false;
+
+  return ability.can(entry.can.action, entry.can.subject);
+}
+
+export function guardFor(
+  path: string,
+): ((ability: AppAbility, viewer: NavViewer) => boolean) | undefined {
+  const entry = navEntryFor(path);
+  if (entry === undefined) return undefined;
+
+  return (ability, viewer) => isReachable(entry, ability, viewer);
+}
+
+/** The entries one viewer may see, in registry order, for the sidebar. */
+export function visibleNavEntries(ability: AppAbility, viewer: NavViewer): NavEntry[] {
+  return NAV_ENTRIES.filter((entry) => entry.inSidebar && isReachable(entry, ability, viewer));
 }
