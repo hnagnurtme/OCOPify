@@ -50,6 +50,8 @@ const publishedA = { id: randomUUID(), slug: `vp-live-a-${suffix}` };
 const withdrawA = { id: randomUUID(), slug: `vp-withdraw-a-${suffix}` };
 const productB = { id: randomUUID(), slug: `vp-b-prod-${suffix}` };
 const variantA = { id: randomUUID(), sku: `vp-sku-a-${suffix}` };
+const certDocument = { id: randomUUID() };
+const certificationA = { id: randomUUID(), expiresAt: new Date('2030-03-04T05:06:07.000Z') };
 const staffUser = { id: randomUUID(), email: `vp-staff-${suffix}@ocopify.test` };
 
 let appPool: Pool;
@@ -132,6 +134,37 @@ beforeAll(async () => {
     [variantA.id, draftA.id, vendorA.id, variantA.sku],
   );
 
+  /*
+   * A current certification on the live product. It is here for one assertion:
+   * the expiry has to reach the API as a Date, and a raw sub-select hands the
+   * driver a string unless the fragment maps it — which crashed the list
+   * endpoint with a 500 the moment the correlation fix made this value real.
+   */
+  await ownerPool.query(
+    `INSERT INTO media_assets
+       (id, storage_key, original_file_name, mime_type, size_bytes, created_by_user_id,
+        visibility, status)
+     VALUES ($1, $2, 'ocop.pdf', 'application/pdf', 100, $3, 'PRIVATE', 'VERIFIED')`,
+    [certDocument.id, `test/${certDocument.id}`, staffUser.id],
+  );
+  await ownerPool.query(
+    `INSERT INTO product_certifications
+       (id, product_id, vendor_id, star_rating, certificate_number, issuing_authority,
+        issued_at, expires_at, document_asset_id, status, is_current,
+        verified_by_user_id, verified_at)
+     VALUES ($1, $2, $3, 4, $4, 'UBND tỉnh', now() - interval '1 day', $5, $6, 'VERIFIED', true,
+             $7, now())`,
+    [
+      certificationA.id,
+      publishedA.id,
+      vendorA.id,
+      `VP-CERT-${suffix}`,
+      certificationA.expiresAt,
+      certDocument.id,
+      staffUser.id,
+    ],
+  );
+
   moduleRef = await Test.createTestingModule({
     imports: [ClsModule.forRoot()],
     providers: [
@@ -162,12 +195,16 @@ beforeAll(async () => {
 afterAll(async () => {
   await moduleRef.close();
   await ownerPool.query('DELETE FROM audit_logs WHERE actor_id = $1', [staffUser.id]);
+  await ownerPool.query('DELETE FROM product_certifications WHERE vendor_id = ANY($1)', [
+    [vendorA.id, vendorB.id],
+  ]);
   await ownerPool.query('DELETE FROM product_variants WHERE vendor_id = ANY($1)', [
     [vendorA.id, vendorB.id],
   ]);
   await ownerPool.query('DELETE FROM products WHERE vendor_id = ANY($1)', [
     [vendorA.id, vendorB.id],
   ]);
+  await ownerPool.query('DELETE FROM media_assets WHERE id = $1', [certDocument.id]);
   await ownerPool.query('DELETE FROM users WHERE id = $1', [staffUser.id]);
   await ownerPool.query('DELETE FROM vendors WHERE id = ANY($1)', [[vendorA.id, vendorB.id]]);
   await ownerPool.query('DELETE FROM categories WHERE id = $1', [category.id]);
@@ -189,6 +226,20 @@ describe('VendorProductsService — cách ly hai gian hàng', () => {
     expect(ids).toContain(draftA.id);
     expect(ids).toContain(publishedA.id);
     expect(ids).not.toContain(productB.id);
+  });
+
+  it('trả hạn chứng nhận dạng ISO và hạng sao thật, không phải chuỗi thô của driver', async () => {
+    const result = await asVendor(vendorA.id, () =>
+      service.listProducts(
+        { page: 1, limit: 50, sortBy: 'createdAt', sortOrder: 'desc' },
+        authFor(vendorA.id),
+      ),
+    );
+
+    const live = result.items.find((item) => item.id === publishedA.id);
+    expect(live).toBeDefined();
+    expect(live?.ocopStarRating).toBe(4);
+    expect(live?.certificationExpiresAt).toBe(certificationA.expiresAt.toISOString());
   });
 
   it('đếm ba thẻ số trên toàn bộ gian hàng, không theo trang', async () => {
