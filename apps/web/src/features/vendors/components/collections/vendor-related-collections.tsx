@@ -18,7 +18,7 @@ export function VendorRelatedCollections({
 
   return (
     <section className="mb-8 mt-12">
-      <h2 className="mb-5 text-lg font-bold text-gray-900 sm:text-xl">
+      <h2 className="text-heading sm:text-heading mb-5 font-bold text-gray-900">
         {t('collections.otherCollections')}
       </h2>
 
@@ -45,10 +45,10 @@ export function VendorRelatedCollections({
               </div>
 
               <div className="flex items-center justify-between px-1 pt-3">
-                <h3 className="truncate text-sm font-bold text-gray-900 transition-colors group-hover:text-[#15803D] sm:text-base">
+                <h3 className="text-body sm:text-body truncate font-bold text-gray-900 transition-colors group-hover:text-[#15803D]">
                   {col.title}
                 </h3>
-                <span className="rounded-pill shrink-0 bg-[#E8F5E9] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                <span className="rounded-pill text-label shrink-0 bg-[#E8F5E9] px-2.5 py-0.5 font-semibold text-[#15803D]">
                   {col.productCount} {t('collections.productsCount')}
                 </span>
               </div>

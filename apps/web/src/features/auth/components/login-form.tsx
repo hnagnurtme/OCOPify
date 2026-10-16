@@ -37,7 +37,7 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
       <FastAuthButtons />
 
       {/* Link chuyển sang đăng ký */}
-      <p className="text-muted-foreground mt-4 text-center text-sm">
+      <p className="text-muted-foreground text-body mt-4 text-center">
         {t('form.noAccountPrompt')}
         <Link
           to="/register"

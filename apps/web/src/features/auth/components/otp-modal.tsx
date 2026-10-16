@@ -241,7 +241,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
             <div className="bg-primary-light text-primary rounded-surface flex size-9 items-center justify-center">
               <ShieldCheck className="size-5" />
             </div>
-            <h3 className="text-foreground text-lg font-bold">Xác thực Email</h3>
+            <h3 className="text-foreground text-heading font-bold">Xác thực Email</h3>
           </div>
           <button
             type="button"
@@ -256,7 +256,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
         {/* Alert Box */}
         <div className="rounded-overlay mt-4 flex items-start gap-2.5 border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-          <p className="text-xs leading-relaxed sm:text-sm">
+          <p className="text-label sm:text-body leading-relaxed">
             Đã gửi mã xác thực (OTP) gồm 6 số tới{' '}
             <strong className="font-semibold text-emerald-950">{email}</strong>. Vui lòng nhập mã để
             tiếp tục.
@@ -265,7 +265,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
 
         {/* Resend success notification matching Figma frame [268:11882] */}
         {resendSuccess && (
-          <div className="rounded-overlay mt-2.5 flex items-center gap-2 border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+          <div className="rounded-overlay text-label mt-2.5 flex items-center gap-2 border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-emerald-800">
             <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
             <span>Đã gửi lại mã mới thành công.</span>
           </div>
@@ -293,13 +293,13 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
                 }}
                 onPaste={handlePaste}
                 aria-label={`Số thứ ${String(index + 1)}`}
-                className="border-border bg-card focus:border-primary focus:ring-primary/20 rounded-overlay h-14 w-12 border text-center text-xl font-bold outline-none transition-all focus:ring-2"
+                className="border-border bg-card focus:border-primary focus:ring-primary/20 rounded-overlay text-heading h-14 w-12 border text-center font-bold outline-none transition-all focus:ring-2"
               />
             ))}
           </div>
 
           {/* Cooldown & Resend */}
-          <div className="text-muted-foreground flex items-center justify-center text-xs sm:text-sm">
+          <div className="text-muted-foreground text-label sm:text-body flex items-center justify-center">
             {countdown > 0 ? (
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="size-4" />

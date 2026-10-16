@@ -23,7 +23,9 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2.5">
-      <span className="mr-1 text-xs font-medium text-gray-500 sm:text-sm">{t('sort.sortBy')}:</span>
+      <span className="text-label sm:text-body mr-1 font-medium text-gray-500">
+        {t('sort.sortBy')}:
+      </span>
 
       {/* 1. Phổ biến */}
       <button
@@ -31,7 +33,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={() => {
           onSortChange('popular');
         }}
-        className={`rounded-control px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control text-label sm:text-body px-4 py-1.5 font-semibold transition-colors ${
           currentSort === 'popular'
             ? 'bg-[#1E4D2B] text-white'
             : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -46,7 +48,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={() => {
           onSortChange('newest');
         }}
-        className={`rounded-control px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control text-label sm:text-body px-4 py-1.5 font-semibold transition-colors ${
           currentSort === 'newest'
             ? 'bg-[#1E4D2B] text-white'
             : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -61,7 +63,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={() => {
           onSortChange('bestselling');
         }}
-        className={`rounded-control px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control text-label sm:text-body px-4 py-1.5 font-semibold transition-colors ${
           currentSort === 'bestselling'
             ? 'bg-[#1E4D2B] text-white'
             : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -74,7 +76,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
       <button
         type="button"
         onClick={handlePriceClick}
-        className={`rounded-control flex items-center gap-1 border px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control text-label sm:text-body flex items-center gap-1 border px-4 py-1.5 font-semibold transition-colors ${
           isPriceActive
             ? 'border-[#1E4D2B] bg-[#1E4D2B] text-white'
             : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'

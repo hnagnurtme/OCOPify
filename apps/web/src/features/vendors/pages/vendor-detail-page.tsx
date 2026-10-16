@@ -135,13 +135,13 @@ export function VendorDetailPage() {
       <div className="bg-background flex min-h-screen flex-col">
         <StorefrontHeader />
         <main className="flex flex-1 flex-col items-center justify-center py-20 text-center">
-          <h2 className="text-foreground text-xl font-bold">Không tìm thấy gian hàng</h2>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <h2 className="text-foreground text-heading font-bold">Không tìm thấy gian hàng</h2>
+          <p className="text-muted-foreground text-body mt-2">
             {error?.message ?? 'Gian hàng không tồn tại hoặc đã ngừng hoạt động.'}
           </p>
           <Link
             to="/"
-            className="rounded-overlay mt-6 bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay text-body mt-6 bg-[#15803D] px-6 py-2.5 font-semibold text-white transition-colors hover:bg-[#166534]"
           >
             Quay lại trang chủ
           </Link>
@@ -187,7 +187,7 @@ export function VendorDetailPage() {
                 {/* Right Content: Featured Products Grid */}
                 <div className="flex-1">
                   <div className="mb-4 flex items-center justify-between">
-                    <h2 className="text-foreground text-lg font-bold sm:text-xl">
+                    <h2 className="text-foreground text-heading sm:text-heading font-bold">
                       {t('storefront.featuredProducts')}
                     </h2>
                     <button
@@ -195,7 +195,7 @@ export function VendorDetailPage() {
                       onClick={() => {
                         handleTabChange('products');
                       }}
-                      className="text-xs font-bold text-[#15803D] hover:underline sm:text-sm"
+                      className="text-label sm:text-body font-bold text-[#15803D] hover:underline"
                     >
                       {t('storefront.viewAll')}
                     </button>
@@ -212,7 +212,7 @@ export function VendorDetailPage() {
                     </div>
                   ) : !productsData?.items || productsData.items.length === 0 ? (
                     <div className="text-muted-foreground py-16 text-center">
-                      <p className="text-sm font-medium">{t('storefront.noProducts')}</p>
+                      <p className="text-body font-medium">{t('storefront.noProducts')}</p>
                     </div>
                   ) : (
                     <>
@@ -268,7 +268,7 @@ export function VendorDetailPage() {
                   </div>
                 ) : !productsData?.items || productsData.items.length === 0 ? (
                   <div className="text-muted-foreground py-16 text-center">
-                    <p className="text-sm font-medium">{t('storefront.noProducts')}</p>
+                    <p className="text-body font-medium">{t('storefront.noProducts')}</p>
                   </div>
                 ) : (
                   <>

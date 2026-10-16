@@ -40,7 +40,7 @@ export function VendorCollectionsList({
   if (!collections || collections.length === 0) {
     return (
       <div className="py-16 text-center text-gray-500">
-        <p className="text-base font-semibold">{t('collections.empty')}</p>
+        <p className="text-body font-semibold">{t('collections.empty')}</p>
       </div>
     );
   }

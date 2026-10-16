@@ -55,7 +55,7 @@ export function ImageLightboxModal({
       <div className="relative z-10 flex max-h-[90vh] max-w-4xl flex-col items-center justify-center">
         {/* Controls Bar */}
         <div className="absolute -top-12 left-0 right-0 flex items-center justify-between text-white">
-          <span className="truncate text-sm font-medium">{title ?? altText}</span>
+          <span className="text-body truncate font-medium">{title ?? altText}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -68,7 +68,7 @@ export function ImageLightboxModal({
             <button
               type="button"
               onClick={handleReset}
-              className="rounded-surface bg-white/20 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-white/30"
+              className="rounded-surface text-label bg-white/20 px-2.5 py-1 font-medium transition-colors hover:bg-white/30"
             >
               {String(Math.round(scale * 100))}%
             </button>

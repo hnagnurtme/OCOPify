@@ -22,7 +22,7 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: (id: stri
       {toast.type === 'error' && <AlertCircle className="mt-0.5 size-5 shrink-0" />}
       {toast.type === 'success' && <CheckCircle2 className="mt-0.5 size-5 shrink-0" />}
       {toast.type === 'info' && <Info className="mt-0.5 size-5 shrink-0" />}
-      <div className="flex-1 text-xs sm:text-sm">
+      <div className="text-label sm:text-body flex-1">
         {toast.title && <h4 className="mb-0.5 font-semibold">{toast.title}</h4>}
         <p>{toast.message}</p>
       </div>

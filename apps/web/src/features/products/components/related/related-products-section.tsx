@@ -32,13 +32,13 @@ export function RelatedProductsSection({ product }: RelatedProductsSectionProps)
     <section className="space-y-4 pt-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-foreground text-xl font-bold tracking-tight sm:text-2xl">
+        <h2 className="text-foreground text-heading sm:text-title font-bold tracking-tight">
           {t('related.title', { vendor: vendorName })}
         </h2>
 
         <Link
           to={`/vendors/${vendorSlug}`}
-          className="flex items-center gap-1 text-sm font-semibold text-[#15803D] hover:underline"
+          className="text-body flex items-center gap-1 font-semibold text-[#15803D] hover:underline"
         >
           <span>{t('related.viewAll', { count: totalCount })}</span>
           <ArrowRight className="size-4" />

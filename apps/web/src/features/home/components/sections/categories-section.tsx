@@ -63,11 +63,11 @@ export function CategoriesSection() {
                 {getCategoryIcon(cat.slug)}
               </div>
 
-              <h3 className="text-foreground group-hover:text-primary mt-3 text-sm font-bold transition-colors">
+              <h3 className="text-foreground group-hover:text-primary text-body mt-3 font-bold transition-colors">
                 {cat.name}
               </h3>
 
-              <span className="text-muted-foreground mt-1 text-xs">
+              <span className="text-muted-foreground text-label mt-1">
                 {subCount > 0 ? `${String(subCount)} nhóm hàng` : 'Đặc sản đạt sao'}
               </span>
             </Link>

@@ -47,12 +47,14 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
       {/* Left voucher details */}
       <div className="flex min-w-[155px] flex-col justify-center py-3 pl-4 pr-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-base font-bold text-[#15803D] sm:text-lg">{discountDisplay}</span>
+          <span className="text-body sm:text-heading font-bold text-[#15803D]">
+            {discountDisplay}
+          </span>
           <span className="text-3xs rounded-xs bg-gray-100 px-1 py-0.5 font-semibold text-gray-500">
             {voucher.code}
           </span>
         </div>
-        <div className="mt-0.5 text-xs text-gray-500">
+        <div className="text-label mt-0.5 text-gray-500">
           {t('vouchers.minOrder')}: {formattedMinOrder}
         </div>
         <div className="mt-0.5 text-[11px] text-gray-400">HSD: {expiryDate}</div>
@@ -70,7 +72,7 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
         <button
           type="button"
           onClick={handleSave}
-          className={`rounded-control flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`rounded-control text-label flex items-center gap-1 px-3.5 py-1.5 font-semibold transition-colors ${
             isSaved
               ? 'border border-[#15803D] bg-[#E8F5E9] text-[#15803D]'
               : 'shadow-2xs bg-[#1E4D2B] text-white hover:bg-[#163820]'

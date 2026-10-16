@@ -43,8 +43,10 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="bg-destructive/10 text-destructive rounded-pill mx-auto flex size-12 items-center justify-center">
               <AlertTriangle className="size-6" />
             </div>
-            <h2 className="text-foreground text-xl font-bold">Đã xảy ra lỗi không mong muốn</h2>
-            <p className="text-muted-foreground text-xs sm:text-sm">
+            <h2 className="text-foreground text-heading font-bold">
+              Đã xảy ra lỗi không mong muốn
+            </h2>
+            <p className="text-muted-foreground text-label sm:text-body">
               Ứng dụng vừa gặp sự cố gián đoạn. Vui lòng thử tải lại trang hoặc bấm nút thử lại bên
               dưới.
             </p>

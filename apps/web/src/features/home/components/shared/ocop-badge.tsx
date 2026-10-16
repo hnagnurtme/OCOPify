@@ -37,8 +37,8 @@ export function OcopBadge({
 
   const sizeClasses = {
     sm: 'text-[10px] px-1.5 py-0.5 gap-0.5',
-    md: 'text-xs px-2 py-0.5 gap-1',
-    lg: 'text-sm px-2.5 py-1 gap-1.5',
+    md: 'text-label px-2 py-0.5 gap-1',
+    lg: 'text-body px-2.5 py-1 gap-1.5',
   };
 
   const starIconSizes = {

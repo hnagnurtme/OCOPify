@@ -97,7 +97,7 @@ export function ProductCard({
 
         {/* Top-Left Sale Badge */}
         {discountPercent !== undefined && discountPercent > 0 && (
-          <span className="bg-terracotta shadow-xs absolute left-2.5 top-2.5 rounded px-2 py-0.5 text-xs font-bold text-white">
+          <span className="bg-terracotta shadow-xs text-label absolute left-2.5 top-2.5 rounded px-2 py-0.5 font-bold text-white">
             -{discountPercent}%
           </span>
         )}
@@ -111,7 +111,7 @@ export function ProductCard({
       {/* 2. Product Meta Info */}
       <div className="flex flex-1 flex-col pb-3 pt-2.5">
         {/* Title */}
-        <h3 className="text-foreground group-hover:text-primary line-clamp-1 px-3 text-sm font-semibold transition-colors">
+        <h3 className="text-foreground group-hover:text-primary text-body line-clamp-1 px-3 font-semibold transition-colors">
           <Link to={`/products/${product.slug}`} onClick={handleClick}>
             {product.name}
           </Link>
@@ -136,7 +136,7 @@ export function ProductCard({
         {/* Price & Sold row */}
         <div className="mt-2 flex items-baseline justify-between px-3">
           <div className="flex flex-wrap items-baseline gap-1.5">
-            <span className="text-terracotta text-sm font-bold sm:text-base">
+            <span className="text-terracotta text-body sm:text-body font-bold">
               {formatVnd(effectivePrice)}
             </span>
             {originalPrice !== undefined && (
@@ -159,7 +159,7 @@ export function ProductCard({
           <Link
             to={`/products/${product.slug}`}
             onClick={handleClick}
-            className="bg-primary-light text-primary hover:bg-primary rounded-surface flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:text-white"
+            className="bg-primary-light text-primary hover:bg-primary rounded-surface text-label flex w-full items-center justify-center gap-1.5 py-2 font-semibold transition-colors hover:text-white"
           >
             <ShoppingCart className="size-3.5" />
             <span>{t('product.addToCart')}</span>

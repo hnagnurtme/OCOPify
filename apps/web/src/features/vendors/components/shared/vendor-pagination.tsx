@@ -55,7 +55,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         onClick={() => {
           onPageChange(currentPage - 1);
         }}
-        className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700 sm:text-sm"
+        className="text-label sm:text-body flex items-center gap-1 px-2.5 py-1 font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700"
       >
         <ChevronLeft className="size-4" />
         <span>Previous</span>
@@ -66,7 +66,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         {pageItems.map((item) => {
           if (item.page === undefined) {
             return (
-              <span key={item.key} className="px-1.5 text-xs text-gray-400 sm:text-sm">
+              <span key={item.key} className="text-label sm:text-body px-1.5 text-gray-400">
                 {item.label}
               </span>
             );
@@ -80,7 +80,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
               onClick={() => {
                 onPageChange(targetPage);
               }}
-              className={`rounded-control size-8 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`rounded-control text-label sm:text-body size-8 font-semibold transition-colors ${
                 isActive
                   ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                   : 'font-medium text-gray-700 hover:bg-gray-100'
@@ -99,7 +99,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         onClick={() => {
           onPageChange(currentPage + 1);
         }}
-        className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700 sm:text-sm"
+        className="text-label sm:text-body flex items-center gap-1 px-2.5 py-1 font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700"
       >
         <span>Next</span>
         <ChevronRight className="size-4" />

@@ -29,7 +29,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
         {/* Field fullName */}
         <div className="space-y-1.5">
-          <label htmlFor="register-fullName" className="text-foreground text-sm font-medium">
+          <label htmlFor="register-fullName" className="text-foreground text-body font-medium">
             {t('register.fullNameLabel', 'Họ và tên')}
           </label>
           <div className="relative">
@@ -52,7 +52,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {/* Field phoneNumber */}
           <div className="space-y-1.5">
-            <label htmlFor="register-phoneNumber" className="text-foreground text-sm font-medium">
+            <label htmlFor="register-phoneNumber" className="text-foreground text-body font-medium">
               {t('register.phoneLabel', 'Số điện thoại')}
             </label>
             <div className="relative">
@@ -73,7 +73,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
 
           {/* Field email */}
           <div className="space-y-1.5">
-            <label htmlFor="register-email" className="text-foreground text-sm font-medium">
+            <label htmlFor="register-email" className="text-foreground text-body font-medium">
               {t('register.emailLabel', 'Email')}
             </label>
             <div className="relative">
@@ -95,7 +95,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
 
         {/* Field password */}
         <div className="space-y-1.5">
-          <label htmlFor="register-password" className="text-foreground text-sm font-medium">
+          <label htmlFor="register-password" className="text-foreground text-body font-medium">
             {t('register.passwordLabel', 'Mật khẩu')}
           </label>
           <div className="relative">
@@ -191,7 +191,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       </Button>
 
       {/* Bottom Link */}
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-body text-center">
         Đã có tài khoản?{' '}
         <Link
           to="/login"

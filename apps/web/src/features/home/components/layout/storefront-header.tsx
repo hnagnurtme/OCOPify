@@ -53,7 +53,7 @@ export function StorefrontHeader() {
         <nav className="hidden items-center gap-7 lg:flex">
           <Link
             to="/"
-            className="text-primary hover:text-primary-hover text-sm font-bold transition-colors"
+            className="text-primary hover:text-primary-hover text-body font-bold transition-colors"
           >
             {t('header.home')}
           </Link>
@@ -71,7 +71,7 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'flex cursor-pointer items-center gap-1 py-2 text-sm font-semibold transition-colors',
+                'text-body flex cursor-pointer items-center gap-1 py-2 font-semibold transition-colors',
                 isCategoryMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
@@ -92,7 +92,7 @@ export function StorefrontHeader() {
                       onClick={() => {
                         setIsCategoryMenuOpen(false);
                       }}
-                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors"
+                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center justify-between px-3 py-2 font-medium transition-colors"
                     >
                       <span>{cat.name}</span>
                     </Link>
@@ -102,7 +102,7 @@ export function StorefrontHeader() {
                     onClick={() => {
                       setIsCategoryMenuOpen(false);
                     }}
-                    className="bg-surface-subtlest text-primary hover:bg-primary-light rounded-overlay mt-1 px-3 py-2 text-center text-xs font-bold transition-colors"
+                    className="bg-surface-subtlest text-primary hover:bg-primary-light rounded-overlay text-label mt-1 px-3 py-2 text-center font-bold transition-colors"
                   >
                     {t('header.viewAllCategories')}
                   </Link>
@@ -124,7 +124,7 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'flex cursor-pointer items-center gap-1 py-2 text-sm font-semibold transition-colors',
+                'text-body flex cursor-pointer items-center gap-1 py-2 font-semibold transition-colors',
                 isOcopMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
@@ -143,7 +143,7 @@ export function StorefrontHeader() {
                     onClick={() => {
                       setIsOcopMenuOpen(false);
                     }}
-                    className="rounded-overlay flex items-center justify-between px-3 py-2 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-50"
+                    className="rounded-overlay text-label flex items-center justify-between px-3 py-2 font-bold text-amber-700 transition-colors hover:bg-amber-50"
                   >
                     <span>🎖 OCOP 5 Sao Quốc Gia</span>
                   </Link>
@@ -152,7 +152,7 @@ export function StorefrontHeader() {
                     onClick={() => {
                       setIsOcopMenuOpen(false);
                     }}
-                    className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center justify-between px-3 py-2 text-xs font-semibold transition-colors"
+                    className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center justify-between px-3 py-2 font-semibold transition-colors"
                   >
                     <span>⭐ OCOP 4 Sao Cấp Tỉnh</span>
                   </Link>
@@ -161,7 +161,7 @@ export function StorefrontHeader() {
                     onClick={() => {
                       setIsOcopMenuOpen(false);
                     }}
-                    className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors"
+                    className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center justify-between px-3 py-2 font-medium transition-colors"
                   >
                     <span>⭐ OCOP 3 Sao Địa Phương</span>
                   </Link>
@@ -183,7 +183,7 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'flex cursor-pointer items-center gap-1 py-2 text-sm font-semibold transition-colors',
+                'text-body flex cursor-pointer items-center gap-1 py-2 font-semibold transition-colors',
                 isRegionMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
@@ -204,7 +204,7 @@ export function StorefrontHeader() {
                       onClick={() => {
                         setIsRegionMenuOpen(false);
                       }}
-                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors"
+                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center justify-between px-3 py-2 font-medium transition-colors"
                     >
                       <span>{reg.name}</span>
                     </Link>
@@ -214,7 +214,7 @@ export function StorefrontHeader() {
                     onClick={() => {
                       setIsRegionMenuOpen(false);
                     }}
-                    className="bg-surface-subtlest text-primary hover:bg-primary-light rounded-overlay mt-1 px-3 py-2 text-center text-xs font-bold transition-colors"
+                    className="bg-surface-subtlest text-primary hover:bg-primary-light rounded-overlay text-label mt-1 px-3 py-2 text-center font-bold transition-colors"
                   >
                     {t('header.viewAllRegions')}
                   </Link>
@@ -225,14 +225,14 @@ export function StorefrontHeader() {
 
           <Link
             to="/catalog?flashSale=true"
-            className="text-foreground hover:text-terracotta text-sm font-semibold transition-colors"
+            className="text-foreground hover:text-terracotta text-body font-semibold transition-colors"
           >
             {t('header.deals')}
           </Link>
 
           <Link
             to="/stories"
-            className="text-foreground hover:text-primary text-sm font-semibold transition-colors"
+            className="text-foreground hover:text-primary text-body font-semibold transition-colors"
           >
             {t('header.stories')}
           </Link>
@@ -264,11 +264,11 @@ export function StorefrontHeader() {
                       setSearchQuery(e.target.value);
                     }}
                     placeholder={t('header.searchPlaceholder')}
-                    className="border-border bg-surface-subtlest focus:border-primary focus:ring-primary/20 rounded-overlay w-full border py-2.5 pl-4 pr-20 text-xs outline-none focus:bg-white focus:ring-2 sm:text-sm"
+                    className="border-border bg-surface-subtlest focus:border-primary focus:ring-primary/20 rounded-overlay text-label sm:text-body w-full border py-2.5 pl-4 pr-20 outline-none focus:bg-white focus:ring-2"
                   />
                   <button
                     type="submit"
-                    className="bg-primary hover:bg-primary-hover rounded-surface absolute right-1.5 px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                    className="bg-primary hover:bg-primary-hover rounded-surface text-label absolute right-1.5 px-3 py-1.5 font-bold text-white transition-colors"
                   >
                     Tìm
                   </button>
@@ -308,11 +308,11 @@ export function StorefrontHeader() {
                 }}
                 className="text-foreground rounded-overlay flex cursor-pointer items-center gap-2 p-1.5 transition-colors hover:bg-slate-100"
               >
-                <div className="shadow-2xs rounded-surface flex size-8 items-center justify-center bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                <div className="shadow-2xs rounded-surface text-body flex size-8 items-center justify-center bg-[#E8F5E9] font-bold text-[#1E4D2B]">
                   {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="hidden text-left sm:block">
-                  <p className="max-w-[120px] truncate text-xs font-bold leading-tight text-gray-900">
+                  <p className="text-label max-w-[120px] truncate font-bold leading-tight text-gray-900">
                     {user.fullName}
                   </p>
                 </div>
@@ -326,7 +326,7 @@ export function StorefrontHeader() {
                     setIsUserMenuOpen(false);
                   }}
                 >
-                  <div className="border-border/60 border-b px-3 py-2 text-xs">
+                  <div className="border-border/60 text-label border-b px-3 py-2">
                     <p className="text-foreground font-bold">{user.fullName}</p>
                     <p className="text-2xs text-muted-foreground truncate">{user.email}</p>
                     <span className="rounded-xs mt-1 inline-block bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
@@ -343,7 +343,7 @@ export function StorefrontHeader() {
                     onClick={() => {
                       setIsUserMenuOpen(false);
                     }}
-                    className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center gap-2 px-3 py-2 text-xs font-medium transition-colors"
+                    className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center gap-2 px-3 py-2 font-medium transition-colors"
                   >
                     <User className="size-4" />
                     <span>{t('header.profile')}</span>
@@ -355,7 +355,7 @@ export function StorefrontHeader() {
                       onClick={() => {
                         setIsUserMenuOpen(false);
                       }}
-                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center gap-2 px-3 py-2 text-xs font-medium transition-colors"
+                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center gap-2 px-3 py-2 font-medium transition-colors"
                     >
                       <Compass className="size-4" />
                       <span>{t('header.adminPortal')}</span>
@@ -368,7 +368,7 @@ export function StorefrontHeader() {
                       onClick={() => {
                         setIsUserMenuOpen(false);
                       }}
-                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay flex items-center gap-2 px-3 py-2 text-xs font-medium transition-colors"
+                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center gap-2 px-3 py-2 font-medium transition-colors"
                     >
                       <Compass className="size-4" />
                       <span>{t('header.vendorPortal')}</span>
@@ -378,7 +378,7 @@ export function StorefrontHeader() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="text-destructive hover:bg-destructive-light rounded-overlay flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-xs font-semibold transition-colors"
+                    className="text-destructive hover:bg-destructive-light rounded-overlay text-label flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left font-semibold transition-colors"
                   >
                     <LogOut className="size-4" />
                     <span>{t('header.logout')}</span>
@@ -389,7 +389,7 @@ export function StorefrontHeader() {
           ) : (
             <Link
               to="/login"
-              className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-2xs rounded-overlay flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm"
+              className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-2xs rounded-overlay text-label sm:text-body flex items-center gap-1.5 px-3.5 py-2 font-semibold transition-colors"
             >
               <User className="size-4" />
               <span>{t('header.login')}</span>

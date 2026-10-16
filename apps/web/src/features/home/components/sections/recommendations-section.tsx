@@ -46,10 +46,10 @@ export function RecommendationsSection() {
       {/* Header with Title & Quick Filter Tabs matching Figma recommendations.png */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
+          <h2 className="text-foreground text-title sm:text-display font-black tracking-tight">
             {t('recommendations.title')}
           </h2>
-          <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
+          <p className="text-muted-foreground text-label sm:text-body mt-1">
             {t('recommendations.subtitle')}
           </p>
         </div>
@@ -64,7 +64,7 @@ export function RecommendationsSection() {
                 setActiveTab(tab.id);
               }}
               className={cn(
-                'rounded-pill cursor-pointer px-4 py-1.5 text-xs font-semibold transition-all',
+                'rounded-pill text-label cursor-pointer px-4 py-1.5 font-semibold transition-all',
                 activeTab === tab.id
                   ? 'bg-primary shadow-2xs text-white'
                   : 'border-border text-muted-foreground hover:text-foreground border bg-white hover:border-slate-300',
@@ -92,7 +92,7 @@ export function RecommendationsSection() {
               void fetchNextPage();
             }}
             disabled={isFetchingNextPage}
-            className="border-border text-foreground shadow-2xs hover:border-primary/40 rounded-overlay inline-flex cursor-pointer items-center gap-2 border bg-white px-8 py-3 text-xs font-semibold transition-all hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+            className="border-border text-foreground shadow-2xs hover:border-primary/40 rounded-overlay text-label sm:text-body inline-flex cursor-pointer items-center gap-2 border bg-white px-8 py-3 font-semibold transition-all hover:bg-slate-50 disabled:opacity-50"
           >
             {isFetchingNextPage ? (
               <>

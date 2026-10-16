@@ -43,7 +43,7 @@ export function VendorSidebarFilter({
     <aside className="w-full space-y-6 lg:w-56 lg:shrink-0">
       {/* 1. Category Section */}
       <div>
-        <h3 className="mb-3 text-base font-bold text-gray-900">{t('sidebar.categories')}</h3>
+        <h3 className="text-body mb-3 font-bold text-gray-900">{t('sidebar.categories')}</h3>
 
         {isLoadingCategories ? (
           <div className="space-y-2">
@@ -59,7 +59,7 @@ export function VendorSidebarFilter({
               onClick={() => {
                 onSelectCategory(undefined);
               }}
-              className={`rounded-control flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+              className={`rounded-control text-label sm:text-body flex w-full items-center gap-2 px-3 py-1.5 font-medium transition-colors ${
                 selectedCategorySlug === undefined
                   ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                   : 'text-gray-700 hover:bg-gray-100'
@@ -79,7 +79,7 @@ export function VendorSidebarFilter({
                   onClick={() => {
                     onSelectCategory(cat.slug);
                   }}
-                  className={`rounded-control flex w-full items-center justify-between gap-2 px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                  className={`rounded-control text-label sm:text-body flex w-full items-center justify-between gap-2 px-3 py-1.5 font-medium transition-colors ${
                     isSelected
                       ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                       : 'text-gray-700 hover:bg-gray-100'
@@ -98,7 +98,7 @@ export function VendorSidebarFilter({
 
       {/* 2. Price Range Filter */}
       <div className="pt-2">
-        <h3 className="mb-2.5 text-sm font-bold text-gray-900">{t('sidebar.priceRange')}</h3>
+        <h3 className="text-body mb-2.5 font-bold text-gray-900">{t('sidebar.priceRange')}</h3>
 
         <form onSubmit={handleApplyPrice} className="space-y-2.5">
           <div className="flex items-center gap-1.5">
@@ -111,7 +111,7 @@ export function VendorSidebarFilter({
                 setMinInput(e.target.value);
               }}
               placeholder="₫ Tối thiểu"
-              className="rounded-control w-full border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
+              className="rounded-control text-label w-full border border-gray-300 bg-white px-2.5 py-1.5 text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
             />
             <span className="font-semibold text-gray-400">-</span>
             <input
@@ -123,13 +123,13 @@ export function VendorSidebarFilter({
                 setMaxInput(e.target.value);
               }}
               placeholder="₫ Tối đa"
-              className="rounded-control w-full border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
+              className="rounded-control text-label w-full border border-gray-300 bg-white px-2.5 py-1.5 text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
             />
           </div>
 
           <button
             type="submit"
-            className="shadow-2xs rounded-control w-full bg-[#1E4D2B] py-2 text-xs font-semibold text-white transition-colors hover:bg-[#163820]"
+            className="shadow-2xs rounded-control text-label w-full bg-[#1E4D2B] py-2 font-semibold text-white transition-colors hover:bg-[#163820]"
           >
             {t('sidebar.apply')}
           </button>

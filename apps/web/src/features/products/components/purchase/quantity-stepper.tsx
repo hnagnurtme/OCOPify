@@ -33,7 +33,7 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <span className="text-foreground text-sm font-medium">{t('purchase.quantityLabel')}</span>
+      <span className="text-foreground text-body font-medium">{t('purchase.quantityLabel')}</span>
       <div className="border-border bg-card rounded-surface flex items-center border">
         <button
           type="button"
@@ -49,7 +49,7 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
           value={isOutOfStock ? 0 : quantity}
           onChange={handleChange}
           disabled={isOutOfStock}
-          className="border-border text-foreground h-9 w-12 border-x bg-transparent text-center text-sm font-semibold outline-none disabled:opacity-50"
+          className="border-border text-foreground text-body h-9 w-12 border-x bg-transparent text-center font-semibold outline-none disabled:opacity-50"
         />
         <button
           type="button"
@@ -63,7 +63,7 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
       </div>
 
       <span
-        className={`text-xs ${isOutOfStock ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}
+        className={`text-label ${isOutOfStock ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}
       >
         {isOutOfStock
           ? t('purchase.outOfStock')

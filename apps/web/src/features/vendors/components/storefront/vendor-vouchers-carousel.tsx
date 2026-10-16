@@ -44,7 +44,7 @@ export function VendorVouchersCarousel({ vouchers, isLoading }: VendorVouchersCa
 
   return (
     <div className="mb-4 py-2">
-      <h2 className="mb-3 text-lg font-bold text-gray-900">{t('vouchers.title')}</h2>
+      <h2 className="text-heading mb-3 font-bold text-gray-900">{t('vouchers.title')}</h2>
       <div className="scrollbar-thin scrollbar-thumb-muted flex gap-4 overflow-x-auto pb-2">
         {voucherList.map((voucher) => (
           <VoucherCard key={voucher.id} voucher={voucher} />

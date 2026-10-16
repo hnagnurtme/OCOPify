@@ -35,7 +35,7 @@ export function SegmentedControl({
               onValueChange(option.value);
             }}
             className={cn(
-              'rounded-surface flex flex-1 cursor-pointer items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-all',
+              'rounded-surface text-label flex flex-1 cursor-pointer items-center justify-center gap-2 py-2.5 font-semibold transition-all',
               isSelected
                 ? 'bg-card text-primary shadow-raised'
                 : 'text-muted-foreground hover:text-foreground',

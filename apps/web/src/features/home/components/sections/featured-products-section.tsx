@@ -27,18 +27,18 @@ export function FeaturedProductsSection() {
       {/* Header matching Figma featured.png */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600">
+          <div className="text-label flex items-center gap-1.5 font-bold uppercase tracking-wider text-amber-600">
             <Shield className="size-4 fill-amber-500/20 text-amber-600" />
             <span>{t('featuredProducts.badge')}</span>
           </div>
-          <h2 className="text-foreground mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+          <h2 className="text-foreground text-title sm:text-display mt-1 font-black tracking-tight">
             {t('featuredProducts.title')}
           </h2>
         </div>
 
         <Link
           to="/catalog?star=5"
-          className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
+          className="text-primary text-body inline-flex items-center gap-1 font-bold transition-all hover:underline"
         >
           <span>{t('featuredProducts.viewRankings')}</span>
           <ArrowRight className="size-4" />
@@ -82,7 +82,7 @@ export function FeaturedProductsSection() {
 
                 {/* Badge OCOP 5 Sao Quốc Gia matching Figma */}
                 <div className="absolute left-3 top-3">
-                  <span className="bg-gold-light text-gold-text shadow-2xs rounded-pill inline-flex items-center gap-1 border border-amber-300/80 px-3 py-1 text-xs font-bold">
+                  <span className="bg-gold-light text-gold-text shadow-2xs rounded-pill text-label inline-flex items-center gap-1 border border-amber-300/80 px-3 py-1 font-bold">
                     {t('featuredProducts.starBadge')}
                   </span>
                 </div>
@@ -91,12 +91,12 @@ export function FeaturedProductsSection() {
               {/* Card Body */}
               <div className="flex flex-1 flex-col p-5">
                 {/* Title */}
-                <h3 className="text-foreground group-hover:text-primary line-clamp-1 text-base font-bold transition-colors sm:text-lg">
+                <h3 className="text-foreground group-hover:text-primary text-body sm:text-heading line-clamp-1 font-bold transition-colors">
                   <Link to={`/products/${item.slug}`}>{item.name}</Link>
                 </h3>
 
                 {/* Excerpt / Summary */}
-                <p className="text-muted-foreground mt-1.5 line-clamp-2 text-xs leading-relaxed">
+                <p className="text-muted-foreground text-label mt-1.5 line-clamp-2 leading-relaxed">
                   {item.summary || t('featuredProducts.defaultSummary')}
                 </p>
 
@@ -122,14 +122,14 @@ export function FeaturedProductsSection() {
                     <span className="text-2xs text-muted-foreground">
                       {t('featuredProducts.listedPrice')}
                     </span>
-                    <span className="text-primary text-lg font-black">
+                    <span className="text-primary text-heading font-black">
                       {formatVnd(item.priceMinor)}
                     </span>
                   </div>
 
                   <Link
                     to={`/products/${item.slug}`}
-                    className="bg-primary shadow-2xs hover:bg-primary-hover rounded-surface px-4 py-2 text-xs font-bold text-white transition-colors"
+                    className="bg-primary shadow-2xs hover:bg-primary-hover rounded-surface text-label px-4 py-2 font-bold text-white transition-colors"
                   >
                     {t('featuredProducts.viewDetail')}
                   </Link>

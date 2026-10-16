@@ -12,18 +12,18 @@ export function OcopifyLogo({ className, variant = 'full', size = 'md' }: Ocopif
   const sizeClasses = {
     sm: {
       emblem: 'size-8',
-      title: 'text-base',
+      title: 'text-body',
       subtitle: 'text-[9px]',
     },
     md: {
       emblem: 'size-10',
-      title: 'text-xl',
+      title: 'text-heading',
       subtitle: 'text-[10px]',
     },
     lg: {
       emblem: 'size-14',
-      title: 'text-2xl',
-      subtitle: 'text-xs',
+      title: 'text-title',
+      subtitle: 'text-label',
     },
   }[size];
 

@@ -23,15 +23,17 @@ export function VendorsSection() {
       {/* Header matching Figma vendors.png */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
+          <h2 className="text-foreground text-title sm:text-display font-black tracking-tight">
             {t('vendors.title')}
           </h2>
-          <p className="text-muted-foreground mt-1 text-xs sm:text-sm">{t('vendors.subtitle')}</p>
+          <p className="text-muted-foreground text-label sm:text-body mt-1">
+            {t('vendors.subtitle')}
+          </p>
         </div>
 
         <Link
           to="/vendors"
-          className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
+          className="text-primary text-body inline-flex items-center gap-1 font-bold transition-all hover:underline"
         >
           <span>{t('vendors.viewAll')}</span>
           <ArrowRight className="size-4" />
@@ -83,10 +85,10 @@ export function VendorsSection() {
                 </div>
 
                 <div className="flex min-w-0 flex-col">
-                  <h3 className="text-foreground group-hover:text-primary truncate text-base font-bold transition-colors">
+                  <h3 className="text-foreground group-hover:text-primary text-body truncate font-bold transition-colors">
                     <Link to={`/vendors/${v.slug}`}>{v.displayName}</Link>
                   </h3>
-                  <div className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
+                  <div className="text-muted-foreground text-label mt-0.5 flex items-center gap-1.5">
                     <span className="flex items-center gap-1 truncate">
                       <MapPin className="text-primary size-3 shrink-0" />
                       <span className="truncate">{provinceName ?? 'Việt Nam'}</span>
@@ -109,11 +111,11 @@ export function VendorsSection() {
 
               {/* Dynamic Badges directly from backend DTO */}
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="bg-primary-light text-primary rounded-control px-2.5 py-1 text-xs font-semibold">
+                <span className="bg-primary-light text-primary rounded-control text-label px-2.5 py-1 font-semibold">
                   {t('vendors.productsCount', { count: v.publishedProductCount })}
                 </span>
                 {v.fiveStarProductCount > 0 && (
-                  <span className="bg-gold-light text-gold-text rounded-control px-2.5 py-1 text-xs font-semibold">
+                  <span className="bg-gold-light text-gold-text rounded-control text-label px-2.5 py-1 font-semibold">
                     {t('vendors.fiveStarCount', { count: v.fiveStarProductCount })}
                   </span>
                 )}
@@ -144,7 +146,7 @@ export function VendorsSection() {
               {/* Bottom Action matching Figma */}
               <Link
                 to={`/vendors/${v.slug}`}
-                className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary rounded-overlay mt-4 flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold transition-colors"
+                className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label mt-4 flex w-full items-center justify-center gap-2 py-2.5 font-bold transition-colors"
               >
                 <span>{t('vendors.viewStore')}</span>
                 <Store className="size-4" />

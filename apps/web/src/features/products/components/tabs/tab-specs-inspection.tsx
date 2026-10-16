@@ -61,9 +61,9 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
       {/* Left Column: Specifications Table & Producer Description (7 cols) */}
       <div className="space-y-6 lg:col-span-7">
         <div>
-          <h3 className="text-foreground mb-3 text-base font-bold">{t('specs.tableTitle')}</h3>
+          <h3 className="text-foreground text-body mb-3 font-bold">{t('specs.tableTitle')}</h3>
           <div className="border-border bg-card rounded-overlay overflow-hidden border">
-            <table className="w-full text-left text-xs sm:text-sm">
+            <table className="text-label sm:text-body w-full text-left">
               <tbody className="divide-border divide-y">
                 {specsRows.map((row, idx) => (
                   <tr key={row.label} className={idx % 2 === 0 ? 'bg-muted/10' : 'bg-transparent'}>
@@ -85,11 +85,11 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
         {/* Dynamic Producer Description & Guide Box */}
         {product.description && (
           <div className="rounded-overlay border border-[#DCFCE7] bg-[#F0FDF4] p-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-[#15803D]">
+            <div className="text-body mb-3 flex items-center gap-2 font-bold text-[#15803D]">
               <Sparkles className="size-4" />
               <span>Mô tả & Hướng dẫn sử dụng</span>
             </div>
-            <div className="text-foreground/80 whitespace-pre-line text-xs leading-relaxed sm:text-sm">
+            <div className="text-foreground/80 text-label sm:text-body whitespace-pre-line leading-relaxed">
               {product.description}
             </div>
           </div>
@@ -100,7 +100,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
       <div className="lg:col-span-5">
         <div className="border-border bg-muted/30 rounded-overlay border p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-foreground text-base font-bold">{t('specs.certTitle')}</h3>
+            <h3 className="text-foreground text-body font-bold">{t('specs.certTitle')}</h3>
             <span className="text-2xs rounded-pill flex items-center gap-1 border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-amber-800">
               <FileCheck className="size-3.5 text-amber-600" />
               <span>OCOP {product.ocopStarRating} Sao</span>
@@ -122,7 +122,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             />
             {/* Hover overlay hint */}
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <span className="text-foreground rounded-overlay shadow-floating flex items-center gap-1.5 bg-white/95 px-3 py-1.5 text-xs font-bold">
+              <span className="text-foreground rounded-overlay shadow-floating text-label flex items-center gap-1.5 bg-white/95 px-3 py-1.5 font-bold">
                 <ZoomIn className="size-4 text-emerald-600" />
                 <span>{t('specs.viewCertificate')}</span>
               </span>
@@ -130,7 +130,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
           </button>
 
           {/* Caption */}
-          <div className="text-muted-foreground mt-3 space-y-0.5 text-center text-xs">
+          <div className="text-muted-foreground text-label mt-3 space-y-0.5 text-center">
             <p className="text-foreground font-bold">
               Giấy chứng nhận sản phẩm OCOP {product.ocopStarRating} Sao Quốc Gia
             </p>

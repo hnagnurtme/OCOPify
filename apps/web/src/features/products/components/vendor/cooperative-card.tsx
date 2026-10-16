@@ -70,7 +70,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
         {/* Info */}
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-foreground text-base font-bold sm:text-lg">{vendorName}</h3>
+            <h3 className="text-foreground text-body sm:text-heading font-bold">{vendorName}</h3>
             {product.ocopStarRating && (
               <span className="text-2xs rounded-pill border border-amber-300 bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
                 OCOP {product.ocopStarRating} Sao
@@ -78,7 +78,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
             )}
           </div>
 
-          <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <div className="text-muted-foreground text-label flex items-center gap-1.5">
             <MapPin className="size-3.5 shrink-0 text-emerald-600" />
             <span className="truncate">{fullAddress}</span>
           </div>
@@ -98,7 +98,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
         <button
           type="button"
           onClick={handleConsult}
-          className="shadow-2xs rounded-overlay flex items-center gap-2 border border-[#15803D] bg-white px-4 py-2.5 text-xs font-bold text-[#15803D] transition-colors hover:bg-emerald-50 active:scale-95"
+          className="shadow-2xs rounded-overlay text-label flex items-center gap-2 border border-[#15803D] bg-white px-4 py-2.5 font-bold text-[#15803D] transition-colors hover:bg-emerald-50 active:scale-95"
         >
           <MessageSquare className="size-4" />
           <span>{t('vendor.consult')}</span>
@@ -106,7 +106,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
 
         <Link
           to={`/vendors/${product.vendor.slug}`}
-          className="shadow-2xs rounded-overlay flex items-center gap-2 bg-[#15803D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#166534] active:scale-95"
+          className="shadow-2xs rounded-overlay text-label flex items-center gap-2 bg-[#15803D] px-4 py-2.5 font-bold text-white transition-colors hover:bg-[#166534] active:scale-95"
         >
           <Store className="size-4" />
           <span>{t('vendor.visitShop')}</span>

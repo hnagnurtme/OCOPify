@@ -46,8 +46,8 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
               <QrCode className="size-5" />
             </div>
             <div>
-              <h3 className="text-foreground text-base font-bold">{t('traceModal.title')}</h3>
-              <p className="text-muted-foreground text-xs">{t('traceModal.subtitle')}</p>
+              <h3 className="text-foreground text-body font-bold">{t('traceModal.title')}</h3>
+              <p className="text-muted-foreground text-label">{t('traceModal.subtitle')}</p>
             </div>
           </div>
           <button
@@ -104,7 +104,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
                 <circle cx="50" cy="50" r="4" fill="#F59E0B" />
               </svg>
             </div>
-            <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+            <div className="text-label mt-2.5 flex items-center gap-1.5 font-semibold text-emerald-800">
               <CheckCircle2 className="size-4 text-emerald-600" />
               <span>Tem số điện tử hợp lệ: {product.certification.certificateNumber}</span>
             </div>
@@ -112,7 +112,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
           </div>
 
           {/* Details Table */}
-          <div className="divide-border border-border bg-card rounded-overlay divide-y border text-xs">
+          <div className="divide-border border-border bg-card rounded-overlay text-label divide-y border">
             <div className="flex justify-between p-2.5">
               <span className="text-muted-foreground">{t('traceModal.product')}:</span>
               <span className="text-foreground text-right font-semibold">{product.name}</span>
@@ -154,7 +154,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
           </div>
 
           {/* Verification Badge Notice */}
-          <div className="rounded-overlay flex items-start gap-2.5 border border-amber-200/60 bg-amber-50/80 p-3 text-xs text-amber-900">
+          <div className="rounded-overlay text-label flex items-start gap-2.5 border border-amber-200/60 bg-amber-50/80 p-3 text-amber-900">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <p className="leading-relaxed">{t('traceModal.verifiedNotice')}</p>
           </div>
@@ -167,7 +167,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
             onClick={() => {
               onClose();
             }}
-            className="bg-muted text-foreground hover:bg-muted/80 rounded-overlay px-5 py-2 text-sm font-semibold transition-colors"
+            className="bg-muted text-foreground hover:bg-muted/80 rounded-overlay text-body px-5 py-2 font-semibold transition-colors"
           >
             {t('traceModal.close')}
           </button>

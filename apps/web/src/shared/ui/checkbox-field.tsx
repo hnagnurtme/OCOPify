@@ -20,11 +20,11 @@ export function CheckboxField({ id, label, error, className, ...props }: Checkbo
           )}
           {...props}
         />
-        <label htmlFor={id} className="text-muted-foreground cursor-pointer select-none text-xs">
+        <label htmlFor={id} className="text-muted-foreground text-label cursor-pointer select-none">
           {label}
         </label>
       </div>
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && <p className="text-destructive text-label">{error}</p>}
     </div>
   );
 }

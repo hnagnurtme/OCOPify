@@ -69,7 +69,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
         {/* Left: Store Avatar, Name, Status, Action Buttons */}
         <div className="flex items-center gap-5">
           {/* Avatar / Logo */}
-          <div className="shadow-xs rounded-pill relative flex size-20 shrink-0 items-center justify-center overflow-hidden bg-[#374151] text-xl font-bold text-white">
+          <div className="shadow-xs rounded-pill text-heading relative flex size-20 shrink-0 items-center justify-center overflow-hidden bg-[#374151] font-bold text-white">
             {logoUrl ? (
               <img src={logoUrl} alt={displayName} className="h-full w-full object-cover" />
             ) : (
@@ -79,10 +79,10 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
 
           {/* Info & Buttons */}
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold tracking-tight text-gray-900 sm:text-xl">
+            <h1 className="text-heading sm:text-heading font-bold tracking-tight text-gray-900">
               {displayName}
             </h1>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500">
+            <div className="text-label flex items-center gap-1.5 text-gray-500">
               <span className="rounded-pill size-2 bg-[#15803D]" />
               <span>{t('header.onlineStatus')}</span>
             </div>
@@ -92,7 +92,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
               <button
                 type="button"
                 onClick={handleToggleFollow}
-                className={`rounded-inner flex items-center gap-1 border px-3.5 py-1 text-xs font-semibold transition-colors ${
+                className={`rounded-inner text-label flex items-center gap-1 border px-3.5 py-1 font-semibold transition-colors ${
                   isFollowing
                     ? 'border-[#15803D] bg-[#E8F5E9] text-[#15803D]'
                     : 'border-black text-black hover:bg-gray-100'
@@ -114,7 +114,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
               <button
                 type="button"
                 onClick={handleOpenChat}
-                className="rounded-inner border border-black px-4 py-1 text-xs font-semibold text-black transition-colors hover:bg-gray-100"
+                className="rounded-inner text-label border border-black px-4 py-1 font-semibold text-black transition-colors hover:bg-gray-100"
               >
                 <span>{t('header.chat')}</span>
               </button>
@@ -126,7 +126,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
         <div className="mx-2 hidden h-14 w-[1px] bg-gray-200 lg:block" />
 
         {/* Right: 4 Stats matching Figma design */}
-        <div className="grid grid-cols-2 gap-x-10 gap-y-2.5 text-xs sm:text-sm">
+        <div className="text-label sm:text-body grid grid-cols-2 gap-x-10 gap-y-2.5">
           {/* Stat 1: Sản Phẩm */}
           <div className="flex items-center gap-1.5">
             <span className="text-gray-500">{t('header.products')}:</span>

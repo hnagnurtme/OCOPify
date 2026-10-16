@@ -25,21 +25,21 @@ export function TabOcopStory({ product }: TabOcopStoryProps) {
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
       {/* Left Column: Terroir Narrative Content (7 cols) */}
       <div className="space-y-4 lg:col-span-7">
-        <span className="inline-block text-xs font-bold uppercase tracking-wider text-[#15803D]">
+        <span className="text-label inline-block font-bold uppercase tracking-wider text-[#15803D]">
           Bản sắc OCOP & Nguồn gốc
         </span>
 
-        <h2 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+        <h2 className="text-foreground text-title sm:text-display font-bold tracking-tight">
           Câu chuyện sản phẩm: {product.name}
         </h2>
 
         {product.summary && (
-          <p className="text-foreground/90 border-l-2 border-[#15803D] py-1 pl-3 text-base font-semibold italic">
+          <p className="text-foreground/90 text-body border-l-2 border-[#15803D] py-1 pl-3 font-semibold italic">
             &ldquo;{product.summary}&rdquo;
           </p>
         )}
 
-        <div className="text-foreground/80 space-y-3 text-sm leading-relaxed sm:text-base">
+        <div className="text-foreground/80 text-body sm:text-body space-y-3 leading-relaxed">
           {paragraphs.map((p, idx) => (
             <p key={`story-para-${String(idx)}-${p.slice(0, 10)}`}>{p}</p>
           ))}
@@ -64,7 +64,7 @@ export function TabOcopStory({ product }: TabOcopStoryProps) {
             <span className="text-2xs inline-block font-extrabold uppercase tracking-widest text-emerald-300">
               ĐẶC SẢN CHÍNH HIỆU
             </span>
-            <p className="drop-shadow-xs text-sm font-semibold leading-snug">
+            <p className="drop-shadow-xs text-body font-semibold leading-snug">
               {product.name} • {product.vendor.displayName}
             </p>
           </div>

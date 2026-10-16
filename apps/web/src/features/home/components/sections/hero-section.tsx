@@ -13,25 +13,25 @@ export function HeroSection() {
         <div className="flex flex-col justify-center bg-[#DAE6DC] px-6 py-8 sm:px-10 lg:px-12 xl:px-16">
           <div className="w-full max-w-xl">
             {/* Top Badge matching Figma */}
-            <div className="text-primary shadow-2xs border-border/40 rounded-pill inline-flex w-fit items-center gap-1.5 border bg-white px-3.5 py-1 text-xs font-semibold">
+            <div className="text-primary shadow-2xs border-border/40 rounded-pill text-label inline-flex w-fit items-center gap-1.5 border bg-white px-3.5 py-1 font-semibold">
               <ShieldCheck className="size-4 text-emerald-600" />
               <span>{t('hero.topBadge')}</span>
             </div>
 
             {/* Heading matching Figma typography */}
-            <h1 className="text-foreground mt-3.5 text-2xl font-black leading-tight tracking-tight sm:text-3xl lg:text-[34px]">
+            <h1 className="text-foreground text-title sm:text-display mt-3.5 font-black leading-tight tracking-tight lg:text-[34px]">
               {t('hero.titleLine1')}
               <br />
               <span>{t('hero.titleLine2')}</span>
             </h1>
 
             {/* Subtitle */}
-            <p className="mt-2.5 max-w-md text-xs leading-relaxed text-slate-600 sm:text-sm">
+            <p className="text-label sm:text-body mt-2.5 max-w-md leading-relaxed text-slate-600">
               {t('hero.subtitle')}
             </p>
 
             {/* 3 Checkpoint Pillars matching Figma */}
-            <div className="text-primary mt-4 flex flex-wrap items-center gap-3.5 text-xs font-semibold">
+            <div className="text-primary text-label mt-4 flex flex-wrap items-center gap-3.5 font-semibold">
               <div className="flex items-center gap-1">
                 <Check className="size-3.5 stroke-[3] text-emerald-600" />
                 <span>{t('hero.checkPillar1')}</span>
@@ -50,7 +50,7 @@ export function HeroSection() {
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 to="/catalog"
-                className="bg-primary shadow-xs hover:bg-primary-hover rounded-overlay inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white transition-all hover:gap-3"
+                className="bg-primary shadow-xs hover:bg-primary-hover rounded-overlay text-body inline-flex items-center gap-2 px-5 py-2.5 font-bold text-white transition-all hover:gap-3"
               >
                 <span>{t('hero.ctaExplore')}</span>
                 <ArrowRight className="size-4" />
@@ -58,7 +58,7 @@ export function HeroSection() {
 
               <Link
                 to="/ocop-standards"
-                className="border-border text-foreground shadow-2xs rounded-overlay inline-flex items-center border bg-white px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-slate-50"
+                className="border-border text-foreground shadow-2xs rounded-overlay text-body inline-flex items-center border bg-white px-4 py-2.5 font-semibold transition-colors hover:bg-slate-50"
               >
                 {t('hero.ctaStandards')}
               </Link>

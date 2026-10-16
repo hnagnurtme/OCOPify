@@ -23,18 +23,18 @@ export function StoriesSection() {
       {/* Header matching Figma stories.png */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <div className="text-primary flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
+          <div className="text-primary text-label flex items-center gap-1.5 font-bold uppercase tracking-wider">
             <BookOpen className="size-4" />
             <span>{t('stories.badge')}</span>
           </div>
-          <h2 className="text-foreground mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+          <h2 className="text-foreground text-title sm:text-display mt-1 font-black tracking-tight">
             {t('stories.title')}
           </h2>
         </div>
 
         <Link
           to="/stories"
-          className="text-primary inline-flex items-center gap-1 text-sm font-bold transition-all hover:underline"
+          className="text-primary text-body inline-flex items-center gap-1 font-bold transition-all hover:underline"
         >
           <span>{t('stories.viewAll')}</span>
           <ArrowRight className="size-4" />
@@ -80,19 +80,19 @@ export function StoriesSection() {
               {/* Content matching Figma */}
               <div className="flex flex-1 flex-col pt-3">
                 {/* Meta location & reading time */}
-                <div className="text-muted-foreground px-4 text-xs">
+                <div className="text-muted-foreground text-label px-4">
                   <span>{provinceName}</span>
                   <span className="mx-1.5">•</span>
                   <span>{t('stories.readingTime', { minutes: story.readingTimeMinutes })}</span>
                 </div>
 
                 {/* Title */}
-                <h3 className="text-foreground group-hover:text-primary mt-1 line-clamp-2 px-4 text-base font-bold leading-snug transition-colors">
+                <h3 className="text-foreground group-hover:text-primary text-body mt-1 line-clamp-2 px-4 font-bold leading-snug transition-colors">
                   <Link to={`/stories/${story.slug}`}>{story.title}</Link>
                 </h3>
 
                 {/* Excerpt */}
-                <p className="text-muted-foreground mt-2 line-clamp-3 px-4 text-xs leading-relaxed">
+                <p className="text-muted-foreground text-label mt-2 line-clamp-3 px-4 leading-relaxed">
                   {story.excerpt}
                 </p>
 
@@ -100,7 +100,7 @@ export function StoriesSection() {
                 <div className="mb-4 mt-4 px-4">
                   <Link
                     to={`/stories/${story.slug}`}
-                    className="text-primary inline-flex items-center gap-1.5 text-xs font-bold transition-all hover:gap-2 hover:underline"
+                    className="text-primary text-label inline-flex items-center gap-1.5 font-bold transition-all hover:gap-2 hover:underline"
                   >
                     <span>{t('stories.readMore')}</span>
                     <ArrowRight className="size-3.5" />

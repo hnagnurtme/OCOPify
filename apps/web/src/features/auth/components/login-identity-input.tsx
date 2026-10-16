@@ -18,7 +18,7 @@ export function LoginIdentityInput({ form }: LoginIdentityInputProps) {
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor="auth-identity" className="text-foreground text-sm font-medium">
+      <label htmlFor="auth-identity" className="text-foreground text-body font-medium">
         {t('form.identityLabel')}
       </label>
       <div className="relative">

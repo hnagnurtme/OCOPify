@@ -15,11 +15,11 @@ export function StorefrontFooter() {
           {/* Cột 1: Brand & Contact matching Figma 59:2843 */}
           <div className="flex flex-col">
             <OcopifyLogo variant="full" size="md" />
-            <p className="text-muted-foreground mt-4 text-xs leading-relaxed">
+            <p className="text-muted-foreground text-label mt-4 leading-relaxed">
               {t('footer.brandDescription')}
             </p>
 
-            <div className="mt-6 flex flex-col gap-2.5 text-xs text-slate-600">
+            <div className="text-label mt-6 flex flex-col gap-2.5 text-slate-600">
               <div className="flex items-center gap-2">
                 <Phone className="text-primary size-4 shrink-0" />
                 <span>{t('footer.hotline')}</span>
@@ -37,8 +37,8 @@ export function StorefrontFooter() {
 
           {/* Cột 2: Hỗ trợ khách hàng matching Figma 59:2866 */}
           <div>
-            <h4 className="text-foreground text-sm font-bold">{t('footer.supportHeading')}</h4>
-            <ul className="text-muted-foreground mt-4 space-y-2.5 text-xs">
+            <h4 className="text-foreground text-body font-bold">{t('footer.supportHeading')}</h4>
+            <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
                 <Link to="/help" className="hover:text-primary transition-colors">
                   {t('footer.helpFaq')}
@@ -64,8 +64,8 @@ export function StorefrontFooter() {
 
           {/* Cột 3: Về OCOPify matching Figma 59:2880 */}
           <div>
-            <h4 className="text-foreground text-sm font-bold">{t('footer.aboutHeading')}</h4>
-            <ul className="text-muted-foreground mt-4 space-y-2.5 text-xs">
+            <h4 className="text-foreground text-body font-bold">{t('footer.aboutHeading')}</h4>
+            <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
                 <Link to="/about" className="hover:text-primary transition-colors">
                   {t('footer.aboutProgram')}
@@ -91,8 +91,10 @@ export function StorefrontFooter() {
 
           {/* Cột 4: Hợp tác & Chứng nhận thanh toán matching Figma 59:2894 */}
           <div>
-            <h4 className="text-foreground text-sm font-bold">{t('footer.cooperationHeading')}</h4>
-            <ul className="text-muted-foreground mt-4 space-y-2.5 text-xs">
+            <h4 className="text-foreground text-body font-bold">
+              {t('footer.cooperationHeading')}
+            </h4>
+            <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
                 <Link to="/vendor/register" className="hover:text-primary transition-colors">
                   {t('footer.vendorRegister')}
@@ -124,7 +126,7 @@ export function StorefrontFooter() {
         </div>
 
         {/* Bottom Bar matching Figma */}
-        <div className="border-border/60 text-muted-foreground mt-10 border-t pt-6 text-center text-xs">
+        <div className="border-border/60 text-muted-foreground text-label mt-10 border-t pt-6 text-center">
           <p>{t('footer.copyright')}</p>
         </div>
       </div>

@@ -18,7 +18,7 @@ export function VariantSelector({ variants, selectedVariantId, onSelect }: Varia
 
   return (
     <div className="space-y-2">
-      <div className="text-foreground text-sm font-medium">{t('purchase.typeLabel')}</div>
+      <div className="text-foreground text-body font-medium">{t('purchase.typeLabel')}</div>
       <div className="flex flex-wrap gap-2.5">
         {variants.map((v) => {
           const isSelected = v.id === selectedVariantId;
@@ -36,7 +36,7 @@ export function VariantSelector({ variants, selectedVariantId, onSelect }: Varia
                   : 'border-border bg-card text-foreground hover:border-primary/50 border',
               )}
             >
-              <div className="flex items-center gap-1.5 text-sm font-medium">
+              <div className="text-body flex items-center gap-1.5 font-medium">
                 <span>{v.name}</span>
                 {isSelected && (
                   <span className="bg-primary text-primary-foreground rounded-pill flex size-4 items-center justify-center">
@@ -46,7 +46,7 @@ export function VariantSelector({ variants, selectedVariantId, onSelect }: Varia
               </div>
               <div
                 className={cn(
-                  'mt-0.5 text-xs',
+                  'text-label mt-0.5',
                   isSelected ? 'text-primary font-bold' : 'text-muted-foreground',
                 )}
               >

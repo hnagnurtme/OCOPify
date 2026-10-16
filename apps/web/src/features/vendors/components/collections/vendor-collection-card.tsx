@@ -35,10 +35,10 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
 
         {/* Title and Product count inside banner */}
         <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-          <h3 className="drop-shadow-xs text-base font-bold leading-tight text-white sm:text-lg">
+          <h3 className="drop-shadow-xs text-body sm:text-heading font-bold leading-tight text-white">
             {collection.title}
           </h3>
-          <span className="shadow-xs rounded-inner shrink-0 bg-[#15803D] px-2.5 py-0.5 text-xs font-semibold text-white">
+          <span className="shadow-xs rounded-inner text-label shrink-0 bg-[#15803D] px-2.5 py-0.5 font-semibold text-white">
             {collection.productCount} {t('collections.productsCount')}
           </span>
         </div>
@@ -66,14 +66,14 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
               </div>
             ))
           ) : (
-            <div className="py-1 text-xs italic text-gray-400">
+            <div className="text-label py-1 italic text-gray-400">
               {t('collections.emptyProducts')}
             </div>
           )}
 
           {/* Remaining count badge +N */}
           {collection.remainingProductCount > 0 && (
-            <div className="rounded-pill flex size-9 shrink-0 items-center justify-center bg-[#E8F5E9] text-xs font-bold text-[#15803D]">
+            <div className="rounded-pill text-label flex size-9 shrink-0 items-center justify-center bg-[#E8F5E9] font-bold text-[#15803D]">
               +{collection.remainingProductCount}
             </div>
           )}
