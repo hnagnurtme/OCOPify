@@ -31,5 +31,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0014](0014-be-mat-quan-san-pham-cua-gian-hang.md) | Một route `/vendor/products`, bảng sửa tồn kho tại chỗ, tab thứ năm `Tất cả` làm mặc định | `vendor-catalog` | Đã chốt | 2026-10-17 |
 | [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả thêm `id`, để màn hình đặt được `originProvinceId` | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
 | [DR-0017](0017-vo-ngoai-sidebar-va-app-bar.md) | Sidebar có dải workspace, chân cố định; app bar mang breadcrumb, công tắc giao diện và ngôn ngữ | `ui-foundation` | Đã chốt | 2026-10-17 |
+| [DR-0019](0019-rls-cho-gio-hang-va-so-dia-chi.md) | `carts`, `platform_vouchers` và `user_addresses` được bật RLS | `contract` | Đã chốt | 2026-10-17 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

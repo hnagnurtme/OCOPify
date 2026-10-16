@@ -155,6 +155,13 @@
       "when": 1792185016596,
       "tag": "0021_goofy_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792185459552,
+      "tag": "0022_cart_and_address_rls",
+      "breakpoints": true
     }
   ]
 }

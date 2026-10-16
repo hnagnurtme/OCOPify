@@ -424,6 +424,27 @@ Bài học cùng loại với §4o: một primitive chưa ai dùng là một pri
 
 ---
 
+## 4q. Ba bảng của luồng giỏ hàng về từ `origin/main` mà không có RLS
+
+Merge ngày 2026-10-17 mang vào `carts`, `cart_items`, `cart_vendor_vouchers`, `platform_vouchers`
+và `user_addresses`. Migration của nhánh đó bật RLS cho **hai** bảng.
+
+Một bảng không `ENABLE ROW LEVEL SECURITY` không có hạn chế nào: mọi transaction của
+`boilerplate_app`, ở bất kỳ `access_mode` nào, đọc và ghi được mọi dòng. Đo được trước khi vá:
+`SELECT count(*) FROM user_addresses` không đặt `app.access_mode` vẫn trả toàn bộ bảng — mà bảng đó
+giữ tên người nhận, số điện thoại và địa chỉ của người mua.
+
+Hai bảng con có policy thì chỉ có nhánh `admin` và `vendor`, nên chính người mở giỏ hàng không đọc
+được dòng hàng của mình; luồng giỏ chỉ chạy được nhờ ba bảng kia không có RLS.
+
+Đã vá: [DR-0019](decisions/0019-rls-cho-gio-hang-va-so-dia-chi.md), migration `0022`.
+
+Việc còn lại của lane `qa`: `catalog-schema.integration.spec.ts` đã có bài "đúng một policy" nhưng
+chưa phủ năm bảng mới. Thêm chúng vào `tableNames` của bài đó là cách rẻ nhất để lần sau một bảng
+thiếu RLS không lọt qua merge.
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
