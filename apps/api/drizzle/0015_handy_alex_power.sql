@@ -109,4 +109,54 @@ CREATE UNIQUE INDEX "uq_platform_vouchers_code" ON "platform_vouchers" USING btr
 CREATE INDEX "idx_platform_vouchers_active" ON "platform_vouchers" USING btree ("is_active","expires_at");--> statement-breakpoint
 CREATE INDEX "idx_user_addresses_user_id" ON "user_addresses" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "idx_user_addresses_province_id" ON "user_addresses" USING btree ("province_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "uq_user_addresses_one_default" ON "user_addresses" USING btree ("user_id") WHERE "user_addresses"."is_default" = true AND "user_addresses"."deleted_at" IS NULL;
+CREATE UNIQUE INDEX "uq_user_addresses_one_default" ON "user_addresses" USING btree ("user_id") WHERE "user_addresses"."is_default" = true AND "user_addresses"."deleted_at" IS NULL;--> statement-breakpoint
+ALTER TABLE "vendor_collections" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "vendor_collections" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE POLICY "vendor_collections_access_policy" ON "vendor_collections"
+  FOR ALL TO boilerplate_app
+  USING (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+    OR (current_setting('app.access_mode', true) = 'public' AND "is_active" = true AND "deleted_at" IS NULL)
+  )
+  WITH CHECK (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+  );--> statement-breakpoint
+ALTER TABLE "vendor_vouchers" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "vendor_vouchers" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE POLICY "vendor_vouchers_access_policy" ON "vendor_vouchers"
+  FOR ALL TO boilerplate_app
+  USING (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+    OR (current_setting('app.access_mode', true) = 'public' AND "is_active" = true AND "deleted_at" IS NULL)
+  )
+  WITH CHECK (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+  );--> statement-breakpoint
+ALTER TABLE "cart_items" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "cart_items" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE POLICY "cart_items_access_policy" ON "cart_items"
+  FOR ALL TO boilerplate_app
+  USING (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+  )
+  WITH CHECK (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+  );--> statement-breakpoint
+ALTER TABLE "cart_vendor_vouchers" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "cart_vendor_vouchers" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE POLICY "cart_vendor_vouchers_access_policy" ON "cart_vendor_vouchers"
+  FOR ALL TO boilerplate_app
+  USING (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+  )
+  WITH CHECK (
+    current_setting('app.access_mode', true) = 'admin'
+    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
+  );

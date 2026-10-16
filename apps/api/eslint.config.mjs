@@ -1,3 +1,10 @@
 import config from '@repo/eslint-config/nest';
+import tseslint from 'typescript-eslint';
 
-export default config;
+export default tseslint.config(
+  {
+    ignores: ['test/**', 'dist/**', 'drizzle/**'],
+  },
+  ...config,
+);
+
