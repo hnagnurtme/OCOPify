@@ -1,7 +1,7 @@
 ---
 id: DR-0003
 title: Danh mục ngân hàng nhận tiền lên bảng `banks` với endpoint công khai, thay hằng số trong frontend
-status: Đề xuất
+status: Đã chốt
 date: 2026-10-17
 lane: contract
 author: Solution Architecture / Opus 5
@@ -30,8 +30,12 @@ Danh mục ngân hàng chuyển thành bảng `banks` (`code`, `name`, `short_na
 `vendor_applications` nhận thêm cột `bank_code` tham chiếu `banks.code`; `bank_name` giữ
 nguyên làm bản chụp tên lúc nộp.
 
-**DR này ở trạng thái `Đề xuất`.** Nó thêm bảng, thêm cột, đổi schema dùng chung và cần
-migration — rule 12 §D2. Không code trước khi người chốt.
+**Đã chốt ngày 2026-10-17** bởi người giữ sản phẩm. Đã thi công trong migration
+`0015_loose_pestilence.sql`: bảng `banks`, cột `vendor_applications.bank_code`, RLS
+(`public` đọc dòng `is_active`, chỉ `admin` ghi), trigger `updated_at`, thu hồi quyền DELETE
+của vai runtime. Seed nạp 40 ngân hàng, lấy đúng danh sách đang có trong
+`apps/web/src/features/vendor-onboarding/banks.ts`, thêm `shortName` suy ra từ phần trong
+ngoặc của tên đăng ký.
 
 ## Vì sao
 
@@ -71,8 +75,11 @@ Giữ `bank_name` làm bản chụp vì tên ngân hàng tại thời điểm n�
   `use-reference-data.ts`. Bảng `banks` là bảng mới nên blast radius bằng không.
   `createVendorApplicationSchema` là nguồn luật cho cả bốn chỗ validate của
   `plan/01-plan.md` §6.
-- Có đổi hợp đồng API / schema không: **có** — nên DR này ở trạng thái `Đề xuất` và chờ
-  người chốt (rule 12 §D2).
+- Có đổi hợp đồng API / schema không: **có**. `just contract` đã chạy; `openapi.json` và
+  `generated.ts` commit kèm.
+- Hằng số `PAYOUT_BANKS` trong `apps/web` **vẫn còn**: file đó thuộc lane `vendor`. Danh sách
+  nay tồn tại ở hai nơi cho tới khi lane `vendor` chuyển sang `GET /api/v1/banks`. Ghi ở
+  `docs/ai/LANES.md` cột "Chặn bởi" của lane `vendor`.
 
 ## Lệch Figma (nếu có)
 
@@ -83,5 +90,5 @@ Giữ `bank_name` làm bản chụp vì tên ngân hàng tại thời điểm n�
 ## Docs đã cập nhật kèm
 
 - [ ] `docs/rules/11-ui-design-system.md` — không liên quan
-- [ ] `plan/HANDOFF.md` — cập nhật sau khi người chốt
+- [x] `plan/HANDOFF.md` — §1 và §6 đã cập nhật
 - [x] `docs/ai/LANES.md` — thêm câu hỏi mở §3 và cập nhật dòng lane `contract`

@@ -4,18 +4,23 @@ import { ApiQuery } from '@nestjs/swagger';
 import { Public } from '@/common/index.js';
 
 import {
+  type BankSummary,
   type CategorySummary,
   type ProvinceSummary,
   type RegionSummary,
+  type WardSummary,
 } from './catalog.mapper.js';
 import {
+  ApiGetPublicBanks,
   ApiGetPublicCategories,
   ApiGetPublicProvinces,
   ApiGetPublicRegions,
+  ApiGetPublicWards,
   ApiPublicCatalog,
 } from './catalog.openapi.js';
 import { CatalogService } from './catalog.service.js';
 import { QueryProvincesDto } from './dto/query-provinces.dto.js';
+import { QueryWardsDto } from './dto/query-wards.dto.js';
 
 @ApiPublicCatalog()
 @Public()
@@ -42,6 +47,21 @@ export class CatalogController {
   @ApiQuery({ type: QueryProvincesDto })
   async getProvinces(@Query() query: QueryProvincesDto): Promise<ProvinceSummary[]> {
     const data = await this.service.getPublicProvinces(query.regionCode);
+    return data;
+  }
+
+  @Get('wards')
+  @ApiGetPublicWards()
+  @ApiQuery({ type: QueryWardsDto })
+  async getWards(@Query() query: QueryWardsDto): Promise<WardSummary[]> {
+    const data = await this.service.getPublicWards(query.provinceCode);
+    return data;
+  }
+
+  @Get('banks')
+  @ApiGetPublicBanks()
+  async getBanks(): Promise<BankSummary[]> {
+    const data = await this.service.getPublicBanks();
     return data;
   }
 }

@@ -1,7 +1,7 @@
 ---
 id: DR-0002
 title: Địa chỉ lấy hàng dùng hai cấp (Tỉnh/Thành → Phường/Xã), bỏ cấp Quận/Huyện
-status: Đề xuất
+status: Đã chốt
 date: 2026-10-17
 lane: contract
 author: Solution Architecture / Opus 5
@@ -48,8 +48,17 @@ nạp bằng `db:seed-master` cùng nguồn với `PROVINCES_34`, và lộ ra b�
 `GET /api/v1/wards?provinceCode=<code>` trong module `catalog`, `@Public()` +
 `runAsPublic`, cùng khuôn với endpoint provinces.
 
-**DR này ở trạng thái `Đề xuất`.** Nó đổi schema dùng chung, đổi DTO và cần migration —
-rule 12 §D2 ba dòng. Không dòng code nào được viết theo nó trước khi người chốt.
+**Đã chốt ngày 2026-10-17** bởi người giữ sản phẩm, sau khi DR này được đọc ở trạng thái
+`Đề xuất`. Đã thi công: migration `0015_loose_pestilence.sql` (bảng `wards`, RLS, trigger
+`updated_at`, thu hồi quyền DELETE của vai runtime) và `0016_minor_kat_farrell.sql` (bỏ cột
+`pickup_address_district`).
+
+Một điều phát hiện khi thi công, không có trong đề xuất: **dữ liệu phường/xã không nằm cùng
+nguồn với `PROVINCES_34`.** Hằng số trong `seed-master-data.ts` chỉ có vùng miền và tỉnh
+thành. Khoảng 3.300 phường/xã phải đến từ một dataset bên ngoài, nên seed đọc từ
+`OCOP_WARDS_DATASET` (mặc định `apps/api/data/wards.json`); không có file thì bảng `wards`
+rỗng và `GET /api/v1/wards` trả `[]`. Tự bịa tên phường/xã là đặt nhãn giao hàng vào một chỗ
+không tồn tại, nên bảng rỗng là lựa chọn đúng — nó nhìn thấy được, một cái tên sai thì không.
 
 ## Vì sao
 
@@ -88,8 +97,12 @@ sai, và đó chính là lý do DR này chờ người chốt chứ không tự 
   là bảng mới nên blast radius bằng không. `createVendorApplicationSchema` là nguồn luật cho
   cả `apps/api/.../dto/` và `storefrontStepSchema`, nên đổi nó là đổi cả bốn chỗ validate mà
   `plan/01-plan.md` §6 liệt kê.
-- Có đổi hợp đồng API / schema không: **có** — nên DR này ở trạng thái `Đề xuất` và chờ
-  người chốt (rule 12 §D2).
+- Có đổi hợp đồng API / schema không: **có**. Đã chạy `pnpm --filter @repo/shared-types build`
+  rồi `just contract`; `openapi.json` và `generated.ts` commit kèm.
+- Đã chạm `apps/web/src/features/vendor-onboarding/schemas/wizard.schema.ts` (hai dòng trong
+  `.pick()`) và hai file locale `compliance.json`, tuy chúng thuộc lane `vendor` và lane
+  `admin`. Lý do và phạm vi: `docs/ai/LANES.md` §4e. Cả hai lane đều chưa bắt đầu, nên không
+  có nguy cơ conflict; bỏ hai dòng đó thì nhánh này typecheck đỏ.
 
 ## Lệch Figma (nếu có)
 
@@ -100,6 +113,6 @@ sai, và đó chính là lý do DR này chờ người chốt chứ không tự 
 ## Docs đã cập nhật kèm
 
 - [ ] `docs/rules/11-ui-design-system.md` — không liên quan
-- [ ] `plan/HANDOFF.md` — cập nhật sau khi người chốt
+- [x] `plan/HANDOFF.md` — §1 và §6 đã cập nhật
 - [x] `docs/ai/LANES.md` — thêm câu hỏi mở §3 và cập nhật dòng lane `contract`
-- [x] Khác: `plan/01-plan.md` §2.8 và §5.2 bước 4 phải sửa theo, sau khi chốt
+- [x] Khác: `plan/01-plan.md` §2.8, §4 và §5.2 bước 4 đã sửa theo

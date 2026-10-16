@@ -40,6 +40,8 @@ describe('CatalogService', () => {
       softDeleteCategory: vi.fn(),
       findPublicRegions: vi.fn(),
       findPublicProvinces: vi.fn(),
+      findPublicWardsByProvinceCode: vi.fn(),
+      findPublicBanks: vi.fn(),
     };
 
     mockTxManager = {
@@ -131,5 +133,50 @@ describe('CatalogService', () => {
     await expect(service.getCategoryByIdForAdmin('non-existent-id', mockUserId)).rejects.toThrow(
       CategoryNotFoundError,
     );
+  });
+  it('đọc phường/xã của một tỉnh trong public mode, trả code và tên', async () => {
+    (mockRepo.findPublicWardsByProvinceCode as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        id: '33333333-3333-3333-3333-333333333333',
+        code: '26734',
+        name: 'Phường Ea Tam',
+        provinceId: '44444444-4444-4444-4444-444444444444',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ]);
+
+    const result = await service.getPublicWards('DAKLAK');
+
+    expect(mockTxManager.runAsPublic).toHaveBeenCalled();
+    expect(mockRepo.findPublicWardsByProvinceCode).toHaveBeenCalledWith('DAKLAK', dummyTx);
+    expect(result).toEqual([{ code: '26734', name: 'Phường Ea Tam' }]);
+  });
+
+  it('đọc danh mục ngân hàng trong public mode, giữ cả tên đăng ký và tên giao dịch', async () => {
+    (mockRepo.findPublicBanks as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        id: '55555555-5555-5555-5555-555555555555',
+        code: 'VCB',
+        name: 'Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)',
+        shortName: 'Vietcombank',
+        sortOrder: 0,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ]);
+
+    const result = await service.getPublicBanks();
+
+    expect(mockTxManager.runAsPublic).toHaveBeenCalled();
+    expect(result).toEqual([
+      {
+        code: 'VCB',
+        name: 'Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)',
+        shortName: 'Vietcombank',
+      },
+    ]);
   });
 });

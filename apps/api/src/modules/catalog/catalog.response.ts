@@ -43,6 +43,17 @@ export const ProvinceSummarySchema = z.object({
   regionCode: z.string(),
 });
 
+export const WardSummarySchema = z.object({
+  code: z.string(),
+  name: z.string(),
+});
+
+export const BankSummarySchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  shortName: z.string(),
+});
+
 export class CategorySummaryListResponseDto extends createZodDto(
   z.object({ data: z.array(CategorySummarySchema) }),
 ) {}
@@ -53,6 +64,14 @@ export class RegionSummaryListResponseDto extends createZodDto(
 
 export class ProvinceSummaryListResponseDto extends createZodDto(
   z.object({ data: z.array(ProvinceSummarySchema) }),
+) {}
+
+export class WardSummaryListResponseDto extends createZodDto(
+  z.object({ data: z.array(WardSummarySchema) }),
+) {}
+
+export class BankSummaryListResponseDto extends createZodDto(
+  z.object({ data: z.array(BankSummarySchema) }),
 ) {}
 
 export class AdminCategoryResponseListResponseDto extends createZodDto(

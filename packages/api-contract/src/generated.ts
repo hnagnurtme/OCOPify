@@ -325,6 +325,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/wards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lấy danh sách phường/xã của một tỉnh/thành
+         * @description Bắt buộc truyền provinceCode. Hai cấp hành chính: tỉnh/thành rồi phường/xã, không có cấp quận/huyện.
+         */
+        get: operations["CatalogController_getWards_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lấy danh mục ngân hàng nhận tiền
+         * @description Phục vụ bước thiết lập tài khoản nhận tiền của hồ sơ mở gian hàng.
+         */
+        get: operations["CatalogController_getBanks_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories": {
         parameters: {
             query?: never;
@@ -1604,6 +1644,19 @@ export interface components {
                 regionCode: string;
             }[];
         };
+        WardSummaryListResponseDto: {
+            data: {
+                code: string;
+                name: string;
+            }[];
+        };
+        BankSummaryListResponseDto: {
+            data: {
+                code: string;
+                name: string;
+                shortName: string;
+            }[];
+        };
         AdminCategoryResponseListResponseDto: {
             data: {
                 id: string;
@@ -2613,9 +2666,9 @@ export interface components {
             addressWard: string;
             addressDetail: string;
             pickupAddressProvince?: string;
-            pickupAddressDistrict?: string;
             pickupAddressWard?: string;
             pickupAddressDetail?: string;
+            bankCode?: string;
             bankName?: string;
             bankAccountNumber?: string;
             bankAccountHolder?: string;
@@ -2635,9 +2688,9 @@ export interface components {
             addressWard?: string;
             addressDetail?: string;
             pickupAddressProvince?: string;
-            pickupAddressDistrict?: string;
             pickupAddressWard?: string;
             pickupAddressDetail?: string;
+            bankCode?: string;
             bankName?: string;
             bankAccountNumber?: string;
             bankAccountHolder?: string;
@@ -4648,6 +4701,384 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProvinceSummaryListResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogController_getWards_v1: {
+        parameters: {
+            query: {
+                provinceCode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách phường/xã */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WardSummaryListResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogController_getBanks_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách ngân hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankSummaryListResponseDto"];
                 };
             };
             /** @description Malformed request */
@@ -16142,9 +16573,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -16238,9 +16669,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -16338,9 +16769,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -16634,9 +17065,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -16730,9 +17161,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -16834,9 +17265,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -16962,9 +17393,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -17076,9 +17507,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -17176,9 +17607,9 @@ export interface operations {
                             addressWard: string;
                             addressDetail: string;
                             pickupAddressProvince?: string | null;
-                            pickupAddressDistrict?: string | null;
                             pickupAddressWard?: string | null;
                             pickupAddressDetail?: string | null;
+                            bankCode?: string | null;
                             bankName?: string | null;
                             bankAccountNumber?: string | null;
                             bankAccountHolder?: string | null;
@@ -17273,9 +17704,9 @@ export interface operations {
                                 addressWard: string;
                                 addressDetail: string;
                                 pickupAddressProvince?: string | null;
-                                pickupAddressDistrict?: string | null;
                                 pickupAddressWard?: string | null;
                                 pickupAddressDetail?: string | null;
+                                bankCode?: string | null;
                                 bankName?: string | null;
                                 bankAccountNumber?: string | null;
                                 bankAccountHolder?: string | null;

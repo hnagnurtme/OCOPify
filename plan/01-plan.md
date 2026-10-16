@@ -110,11 +110,11 @@ Ba token cũ (`surface-subtlest`, `gold-*`, `text-2xs`) hiện là alias có đ�
 
 ### 2.8. Hợp đồng lệch Figma ở ba chỗ (cần migration)
 
-| Figma                                                                                    | Hợp đồng hiện tại                                                                                | Phải làm                                                                                                                                                                             |
-| :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bước 4 — `Địa chỉ lấy hàng` có đủ Tỉnh/Thành · Quận/Huyện · Phường/Xã · Địa chỉ chi tiết | `vendor_applications` chỉ có `pickupAddressDetail`; 4 cột `address*` là địa chỉ pháp lý          | Thêm `pickup_address_province`, `pickup_address_district`, `pickup_address_ward` + nới `createVendorApplicationSchema`                                                               |
-| Bước 4 — checkbox `Số này đã đăng ký Zalo để nhận thông báo đơn hàng tự động`            | không có cột                                                                                     | Thêm `hotline_zalo_enabled boolean not null default false`                                                                                                                           |
-| Bước 2 — placeholder `10 hoặc 13 số` cho mã số thuế                                      | `TAX_ID_REGEX = /^[0-9]{10}(-[0-9]{3})?$/` chỉ nhận dạng `0101234567-001`, không nhận 13 số liền | Chốt một dạng. Khuyến nghị: backend chuẩn hoá — nhận cả `0101234567001` và `0101234567-001`, lưu dạng có gạch; đổi placeholder Figma thành `10 số, hoặc 13 số cho đơn vị trực thuộc` |
+| Figma                                                                                    | Hợp đồng hiện tại                                                                                  | Phải làm                                                                                                                                                                                                                          |
+| :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bước 4 — `Địa chỉ lấy hàng` có đủ Tỉnh/Thành · Quận/Huyện · Phường/Xã · Địa chỉ chi tiết | `vendor_applications` có `pickup_address_province`, `pickup_address_ward`, `pickup_address_detail` | **Đã làm, hai cấp không ba** — [DR-0002](../docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md). Cấp quận/huyện không còn trong bản đồ hành chính, nên Figma sai ở đây; cột `pickup_address_district` đã bị bỏ ở migration `0016` |
+| Bước 4 — checkbox `Số này đã đăng ký Zalo để nhận thông báo đơn hàng tự động`            | không có cột                                                                                       | Thêm `hotline_zalo_enabled boolean not null default false`                                                                                                                                                                        |
+| Bước 2 — placeholder `10 hoặc 13 số` cho mã số thuế                                      | `TAX_ID_REGEX = /^[0-9]{10}(-[0-9]{3})?$/` chỉ nhận dạng `0101234567-001`, không nhận 13 số liền   | Chốt một dạng. Khuyến nghị: backend chuẩn hoá — nhận cả `0101234567001` và `0101234567-001`, lưu dạng có gạch; đổi placeholder Figma thành `10 số, hoặc 13 số cho đơn vị trực thuộc`                                              |
 
 Chú ý hai chỗ **không** lệch, đừng sửa: logo và ảnh bìa gian hàng đi qua bảng `vendor_application_documents` với `DOCUMENT_TYPES` đã có `STORE_LOGO`, `STORE_COVER`; chứng nhận OCOP nhiều bản đi qua `vendor_application_products` với endpoint `POST/PUT/DELETE :id/products`.
 
@@ -190,7 +190,7 @@ Port kèm 3 dependency `apps/web` chưa có: `class-variance-authority` (rule 11
 | :---------------- | :-------------------------------------------------------------------------------------------- |
 | `upload-progress` | nhịp 2 của luồng R2 (§8) cần `onprogress`; `file-input` của `rts` nhận file, chưa biết upload |
 | `tax-id-field`    | định dạng mã số thuế 10 / 13 số theo luật chốt ở §2.8, dựng trên `input`                      |
-| `address-select`  | 4 cấp Tỉnh → Quận → Phường → chi tiết, load theo tầng, reset cấp dưới khi cấp trên đổi        |
+| `address-select`  | 2 cấp Tỉnh → Phường/Xã → chi tiết, load theo tầng, reset cấp dưới khi cấp trên đổi (DR-0002)  |
 
 Không primitive nào nhận `h-*` hay `w-[88px]` từ call site: chiều cao đặt bằng prop `size` (rule 11 §B3). `file-input` không biết `DocumentType` là gì — nó nhận `accept`/`maxSizeBytes`/`onSelected`; ánh xạ sang `DOCUMENT_TYPES` là việc của feature (rule 04 §A4).
 
@@ -228,7 +228,7 @@ Backend validate `expiresAt > issuedDate`. FE validate cùng luật bằng cùng
 
 Dòng nhắc đó không phải trang trí: lệch tên chủ tài khoản là lý do hoàn tiền thất bại phổ biến nhất. Nếu `bankAccountHolder` khác `legalName` và khác `legalRepName` sau khi bỏ dấu và viết hoa, hiện cảnh báo vàng — cảnh báo, không chặn, vì tên trên sao kê ngân hàng có thể viết tắt.
 
-Địa chỉ 4 cấp: `Tỉnh/Thành` và `Quận/Huyện` lấy từ dữ liệu đã có (`apps/api/src/core/database/schema/provinces.ts`), load theo tầng; chọn lại tỉnh thì reset quận và phường, nếu không sẽ gửi lên một tổ hợp không tồn tại.
+Địa chỉ 2 cấp: `Tỉnh/Thành` từ `GET /api/v1/provinces`, `Phường/Xã` từ `GET /api/v1/wards?provinceCode=`, load theo tầng; chọn lại tỉnh thì reset phường, nếu không sẽ gửi lên một tổ hợp không tồn tại. Cấp quận/huyện đã bỏ — [DR-0002](../docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md). Ngân hàng từ `GET /api/v1/banks`, và trường gửi lên là `bankCode` kèm `bankName` — [DR-0003](../docs/ai/decisions/0003-danh-muc-ngan-hang-nhan-tien.md).
 
 **Nộp hồ sơ.** `POST :id/submit`. Trước khi gọi, hiện một `dialog` liệt kê đúng những gì còn thiếu, mỗi mục là một link `scrollIntoView` + `focus()` tới control đó ở bước tương ứng. Không toast `Vui lòng điền đầy đủ`.
 

@@ -30,9 +30,9 @@ export interface MappedApplication {
   addressWard: string;
   addressDetail: string;
   pickupAddressProvince: string | null;
-  pickupAddressDistrict: string | null;
   pickupAddressWard: string | null;
   pickupAddressDetail: string | null;
+  bankCode: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
   bankAccountHolder: string | null;
@@ -91,9 +91,9 @@ export class VendorApplicationMapper {
       addressWard: app.addressWard,
       addressDetail: app.addressDetail,
       pickupAddressProvince: app.pickupAddressProvince,
-      pickupAddressDistrict: app.pickupAddressDistrict,
       pickupAddressWard: app.pickupAddressWard,
       pickupAddressDetail: app.pickupAddressDetail,
+      bankCode: app.bankCode,
       bankName: app.bankName,
       bankAccountNumber: app.bankAccountNumber,
       bankAccountHolder: app.bankAccountHolder,

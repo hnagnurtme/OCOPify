@@ -21,7 +21,11 @@ Bước 1–5 của §13 **xong và xanh**. Mọi gate đều pass.
 | `node scripts/check-ui-conventions.mjs` | ⚠️ 864 vi phạm, **0 trong code mới** (nợ cũ, xem plan §2.7b) |
 | i18n vi/en parity                       | ✅ 7 namespace, 527 key, khớp tuyệt đối                      |
 
-**Việc đầu tiên của phiên sau:** §6 mục 1 — reference data cho bước 4 của wizard (`provinces`/`districts`/`wards`/`banks`), hiện trả `[]` với `TODO(provinces)`. Không có nó thì bước 4 không điền được địa chỉ lấy hàng.
+**Việc đầu tiên của phiên sau:** lane `vendor` — nối bước 4 của wizard vào reference data đã có. Lane `contract` đã xong phần backend ngày 2026-10-17: `GET /api/v1/provinces` (đã có từ trước), `GET /api/v1/wards?provinceCode=` và `GET /api/v1/banks` (mới), cộng hai quyết định đã chốt — địa chỉ lấy hàng hai cấp ([DR-0002](../docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md)) và danh mục ngân hàng trong bảng `banks` ([DR-0003](../docs/ai/decisions/0003-danh-muc-ngan-hang-nhan-tien.md)). `TODO(provinces)` không còn trong code.
+
+Hai thứ lane `vendor` phải làm vì lane `contract` không được chạm file của lane khác: thay `PAYOUT_BANKS` trong `features/vendor-onboarding/banks.ts` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì gửi mã ngân hàng vào `bankName`. Chi tiết: `docs/ai/LANES.md` §4e.
+
+Và một việc còn chờ dữ liệu, không chờ code: bảng `wards` đang rỗng, nên `GET /api/v1/wards` trả `[]`. Seed đọc `OCOP_WARDS_DATASET` (mặc định `apps/api/data/wards.json`); chưa ai có file đó trong repo.
 
 ## 2. Đã xong, có thể tin được
 
@@ -138,16 +142,16 @@ Hai nguyên nhân đã gặp trong phiên này:
 
 ## 6. Việc còn lại, theo thứ tự
 
-|   # | Việc                                                                                     | Ghi chú                                                                                                                                                                                               |
-| --: | :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|   0 | **§4 — sửa 7 lỗi typecheck**                                                             | Chặn mọi thứ sau                                                                                                                                                                                      |
-|   1 | `ApplicationStatusPage` (plan §5.3)                                                      | `reviewDueAt` in ra ngày + thứ, không in "trong 24 giờ"                                                                                                                                               |
-|   2 | `compliance-review`: ApprovalsTab + chi tiết + RejectModal/RevisionModal (plan §5.4–5.5) | `data-table` và `dialog` đã có; phần lớn là wiring                                                                                                                                                    |
-|   3 | Reference data cho bước 4                                                                | `provinces`/`districts`/`wards`/`banks` hiện trả `[]` với `TODO(provinces)` trong `use-apply-form.ts`. API đã có bảng `provinces`/`regions`, thiếu endpoint công khai                                 |
-|   4 | plan §2.5 `SupportModal`, §2.6 dọn 6 component mồ côi, §5.1 `/register` phân nhánh       | Nhỏ, độc lập                                                                                                                                                                                          |
-|   5 | Test cho wizard                                                                          | Chưa có test nào cho `vendor-onboarding`. Ít nhất: F5 giữa bước 3 giữ `?step=`, submit thiếu field mở dialog và focus đúng control, upload fail nhịp 3 thì retry gọi lại confirm chứ không upload lại |
-|   6 | E2E smoke (plan §13 bước 10)                                                             | 5 kịch bản                                                                                                                                                                                            |
-|   7 | Dọn 864 vi phạm `lint-ui`, rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`   | plan §2.7b có phân bố theo nhóm                                                                                                                                                                       |
+|   # | Việc                                                                                     | Ghi chú                                                                                                                                                                                                        |
+| --: | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|   0 | **§4 — sửa 7 lỗi typecheck**                                                             | Chặn mọi thứ sau                                                                                                                                                                                               |
+|   1 | `ApplicationStatusPage` (plan §5.3)                                                      | `reviewDueAt` in ra ngày + thứ, không in "trong 24 giờ"                                                                                                                                                        |
+|   2 | `compliance-review`: ApprovalsTab + chi tiết + RejectModal/RevisionModal (plan §5.4–5.5) | `data-table` và `dialog` đã có; phần lớn là wiring                                                                                                                                                             |
+|   3 | ~~Reference data cho bước 4~~                                                            | **Xong 2026-10-17 (lane `contract`).** `GET /api/v1/provinces`, `/wards?provinceCode=`, `/banks`, tất cả `@Public()` qua `runAsPublic`. Dữ liệu phường/xã cần một dataset ngoài repo; bảng rỗng cho tới khi có |
+|   4 | plan §2.5 `SupportModal`, §2.6 dọn 6 component mồ côi, §5.1 `/register` phân nhánh       | Nhỏ, độc lập                                                                                                                                                                                                   |
+|   5 | Test cho wizard                                                                          | Chưa có test nào cho `vendor-onboarding`. Ít nhất: F5 giữa bước 3 giữ `?step=`, submit thiếu field mở dialog và focus đúng control, upload fail nhịp 3 thì retry gọi lại confirm chứ không upload lại          |
+|   6 | E2E smoke (plan §13 bước 10)                                                             | 5 kịch bản                                                                                                                                                                                                     |
+|   7 | Dọn 864 vi phạm `lint-ui`, rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`   | plan §2.7b có phân bố theo nhóm                                                                                                                                                                                |
 
 ---
 

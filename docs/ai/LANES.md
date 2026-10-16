@@ -48,14 +48,14 @@ owner: Solution Architecture
 
 ## 2. Lane
 
-| Lane            | Chủ (model) | Nhánh                     | Trạng thái                                   | Commit cuối            | Việc tiếp theo                                                                                                                                 | Chặn bởi                                                                                                                                              |
-| :-------------- | :---------- | :------------------------ | :------------------------------------------- | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contract`      | Opus 5      | `feat/lane-contract`      | **Chặn** — chờ người chốt DR-0002 và DR-0003 | (DR, chưa commit code) | Khi chốt: migration bỏ `pickup_address_district`, bảng `wards` + `banks`, endpoint `GET /api/v1/wards` và `/api/v1/banks`, rồi `just contract` | Câu hỏi §3 số 4 và số 5. Cần sửa `features/vendor-onboarding/banks.ts`, `api/use-reference-data.ts`, `schemas/wizard.schema.ts` — thuộc lane `vendor` |
-| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu                                 | —                      | Khai sẵn 6 route + nav registry                                                                                                                | —                                                                                                                                                     |
-| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu                                 | —                      | `ApplicationStatusPage` (plan §5.3)                                                                                                            | reference data từ `contract` cho bước 4                                                                                                               |
-| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu                                 | —                      | ApprovalsTab (plan §5.4)                                                                                                                       | `data-table` từ `ui-foundation`                                                                                                                       |
-| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu                                 | —                      | `SupportModal` thay dead link `#support`                                                                                                       | —                                                                                                                                                     |
-| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu                                 | —                      | 5 kịch bản E2E                                                                                                                                 | `vendor` + `admin`                                                                                                                                    |
+| Lane            | Chủ (model) | Nhánh                     | Trạng thái                   | Commit cuối         | Việc tiếp theo                                                                                   | Chặn bởi                                                                                                                             |
+| :-------------- | :---------- | :------------------------ | :--------------------------- | :------------------ | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một** — chờ merge | `1eb9d6f`+ (xem §5) | Nếu có dataset phường/xã: đặt `OCOP_WARDS_DATASET` rồi `just db-seed-master`. Ngoài ra lane rảnh | —                                                                                                                                    |
+| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu                 | —                   | Khai sẵn 6 route + nav registry                                                                  | —                                                                                                                                    |
+| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu                 | —                   | `ApplicationStatusPage` (plan §5.3), rồi nối bước 4 vào reference data                           | Hai việc kế thừa từ `contract`: thay `PAYOUT_BANKS` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì nhồi mã vào `bankName` — §4e |
+| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu                 | —                   | ApprovalsTab (plan §5.4)                                                                         | `data-table` từ `ui-foundation`                                                                                                      |
+| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu                 | —                   | `SupportModal` thay dead link `#support`                                                         | —                                                                                                                                    |
+| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu                 | —                   | 5 kịch bản E2E                                                                                   | `vendor` + `admin`                                                                                                                   |
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
@@ -74,7 +74,11 @@ Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-o
 
 Pha A của ba lane đợt ba sẽ thêm câu hỏi vào bảng này. Dự kiến thuộc loại cần người chốt: ai được xuất bản sản phẩm (gian hàng hay quản trị sàn), khoá gian hàng thì sản phẩm đang bán xử lý thế nào, quản trị sàn được nâng role tới mức nào. Agent không tự trả lời — rule 12 §D2.
 
-Luồng vendor onboarding còn hai câu hỏi mở: số 4 và số 5, cả hai do lane `contract` phát hiện khi khảo sát reference data.
+Câu 4 và câu 5 đã chốt ngày 2026-10-17 và đã thi công. Còn một câu mở mới, số 6, thuộc loại bảo mật — xem §4f.
+
+| #   | Câu hỏi                                                                                                   | Mã dùng trong code | Trạng thái | Ảnh hưởng                                                                                                          |
+| :-- | :-------------------------------------------------------------------------------------------------------- | :----------------- | :--------- | :----------------------------------------------------------------------------------------------------------------- |
+| 6   | `vendor_collections` và `vendor_vouchers` có `vendor_id` nhưng **không có RLS**. Policy nào áp cho chúng? | —                  | Chờ người  | §4f. Đây là lỗ cách ly giữa hai gian hàng, không phải việc trang trí. Agent không tự viết RLS policy (rule 12 §D2) |
 
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
@@ -160,6 +164,54 @@ Cùng một lệnh, ba kết quả khác nhau tuỳ vai và tuỳ `access_mode`.
 `apps/api/src/core/database/seed-master-data.ts` đặt đường dẫn dataset là một literal: `/Users/luongvanvo/Documents/DUT/KY 7/PBL6/crawler/data/output/ocop_master_dataset.json`. Script `throw` ngay khi file không tồn tại, và chỗ `throw` đứng **trước** phần nạp vùng miền và tỉnh thành — hai thứ khai bằng hằng số trong chính file đó và không cần dataset.
 
 Nay đường dẫn đọc từ `OCOP_MASTER_DATASET`, mặc định `apps/api/data/ocop_master_dataset.json`; không có file thì script nạp xong dữ liệu tham chiếu rồi dừng với exit 0 và in ra cách nạp tiếp. Dataset crawler (~360 sản phẩm kèm media) không nằm trong repo.
+
+---
+
+## 4e. Lane `contract` đã chạm bốn file của lane khác, và vì sao
+
+Rule 12 §E1 nói không sửa file ngoài cột `Sở hữu`. Lane `contract` đã sửa bốn file ngoài cột đó, mỗi file đúng những dòng mà việc bỏ `pickupAddressDistrict` làm vỡ. Ghi ở đây để lane nhận lại không tưởng là mình bị tranh file.
+
+| File                                                               | Lane sở hữu | Đã làm gì                                                               |
+| :----------------------------------------------------------------- | :---------- | :---------------------------------------------------------------------- |
+| `apps/web/src/features/vendor-onboarding/schemas/wizard.schema.ts` | `vendor`    | Bỏ `pickupAddressDistrict: true`, thêm `bankCode: true` trong `.pick()` |
+| `apps/web/src/lib/i18n/locales/{vi,en}/compliance.json`            | `admin`     | Xoá key `pickupAddressDistrict` ở cả hai locale, giữ parity             |
+| `packages/shared-types/test/vendor-application.schema.test.ts`     | `contract`  | Thuộc lane này; đổi test "bốn cấp" thành "hai cấp" cộng hai test mới    |
+
+Lý do: bỏ field khỏi `createVendorApplicationSchema` làm `.pick()` ở `wizard.schema.ts` không compile, và `apps/web/test/step-fields.test.ts` khẳng định hai danh sách field phải khớp nhau. Để nguyên là nhánh này typecheck đỏ, tức vi phạm DoD mục 1. Cả hai lane `vendor` và `admin` đều **chưa bắt đầu**, nên không có nguy cơ conflict.
+
+Hai việc còn lại, lane `contract` **không** làm, vì chúng là code sản phẩm của lane khác chứ không phải hệ quả compile:
+
+1. `features/vendor-onboarding/banks.ts` vẫn giữ `PAYOUT_BANKS`. Danh sách nay nằm ở hai nơi — hằng số đó và bảng `banks` — cho tới khi lane `vendor` chuyển sang `GET /api/v1/banks`.
+2. `api/use-reference-data.ts` vẫn đặt `value: bank.code` cho một form gửi lên `bankName`. Nay đã có `bankCode` trong hợp đồng, nên cách sửa là gửi `bankCode`, không phải đổi `value` thành tên.
+
+## 4f. `vendor_collections` và `vendor_vouchers` không có RLS — lỗ cách ly giữa hai gian hàng
+
+Phát hiện ngày 2026-10-17 khi chạy `just test-integration`, không phải do thay đổi của lane `contract`.
+
+```
+FAIL src/core/database/__tests__/rls-isolation.integration.spec.ts
+  > coverage > every table with a vendor_id has RLS enabled and forced
+AssertionError: expected [ 'vendor_collections', 'vendor_vouchers' ] to deeply equal []
+```
+
+Kiểm bằng `pg_class`: cả hai bảng có `relrowsecurity = false` và `relforcerowsecurity = false`, và không migration nào tạo policy cho chúng. Hai bảng được tạo ở `apps/api/drizzle/0013_strong_famine.sql`, commit `8eb7f5e`.
+
+Hệ quả: hai bảng này mang `vendor_id` nhưng không có policy nào lọc theo `app.vendor_id`. Một phiên ở `accessMode: 'vendor'` đọc và ghi được bộ sưu tập và voucher của **mọi** gian hàng khác. Đây đúng là thứ AGENTS.md §4 và ADR-0003 nói tới.
+
+Lane `contract` **không** tự viết policy: RLS thuộc rule 12 §D2, và theo AGENTS.md §15 nó đi một PR riêng, không gộp vào PR khác. Việc tiếp theo là người chốt phạm vi policy (gian hàng đọc được gì của chính mình, `public` có đọc voucher đang chạy không), rồi một PR chỉ có migration đó.
+
+Cho tới lúc đó, `just test-integration` còn một test đỏ vì lý do này.
+
+## 4g. `recommendations.integration.spec.ts` đỏ sau khi nạp seed, và vì sao
+
+```
+FAIL test/recommendations.integration.spec.ts
+error: duplicate key value violates unique constraint "uq_provinces_code"
+```
+
+Fixture của spec đó `INSERT INTO provinces` với mã cứng `'HN'` và `'SG'` (`apps/api/test/recommendations.integration.spec.ts:181`). `seed-master-data.ts:118` nạp một tỉnh mã `'HN'`. Hai thứ dùng chung một database, nên hễ `just db-seed-master` đã chạy thì fixture này đâm vào unique constraint.
+
+Không phải lỗi của seed và cũng không phải lỗi của RLS: là một fixture hard-code mã thật trong một database dùng chung. Cách sửa là cho fixture sinh mã riêng mỗi lần chạy, như các spec khác đang làm với `randomUUID()`. File thuộc lane `qa` (`apps/api/test/**`), nên lane `contract` không sửa.
 
 ---
 

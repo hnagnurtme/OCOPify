@@ -52,6 +52,101 @@ interface ProvinceDef {
   name: string;
   regionCode: string;
 }
+interface BankDef {
+  code: string;
+  name: string;
+  shortName: string;
+}
+
+/**
+ * The payout banks, as of 2026-10. `name` is the registered name a transfer has
+ * to be addressed to, `shortName` the trading name a narrow column can print.
+ * Not translated: a bank name in English addresses no transfer (plan §10).
+ */
+const BANKS: BankDef[] = [
+  {
+    code: 'VCB',
+    name: 'Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)',
+    shortName: 'Vietcombank',
+  },
+  { code: 'BIDV', name: 'Ngân hàng TMCP Đầu tư và Phát triển Việt Nam (BIDV)', shortName: 'BIDV' },
+  {
+    code: 'VBA',
+    name: 'Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam (Agribank)',
+    shortName: 'Agribank',
+  },
+  {
+    code: 'CTG',
+    name: 'Ngân hàng TMCP Công thương Việt Nam (VietinBank)',
+    shortName: 'VietinBank',
+  },
+  {
+    code: 'TCB',
+    name: 'Ngân hàng TMCP Kỹ thương Việt Nam (Techcombank)',
+    shortName: 'Techcombank',
+  },
+  { code: 'MB', name: 'Ngân hàng TMCP Quân đội (MB)', shortName: 'MB' },
+  { code: 'ACB', name: 'Ngân hàng TMCP Á Châu (ACB)', shortName: 'ACB' },
+  { code: 'VPB', name: 'Ngân hàng TMCP Việt Nam Thịnh Vượng (VPBank)', shortName: 'VPBank' },
+  { code: 'TPB', name: 'Ngân hàng TMCP Tiên Phong (TPBank)', shortName: 'TPBank' },
+  { code: 'STB', name: 'Ngân hàng TMCP Sài Gòn Thương Tín (Sacombank)', shortName: 'Sacombank' },
+  {
+    code: 'HDB',
+    name: 'Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh (HDBank)',
+    shortName: 'HDBank',
+  },
+  { code: 'VIB', name: 'Ngân hàng TMCP Quốc tế Việt Nam (VIB)', shortName: 'VIB' },
+  { code: 'SHB', name: 'Ngân hàng TMCP Sài Gòn — Hà Nội (SHB)', shortName: 'SHB' },
+  { code: 'OCB', name: 'Ngân hàng TMCP Phương Đông (OCB)', shortName: 'OCB' },
+  { code: 'MSB', name: 'Ngân hàng TMCP Hàng hải Việt Nam (MSB)', shortName: 'MSB' },
+  { code: 'SEAB', name: 'Ngân hàng TMCP Đông Nam Á (SeABank)', shortName: 'SeABank' },
+  { code: 'EIB', name: 'Ngân hàng TMCP Xuất Nhập khẩu Việt Nam (Eximbank)', shortName: 'Eximbank' },
+  { code: 'LPB', name: 'Ngân hàng TMCP Lộc Phát Việt Nam (LPBank)', shortName: 'LPBank' },
+  { code: 'NAB', name: 'Ngân hàng TMCP Nam Á (Nam A Bank)', shortName: 'Nam A Bank' },
+  { code: 'ABB', name: 'Ngân hàng TMCP An Bình (ABBANK)', shortName: 'ABBANK' },
+  { code: 'BVB', name: 'Ngân hàng TMCP Bản Việt (BVBank)', shortName: 'BVBank' },
+  { code: 'PVCB', name: 'Ngân hàng TMCP Đại Chúng Việt Nam (PVcomBank)', shortName: 'PVcomBank' },
+  { code: 'BAB', name: 'Ngân hàng TMCP Bắc Á (BAC A BANK)', shortName: 'BAC A BANK' },
+  { code: 'VAB', name: 'Ngân hàng TMCP Việt Á (VietABank)', shortName: 'VietABank' },
+  { code: 'KLB', name: 'Ngân hàng TMCP Kiên Long (KienlongBank)', shortName: 'KienlongBank' },
+  { code: 'VCCB', name: 'Ngân hàng TMCP Việt Nam Thương Tín (VietBank)', shortName: 'VietBank' },
+  { code: 'NCB', name: 'Ngân hàng TMCP Quốc Dân (NCB)', shortName: 'NCB' },
+  { code: 'PGB', name: 'Ngân hàng TMCP Thịnh vượng và Phát triển (PGBank)', shortName: 'PGBank' },
+  {
+    code: 'SGICB',
+    name: 'Ngân hàng TMCP Sài Gòn Công Thương (Saigonbank)',
+    shortName: 'Saigonbank',
+  },
+  { code: 'VRB', name: 'Ngân hàng Liên doanh Việt — Nga (VRB)', shortName: 'VRB' },
+  { code: 'CAKE', name: 'Ngân hàng số Cake by VPBank', shortName: 'Cake by VPBank' },
+  { code: 'TIMO', name: 'Ngân hàng số Timo by BVBank', shortName: 'Timo by BVBank' },
+  { code: 'CIMB', name: 'Ngân hàng TNHH MTV CIMB Việt Nam (CIMB)', shortName: 'CIMB' },
+  {
+    code: 'SCVN',
+    name: 'Ngân hàng TNHH MTV Standard Chartered Việt Nam',
+    shortName: 'TNHH MTV Standard Chartered Việt Nam',
+  },
+  {
+    code: 'SHBVN',
+    name: 'Ngân hàng TNHH MTV Shinhan Việt Nam (Shinhan Bank)',
+    shortName: 'Shinhan Bank',
+  },
+  { code: 'HSBC', name: 'Ngân hàng TNHH MTV HSBC Việt Nam', shortName: 'TNHH MTV HSBC Việt Nam' },
+  { code: 'WOO', name: 'Ngân hàng TNHH MTV Woori Việt Nam (Woori Bank)', shortName: 'Woori Bank' },
+  { code: 'UOB', name: 'Ngân hàng TNHH MTV United Overseas Bank Việt Nam (UOB)', shortName: 'UOB' },
+  {
+    code: 'PBVN',
+    name: 'Ngân hàng TNHH MTV Public Việt Nam (Public Bank)',
+    shortName: 'Public Bank',
+  },
+  { code: 'COOPB', name: 'Ngân hàng Hợp tác xã Việt Nam (Co-opBank)', shortName: 'Co-opBank' },
+];
+
+interface WardDef {
+  code: string;
+  name: string;
+  provinceCode: string;
+}
 
 const PROVINCES_34: ProvinceDef[] = [
   // 1. Đồng bằng sông Hồng (6 đơn vị)
@@ -350,6 +445,69 @@ async function main() {
       if (inserted) provinceIdMap.set(p.code, inserted.id);
     }
 
+    // ------------------------------------------------------------------------
+    // B2. Seed phường/xã và danh mục ngân hàng nhận tiền
+    // ------------------------------------------------------------------------
+    /*
+     * The ward list is not in this file: it is ~3,300 rows, and inventing
+     * administrative names would put a courier label on a place that does not
+     * exist. It loads from a dataset when one is present, and the table stays
+     * empty otherwise — the wizard's ward field then has no options to offer,
+     * which is visible, unlike a plausible wrong name.
+     */
+    const wardsPath = path.resolve(
+      process.env['OCOP_WARDS_DATASET'] ?? path.join(API_ROOT, 'data/wards.json'),
+    );
+
+    if (fs.existsSync(wardsPath)) {
+      const wardDefs = JSON.parse(fs.readFileSync(wardsPath, 'utf-8')) as WardDef[];
+      let seededWards = 0;
+
+      for (const w of wardDefs) {
+        const provinceId = provinceIdMap.get(w.provinceCode);
+        if (!provinceId) continue;
+
+        await db
+          .insert(schema.wards)
+          .values({ code: w.code, name: w.name, provinceId, isActive: true })
+          .onConflictDoUpdate({
+            target: schema.wards.code,
+            set: { name: w.name, provinceId, isActive: true },
+          });
+        seededWards += 1;
+      }
+
+      process.stdout.write(`   Đã nạp ${String(seededWards)} phường/xã từ ${wardsPath}.\n`);
+    } else {
+      process.stdout.write(
+        `   Bỏ qua phường/xã: không có dataset tại ${wardsPath}. ` +
+          `Đặt OCOP_WARDS_DATASET để nạp.\n`,
+      );
+    }
+
+    process.stdout.write(`   Đang nạp ${String(BANKS.length)} ngân hàng nhận tiền...\n`);
+
+    for (const [position, bank] of BANKS.entries()) {
+      await db
+        .insert(schema.banks)
+        .values({
+          code: bank.code,
+          name: bank.name,
+          shortName: bank.shortName,
+          sortOrder: position,
+          isActive: true,
+        })
+        .onConflictDoUpdate({
+          target: schema.banks.code,
+          set: {
+            name: bank.name,
+            shortName: bank.shortName,
+            sortOrder: position,
+            isActive: true,
+          },
+        });
+    }
+
     /*
      * Everything from here on is built from the crawler dataset. Without it the
      * run stops here, successfully: the reference data above is seeded, which is
@@ -358,7 +516,8 @@ async function main() {
     if (!hasDataset) {
       process.stdout.write(
         `\nDataset không có tại ${datasetPath}, nên dừng sau phần dữ liệu tham chiếu.\n` +
-          `Đã nạp: 6 vùng sinh thái, ${String(provinceIdMap.size)} tỉnh thành.\n` +
+          `Đã nạp: 6 vùng sinh thái, ${String(provinceIdMap.size)} tỉnh thành, ` +
+          `${String(BANKS.length)} ngân hàng.\n` +
           `Nạp tiếp danh mục, HTX và sản phẩm: đặt OCOP_MASTER_DATASET trỏ tới ocop_master_dataset.json.\n`,
       );
       return;

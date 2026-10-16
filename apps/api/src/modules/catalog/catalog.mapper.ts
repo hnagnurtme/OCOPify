@@ -1,9 +1,11 @@
 import type { z } from 'zod';
 
+import { type banks } from '@/core/database/schema/banks.js';
 import { type categories } from '@/core/database/schema/categories.js';
 import { type mediaAssets } from '@/core/database/schema/media-assets.js';
 import { type provinces } from '@/core/database/schema/provinces.js';
 import { type regions } from '@/core/database/schema/regions.js';
+import { type wards } from '@/core/database/schema/wards.js';
 
 import type {
   PublicImageSchema,
@@ -11,12 +13,16 @@ import type {
   AdminCategoryResponseSchema,
   RegionSummarySchema,
   ProvinceSummarySchema,
+  WardSummarySchema,
+  BankSummarySchema,
 } from './catalog.response.js';
 
 export type CategoryEntity = typeof categories.$inferSelect;
 export type MediaAssetEntity = typeof mediaAssets.$inferSelect;
 export type RegionEntity = typeof regions.$inferSelect;
 export type ProvinceEntity = typeof provinces.$inferSelect;
+export type WardEntity = typeof wards.$inferSelect;
+export type BankEntity = typeof banks.$inferSelect;
 
 export type PublicImage = z.infer<typeof PublicImageSchema>;
 
@@ -27,6 +33,10 @@ export type AdminCategoryResponse = z.infer<typeof AdminCategoryResponseSchema>;
 export type RegionSummary = z.infer<typeof RegionSummarySchema>;
 
 export type ProvinceSummary = z.infer<typeof ProvinceSummarySchema>;
+
+export type WardSummary = z.infer<typeof WardSummarySchema>;
+
+export type BankSummary = z.infer<typeof BankSummarySchema>;
 
 export function toCategorySummary(
   cat: CategoryEntity,
@@ -96,5 +106,20 @@ export function toProvinceSummary(prov: ProvinceEntity, regionCode: string): Pro
     code: prov.code,
     name: prov.name,
     regionCode,
+  };
+}
+
+export function toWardSummary(ward: WardEntity): WardSummary {
+  return {
+    code: ward.code,
+    name: ward.name,
+  };
+}
+
+export function toBankSummary(bank: BankEntity): BankSummary {
+  return {
+    code: bank.code,
+    name: bank.name,
+    shortName: bank.shortName,
   };
 }

@@ -9,13 +9,17 @@ import { MediaService } from '@/modules/media/index.js';
 
 import {
   toAdminCategoryResponse,
+  toBankSummary,
   toCategorySummary,
   toProvinceSummary,
   toRegionSummary,
+  toWardSummary,
   type AdminCategoryResponse,
+  type BankSummary,
   type CategorySummary,
   type ProvinceSummary,
   type RegionSummary,
+  type WardSummary,
 } from './catalog.mapper.js';
 import { CatalogRepository } from './catalog.repository.js';
 import { type CreateCategoryDto } from './dto/create-category.dto.js';
@@ -63,6 +67,22 @@ export class CatalogService {
     return this.txManager.runAsPublic(async (tx) => {
       const rows = await this.repo.findPublicProvinces(regionCode, tx);
       return rows.map((r) => toProvinceSummary(r.province, r.regionCode));
+    });
+  }
+
+  /** Lấy phường/xã public của một tỉnh */
+  async getPublicWards(provinceCode: string): Promise<WardSummary[]> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const rows = await this.repo.findPublicWardsByProvinceCode(provinceCode, tx);
+      return rows.map(toWardSummary);
+    });
+  }
+
+  /** Lấy danh mục ngân hàng nhận tiền public */
+  async getPublicBanks(): Promise<BankSummary[]> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const rows = await this.repo.findPublicBanks(tx);
+      return rows.map(toBankSummary);
     });
   }
 

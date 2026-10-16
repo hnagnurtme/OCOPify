@@ -4,6 +4,8 @@ export type {
   CategorySummary,
   RegionSummary,
   ProvinceSummary,
+  WardSummary,
+  BankSummary,
   AdminCategoryResponse,
   PublicImage,
 } from './catalog.mapper.js';
