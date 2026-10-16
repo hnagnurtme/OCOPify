@@ -59,6 +59,14 @@ owner: Solution Architecture
 | `auth-polish`   | Opus 5      | `feat/lane-auth-polish`   | **Xong**                   | xem §5      | Lane rảnh                                                                                                                                            | —        |
 | `qa`            | Opus 5      | `feat/lane-qa`            | **Xong**                   | xem §5      | Lane rảnh. 5 kịch bản smoke xanh (`just e2e`), 6 test Playwright                                                                                     | —        |
 
+Đợt ba — ba lane mở ngày 2026-10-17:
+
+| Lane             | Chủ (model) | Nhánh                      | Trạng thái     | Plan                                                           | Việc tiếp theo                                                                          | Chặn bởi |
+| :--------------- | :---------- | :------------------------- | :------------- | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :------- |
+| `vendor-catalog` | Opus 5      | `feat/lane-vendor-catalog` | Pha A đang làm | [`plan/02-vendor-catalog.md`](../../plan/02-vendor-catalog.md) | Khảo sát xong thì chốt câu hỏi §D2, rồi pha B                                           | —        |
+| `admin-vendors`  | Opus 5      | `feat/lane-admin-vendors`  | Pha A đang làm | [`plan/03-admin-vendors.md`](../../plan/03-admin-vendors.md)   | Khảo sát xong thì chốt câu hỏi §D2, rồi pha B                                           | —        |
+| `admin-users`    | Opus 5      | `feat/lane-admin-users`    | Pha A đang làm | [`plan/04-admin-users.md`](../../plan/04-admin-users.md)       | Khảo sát xong thì chốt câu hỏi §D2, rồi pha B; có thể cần migration của lane `contract` | —        |
+
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
 ---
