@@ -27,7 +27,8 @@
     "readOnly": "The application is under review and cannot be edited.",
     "loadFailed": "Could not load the application",
     "retry": "Retry",
-    "close": "Close"
+    "close": "Close",
+    "submitFailed": "The application could not be submitted. Please try again shortly."
   },
   "legal": {
     "title": "Legal entity & representative",
