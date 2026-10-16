@@ -44,7 +44,7 @@ import { useApplyForm } from './use-apply-form';
 export function VendorApplyPage() {
   const { t } = useTranslation('vendorOnboarding');
   const navigate = useNavigate();
-  const { step, isFirst, isLast, goToStep, goNext, goBack } = useWizardStep();
+  const { step, hasExplicitStep, isFirst, isLast, goToStep, goNext, goBack } = useWizardStep();
 
   const { data: application, isPending, isError, refetch } = useMyApplication();
   const save = useSaveApplication();
@@ -62,14 +62,28 @@ export function VendorApplyPage() {
    */
   useEffect(() => {
     if (application === undefined || application === null) return;
-    if (isEditable(application.status)) return;
 
     const destination = destinationFor({
       status: application.status,
       requestedFields: application.requestedChanges?.fields,
     });
+
+    if (isEditable(application.status)) {
+      /*
+       * Editable rows normally stay put — except a `NEED_INFO` row opened
+       * without a step. `destinationFor` knows which step holds the first
+       * field the reviewer flagged, and sending somebody to the default step
+       * instead leaves them hunting for an unmarked field across four of them.
+       * An explicit `?step=` always wins: it is how the email links, and how a
+       * reload keeps its place.
+       */
+      if (application.status !== 'NEED_INFO' || hasExplicitStep) return;
+      void navigate(destination.path, { replace: true });
+      return;
+    }
+
     void navigate(destination.path, { replace: destination.replace });
-  }, [application, navigate]);
+  }, [application, hasExplicitStep, navigate]);
 
   const flaggedFields = useMemo(
     () => application?.requestedChanges?.fields ?? [],
@@ -148,6 +162,20 @@ export function VendorApplyPage() {
         </Alert>
       ) : null}
 
+      {/*
+        A refused submit has to say why. The state machine rejects a second
+        submit — `SUBMITTED` does not transition to `SUBMITTED` — and without
+        this the applicant clicks a button that appears to do nothing while
+        their hồ sơ is already in the queue. The server's `detail` is shown when
+        it sends one, because it is written for the applicant; the generic line
+        is for a network failure, which has no `detail`.
+      */}
+      {submit.isError ? (
+        <Alert tone="danger" className="mb-6">
+          {submit.error.details?.detail ?? t('wizard.submitFailed')}
+        </Alert>
+      ) : null}
+
       {upload.state.status !== 'idle' ? (
         <UploadProgress
           className="mb-6"
@@ -168,6 +196,9 @@ export function VendorApplyPage() {
       {step === 2 ? (
         <LegalStep
           values={form.legal}
+          provinces={form.provinces}
+          isLoadingProvinces={form.isLoadingProvinces}
+          wards={form.legalWards}
           errors={form.legalErrors}
           isReadOnly={isReadOnly}
           flaggedFields={flaggedFields}
@@ -200,6 +231,7 @@ export function VendorApplyPage() {
           application={application}
           provinces={form.provinces}
           isLoadingProvinces={form.isLoadingProvinces}
+          wards={form.wards}
           banks={form.banks}
           hasHolderMismatch={form.hasHolderMismatch}
           onChange={form.setStorefrontField}

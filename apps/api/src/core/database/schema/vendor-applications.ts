@@ -29,19 +29,25 @@ export const vendorApplications = pgTable(
     legalRepName: text('legal_rep_name').notNull(),
     legalRepCccd: text('legal_rep_cccd').notNull(),
     addressProvince: text('address_province').notNull(),
-    addressDistrict: text('address_district').notNull(),
     addressWard: text('address_ward').notNull(),
     addressDetail: text('address_detail').notNull(),
     /*
-     * The pickup point is a full address, not one free-text line: the shipping
-     * rate is computed from province and district, so a courier integration
-     * cannot work with the detail line alone. All four are nullable together —
-     * left empty, the legal seat above is the pickup point.
+     * The pickup point is a full address, not one free-text line: a courier
+     * integration cannot work with the detail line alone. Two administrative
+     * levels, province then ward, because the district tier no longer exists
+     * (docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md). All three are
+     * nullable together — left empty, the legal seat above is the pickup point.
      */
     pickupAddressProvince: text('pickup_address_province'),
-    pickupAddressDistrict: text('pickup_address_district'),
     pickupAddressWard: text('pickup_address_ward'),
     pickupAddressDetail: text('pickup_address_detail'),
+    /*
+     * The bank the payout goes to, by code, plus the name as it read when the
+     * application was submitted. Both: the code is what a transfer integration
+     * needs, and the name is part of the evidence this application holds, so a
+     * later rename in the catalogue must not rewrite a submitted record.
+     */
+    bankCode: text('bank_code'),
     bankName: text('bank_name'),
     bankAccountNumber: text('bank_account_number'),
     bankAccountHolder: text('bank_account_holder'),

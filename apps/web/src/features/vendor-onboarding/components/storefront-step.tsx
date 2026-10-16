@@ -14,6 +14,7 @@ export interface StorefrontStepValues {
   pickupAddressProvince: string;
   pickupAddressWard: string;
   pickupAddressDetail: string;
+  bankCode: string;
   bankName: string;
   bankAccountNumber: string;
   bankAccountHolder: string;
@@ -26,6 +27,8 @@ export interface StorefrontStepProps {
   application: VendorApplication | null;
   provinces: readonly SelectOption[];
   isLoadingProvinces: boolean;
+  /** The wards of the chosen province; disabled until there is one. */
+  wards: { options: readonly SelectOption[]; isPending: boolean; isEnabled: boolean };
   banks: readonly SelectOption[];
   /** True when the holder name matches neither the legal name nor the rep. */
   hasHolderMismatch: boolean;
@@ -51,6 +54,7 @@ export function StorefrontStep({
   application,
   provinces,
   isLoadingProvinces,
+  wards,
   banks,
   hasHolderMismatch,
   onChange,
@@ -161,13 +165,27 @@ export function StorefrontStep({
               }}
             />
 
-            <Input
+            {/*
+              The ward list arrives per province from `GET /api/v1/wards`, so
+              the control stays disabled until a province is chosen: asking for
+              3,300 rows nobody will scroll is a payload with no use, and the
+              pair has to belong to the same place because the courier quote is
+              computed from it.
+            */}
+            <Select
               className="mt-3"
               label={t('storefront.ward')}
-              placeholder={t('storefront.wardPlaceholder')}
               value={values.pickupAddressWard}
               error={errors.pickupAddressWard}
-              disabled={isReadOnly}
+              disabled={isReadOnly || !wards.isEnabled || wards.isPending}
+              placeholder={
+                wards.isEnabled
+                  ? wards.isPending
+                    ? t('storefront.wardLoading')
+                    : t('storefront.wardPlaceholder')
+                  : t('storefront.wardNeedsProvince')
+              }
+              options={[...wards.options]}
               onChange={(event) => {
                 onChange('pickupAddressWard', event.target.value);
               }}

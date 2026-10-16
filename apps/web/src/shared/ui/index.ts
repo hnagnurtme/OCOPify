@@ -21,6 +21,8 @@ export { AddressSelect } from './address-select';
 export type { AddressLevel, AddressSelectProps } from './address-select';
 export { Alert } from './alert';
 export type { AlertProps, AlertTone } from './alert';
+export { Avatar } from './avatar';
+export type { AvatarProps } from './avatar';
 export { Badge } from './badge';
 export type { BadgeProps, BadgeTone } from './badge';
 export { Button, buttonVariants } from './button';

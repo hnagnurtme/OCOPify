@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import enAdminProducts from '@/lib/i18n/locales/en/adminProducts.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
@@ -9,7 +10,9 @@ import enHome from '@/lib/i18n/locales/en/home.json';
 import enNav from '@/lib/i18n/locales/en/nav.json';
 import enProduct from '@/lib/i18n/locales/en/product.json';
 import enVendor from '@/lib/i18n/locales/en/vendor.json';
+import enVendorCatalog from '@/lib/i18n/locales/en/vendorCatalog.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
+import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
@@ -18,12 +21,14 @@ import viHome from '@/lib/i18n/locales/vi/home.json';
 import viNav from '@/lib/i18n/locales/vi/nav.json';
 import viProduct from '@/lib/i18n/locales/vi/product.json';
 import viVendor from '@/lib/i18n/locales/vi/vendor.json';
+import viVendorCatalog from '@/lib/i18n/locales/vi/vendorCatalog.json';
 import viVendorOnboarding from '@/lib/i18n/locales/vi/vendorOnboarding.json';
 
 export const defaultNS = 'auth';
 
 export const resources = {
   vi: {
+    adminProducts: viAdminProducts,
     auth: viAuth,
     cart: viCart,
     common: viCommon,
@@ -32,9 +37,11 @@ export const resources = {
     nav: viNav,
     product: viProduct,
     vendor: viVendor,
+    vendorCatalog: viVendorCatalog,
     vendorOnboarding: viVendorOnboarding,
   },
   en: {
+    adminProducts: enAdminProducts,
     auth: enAuth,
     cart: enCart,
     common: enCommon,
@@ -43,13 +50,30 @@ export const resources = {
     nav: enNav,
     product: enProduct,
     vendor: enVendor,
+    vendorCatalog: enVendorCatalog,
     vendorOnboarding: enVendorOnboarding,
   },
 } as const;
 
+/**
+ * The language the app bar's switch last stored.
+ *
+ * Vietnamese is the default and the fallback: the officers and the HTX staff
+ * who work in this console read Vietnamese, and English exists for the few
+ * screens a partner is shown. A stored choice must survive a reload, or the
+ * switch looks broken.
+ */
+function storedLanguage(): 'vi' | 'en' {
+  try {
+    return globalThis.localStorage.getItem('ocopify_lang') === 'en' ? 'en' : 'vi';
+  } catch {
+    return 'vi';
+  }
+}
+
 void i18n.use(initReactI18next).init({
   resources,
-  lng: 'vi',
+  lng: storedLanguage(),
   fallbackLng: 'vi',
   defaultNS,
   interpolation: {

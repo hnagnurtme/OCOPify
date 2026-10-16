@@ -170,7 +170,14 @@ describe('Recommendations & Product Interactions Storefront Integration', () => 
       [ids.vendorA, ids.vendorB],
     );
 
-    // 3. Regions & Provinces
+    /*
+     * 3. Regions & Provinces
+     *
+     * Codes are derived from the fixture ids rather than written out: `code` is
+     * unique on both tables, the database is shared with `db:seed-master`, and
+     * the seed carries real codes — `'HN'` and `'REG_N'` collided with it and
+     * took the whole suite down in beforeAll.
+     */
     await ownerPool.query(
       `INSERT INTO regions (id, code, slug, name, is_active) VALUES
        ($1, 'RN-' || $1::uuid::text, $1::uuid::text, 'Miền Bắc', true),

@@ -1,6 +1,20 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
+import { PRODUCT_STATUSES } from '@repo/shared-types';
+
+import { VENDOR_PRODUCT_SORT_FIELDS } from './query-vendor-products.dto.js';
+
+/**
+ * The columns the platform's review queue may be sorted by (DR-0016).
+ *
+ * Deliberately the *same* list object as the vendor surface rather than a
+ * second copy: `ProductsRepository.SORT_TARGETS` translates exactly these five
+ * names into SQL, and a list that drifted would turn a sortable column into a
+ * runtime lookup of `undefined`.
+ */
+export const ADMIN_PRODUCT_SORT_FIELDS = VENDOR_PRODUCT_SORT_FIELDS;
+
 export const QueryProductsSchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
@@ -43,11 +57,13 @@ export const QueryAdminProductsSchema = z
     search: z.string().trim().max(100).optional(),
     vendorSlug: z.string().trim().max(255).optional(),
     categoryId: z.string().uuid().optional(),
-    status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional(),
+    status: z.enum(PRODUCT_STATUSES).optional(),
     isFeatured: z
       .enum(['true', 'false'])
       .transform((val) => val === 'true')
       .optional(),
+    sortBy: z.enum(ADMIN_PRODUCT_SORT_FIELDS).default('createdAt'),
+    sortOrder: z.enum(['asc', 'desc']).default('desc'),
   })
   .strict();
 

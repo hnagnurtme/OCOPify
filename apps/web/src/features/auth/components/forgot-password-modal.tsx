@@ -249,39 +249,42 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
       />
 
       {/* Card container */}
-      <div className="border-border bg-card relative z-10 w-full max-w-md rounded-2xl border p-6 shadow-2xl">
+      <div className="border-border bg-card rounded-overlay shadow-overlay relative z-10 w-full max-w-md border p-6">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="bg-primary-light text-primary flex h-9 w-9 items-center justify-center rounded-lg">
-              <KeyRound className="h-5 w-5" />
+            <div className="bg-primary-light text-primary rounded-surface flex size-9 items-center justify-center">
+              <KeyRound className="size-5" />
             </div>
-            <h3 className="text-foreground text-lg font-bold">Quên mật khẩu</h3>
+            <h3 className="text-foreground text-heading font-bold">Quên mật khẩu</h3>
           </div>
           <button
             type="button"
             onClick={handleClose}
             aria-label="Đóng"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-surface cursor-pointer p-1.5 transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
         {/* Step 1: Enter Email */}
         {step === 'email' && (
           <form onSubmit={handleEmailSubmit} noValidate className="mt-4 flex flex-col gap-4">
-            <p className="text-muted-foreground text-sm leading-relaxed">
+            <p className="text-muted-foreground text-body leading-relaxed">
               Vui lòng nhập email đã đăng ký. Chúng tôi sẽ gửi mã xác thực để đặt lại mật khẩu.
             </p>
 
             <div className="space-y-1.5">
-              <label htmlFor="forgot-email" className="text-foreground block text-xs font-semibold">
+              <label
+                htmlFor="forgot-email"
+                className="text-foreground text-label block font-semibold"
+              >
                 Email
               </label>
               <div className="relative">
                 <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                  <Mail className="h-4 w-4" />
+                  <Mail className="size-4" />
                 </span>
                 <Input
                   id="forgot-email"
@@ -308,7 +311,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
               className="mt-2 w-full gap-2"
             >
               <span>Gửi mã xác thực</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="size-4" />
             </Button>
           </form>
         )}
@@ -317,22 +320,22 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
         {step === 'otp' && (
           <form onSubmit={handleResetSubmit} className="mt-4 flex flex-col gap-4">
             {/* Alert banner */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-              <p className="text-xs leading-relaxed sm:text-sm">
+            <div className="rounded-overlay border-primary-100 bg-primary-50 text-primary flex items-start gap-2.5 border p-3.5">
+              <CheckCircle2 className="text-primary mt-0.5 size-5 shrink-0" />
+              <p className="text-label sm:text-body leading-relaxed">
                 Mã xác thực đã được gửi tới{' '}
-                <strong className="font-semibold text-emerald-950">{email}</strong>
+                <strong className="text-primary-950 font-semibold">{email}</strong>
               </p>
             </div>
 
             {/* OTP Input */}
             <div className="space-y-1.5">
-              <label htmlFor="reset-otp" className="text-foreground block text-xs font-semibold">
+              <label htmlFor="reset-otp" className="text-foreground text-label block font-semibold">
                 Mã xác thực OTP
               </label>
               <div className="relative">
                 <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                  <KeyRound className="h-4 w-4" />
+                  <KeyRound className="size-4" />
                 </span>
                 <Input
                   id="reset-otp"
@@ -357,13 +360,13 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             <div className="space-y-1.5">
               <label
                 htmlFor="reset-new-password"
-                className="text-foreground block text-xs font-semibold"
+                className="text-foreground text-label block font-semibold"
               >
                 Mật khẩu mới
               </label>
               <div className="relative">
                 <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                  <Lock className="h-4 w-4" />
+                  <Lock className="size-4" />
                 </span>
                 <Input
                   id="reset-new-password"
@@ -387,7 +390,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
                   className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3"
                   tabIndex={-1}
                 >
-                  {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showNewPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
             </div>
@@ -396,13 +399,13 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             <div className="space-y-1.5">
               <label
                 htmlFor="reset-confirm-password"
-                className="text-foreground block text-xs font-semibold"
+                className="text-foreground text-label block font-semibold"
               >
                 Xác nhận mật khẩu
               </label>
               <div className="relative">
                 <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                  <Lock className="h-4 w-4" />
+                  <Lock className="size-4" />
                 </span>
                 <Input
                   id="reset-confirm-password"
@@ -426,20 +429,16 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
                   className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3"
                   tabIndex={-1}
                 >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
+                  {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
             </div>
 
             {/* Resend Cooldown Link */}
-            <div className="text-muted-foreground flex items-center justify-center text-xs sm:text-sm">
+            <div className="text-muted-foreground text-label sm:text-body flex items-center justify-center">
               {countdown > 0 ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" />
+                  <Clock className="size-4" />
                   <span>
                     Chưa nhận được mã? Gửi lại sau{' '}
                     <strong className="text-foreground font-semibold">{countdown}s</strong>
@@ -475,7 +474,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
               className="mt-2 w-full gap-2"
             >
               <span>Đặt lại mật khẩu</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="size-4" />
             </Button>
           </form>
         )}
@@ -483,11 +482,13 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
         {/* Step 3: Success */}
         {step === 'success' && (
           <div className="mt-4 flex flex-col items-center py-4 text-center">
-            <div className="bg-primary-light text-primary flex h-16 w-16 items-center justify-center rounded-full">
-              <CheckCircle2 className="text-primary h-10 w-10" />
+            <div className="bg-primary-light text-primary rounded-pill flex size-16 items-center justify-center">
+              <CheckCircle2 className="text-primary size-10" />
             </div>
-            <h4 className="text-foreground mt-4 text-lg font-bold">Đặt lại mật khẩu thành công!</h4>
-            <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+            <h4 className="text-foreground text-heading mt-4 font-bold">
+              Đặt lại mật khẩu thành công!
+            </h4>
+            <p className="text-muted-foreground text-body mt-1.5 leading-relaxed">
               Mật khẩu của bạn đã được cập nhật thành công. Vui lòng đăng nhập bằng mật khẩu mới.
             </p>
             <Button

@@ -32,6 +32,9 @@ packages/
 docs/
   adr/          Architecture Decision Records
   rules/        Coding rules by domain
+  ai/           Multi-agent orchestration: lanes, roles, decision records
+  business-docs/ Functional specification and handover docs
+plan/           Per-flow implementation plans and session handoffs
 scripts/        Repository automation
 ```
 
@@ -54,6 +57,8 @@ just lint           # ESLint checks
 just test           # unit tests
 just build          # build all workspaces
 just contract       # export OpenAPI and regenerate @repo/api-contract
+just lint-ui        # design-system conventions (docs/rules/11)
+just lint-dr        # Decision Record requirement (docs/rules/12 §D3)
 just verify         # format, lint, typecheck, test, build, audit
 ```
 
@@ -71,6 +76,21 @@ The codebase follows these binding decisions:
 - The web app is a Vite SPA, not Next.js.
 
 Detailed decisions live in [docs/adr](docs/adr). Coding rules live in [docs/rules](docs/rules).
+
+## Working With AI Agents
+
+This repository is set up to be worked on by AI coding agents, including several running in parallel. Two documents are binding:
+
+- [docs/rules/12-ai-agent-protocol.md](docs/rules/12-ai-agent-protocol.md) — the source-of-truth hierarchy, what an agent may decide on its own (visual and component-level choices) versus what it must escalate (business rules, DTOs, schema, RLS, permissions), the Figma and CodeGraph workflows, and the Decision Record requirement.
+- [docs/ai/](docs/ai/) — how parallel work is split: lane ownership, the dependency graph, worktrees, merge order, phase gates, agent roles, and the live lane board at [docs/ai/LANES.md](docs/ai/LANES.md).
+
+Three ground rules worth stating here:
+
+- `docs/` is the only source of truth for business behavior. Figma supplies visual form and interaction logic, never field names, validation rules, or limits.
+- Changes to the shared layer (`apps/web/src/shared/ui/`, `globals.css`, `packages/shared-types/src/domain/`) require a Decision Record under `docs/ai/decisions/`, written before the code. `just lint-dr` enforces this against a base ref.
+- One lane owns one set of files. Agents do not edit files owned by another lane; they record the block and move on.
+
+Agent definitions live in `.claude/agents/` and set the model per role: planning, investigation, and review run on Opus; implementation, UI work, and tests run on Sonnet.
 
 ## Feature Implementation Workflow
 
@@ -277,6 +297,8 @@ Do not hide type errors with `any`, `@ts-ignore`, or unchecked casts. Validate e
 
 - [setup.md](setup.md): local setup and troubleshooting.
 - [docs/README.md](docs/README.md): technical documentation index.
-- [docs/rules](docs/rules): mandatory coding rules.
+- [docs/rules](docs/rules): mandatory coding rules, including [12-ai-agent-protocol.md](docs/rules/12-ai-agent-protocol.md) for agent sessions.
+- [docs/ai](docs/ai): multi-agent orchestration, agent roles, decision records.
 - [docs/adr](docs/adr): architecture decisions.
+- [plan](plan): active implementation plans and session handoffs.
 - [docs/glossary.md](docs/glossary.md): domain vocabulary.

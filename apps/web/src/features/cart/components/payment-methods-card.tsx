@@ -65,9 +65,9 @@ export function PaymentMethodsCard({ selectedMethod, onSelectMethod }: PaymentMe
   return (
     <section
       aria-labelledby="payment-methods-heading"
-      className="shadow-xs rounded-xl border border-gray-100 bg-white p-6"
+      className="shadow-xs rounded-overlay border-border border bg-white p-6"
     >
-      <h2 id="payment-methods-heading" className="text-lg font-bold text-[#151E19]">
+      <h2 id="payment-methods-heading" className="text-heading text-foreground font-bold">
         {t('delivery.paymentMethods.title')}
       </h2>
 
@@ -84,23 +84,25 @@ export function PaymentMethodsCard({ selectedMethod, onSelectMethod }: PaymentMe
               onClick={() => {
                 onSelectMethod(option.id);
               }}
-              className={`flex min-h-[66px] w-full cursor-pointer items-center gap-3.5 rounded-lg border bg-[#FAFBF9] px-4 py-3 text-left transition-all ${
+              className={`rounded-surface bg-background flex min-h-16 w-full cursor-pointer items-center gap-3.5 border px-4 py-3 text-left transition-all ${
                 isSelected
-                  ? 'border-[#1E6915] ring-1 ring-[#1E6915]/10'
-                  : 'border-[#E3E9E5] hover:border-[#1E6915]/50'
+                  ? 'border-primary ring-primary/10 ring-1'
+                  : 'border-border hover:border-primary/50'
               }`}
             >
               <span
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                  isSelected ? 'border-[#1E6915]' : 'border-[#66736B]'
+                className={`rounded-pill flex size-5 shrink-0 items-center justify-center border transition-colors ${
+                  isSelected ? 'border-primary' : 'border-muted-foreground'
                 }`}
               >
-                {isSelected && <span className="h-2.5 w-2.5 rounded-full bg-[#1E6915]" />}
+                {isSelected && <span className="rounded-pill bg-primary size-2.5" />}
               </span>
 
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-[#151E19]">{t(option.titleKey)}</div>
-                <div className="mt-0.5 text-xs text-[#66736B]">{t(option.descriptionKey)}</div>
+                <div className="text-body text-foreground font-semibold">{t(option.titleKey)}</div>
+                <div className="text-label text-muted-foreground mt-0.5">
+                  {t(option.descriptionKey)}
+                </div>
               </div>
             </button>
           );

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, QrCode, Search } from 'lucide-react';
+import { Award, ChevronLeft, ChevronRight, QrCode, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -43,11 +43,11 @@ export function ProductGallery({ product }: ProductGalleryProps) {
   return (
     <div className="flex flex-col gap-3">
       {/* Main Image Frame */}
-      <div className="border-border bg-muted/20 shadow-xs relative aspect-square w-full overflow-hidden rounded-2xl border">
+      <div className="border-border bg-muted/20 shadow-xs rounded-overlay relative aspect-square w-full overflow-hidden border">
         {/* OCOP Badge Floating on Top Left */}
         {product.ocopStarRating && (
-          <div className="backdrop-blur-xs absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-white/95 px-3 py-1 text-xs font-bold text-amber-700 shadow-md">
-            <span>🎖</span>
+          <div className="backdrop-blur-xs rounded-pill shadow-raised text-label border-ocop-star/80 text-ocop-star-foreground absolute left-3 top-3 z-10 flex items-center gap-1.5 border bg-white/95 px-3 py-1 font-bold">
+            <Award aria-hidden="true" className="text-ocop-star size-4" />
             <span>{t('badge.ocopNational', { stars: product.ocopStarRating })}</span>
           </div>
         )}
@@ -67,10 +67,10 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             onClick={() => {
               setIsLightboxOpen(true);
             }}
-            className="border-border text-foreground backdrop-blur-xs flex h-9 w-9 items-center justify-center rounded-xl border bg-white/90 shadow-md transition-colors hover:bg-white"
+            className="border-border text-foreground backdrop-blur-xs rounded-overlay shadow-raised flex size-9 items-center justify-center border bg-white/90 transition-colors hover:bg-white"
             title={t('gallery.zoom')}
           >
-            <Search className="h-4 w-4" />
+            <Search className="size-4" />
           </button>
 
           {/* Trace QR Digital Stamp button */}
@@ -79,9 +79,9 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             onClick={() => {
               setIsQrModalOpen(true);
             }}
-            className="backdrop-blur-xs flex items-center gap-1.5 rounded-xl border border-emerald-300/80 bg-white/95 px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-md transition-all hover:bg-emerald-50 hover:text-emerald-900"
+            className="backdrop-blur-xs rounded-overlay shadow-raised text-label border-primary-300/80 text-primary-800 hover:bg-primary-50 hover:text-primary-900 flex items-center gap-1.5 border bg-white/95 px-3 py-1.5 font-bold transition-all"
           >
-            <QrCode className="h-4 w-4 text-emerald-600" />
+            <QrCode className="text-primary size-4" />
             <span>{t('gallery.traceQr')}</span>
           </button>
         </div>
@@ -94,10 +94,10 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             <button
               type="button"
               onClick={handlePrev}
-              className="border-border bg-card text-foreground shadow-2xs hover:bg-muted flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+              className="border-border bg-card text-foreground shadow-2xs hover:bg-muted rounded-surface flex size-8 shrink-0 items-center justify-center border"
               title={t('gallery.prev')}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="size-4" />
             </button>
           )}
 
@@ -112,7 +112,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
                     setSelectedIndex(index);
                   }}
                   className={cn(
-                    'relative aspect-square h-16 w-16 shrink-0 overflow-hidden rounded-xl border transition-all duration-150',
+                    'rounded-overlay relative aspect-square size-16 shrink-0 overflow-hidden border transition-all duration-150',
                     isActive
                       ? 'border-primary ring-primary/20 shadow-xs border-2 ring-2'
                       : 'border-border/80 opacity-70 hover:opacity-100',
@@ -128,10 +128,10 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             <button
               type="button"
               onClick={handleNext}
-              className="border-border bg-card text-foreground shadow-2xs hover:bg-muted flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+              className="border-border bg-card text-foreground shadow-2xs hover:bg-muted rounded-surface flex size-8 shrink-0 items-center justify-center border"
               title={t('gallery.next')}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="size-4" />
             </button>
           )}
         </div>

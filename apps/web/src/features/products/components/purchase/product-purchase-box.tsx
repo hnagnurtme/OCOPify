@@ -97,29 +97,29 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
     <div className="flex flex-col space-y-4">
       {/* Top Badges Row */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+        <span className="rounded-pill text-label border-ocop-star bg-ocop-star-light text-ocop-star-foreground inline-flex items-center gap-1.5 border px-3 py-1 font-bold">
           <span>⭐</span>
           <span>OCOP {product.ocopStarRating} Sao Quốc Gia</span>
         </span>
         {product.origin && (
-          <span className="bg-muted/80 text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
+          <span className="bg-muted/80 text-muted-foreground rounded-pill text-label inline-flex items-center gap-1.5 px-3 py-1 font-medium">
             <span>{product.origin.provinceName}</span>
           </span>
         )}
       </div>
 
       {/* Product Title */}
-      <h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+      <h1 className="text-foreground text-title sm:text-display font-bold tracking-tight">
         {product.name}
       </h1>
 
       {/* Ratings & Sold Row */}
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div className="flex items-center gap-1 text-amber-500">
+      <div className="text-body flex flex-wrap items-center gap-3">
+        <div className="text-ocop-star flex items-center gap-1">
           <span className="text-foreground font-extrabold">{ratingAvg}</span>
           <div className="flex items-center">
             {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <Star key={star} className="fill-ocop-star text-ocop-star size-4" />
             ))}
           </div>
         </div>
@@ -148,10 +148,10 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
       </div>
 
       {/* Price Banner */}
-      <div className="bg-muted/40 flex flex-wrap items-baseline gap-3 rounded-2xl p-4">
-        <span className="text-3xl font-extrabold text-[#15803D]">{formatVnd(activePrice)}</span>
+      <div className="bg-muted/40 rounded-overlay flex flex-wrap items-baseline gap-3 p-4">
+        <span className="text-display text-primary font-extrabold">{formatVnd(activePrice)}</span>
         {originalPrice && originalPrice > activePrice && (
-          <span className="text-muted-foreground text-base line-through">
+          <span className="text-muted-foreground text-body line-through">
             {formatVnd(originalPrice)}
           </span>
         )}
@@ -180,9 +180,9 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
           type="button"
           onClick={handleAddToCart}
           disabled={isOutOfStock}
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] px-6 text-sm font-bold text-[#15803D] transition-all hover:bg-[#DCFCE7] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#F0FDF4]"
+          className="rounded-overlay text-body border-primary-100 bg-primary-50 text-primary hover:bg-primary-100 disabled:hover:bg-primary-50 flex h-12 flex-1 items-center justify-center gap-2 border px-6 font-bold transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <ShoppingCart className="h-4 w-4" />
+          <ShoppingCart className="size-4" />
           <span>{isOutOfStock ? t('purchase.outOfStock') : t('purchase.addToCart')}</span>
         </button>
 
@@ -190,9 +190,9 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
           type="button"
           onClick={handleBuyNow}
           disabled={isOutOfStock}
-          className="shadow-xs flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-6 text-sm font-bold text-white transition-all hover:bg-[#166534] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#15803D]"
+          className="shadow-xs rounded-overlay text-body bg-primary hover:bg-primary-800 disabled:hover:bg-primary flex h-12 flex-1 items-center justify-center gap-2 px-6 font-bold text-white transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Zap className="h-4 w-4" />
+          <Zap className="size-4" />
           <span>{isOutOfStock ? t('purchase.outOfStock') : t('purchase.buyNow')}</span>
         </button>
       </div>

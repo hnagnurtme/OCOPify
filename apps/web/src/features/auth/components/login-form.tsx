@@ -18,7 +18,7 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
   const { form, showPassword, togglePasswordVisibility, isSubmitting, onSubmit } = useLoginForm();
 
   return (
-    <div className="mx-auto w-full max-w-[420px] space-y-6">
+    <div className="max-w-form mx-auto w-full space-y-6">
       <LoginFormHeader />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
@@ -37,7 +37,7 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
       <FastAuthButtons />
 
       {/* Link chuyển sang đăng ký */}
-      <p className="text-muted-foreground mt-4 text-center text-sm">
+      <p className="text-muted-foreground text-body mt-4 text-center">
         {t('form.noAccountPrompt')}
         <Link
           to="/register"

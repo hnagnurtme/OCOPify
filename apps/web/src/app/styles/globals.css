@@ -9,12 +9,14 @@
 
 @theme {
   /*
-   * TODO(ui-tokens): add `--color-*: initial;` here to close the palette, which
-   * makes `bg-slate-500` stop compiling instead of merely failing review. It is
-   * not on yet because apps/web still uses ~150 default-palette classes; run
-   * `just lint-ui` for the list, clear it, then flip this on and add `lint-ui`
-   * to the `verify` recipe. See docs/rules/11-ui-design-system.md section A4.
+   * The palette is closed: `bg-slate-500` and every other default-palette class
+   * now fails to compile rather than merely failing review. Switched on once
+   * `check-ui-conventions.mjs` reached zero, in the same change that added
+   * `lint-ui` to the `verify` recipe — flipping it earlier would have turned CI
+   * red for every open lane (docs/rules/11-ui-design-system.md section A4,
+   * docs/ai/decisions/0006-ban-do-doi-class-tailwind-sang-token.md).
    */
+  --color-*: initial;
 
   /*
    * ── Layer 1: the scales ────────────────────────────────────────────────────
@@ -50,6 +52,15 @@
    * exist for dark surfaces, where the gap between 900 and 950 is too wide for
    * a card to sit in.
    */
+  /*
+   * Pure white, redefined by hand. `--color-*: initial` above wipes Tailwind's
+   * default palette, and that palette is where `white` came from — so after the
+   * switch was turned on, `--color-card: var(--color-white)` resolved to
+   * nothing and every card, dialog and side panel in light mode rendered with
+   * no background at all. The page showed through them like glass.
+   */
+  --color-white: #ffffff;
+
   --color-base-50: #f7faf8;
   --color-base-100: #eef3f0;
   --color-base-200: #dfe7e2;
@@ -218,20 +229,6 @@
   --color-terracotta: #c2410c;
   --color-terracotta-light: #ffedd5;
 
-  /*
-   * TODO(ui-tokens): deprecated aliases kept so the current pages keep painting.
-   * `bg-surface-subtlest` is `bg-background` now that the surface ladder has
-   * four rungs; `gold-*` became `ocop-star-*` because the token names a
-   * certification tier, not a colour. `text-2xs` predates the role scale and is
-   * `text-caption`. Replace the 33 call sites, then delete this block.
-   */
-  --color-surface-subtlest: var(--color-base-50);
-  --color-gold: var(--color-ocop-star);
-  --color-gold-light: var(--color-ocop-star-light);
-  --color-gold-text: var(--color-ocop-star-foreground);
-  --text-2xs: var(--text-caption);
-  --text-2xs--line-height: var(--text-caption--line-height);
-
   /* Modal scrim. Carries its own alpha so `bg-overlay` needs no opacity utility. */
   --color-overlay: rgb(19 24 20 / 0.48);
   /* Tooltips invert: dark chip in light mode, and the reverse. */
@@ -300,10 +297,25 @@
   /* Named widths so no layout needs an arbitrary `max-w-[...]`. */
   --container-form: 26rem;
   --container-page: 100rem;
+  /*
+   * The storefront's content column, narrower than `page`: the shop pages are
+   * drawn at 1400px and a 1600px column leaves the hero banner and the product
+   * grid reading as two different sites.
+   */
+  --container-storefront: 87.5rem;
   --container-dialog-sm: 25rem;
   --container-dialog-md: 32rem;
   --container-dialog-lg: 45rem;
   /* The app shell: full sidebar, and the collapsed rail that shows icons only. */
+  /*
+   * Side panels. These were missing until 2026-10-17, so `SidePanel`'s
+   * `sm:max-w-panel` compiled to nothing and every panel opened full-bleed over
+   * the page it was meant to sit beside — the table behind it stayed visible
+   * under the scrim, and the form landed on top of the page header.
+   */
+  --container-panel: 30rem;
+  --container-panel-lg: 42rem;
+
   --container-sidebar: 16rem;
   --container-rail: 4rem;
   /*

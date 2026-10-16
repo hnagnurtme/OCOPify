@@ -27,7 +27,17 @@ import type { Action, AppAbility, Subject } from '@repo/shared-types';
 
 export interface NavRequirement {
   action: Action;
-  subject: Subject;
+  /**
+   * `'all'` is in the union because of the trap `docs/rules/07-security.md` §B2
+   * names: a CASL check at type level ignores conditions, so
+   * `{ action: 'manage', subject: 'Product' }` is answered `true` by every
+   * ACTIVE member of any gian hàng — they hold `manage Product { vendorId }`.
+   * A platform-only row therefore cannot be expressed with a domain subject at
+   * all; `manage all` is the one question only `PLATFORM_ADMIN` satisfies, and
+   * `AbilitySubject` already accepts it, so no cast is needed anywhere
+   * (DR-0018).
+   */
+  subject: Subject | 'all';
 }
 
 export interface NavEntry {
@@ -44,6 +54,15 @@ export interface NavEntry {
   inSidebar: boolean;
   /** Sidebar grouping. Entries with the same group render under one heading. */
   group?: 'storefront' | 'vendor' | 'admin';
+  /*
+   * The page acts on one gian hàng, so it needs a session bound to one. An
+   * ability cannot say this: `PLATFORM_ADMIN` holds `manage all`, which answers
+   * yes to every question on this registry, and the vendor endpoints still
+   * refuse it — they read `activeVendorId` from the session and there is none,
+   * so the API returns 403 "Phiên làm việc chưa gắn với gian hàng nào". Without
+   * this flag the sidebar offers a platform admin three rows that cannot load.
+   */
+  requiresActiveVendor?: boolean;
 }
 
 export const NAV_ENTRIES: readonly NavEntry[] = [
@@ -79,6 +98,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
+    requiresActiveVendor: true,
   },
   {
     path: '/vendor/products',
@@ -87,14 +107,23 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
+    requiresActiveVendor: true,
   },
   {
     path: '/vendor/orders',
     labelKey: 'vendorOrders',
     icon: ShoppingBag,
     can: { action: 'manage', subject: 'Order' },
-    inSidebar: true,
+    /*
+     * Off, alone among the four unbuilt rows: there is no `orders` module in
+     * `apps/api/src/modules/` and no lane that covers one, so this is the only
+     * entry with nothing behind it to build. The entry stays in the registry so
+     * `guardFor` keeps answering for the path, and turning it back on is one
+     * line (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
+     */
+    inSidebar: false,
     group: 'vendor',
+    requiresActiveVendor: true,
   },
 
   /* ── Quản trị sàn ─────────────────────────────────────────────────────── */
@@ -103,6 +132,23 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'adminApplications',
     icon: ClipboardCheck,
     can: { action: 'manage', subject: 'VendorApplication' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/products',
+    labelKey: 'adminProducts',
+    icon: Package,
+    /*
+     * `manage all`, not `manage Product`: this is the platform's moderation
+     * queue over every shop's catalogue, and the only ability that holds it is
+     * `PLATFORM_ADMIN`'s. Asking about `Product` instead would offer the row to
+     * every chairperson of every HTX, because CASL drops the `{ vendorId }`
+     * condition when the question names only a type (DR-0016, DR-0018).
+     *
+     * No `requiresActiveVendor`: the whole point is a session bound to no shop.
+     */
+    can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
   },
@@ -141,16 +187,40 @@ export function navRequirementFor(path: string): NavRequirement | undefined {
   return matches[0]?.can;
 }
 
-export function guardFor(path: string): ((ability: AppAbility) => boolean) | undefined {
-  const requirement = navRequirementFor(path);
-  if (requirement === undefined) return undefined;
+/** The registry entry that answers for a path, longest match first. */
+export function navEntryFor(path: string): NavEntry | undefined {
+  const matches = NAV_ENTRIES.filter(
+    (entry) => path === entry.path || path.startsWith(`${entry.path}/`),
+  ).sort((a, b) => b.path.length - a.path.length);
 
-  return (ability) => ability.can(requirement.action, requirement.subject);
+  return matches[0];
 }
 
-/** The entries one ability may see, in registry order, for the sidebar. */
-export function visibleNavEntries(ability: AppAbility): NavEntry[] {
-  return NAV_ENTRIES.filter(
-    (entry) => entry.inSidebar && ability.can(entry.can.action, entry.can.subject),
-  );
+/**
+ * What the viewer brings besides an ability. Only one field today, and it is
+ * the one an ability cannot express: whether this session is acting as a
+ * member of one gian hàng.
+ */
+export interface NavViewer {
+  hasActiveVendor: boolean;
+}
+
+function isReachable(entry: NavEntry, ability: AppAbility, viewer: NavViewer): boolean {
+  if (entry.requiresActiveVendor === true && !viewer.hasActiveVendor) return false;
+
+  return ability.can(entry.can.action, entry.can.subject);
+}
+
+export function guardFor(
+  path: string,
+): ((ability: AppAbility, viewer: NavViewer) => boolean) | undefined {
+  const entry = navEntryFor(path);
+  if (entry === undefined) return undefined;
+
+  return (ability, viewer) => isReachable(entry, ability, viewer);
+}
+
+/** The entries one viewer may see, in registry order, for the sidebar. */
+export function visibleNavEntries(ability: AppAbility, viewer: NavViewer): NavEntry[] {
+  return NAV_ENTRIES.filter((entry) => entry.inSidebar && isReachable(entry, ability, viewer));
 }

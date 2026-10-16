@@ -33,8 +33,8 @@ export function RecommendationsSection() {
 
   if (isLoading) {
     return (
-      <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+      <section className="max-w-storefront mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
   }
@@ -42,14 +42,14 @@ export function RecommendationsSection() {
   if (allProducts.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <section className="max-w-storefront mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       {/* Header with Title & Quick Filter Tabs matching Figma recommendations.png */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
+          <h2 className="text-foreground text-title sm:text-display font-black tracking-tight">
             {t('recommendations.title')}
           </h2>
-          <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
+          <p className="text-muted-foreground text-label sm:text-body mt-1">
             {t('recommendations.subtitle')}
           </p>
         </div>
@@ -64,10 +64,10 @@ export function RecommendationsSection() {
                 setActiveTab(tab.id);
               }}
               className={cn(
-                'cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-all',
+                'rounded-pill text-label cursor-pointer px-4 py-1.5 font-semibold transition-all',
                 activeTab === tab.id
                   ? 'bg-primary shadow-2xs text-white'
-                  : 'border-border text-muted-foreground hover:text-foreground border bg-white hover:border-slate-300',
+                  : 'border-border text-muted-foreground hover:text-foreground hover:border-border-strong border bg-white',
               )}
             >
               {tab.label}
@@ -92,17 +92,17 @@ export function RecommendationsSection() {
               void fetchNextPage();
             }}
             disabled={isFetchingNextPage}
-            className="border-border text-foreground shadow-2xs hover:border-primary/40 inline-flex cursor-pointer items-center gap-2 rounded-xl border bg-white px-8 py-3 text-xs font-semibold transition-all hover:bg-slate-50 disabled:opacity-50 sm:text-sm"
+            className="border-border text-foreground shadow-2xs hover:border-primary/40 rounded-overlay text-label sm:text-body hover:bg-background inline-flex cursor-pointer items-center gap-2 border bg-white px-8 py-3 font-semibold transition-all disabled:opacity-50"
           >
             {isFetchingNextPage ? (
               <>
-                <Loader2 className="text-primary h-4 w-4 animate-spin" />
+                <Loader2 className="text-primary size-4 animate-spin" />
                 <span>{t('recommendations.loadingMore')}</span>
               </>
             ) : (
               <>
                 <span>{t('recommendations.loadMore')}</span>
-                <ChevronDown className="h-4 w-4" />
+                <ChevronDown className="size-4" />
               </>
             )}
           </button>

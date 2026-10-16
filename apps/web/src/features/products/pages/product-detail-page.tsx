@@ -46,13 +46,13 @@ export function ProductDetailPage() {
       <div className="bg-background flex min-h-screen flex-col">
         <StorefrontHeader />
         <main className="flex flex-1 flex-col items-center justify-center py-20 text-center">
-          <h2 className="text-foreground text-xl font-bold">Không tìm thấy sản phẩm</h2>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <h2 className="text-foreground text-heading font-bold">Không tìm thấy sản phẩm</h2>
+          <p className="text-muted-foreground text-body mt-2">
             {error?.message ?? 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.'}
           </p>
           <Link
             to="/"
-            className="mt-6 rounded-xl bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay text-body bg-primary hover:bg-primary-800 mt-6 px-6 py-2.5 font-semibold text-white transition-colors"
           >
             Quay lại trang chủ
           </Link>
@@ -72,20 +72,20 @@ export function ProductDetailPage() {
         {/* Breadcrumb Navigation */}
         <nav
           aria-label="Breadcrumb"
-          className="text-muted-foreground mb-6 flex items-center gap-1.5 text-xs"
+          className="text-muted-foreground text-label mb-6 flex items-center gap-1.5"
         >
           <Link to="/" className="hover:text-foreground transition-colors">
             Trang chủ
           </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="size-3.5" />
           <Link
             to={`/categories/${product.category.slug}`}
             className="hover:text-foreground transition-colors"
           >
             {product.category.name}
           </Link>
-          <ChevronRight className="h-3.5 w-3.5" />
-          <span className="text-foreground max-w-[240px] truncate font-semibold sm:max-w-md">
+          <ChevronRight className="size-3.5" />
+          <span className="text-foreground max-w-60 truncate font-semibold sm:max-w-md">
             {product.name}
           </span>
         </nav>

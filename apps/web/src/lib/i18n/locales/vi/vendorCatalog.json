@@ -1,0 +1,232 @@
+{
+  "title": "Sản phẩm & Quản lý kho",
+  "subtitle": "Chỉnh sửa nhanh số lượng có thể bán và trạng thái sản phẩm.",
+  "tableCaption": "Danh sách sản phẩm của gian hàng",
+  "tabsLabel": "Lọc theo trạng thái sản phẩm",
+  "tabs": {
+    "all": "Tất cả",
+    "selling": "Đang bán",
+    "pending": "Chờ duyệt",
+    "hidden": "Tạm ẩn",
+    "outOfStock": "Hết hàng"
+  },
+  "stats": {
+    "selling": "SKU đang bán",
+    "lowStock": "Sắp hết hàng",
+    "outOfStock": "Tạm hết hàng",
+    "loading": "Đang đếm"
+  },
+  "columns": {
+    "product": "Sản phẩm",
+    "sku": "SKU",
+    "ocop": "Hạng sao OCOP",
+    "stock": "Tồn có thể bán",
+    "price": "Giá",
+    "outOfStock": "Tạm hết hàng",
+    "status": "Trạng thái",
+    "updated": "Cập nhật",
+    "actions": "Hành động"
+  },
+  "status": {
+    "DRAFT": "Tạm ẩn",
+    "PENDING_REVIEW": "Chờ duyệt",
+    "PUBLISHED": "Đang bán",
+    "ARCHIVED": "Đã lưu kho",
+    "unknown": "Không xác định"
+  },
+  "ocop": {
+    "stars": "OCOP {{count}} sao"
+  },
+  "actions": {
+    "create": "Đăng sản phẩm mới",
+    "edit": "Chỉnh sửa",
+    "view": "Xem chi tiết",
+    "submit": "Gửi duyệt",
+    "withdraw": "Tạm ẩn",
+    "cancel": "Huỷ",
+    "close": "Đóng",
+    "save": "Lưu",
+    "retry": "Thử lại",
+    "reload": "Tải lại"
+  },
+  "stock": {
+    "fieldLabel": "Tồn kho của {{name}}",
+    "unit": "sp",
+    "unsaved": "Chưa lưu",
+    "outOfStockLabel": "Tạm hết hàng: {{name}}",
+    "save": "Lưu {{count}} thay đổi",
+    "saving": "Đang lưu...",
+    "revert": "Hoàn tác",
+    "pending": "{{count}} dòng chờ lưu",
+    "noVariant": "Chưa có biến thể",
+    "defaultLocked": "Biến thể mặc định của sản phẩm đang bán không tắt được. Đặt tồn kho về 0 thay vì tắt.",
+    "defaultLockedShort": "Đặt tồn kho về 0 thay vì tắt",
+    "toggleOn": "Đang bật",
+    "toggleOff": "Đang tắt"
+  },
+  "search": {
+    "label": "Tìm sản phẩm",
+    "placeholder": "Tìm theo tên sản phẩm hoặc SKU...",
+    "clear": "Xoá từ khoá"
+  },
+  "filters": {
+    "certification": "Chứng nhận OCOP",
+    "certificationAll": "Tất cả",
+    "certificationState": {
+      "VALID": "Còn hiệu lực",
+      "EXPIRING": "Sắp hết hạn",
+      "EXPIRED": "Đã hết hạn"
+    },
+    "remove": "Bỏ lọc {{name}}",
+    "clearAll": "Xoá tất cả bộ lọc"
+  },
+  "table": {
+    "sortBy": "Sắp xếp theo {{column}}",
+    "columns": "Chọn cột hiển thị",
+    "columnsReset": "Hiện tất cả cột",
+    "pageSummary": "{{total}} sản phẩm",
+    "previous": "Trước",
+    "next": "Sau"
+  },
+  "empty": {
+    "title": "Bạn chưa có sản phẩm nào",
+    "description": "Đăng sản phẩm đầu tiên để gian hàng có hàng bán. Sản phẩm mới lưu ở dạng bản nháp cho tới khi bạn gửi duyệt."
+  },
+  "noResults": {
+    "title": "Không có sản phẩm nào khớp bộ lọc",
+    "description": "Gian hàng vẫn còn sản phẩm. Xoá bộ lọc để xem lại toàn bộ danh sách.",
+    "clear": "Xoá bộ lọc"
+  },
+  "error": {
+    "title": "Không tải được danh sách sản phẩm",
+    "description": "Kiểm tra kết nối mạng rồi thử lại. Dữ liệu tồn kho chưa lưu vẫn còn trên màn hình.",
+    "detailTitle": "Không tải được chi tiết sản phẩm",
+    "saveFailed": "Không lưu được thay đổi. Kiểm tra các trường được đánh dấu rồi thử lại."
+  },
+  "certification": {
+    "expiringTitle": "Chứng nhận {{number}} sẽ hết hạn sau {{days}} ngày",
+    "expiringBody": "Hãy nộp hồ sơ gia hạn trước ngày {{date}} để tránh gián đoạn hiển thị sản phẩm.",
+    "expiredTitle": "{{count}} chứng nhận đã hết hiệu lực",
+    "expiredBody": "Các sản phẩm liên kết không còn hiển thị trên gian hàng cho đến khi hồ sơ gia hạn được duyệt. Sản phẩm vẫn ở trạng thái đang bán, chỉ là khách không nhìn thấy.",
+    "remaining": "còn {{days}} ngày",
+    "expired": "đã hết hạn",
+    "state": {
+      "VALID": "Đang hiệu lực",
+      "EXPIRING": "Cần gia hạn",
+      "EXPIRED": "Hết hiệu lực"
+    },
+    "status": {
+      "PENDING": "Chờ xác thực",
+      "VERIFIED": "Đã xác thực",
+      "REVOKED": "Đã thu hồi"
+    },
+    "listTitle": "Chứng nhận OCOP liên kết",
+    "listEmpty": "Sản phẩm này chưa liên kết chứng nhận nào.",
+    "readOnly": "Khai chứng nhận mới chưa mở trên bề mặt gian hàng vì hồ sơ phải kèm tệp quyết định đã được sàn xác thực. Liên hệ quản trị sàn để bổ sung.",
+    "number": "Số quyết định",
+    "authority": "Cơ quan cấp",
+    "validity": "Hiệu lực đến"
+  },
+  "panel": {
+    "title": "Chi tiết sản phẩm",
+    "description": "Thông tin, biến thể, chứng nhận và ảnh của một sản phẩm.",
+    "loading": "Đang tải chi tiết sản phẩm",
+    "fields": {
+      "name": "Tên sản phẩm",
+      "slug": "Đường dẫn",
+      "category": "Ngành hàng",
+      "province": "Tỉnh xuất xứ",
+      "status": "Trạng thái",
+      "publishedAt": "Ngày xuất bản",
+      "updatedAt": "Cập nhật lần cuối",
+      "summary": "Mô tả ngắn",
+      "featured": "Đang nổi bật trên trang chủ"
+    },
+    "notPublished": "Chưa xuất bản",
+    "featuredYes": "Có, vị trí {{order}}",
+    "variantsTitle": "Biến thể",
+    "variantDefault": "Mặc định",
+    "variantInactive": "Tạm hết hàng",
+    "variantStock": "Tồn {{count}}",
+    "variantPackaging": "Quy cách",
+    "variantWeight": "Khối lượng tịnh {{net}} g · cả bao bì {{gross}} g",
+    "variantDimensions": "{{length}} × {{width}} × {{height}} cm",
+    "variantShelfLife": "Hạn dùng {{days}} ngày kể từ NSX",
+    "imagesTitle": "Ảnh sản phẩm",
+    "imagesEmpty": "Sản phẩm chưa có ảnh nào.",
+    "imagesReadOnly": "Tải ảnh mới chưa mở trên bề mặt gian hàng vì kho ảnh hiện chỉ nhận tệp do quản trị sàn tạo. Gửi ảnh cho quản trị sàn để bổ sung.",
+    "submitOnlyDraft": "Chỉ sản phẩm ở trạng thái Tạm ẩn mới gửi duyệt được.",
+    "withdrawOnlyPublished": "Chỉ sản phẩm đang bán mới tạm ẩn được.",
+    "withdrawTitle": "Tạm ẩn sản phẩm?",
+    "withdrawMessage": "Sản phẩm rời gian hàng ngay lập tức. Biến thể và tồn kho giữ nguyên, nhưng để bán lại bạn phải gửi duyệt một lần nữa.",
+    "withdrawConfirm": "Tạm ẩn sản phẩm"
+  },
+  "form": {
+    "createTitle": "Đăng sản phẩm mới",
+    "createDescription": "Sản phẩm mới lưu ở dạng bản nháp. Gửi duyệt khi hồ sơ đã đủ.",
+    "editTitle": "Chỉnh sửa sản phẩm",
+    "editDescription": "Thông tin hiển thị trên trang sản phẩm và hoá đơn.",
+    "sectionBasic": "1. Thông tin cơ bản",
+    "sectionBasicHint": "Thông tin hiển thị trên trang sản phẩm và hoá đơn.",
+    "sectionCertification": "2. Chứng nhận OCOP",
+    "sectionCertificationHint": "Chứng nhận phải còn hiệu lực và đúng chủ thể sản xuất.",
+    "sectionPackaging": "3. Quy cách & khối lượng",
+    "sectionPackagingHint": "Bưu cục tính cước theo khối lượng quy đổi, nên kích thước sau đóng hộp phải đúng.",
+    "name": "Tên sản phẩm",
+    "namePlaceholder": "Trà xanh Shan Tuyết cổ thụ",
+    "slug": "Đường dẫn",
+    "slugPlaceholder": "tra-xanh-shan-tuyet-co-thu",
+    "slugHint": "Chỉ chữ thường không dấu, chữ số và dấu gạch ngang.",
+    "category": "Ngành hàng",
+    "categoryPlaceholder": "Chọn ngành hàng",
+    "province": "Tỉnh xuất xứ",
+    "summary": "Mô tả ngắn",
+    "summaryPlaceholder": "Một câu nói rõ sản phẩm là gì và làm ở đâu.",
+    "description": "Mô tả chi tiết",
+    "sku": "Mã SKU",
+    "skuPlaceholder": "OCOP-TRA-200",
+    "variantName": "Tên quy cách",
+    "variantNamePlaceholder": "Túi 200 g",
+    "price": "Giá bán",
+    "stock": "Tồn kho ban đầu",
+    "packagingSpec": "Quy cách đóng gói",
+    "packagingSpecPlaceholder": "Hộp 6 túi × 200 g",
+    "netWeight": "Khối lượng tịnh",
+    "grossWeight": "Khối lượng cả bao bì",
+    "dimensions": "Kích thước kiện hàng sau đóng hộp",
+    "length": "Dài",
+    "width": "Rộng",
+    "height": "Cao",
+    "shelfLife": "Hạn sử dụng",
+    "unitGram": "g",
+    "unitCm": "cm",
+    "unitDay": "ngày",
+    "unitVnd": "đ",
+    "submit": "Lưu bản nháp",
+    "submitEdit": "Lưu thay đổi",
+    "lockedWhilePublished": "Tạm ẩn sản phẩm trước khi sửa mục này.",
+    "errors": {
+      "nameRequired": "Nhập tên sản phẩm.",
+      "slugRequired": "Nhập đường dẫn.",
+      "slugFormat": "Đường dẫn chỉ gồm chữ thường không dấu, chữ số và dấu gạch ngang.",
+      "categoryRequired": "Chọn ngành hàng.",
+      "skuRequired": "Nhập mã SKU.",
+      "variantNameRequired": "Nhập tên quy cách.",
+      "priceRequired": "Nhập giá bán lớn hơn 0.",
+      "stockRequired": "Tồn kho không được âm.",
+      "grossWeightOrder": "Khối lượng cả bao bì phải lớn hơn hoặc bằng khối lượng tịnh.",
+      "positiveInteger": "Nhập một số nguyên dương.",
+      "provinceRequired": "Chọn tỉnh xuất xứ."
+    },
+    "provincePlaceholder": "Chọn tỉnh xuất xứ"
+  },
+  "toast": {
+    "stockSaved": "Đã lưu {{count}} thay đổi tồn kho",
+    "stockPartial": "Đã lưu {{saved}} dòng, {{failed}} dòng còn lỗi",
+    "stockFailed": "Không lưu được thay đổi tồn kho",
+    "created": "Đã tạo bản nháp sản phẩm",
+    "updated": "Đã lưu thay đổi",
+    "submitted": "Đã gửi sản phẩm đi duyệt. Sản phẩm hiển thị sau khi được phê duyệt.",
+    "withdrawn": "Đã tạm ẩn sản phẩm khỏi gian hàng"
+  }
+}

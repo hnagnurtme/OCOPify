@@ -1,0 +1,1 @@
+ALTER TABLE "vendor_applications" DROP COLUMN "pickup_address_district";

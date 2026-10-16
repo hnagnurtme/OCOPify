@@ -3,16 +3,20 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { auditLogs } from '@/core/database/schema/audit-logs.js';
+import { banks } from '@/core/database/schema/banks.js';
 import { categories } from '@/core/database/schema/categories.js';
 import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { provinces } from '@/core/database/schema/provinces.js';
 import { regions } from '@/core/database/schema/regions.js';
+import { wards } from '@/core/database/schema/wards.js';
 
 import {
+  type BankEntity,
   type CategoryEntity,
   type MediaAssetEntity,
   type ProvinceEntity,
   type RegionEntity,
+  type WardEntity,
 } from './catalog.mapper.js';
 import { type CreateCategoryDto } from './dto/create-category.dto.js';
 import { type UpdateCategoryDto } from './dto/update-category.dto.js';
@@ -174,6 +178,33 @@ export class CatalogRepository {
       .from(regions)
       .where(eq(regions.isActive, true))
       .orderBy(asc(regions.sortOrder), asc(regions.code));
+  }
+
+  /** Lấy phường/xã public của một tỉnh (theo mã tỉnh) */
+  async findPublicWardsByProvinceCode(provinceCode: string, tx: Tx): Promise<WardEntity[]> {
+    return tx
+      .select({
+        id: wards.id,
+        code: wards.code,
+        name: wards.name,
+        provinceId: wards.provinceId,
+        isActive: wards.isActive,
+        createdAt: wards.createdAt,
+        updatedAt: wards.updatedAt,
+      })
+      .from(wards)
+      .innerJoin(provinces, eq(wards.provinceId, provinces.id))
+      .where(and(eq(wards.isActive, true), eq(provinces.code, provinceCode)))
+      .orderBy(asc(wards.name), asc(wards.code));
+  }
+
+  /** Lấy danh mục ngân hàng nhận tiền public */
+  async findPublicBanks(tx: Tx): Promise<BankEntity[]> {
+    return tx
+      .select()
+      .from(banks)
+      .where(eq(banks.isActive, true))
+      .orderBy(asc(banks.sortOrder), asc(banks.code));
   }
 
   /** Lấy danh sách 34 tỉnh thành public (có thể lọc theo mã vùng) */

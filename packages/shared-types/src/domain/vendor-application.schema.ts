@@ -48,10 +48,17 @@ export const taxIdSchema = z
 export const OCOP_MIN_STARS = 3;
 export const OCOP_MAX_STARS = 5;
 
-/** A four-level Vietnamese address. Reused for the legal seat and the pickup point. */
+/**
+ * The legal seat, in two levels.
+ *
+ * Province then ward, with nothing between them: the district tier is gone from
+ * the administrative map, so there is no source to fill it from — the same
+ * reasoning the pickup address follows
+ * (docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md, extended to this address
+ * by docs/ai/decisions/0010-buoc-2-thu-du-truong-cua-schema.md).
+ */
 const addressFields = {
   addressProvince: z.string().trim().min(1, 'Tỉnh/Thành phố là bắt buộc'),
-  addressDistrict: z.string().trim().min(1, 'Quận/Huyện là bắt buộc'),
   addressWard: z.string().trim().min(1, 'Phường/Xã là bắt buộc'),
   addressDetail: z.string().trim().min(3, 'Địa chỉ chi tiết là bắt buộc').max(255),
 };
@@ -95,15 +102,22 @@ export const createVendorApplicationSchema = z
     legalRepCccd: z.string().trim().regex(CCCD_REGEX, 'Số CCCD/CMND phải gồm 9 đến 12 chữ số'),
     ...addressFields,
     /*
-     * The pickup point is a full address, not a free-text line: the shipping
-     * rate is computed from province and district, so a courier integration
-     * cannot work with `pickupAddressDetail` alone. All four are optional
-     * together — left empty, the legal seat is the pickup point.
+     * The pickup point is a full address, not a free-text line: a courier
+     * integration cannot work with `pickupAddressDetail` alone. Two levels,
+     * province then ward, because the district tier is gone from the
+     * administrative map (docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md).
+     * All three are optional together — left empty, the legal seat is the
+     * pickup point.
      */
     pickupAddressProvince: z.string().trim().max(100).optional(),
-    pickupAddressDistrict: z.string().trim().max(100).optional(),
     pickupAddressWard: z.string().trim().max(100).optional(),
     pickupAddressDetail: z.string().trim().max(255).optional(),
+    /*
+     * The payout bank by code, from `GET /api/v1/banks`. `bankName` travels
+     * with it as the name at submission time, so a rename in the catalogue
+     * cannot rewrite what an applicant signed off on.
+     */
+    bankCode: z.string().trim().max(20).optional(),
     bankName: z.string().trim().max(100).optional(),
     bankAccountNumber: z.string().trim().max(50).optional(),
     bankAccountHolder: z.string().trim().max(100).optional(),
@@ -198,7 +212,6 @@ export const VENDOR_APPLICATION_STEPS = [
       'legalRepName',
       'legalRepCccd',
       'addressProvince',
-      'addressDistrict',
       'addressWard',
       'addressDetail',
     ],
@@ -211,9 +224,9 @@ export const VENDOR_APPLICATION_STEPS = [
       'brandName',
       'hotlineZaloEnabled',
       'pickupAddressProvince',
-      'pickupAddressDistrict',
       'pickupAddressWard',
       'pickupAddressDetail',
+      'bankCode',
       'bankName',
       'bankAccountNumber',
       'bankAccountHolder',

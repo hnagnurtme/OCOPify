@@ -1,0 +1,483 @@
+import { subject } from '@casl/ability';
+import { Inject, Injectable } from '@nestjs/common';
+
+import { defineAbilityFor, type PaginationMeta } from '@repo/shared-types';
+
+import type { AuthContext } from '@/common/index.js';
+import type { Tx } from '@/core/database/drizzle.module.js';
+import { TransactionManager } from '@/core/database/transaction.manager.js';
+import {
+  STORAGE_PROVIDER,
+  type StorageProvider,
+} from '@/integrations/storage/storage.interface.js';
+
+import {
+  type CreateProductDto,
+  type CreateProductVariantDto,
+  type QueryVendorCertificationsDto,
+  type QueryVendorProductsDto,
+  type UpdateProductVariantDto,
+  type UpdateVariantStockDto,
+  type UpdateVendorProductDto,
+} from './dto/index.js';
+import {
+  ProductNotFoundError,
+  ProductPublishedFieldsLockedError,
+  ProductSlugConflictError,
+  ProductStatusTransitionError,
+  ProductVariantDefaultLockedError,
+  ProductVariantNotFoundError,
+  VendorContextRequiredError,
+} from './errors/product.errors.js';
+import { readProductDetail } from './product-detail.reader.js';
+import {
+  toAdminProductVariant,
+  toVendorProductCertification,
+  toVendorProductSummary,
+  type AdminProductDetail,
+  type AdminProductVariant,
+  type ProductEntity,
+  type ProductVariantEntity,
+  type VendorCatalogStats,
+  type VendorProductCertification,
+  type VendorProductSummary,
+} from './product.mapper.js';
+import { ProductsRepository } from './products.repository.js';
+
+export interface VendorProductListMeta extends PaginationMeta {
+  stats: VendorCatalogStats;
+}
+
+export interface VendorProductListResult {
+  items: VendorProductSummary[];
+  meta: VendorProductListMeta;
+}
+
+export interface VendorCertificationListResult {
+  items: VendorProductCertification[];
+  meta: PaginationMeta;
+}
+
+/**
+ * Fields a published product keeps until the platform reviews it again
+ * (DR-0012 Q9). `summary` and `description` are deliberately absent: a
+ * cooperative must be able to fix a typo in its own blurb without taking the
+ * product off sale.
+ */
+const PUBLISHED_LOCKED_PRODUCT_FIELDS = ['name', 'slug', 'categoryId', 'originProvinceId'] as const;
+
+/**
+ * Same rule for a variant. `priceMinor`, `stockQuantity` and `isActive` stay
+ * editable while published — those are the daily operations of a shop — while
+ * the packaging spec is what the platform reviewed and what a courier quotes
+ * freight from, so it is frozen with the rest.
+ */
+const PUBLISHED_LOCKED_VARIANT_FIELDS = [
+  'sku',
+  'name',
+  'isDefault',
+  'netWeightGrams',
+  'grossWeightGrams',
+  'lengthCm',
+  'widthCm',
+  'heightCm',
+  'shelfLifeDays',
+  'packagingSpec',
+] as const;
+
+function lockedFieldsPresent(dto: object, locked: readonly string[]): string[] {
+  return locked.filter((field) => Object.hasOwn(dto, field));
+}
+
+/**
+ * The vendor-facing half of the product module.
+ *
+ * Separate from `ProductsService` on purpose: that one runs every statement in
+ * `admin` mode, where RLS restricts nothing. Everything here goes through
+ * `runInRequestContext`, i.e. the `vendor` mode `accessContextFor` bound to the
+ * request, so the three layers of plan/02-vendor-catalog.md §6 all apply — the
+ * route guard, the `can('manage', Product)` check on the row that was read, and
+ * RLS.
+ */
+@Injectable()
+export class VendorProductsService {
+  constructor(
+    @Inject(ProductsRepository) private readonly repo: ProductsRepository,
+    @Inject(TransactionManager) private readonly txManager: TransactionManager,
+    @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+  ) {}
+
+  /** Gian hàng tra cứu danh sách sản phẩm của chính mình */
+  async listProducts(
+    dto: QueryVendorProductsDto,
+    user: AuthContext,
+  ): Promise<VendorProductListResult> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const { items, total } = await this.repo.findAllForVendor(vendorId, dto, tx);
+      const variants = await this.repo.findVariantsByProductIds(
+        items.map((row) => row.product.id),
+        tx,
+      );
+      const stats = await this.repo.countVendorCatalogStats(vendorId, tx);
+
+      const byProduct = new Map<string, ProductVariantEntity[]>();
+      for (const variant of variants) {
+        const bucket = byProduct.get(variant.productId) ?? [];
+        bucket.push(variant);
+        byProduct.set(variant.productId, bucket);
+      }
+
+      return {
+        items: items.map((row) => toVendorProductSummary(row, byProduct.get(row.product.id) ?? [])),
+        meta: {
+          page: dto.page,
+          limit: dto.limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+          stats,
+        },
+      };
+    });
+  }
+
+  /** Gian hàng xem chi tiết một sản phẩm của chính mình */
+  async getProduct(id: string, user: AuthContext): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.readOwnProduct(id, vendorId, user, tx);
+      return readProductDetail(this.repo, this.storage, id, tx);
+    });
+  }
+
+  /** Gian hàng tạo bản thảo sản phẩm mới (DRAFT) */
+  async createProduct(dto: CreateProductDto, user: AuthContext): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      /*
+       * In vendor mode this only sees the shop's own products, so a slug taken
+       * by another cooperative is caught by `uq_products_slug` instead and
+       * surfaces as a 409 from the SQLSTATE map. Checking here anyway turns the
+       * common case — the vendor reusing its own slug — into a message that
+       * names the slug.
+       */
+      if (await this.repo.findBySlug(dto.slug, tx)) {
+        throw new ProductSlugConflictError(dto.slug);
+      }
+
+      /*
+       * Readable in vendor mode since migration 0020 gave `categories`,
+       * `provinces` and `regions` a read branch, so an unknown or deactivated
+       * category is a 404 naming the reference rather than a foreign-key
+       * violation reported as a generic 409.
+       */
+      await this.repo.validateReferences(vendorId, dto.categoryId, dto.originProvinceId, tx);
+      const created = await this.repo.createProduct(vendorId, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        created.id,
+        'VENDOR_PRODUCT_CREATED',
+        tx,
+      );
+      return readProductDetail(this.repo, this.storage, created.id, tx);
+    });
+  }
+
+  /** Gian hàng cập nhật thông tin sản phẩm của chính mình */
+  async updateProduct(
+    id: string,
+    dto: UpdateVendorProductDto,
+    user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(id, tx);
+      const current = await this.readOwnProduct(id, vendorId, user, tx);
+
+      if (current.status === 'PUBLISHED') {
+        const locked = lockedFieldsPresent(dto, PUBLISHED_LOCKED_PRODUCT_FIELDS);
+        if (locked.length > 0) throw new ProductPublishedFieldsLockedError(locked);
+      }
+
+      if (dto.slug !== undefined && dto.slug !== current.slug) {
+        const existing = await this.repo.findBySlug(dto.slug, tx);
+        if (existing) throw new ProductSlugConflictError(dto.slug);
+      }
+
+      await this.repo.validateReferences(
+        vendorId,
+        dto.categoryId ?? current.categoryId,
+        dto.originProvinceId ?? current.originProvinceId,
+        tx,
+      );
+      await this.repo.updateProduct(id, dto, tx);
+      await this.repo.auditVendorMutation(user.id, vendorId, id, 'VENDOR_PRODUCT_UPDATED', tx);
+      return readProductDetail(this.repo, this.storage, id, tx);
+    });
+  }
+
+  /** Gian hàng thêm biến thể cho sản phẩm của chính mình */
+  async createVariant(
+    productId: string,
+    dto: CreateProductVariantDto,
+    user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(productId, tx);
+      await this.readOwnProduct(productId, vendorId, user, tx);
+
+      await this.repo.createVariant(productId, vendorId, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        productId,
+        'VENDOR_VARIANT_CREATED',
+        tx,
+      );
+      return readProductDetail(this.repo, this.storage, productId, tx);
+    });
+  }
+
+  /** Gian hàng cập nhật biến thể của chính mình */
+  async updateVariant(
+    variantId: string,
+    dto: UpdateProductVariantDto,
+    user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const variant = await this.readOwnVariant(variantId, vendorId, tx);
+      const product = await this.readOwnProduct(variant.productId, vendorId, user, tx);
+
+      if (product.status === 'PUBLISHED') {
+        const locked = lockedFieldsPresent(dto, PUBLISHED_LOCKED_VARIANT_FIELDS);
+        if (locked.length > 0) throw new ProductPublishedFieldsLockedError(locked);
+      }
+      if (variant.isDefault && dto.isActive === false) {
+        throw new ProductVariantDefaultLockedError('chuyển sang tạm hết hàng');
+      }
+
+      await this.repo.updateVariant(variantId, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        variant.productId,
+        'VENDOR_VARIANT_UPDATED',
+        tx,
+      );
+      return readProductDetail(this.repo, this.storage, variant.productId, tx);
+    });
+  }
+
+  /**
+   * Gian hàng cập nhật tồn kho của một biến thể.
+   *
+   * Allowed in every status, including `PUBLISHED`: stock is the daily
+   * operation this whole screen exists for (DR-0012 Q9). Returns the variant
+   * alone rather than the whole product, because the stock table saves one
+   * cell at a time and reloading the full detail for each would be a dozen
+   * round-trips for one edit.
+   */
+  async updateVariantStock(
+    variantId: string,
+    dto: UpdateVariantStockDto,
+    user: AuthContext,
+  ): Promise<AdminProductVariant> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const variant = await this.readOwnVariant(variantId, vendorId, tx);
+      await this.readOwnProduct(variant.productId, vendorId, user, tx);
+
+      if (variant.isDefault && dto.isActive === false) {
+        throw new ProductVariantDefaultLockedError('chuyển sang tạm hết hàng');
+      }
+
+      const updated = await this.repo.updateVariantStock(variantId, dto, tx);
+      if (!updated) throw new ProductVariantNotFoundError(variantId);
+
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        variant.productId,
+        'VENDOR_VARIANT_STOCK_UPDATED',
+        tx,
+      );
+      return toAdminProductVariant(updated);
+    });
+  }
+
+  /** Gian hàng xóa mềm một biến thể của chính mình */
+  async archiveVariant(variantId: string, user: AuthContext): Promise<void> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const variant = await this.readOwnVariant(variantId, vendorId, tx);
+      await this.repo.lockProduct(variant.productId, tx);
+      const product = await this.readOwnProduct(variant.productId, vendorId, user, tx);
+
+      // Removing the default variant of a published product drops it from the
+      // storefront while `products.status` still says PUBLISHED — the exact
+      // "hidden, not withdrawn" trap plan §5.1 warns about.
+      if (variant.isDefault && product.status === 'PUBLISHED') {
+        throw new ProductVariantDefaultLockedError('xóa khi sản phẩm đang bán');
+      }
+
+      await this.repo.archiveVariant(variantId, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        variant.productId,
+        'VENDOR_VARIANT_ARCHIVED',
+        tx,
+      );
+    });
+  }
+
+  /**
+   * Gửi duyệt: `DRAFT` → `PENDING_REVIEW`.
+   *
+   * The status check happens here, before any SQL, so a vendor that submits an
+   * already published product reads "không thể chuyển ... sang PENDING_REVIEW"
+   * instead of the bare 403 `trg_products_vendor_status_guard` would raise.
+   */
+  async submitForReview(id: string, user: AuthContext): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(id, tx);
+      const current = await this.readOwnProduct(id, vendorId, user, tx);
+
+      if (current.status !== 'DRAFT') {
+        throw new ProductStatusTransitionError(
+          current.status,
+          'PENDING_REVIEW',
+          'Chỉ sản phẩm ở trạng thái bản thảo mới gửi duyệt được.',
+        );
+      }
+
+      const submitted = await this.repo.submitProductForReview(id, tx);
+      if (!submitted) throw new ProductNotFoundError(id);
+
+      await this.repo.auditVendorMutation(user.id, vendorId, id, 'VENDOR_PRODUCT_SUBMITTED', tx);
+      return readProductDetail(this.repo, this.storage, id, tx);
+    });
+  }
+
+  /**
+   * Tạm ẩn: `PUBLISHED` → `DRAFT`, và `published_at` về `NULL`.
+   *
+   * The second transition a vendor owns since migration 0020. It is what
+   * DR-0012 Q9 means by "gỡ bán": the product leaves the storefront, keeps its
+   * variants and its stock, and goes back through review once the locked
+   * fields have been edited. Publishing it again is the platform's call, so
+   * `ProductPublicationService` is never reached from here.
+   */
+  async withdrawFromSale(id: string, user: AuthContext): Promise<AdminProductDetail> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(id, tx);
+      const current = await this.readOwnProduct(id, vendorId, user, tx);
+
+      if (current.status !== 'PUBLISHED') {
+        throw new ProductStatusTransitionError(
+          current.status,
+          'DRAFT',
+          'Chỉ sản phẩm đang bán mới tạm ẩn được.',
+        );
+      }
+
+      const withdrawn = await this.repo.withdrawProductFromSale(id, tx);
+      if (!withdrawn) throw new ProductNotFoundError(id);
+
+      await this.repo.auditVendorMutation(user.id, vendorId, id, 'VENDOR_PRODUCT_UNPUBLISHED', tx);
+      return readProductDetail(this.repo, this.storage, id, tx);
+    });
+  }
+
+  /** Gian hàng tra cứu chứng nhận OCOP của chính mình */
+  async listCertifications(
+    dto: QueryVendorCertificationsDto,
+    user: AuthContext,
+  ): Promise<VendorCertificationListResult> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const { items, total } = await this.repo.findCertificationsForVendor(vendorId, dto, tx);
+
+      return {
+        items: items.map(toVendorProductCertification),
+        meta: {
+          page: dto.page,
+          limit: dto.limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+        },
+      };
+    });
+  }
+
+  /**
+   * The shop bound to this session. Read from `AuthContext.activeVendorId`,
+   * which `JwtAuthGuard` resolved from the membership table rather than from a
+   * token claim, and never from the request body (rule 02 §E3).
+   */
+  private requireVendorId(user: AuthContext): string {
+    const vendorId = user.activeVendorId;
+    if (vendorId === undefined || vendorId === '') throw new VendorContextRequiredError();
+    return vendorId;
+  }
+
+  /**
+   * Layer 2 of the three. RLS already hides another shop's rows, but it cannot
+   * tell an OWNER from a STAFF member, so the ownership question is asked again
+   * against the row that was actually read.
+   *
+   * The refusal is a 404, not a 403: answering 403 would confirm to one
+   * cooperative that a given product id belongs to another
+   * (docs/rules/06-api-design.md C5).
+   */
+  private async readOwnProduct(
+    id: string,
+    vendorId: string,
+    user: AuthContext,
+    tx: Tx,
+  ): Promise<ProductEntity> {
+    const product = await this.repo.findById(id, tx);
+    if (product?.vendorId !== vendorId) throw new ProductNotFoundError(id);
+
+    const ability = defineAbilityFor(user);
+    const allowed = ability.can(
+      'manage',
+      subject('Product', {
+        id: product.id,
+        vendorId: product.vendorId,
+        isPublished: product.status === 'PUBLISHED',
+      }),
+    );
+    if (!allowed) throw new ProductNotFoundError(id);
+
+    return product;
+  }
+
+  private async readOwnVariant(
+    variantId: string,
+    vendorId: string,
+    tx: Tx,
+  ): Promise<ProductVariantEntity> {
+    const variant = await this.repo.findVariantById(variantId, tx);
+    if (variant?.vendorId !== vendorId) {
+      throw new ProductVariantNotFoundError(variantId);
+    }
+    return variant;
+  }
+}

@@ -18,27 +18,27 @@ export function CartPage() {
   const { data: cart, isLoading, isError, error, refetch, isFetching } = useCart();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F9F8]">
+    <div className="bg-background flex min-h-screen flex-col">
       {/* 1. Global Storefront Header */}
       <StorefrontHeader />
 
       {/* 2. Main Cart Content */}
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="max-w-storefront mx-auto w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {/* Breadcrumb & Title */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <nav className="flex items-center gap-1.5 text-xs text-[#66736B]">
-              <Link to="/" className="transition-colors hover:text-[#1E6915]">
+            <nav className="text-label text-muted-foreground flex items-center gap-1.5">
+              <Link to="/" className="hover:text-primary transition-colors">
                 {t('breadcrumb.home')}
               </Link>
-              <ChevronRight className="h-3.5 w-3.5" />
-              <span className="font-semibold text-gray-900">{t('breadcrumb.cart')}</span>
+              <ChevronRight className="size-3.5" />
+              <span className="text-foreground font-semibold">{t('breadcrumb.cart')}</span>
             </nav>
 
-            <h1 className="mt-2 flex items-center gap-2.5 text-2xl font-extrabold text-[#151E19]">
+            <h1 className="text-title text-foreground mt-2 flex items-center gap-2.5 font-extrabold">
               <span>{t('title')}</span>
               {cart && (
-                <span className="text-sm font-semibold text-[#66736B]">
+                <span className="text-body text-muted-foreground font-semibold">
                   {t('page.totalItems', { count: cart.totalDistinctItems })}
                 </span>
               )}
@@ -46,8 +46,8 @@ export function CartPage() {
           </div>
 
           {isFetching && !isLoading && (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1E6915]">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            <div className="text-label text-primary flex items-center gap-1.5 font-semibold">
+              <RefreshCw className="size-3.5 animate-spin" />
               <span>{t('page.syncing')}</span>
             </div>
           )}
@@ -57,8 +57,8 @@ export function CartPage() {
         {isLoading ? (
           <CartSkeleton />
         ) : isError ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-            <p className="text-sm font-bold text-red-800">
+          <div className="rounded-overlay border-destructive-border bg-destructive-light border p-6 text-center">
+            <p className="text-body text-destructive font-bold">
               {t('page.loadError', {
                 message: error.message || t('page.defaultErrorMessage'),
               })}
@@ -68,7 +68,7 @@ export function CartPage() {
               onClick={() => {
                 void refetch();
               }}
-              className="mt-4 rounded-xl bg-[#1E6915] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#165010]"
+              className="rounded-overlay bg-primary text-label hover:bg-primary-hover mt-4 px-5 py-2.5 font-bold text-white"
             >
               {t('page.retry')}
             </button>

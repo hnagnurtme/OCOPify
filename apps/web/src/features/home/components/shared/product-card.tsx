@@ -68,7 +68,7 @@ export function ProductCard({
   return (
     <div
       className={cn(
-        'bg-surface-subtlest border-border/60 hover:border-primary/30 group relative flex flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-md',
+        'bg-background border-border/60 hover:border-primary/30 rounded-overlay hover:shadow-raised group relative flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1',
         className,
       )}
     >
@@ -76,7 +76,7 @@ export function ProductCard({
       <Link
         to={`/products/${product.slug}`}
         onClick={handleClick}
-        className="relative aspect-square w-full overflow-hidden bg-slate-100"
+        className="bg-muted relative aspect-square w-full overflow-hidden"
       >
         {imageUrl ? (
           <img
@@ -90,14 +90,14 @@ export function ProductCard({
           />
         ) : (
           <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center p-4">
-            <ShoppingCart className="text-primary/40 h-10 w-10" />
-            <span className="text-2xs mt-2 text-center">{t('product.defaultAlt')}</span>
+            <ShoppingCart className="text-primary/40 size-10" />
+            <span className="text-caption mt-2 text-center">{t('product.defaultAlt')}</span>
           </div>
         )}
 
         {/* Top-Left Sale Badge */}
         {discountPercent !== undefined && discountPercent > 0 && (
-          <span className="bg-terracotta shadow-xs absolute left-2.5 top-2.5 rounded px-2 py-0.5 text-xs font-bold text-white">
+          <span className="bg-terracotta shadow-xs text-label absolute left-2.5 top-2.5 rounded px-2 py-0.5 font-bold text-white">
             -{discountPercent}%
           </span>
         )}
@@ -111,23 +111,23 @@ export function ProductCard({
       {/* 2. Product Meta Info */}
       <div className="flex flex-1 flex-col pb-3 pt-2.5">
         {/* Title */}
-        <h3 className="text-foreground group-hover:text-primary line-clamp-1 px-3 text-sm font-semibold transition-colors">
+        <h3 className="text-foreground group-hover:text-primary text-body line-clamp-1 px-3 font-semibold transition-colors">
           <Link to={`/products/${product.slug}`} onClick={handleClick}>
             {product.name}
           </Link>
         </h3>
 
         {/* Origin & Rating row */}
-        <div className="text-muted-foreground text-2xs mt-1 flex items-center justify-between px-3">
+        <div className="text-muted-foreground text-caption mt-1 flex items-center justify-between px-3">
           <div className="flex max-w-[65%] items-center gap-1 truncate">
-            <MapPin className="text-primary h-3 w-3 shrink-0" />
+            <MapPin className="text-primary size-3 shrink-0" />
             <span className="truncate">
               {originObj?.provinceName ?? t('product.originFallback')}
             </span>
           </div>
           {hasRating && (
-            <div className="flex items-center gap-0.5 font-medium text-amber-500">
-              <Star className="h-3 w-3 fill-current" />
+            <div className="text-ocop-star flex items-center gap-0.5 font-medium">
+              <Star className="size-3 fill-current" />
               <span>{ratingAvg.toFixed(1)}</span>
             </div>
           )}
@@ -136,17 +136,17 @@ export function ProductCard({
         {/* Price & Sold row */}
         <div className="mt-2 flex items-baseline justify-between px-3">
           <div className="flex flex-wrap items-baseline gap-1.5">
-            <span className="text-terracotta text-sm font-bold sm:text-base">
+            <span className="text-terracotta text-body sm:text-body font-bold">
               {formatVnd(effectivePrice)}
             </span>
             {originalPrice !== undefined && (
-              <span className="text-muted-foreground text-2xs line-through">
+              <span className="text-muted-foreground text-caption line-through">
                 {formatVnd(originalPrice)}
               </span>
             )}
           </div>
           {soldCount > 0 && (
-            <span className="text-muted-foreground shrink-0 text-[11px]">
+            <span className="text-muted-foreground text-caption shrink-0">
               {t('product.sold', {
                 count: soldCount >= 1000 ? `${(soldCount / 1000).toFixed(1)}k` : String(soldCount),
               })}
@@ -159,9 +159,9 @@ export function ProductCard({
           <Link
             to={`/products/${product.slug}`}
             onClick={handleClick}
-            className="bg-primary-light text-primary hover:bg-primary flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors hover:text-white"
+            className="bg-primary-light text-primary hover:bg-primary rounded-surface text-label flex w-full items-center justify-center gap-1.5 py-2 font-semibold transition-colors hover:text-white"
           >
-            <ShoppingCart className="h-3.5 w-3.5" />
+            <ShoppingCart className="size-3.5" />
             <span>{t('product.addToCart')}</span>
           </Link>
         </div>

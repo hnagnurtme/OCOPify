@@ -23,18 +23,18 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
   } = form;
 
   return (
-    <div className="mx-auto w-full max-w-[420px] space-y-6">
+    <div className="max-w-form mx-auto w-full space-y-6">
       <RegisterFormHeader />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
         {/* Field fullName */}
         <div className="space-y-1.5">
-          <label htmlFor="register-fullName" className="text-foreground text-sm font-medium">
+          <label htmlFor="register-fullName" className="text-foreground text-body font-medium">
             {t('register.fullNameLabel', 'Họ và tên')}
           </label>
           <div className="relative">
             <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-              <User className="h-4 w-4" />
+              <User className="size-4" />
             </span>
             <Input
               id="register-fullName"
@@ -43,7 +43,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
               autoComplete="name"
               placeholder="Nguyễn Văn A"
               error={errors.fullName?.message}
-              className="h-11 rounded-xl pl-10"
+              className="rounded-overlay h-11 pl-10"
             />
           </div>
         </div>
@@ -52,12 +52,12 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {/* Field phoneNumber */}
           <div className="space-y-1.5">
-            <label htmlFor="register-phoneNumber" className="text-foreground text-sm font-medium">
+            <label htmlFor="register-phoneNumber" className="text-foreground text-body font-medium">
               {t('register.phoneLabel', 'Số điện thoại')}
             </label>
             <div className="relative">
               <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-                <Phone className="h-4 w-4" />
+                <Phone className="size-4" />
               </span>
               <Input
                 id="register-phoneNumber"
@@ -66,19 +66,19 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
                 autoComplete="tel"
                 placeholder="09xx xxx xxx"
                 error={errors.phoneNumber?.message}
-                className="h-11 rounded-xl pl-10"
+                className="rounded-overlay h-11 pl-10"
               />
             </div>
           </div>
 
           {/* Field email */}
           <div className="space-y-1.5">
-            <label htmlFor="register-email" className="text-foreground text-sm font-medium">
+            <label htmlFor="register-email" className="text-foreground text-body font-medium">
               {t('register.emailLabel', 'Email')}
             </label>
             <div className="relative">
               <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-                <Mail className="h-4 w-4" />
+                <Mail className="size-4" />
               </span>
               <Input
                 id="register-email"
@@ -87,7 +87,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
                 autoComplete="email"
                 placeholder="email@ocop.vn"
                 error={errors.email?.message}
-                className="h-11 rounded-xl pl-10"
+                className="rounded-overlay h-11 pl-10"
               />
             </div>
           </div>
@@ -95,12 +95,12 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
 
         {/* Field password */}
         <div className="space-y-1.5">
-          <label htmlFor="register-password" className="text-foreground text-sm font-medium">
+          <label htmlFor="register-password" className="text-foreground text-body font-medium">
             {t('register.passwordLabel', 'Mật khẩu')}
           </label>
           <div className="relative">
             <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-              <Lock className="h-4 w-4" />
+              <Lock className="size-4" />
             </span>
             <Input
               id="register-password"
@@ -109,7 +109,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
               autoComplete="new-password"
               placeholder="Tạo mật khẩu"
               error={errors.password?.message}
-              className="h-11 rounded-xl pl-10 pr-10"
+              className="rounded-overlay h-11 pl-10 pr-10"
             />
             <button
               type="button"
@@ -122,7 +122,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
               className="text-muted-foreground hover:text-foreground absolute right-0 top-0 flex h-11 cursor-pointer items-center pr-3"
               tabIndex={-1}
             >
-              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
           </div>
         </div>
@@ -164,14 +164,14 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
           type="submit"
           variant="primary"
           isLoading={isSubmitting}
-          className="bg-primary hover:bg-primary-hover text-primary-foreground flex h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold"
+          className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-overlay flex h-11 w-full items-center justify-center gap-2 font-semibold"
         >
           {isSubmitting ? (
             <span>Đang xử lý...</span>
           ) : (
             <>
               <span>Hoàn tất Đăng ký</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="size-4" />
             </>
           )}
         </Button>
@@ -184,14 +184,14 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       <Button
         type="button"
         variant="secondary"
-        className="border-border h-11 w-full gap-2 rounded-xl border"
+        className="border-border rounded-overlay h-11 w-full gap-2 border"
       >
-        <GoogleIcon className="h-4 w-4" />
+        <GoogleIcon className="size-4" />
         <span>Đăng nhập bằng Google</span>
       </Button>
 
       {/* Bottom Link */}
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-body text-center">
         Đã có tài khoản?{' '}
         <Link
           to="/login"

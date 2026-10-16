@@ -9,13 +9,13 @@ export function PasswordHeader({ onForgotPassword }: PasswordHeaderProps) {
 
   return (
     <div className="flex items-center justify-between">
-      <label htmlFor="auth-password" className="text-foreground text-sm font-medium">
+      <label htmlFor="auth-password" className="text-foreground text-body font-medium">
         {t('form.passwordLabel')}
       </label>
       <button
         type="button"
         onClick={onForgotPassword}
-        className="text-primary hover:text-primary-hover cursor-pointer text-xs font-semibold transition-colors"
+        className="text-primary hover:text-primary-hover text-label cursor-pointer font-semibold transition-colors"
       >
         {t('form.forgotPassword')}
       </button>

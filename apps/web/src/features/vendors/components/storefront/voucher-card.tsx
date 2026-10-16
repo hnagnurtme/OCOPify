@@ -43,26 +43,28 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
   };
 
   return (
-    <div className="shadow-2xs relative flex shrink-0 items-center overflow-hidden rounded-md border border-gray-200 bg-white">
+    <div className="shadow-2xs rounded-control border-border relative flex shrink-0 items-center overflow-hidden border bg-white">
       {/* Left voucher details */}
-      <div className="flex min-w-[155px] flex-col justify-center py-3 pl-4 pr-3">
+      <div className="flex min-w-40 flex-col justify-center py-3 pl-4 pr-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-base font-bold text-[#15803D] sm:text-lg">{discountDisplay}</span>
-          <span className="text-3xs rounded-xs bg-gray-100 px-1 py-0.5 font-semibold text-gray-500">
+          <span className="text-body sm:text-heading text-primary font-bold">
+            {discountDisplay}
+          </span>
+          <span className="text-3xs rounded-xs bg-muted text-muted-foreground px-1 py-0.5 font-semibold">
             {voucher.code}
           </span>
         </div>
-        <div className="mt-0.5 text-xs text-gray-500">
+        <div className="text-label text-muted-foreground mt-0.5">
           {t('vouchers.minOrder')}: {formattedMinOrder}
         </div>
-        <div className="mt-0.5 text-[11px] text-gray-400">HSD: {expiryDate}</div>
+        <div className="text-muted-foreground text-caption mt-0.5">HSD: {expiryDate}</div>
       </div>
 
       {/* Vertical solid green line separator with notch cutouts */}
       <div className="relative flex h-14 flex-col items-center justify-between">
-        <div className="-mt-1.5 h-2 w-2 rounded-full border-b border-gray-200 bg-[#F9FAFB]" />
-        <div className="h-9 w-[2px] bg-[#15803D]" />
-        <div className="-mb-1.5 h-2 w-2 rounded-full border-t border-gray-200 bg-[#F9FAFB]" />
+        <div className="rounded-pill border-border bg-background -mt-1.5 size-2 border-b" />
+        <div className="bg-primary h-9 w-0.5" />
+        <div className="rounded-pill border-border bg-background -mb-1.5 size-2 border-t" />
       </div>
 
       {/* Right button action */}
@@ -70,15 +72,15 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
         <button
           type="button"
           onClick={handleSave}
-          className={`flex items-center gap-1 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`rounded-control text-label flex items-center gap-1 px-3.5 py-1.5 font-semibold transition-colors ${
             isSaved
-              ? 'border border-[#15803D] bg-[#E8F5E9] text-[#15803D]'
-              : 'shadow-2xs bg-[#1E4D2B] text-white hover:bg-[#163820]'
+              ? 'border-primary bg-primary-50 text-primary border'
+              : 'shadow-2xs bg-primary-900 hover:bg-primary-950 text-white'
           }`}
         >
           {isSaved ? (
             <>
-              <Check className="h-3 w-3 stroke-[2.5]" />
+              <Check className="size-3 stroke-[2.5]" />
               <span>{t('vouchers.saved')}</span>
             </>
           ) : (

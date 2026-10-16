@@ -30,9 +30,9 @@ export function DeliveryOrderSummaryCard({
   return (
     <section
       aria-labelledby="delivery-order-summary-heading"
-      className="shadow-xs rounded-xl border border-gray-100 bg-white p-5"
+      className="shadow-xs rounded-overlay border-border border bg-white p-5"
     >
-      <h2 id="delivery-order-summary-heading" className="text-base font-bold text-[#151E19]">
+      <h2 id="delivery-order-summary-heading" className="text-body text-foreground font-bold">
         {t('delivery.orderSummary.title')}
       </h2>
 
@@ -40,10 +40,10 @@ export function DeliveryOrderSummaryCard({
       <div className="mt-3.5 space-y-2">
         {selectedVendorGroups.map((entry) => (
           <div key={entry.vendor.id} className="flex items-center justify-between gap-3">
-            <span className="truncate text-[13px] font-semibold text-[#151E19]">
+            <span className="text-label text-foreground truncate font-semibold">
               {entry.vendor.name}
             </span>
-            <span className="shrink-0 text-[13px] text-[#66736B]">
+            <span className="text-label text-muted-foreground shrink-0">
               {t('delivery.orderSummary.vendorProductCount', { count: entry.selectedCount })}
             </span>
           </div>
@@ -51,34 +51,34 @@ export function DeliveryOrderSummaryCard({
       </div>
 
       {/* Đường phân cách */}
-      <div className="my-3.5 border-t border-[#E6F0E8]" />
+      <div className="border-border my-3.5 border-t" />
 
       {/* Chi tiết tiền hàng, phí vận chuyển, giảm giá voucher */}
-      <div className="space-y-2.5 text-sm">
-        <div className="flex items-center justify-between text-[#66736B]">
+      <div className="text-body space-y-2.5">
+        <div className="text-muted-foreground flex items-center justify-between">
           <span>
             {t('delivery.orderSummary.merchandiseLabel', {
               itemCount: selectedItemCount,
               vendorCount,
             })}
           </span>
-          <span className="font-semibold text-[#151E19]">
+          <span className="text-foreground font-semibold">
             {formatVnd(summary.rawMerchandiseSubtotalMinor)}
           </span>
         </div>
 
-        <div className="flex items-center justify-between text-[#66736B]">
+        <div className="text-muted-foreground flex items-center justify-between">
           <span>
             {t('delivery.orderSummary.shippingLabel', {
               vendorCount,
             })}
           </span>
-          <span className="font-semibold text-[#151E19]">
+          <span className="text-foreground font-semibold">
             {summary.totalShippingFeeMinor > 0 ? formatVnd(summary.totalShippingFeeMinor) : '0₫'}
           </span>
         </div>
 
-        <div className="flex items-center justify-between text-[#1E6915]">
+        <div className="text-primary flex items-center justify-between">
           <span>{t('delivery.orderSummary.voucherDiscountLabel')}</span>
           <span className="font-bold">
             -{summary.totalDiscountMinor > 0 ? formatVnd(summary.totalDiscountMinor) : '0₫'}
@@ -87,14 +87,14 @@ export function DeliveryOrderSummaryCard({
       </div>
 
       {/* Đường phân cách */}
-      <div className="my-4 border-t border-[#E6F0E8]" />
+      <div className="border-border my-4 border-t" />
 
       {/* Tổng thanh toán */}
       <div className="mb-4 flex items-baseline justify-between">
-        <span className="text-base font-bold text-[#151E19]">
+        <span className="text-body text-foreground font-bold">
           {t('delivery.orderSummary.totalPayable')}
         </span>
-        <span className="text-[30px] font-bold leading-none text-[#1E6915]">
+        <span className="text-display text-primary font-bold leading-none">
           {formatVnd(summary.totalPayableMinor)}
         </span>
       </div>
@@ -104,7 +104,7 @@ export function DeliveryOrderSummaryCard({
         type="button"
         onClick={onConfirmPayment}
         disabled={!summary.canCheckout || selectedItemCount === 0}
-        className="flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1E6915] text-[15px] font-bold text-white transition-all hover:bg-[#165010] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-surface bg-primary text-body hover:bg-primary-hover flex h-12 w-full cursor-pointer items-center justify-center font-bold text-white transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span>{t('delivery.orderSummary.confirmPayment')}</span>
       </button>

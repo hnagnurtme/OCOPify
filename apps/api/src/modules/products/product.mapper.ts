@@ -24,6 +24,8 @@ import type {
   AdminProductCertificationSchema,
   AdminProductDetailSchema,
   AdminProductSummarySchema,
+  VendorProductCertificationSchema,
+  VendorProductSummarySchema,
 } from './products.response.js';
 
 export type ProductEntity = typeof products.$inferSelect;
@@ -70,6 +72,50 @@ export interface PublicProductRow {
   currentCertification: ProductCertificationEntity;
   thumbnailAsset: MediaAssetEntity | null;
   thumbnailAltText: string | null;
+}
+
+/**
+ * One row of the vendor catalogue list as the repository reads it. The three
+ * aggregate columns arrive as strings because Postgres returns `sum()` and
+ * `min()` over `bigint`/`integer` as text; converting them is the mapper's job,
+ * not the caller's.
+ */
+export interface VendorProductRow {
+  product: ProductEntity;
+  availableStock: string;
+  minPriceMinor: string | null;
+  variantCount: string;
+  currentStarRating: number | null;
+  currentCertificationExpiresAt: Date | null;
+}
+
+/**
+ * One row of the platform's review queue as the repository reads it (DR-0016).
+ *
+ * The aggregates come back as strings for the same reason as
+ * `VendorProductRow`: Postgres renders `sum()` and `min()` over
+ * `bigint`/`integer` as text.
+ */
+export interface AdminProductRow {
+  product: ProductEntity;
+  vendorName: string | null;
+  categoryName: string | null;
+  availableStock: string;
+  minPriceMinor: string | null;
+  currentStarRating: number | null;
+}
+
+/** The three counters above the table (plan/02-vendor-catalog.md §5.1). */
+export interface VendorCatalogStats {
+  sellingSkuCount: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+}
+
+export interface VendorCertificationRow {
+  certification: ProductCertificationEntity;
+  productName: string;
+  productSlug: string;
 }
 
 export function buildPublicImage(
@@ -177,6 +223,28 @@ export function toProductDetail(
   };
 }
 
+export function toAdminProductVariant(variant: ProductVariantEntity): AdminProductVariant {
+  return {
+    id: variant.id,
+    sku: variant.sku,
+    name: variant.name,
+    priceMinor: Number(variant.priceMinor),
+    stockQuantity: variant.stockQuantity,
+    currencyCode: variant.currencyCode,
+    isDefault: variant.isDefault,
+    isActive: variant.isActive,
+    netWeightGrams: variant.netWeightGrams,
+    grossWeightGrams: variant.grossWeightGrams,
+    lengthCm: variant.lengthCm,
+    widthCm: variant.widthCm,
+    heightCm: variant.heightCm,
+    shelfLifeDays: variant.shelfLifeDays,
+    packagingSpec: variant.packagingSpec,
+    createdAt: variant.createdAt.toISOString(),
+    updatedAt: variant.updatedAt.toISOString(),
+  };
+}
+
 export function toAdminProductDetail(
   product: ProductEntity,
   vendor: { id: string; slug: string; name: string; displayName?: string | null },
@@ -218,18 +286,7 @@ export function toAdminProductDetail(
       code: province.code,
       name: province.name,
     },
-    variants: variants.map((v) => ({
-      id: v.id,
-      sku: v.sku,
-      name: v.name,
-      priceMinor: Number(v.priceMinor),
-      stockQuantity: v.stockQuantity,
-      currencyCode: v.currencyCode,
-      isDefault: v.isDefault,
-      isActive: v.isActive,
-      createdAt: v.createdAt.toISOString(),
-      updatedAt: v.updatedAt.toISOString(),
-    })),
+    variants: variants.map(toAdminProductVariant),
     images: images.map((img) => ({
       id: img.entity.id,
       assetId: img.entity.assetId,
@@ -257,3 +314,88 @@ export function toAdminProductDetail(
 }
 
 export type AdminProductSummary = z.infer<typeof AdminProductSummarySchema>;
+
+/**
+ * The review-queue row. Price and stock are derived the same way as the vendor
+ * catalogue — cheapest variant, sum of sellable stock — so the two screens
+ * never disagree about the same product.
+ */
+export function toAdminProductSummary(row: AdminProductRow): AdminProductSummary {
+  const starRating = row.currentStarRating;
+
+  return {
+    id: row.product.id,
+    name: row.product.name,
+    slug: row.product.slug,
+    vendorId: row.product.vendorId,
+    vendorName: row.vendorName,
+    categoryName: row.categoryName,
+    priceMinor: row.minPriceMinor === null ? null : Number(row.minPriceMinor),
+    stockQuantity: Number(row.availableStock),
+    starRating: starRating === null ? null : (starRating as 3 | 4 | 5),
+    status: row.product.status,
+    isFeatured: row.product.isFeatured,
+    updatedAt: row.product.updatedAt.toISOString(),
+  };
+}
+
+export type VendorProductSummary = z.infer<typeof VendorProductSummarySchema>;
+
+export type VendorProductCertification = z.infer<typeof VendorProductCertificationSchema>;
+
+/**
+ * The representative variant of a catalogue row: the default one when there is
+ * one, otherwise the first the repository returned (ordered default first,
+ * then by name). A product without a default variant is not sellable, and the
+ * row still has to show something a cooperative can act on.
+ */
+function representativeVariant(variants: ProductVariantEntity[]): ProductVariantEntity | undefined {
+  return variants.find((variant) => variant.isDefault) ?? variants[0];
+}
+
+export function toVendorProductSummary(
+  row: VendorProductRow,
+  variants: ProductVariantEntity[],
+): VendorProductSummary {
+  const variant = representativeVariant(variants);
+  const starRating = row.currentStarRating;
+
+  return {
+    id: row.product.id,
+    name: row.product.name,
+    slug: row.product.slug,
+    summary: row.product.summary,
+    status: row.product.status,
+    categoryId: row.product.categoryId,
+    originProvinceId: row.product.originProvinceId,
+    ocopStarRating: starRating === null ? null : (starRating as 3 | 4 | 5),
+    certificationExpiresAt: row.currentCertificationExpiresAt?.toISOString() ?? null,
+    availableStock: Number(row.availableStock),
+    minPriceMinor: row.minPriceMinor === null ? null : Number(row.minPriceMinor),
+    variantCount: Number(row.variantCount),
+    defaultVariant: variant ? toAdminProductVariant(variant) : null,
+    publishedAt: row.product.publishedAt?.toISOString() ?? null,
+    createdAt: row.product.createdAt.toISOString(),
+    updatedAt: row.product.updatedAt.toISOString(),
+  };
+}
+
+export function toVendorProductCertification(
+  row: VendorCertificationRow,
+): VendorProductCertification {
+  const { certification } = row;
+  return {
+    id: certification.id,
+    productId: certification.productId,
+    productName: row.productName,
+    productSlug: row.productSlug,
+    starRating: certification.starRating as 3 | 4 | 5,
+    certificateNumber: certification.certificateNumber,
+    issuingAuthority: certification.issuingAuthority,
+    issuedAt: certification.issuedAt.toISOString(),
+    expiresAt: certification.expiresAt.toISOString(),
+    status: certification.status,
+    isCurrent: certification.isCurrent,
+    createdAt: certification.createdAt.toISOString(),
+  };
+}

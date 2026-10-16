@@ -26,13 +26,12 @@ export interface MappedApplication {
   legalRepName: string;
   legalRepCccd: string;
   addressProvince: string;
-  addressDistrict: string;
   addressWard: string;
   addressDetail: string;
   pickupAddressProvince: string | null;
-  pickupAddressDistrict: string | null;
   pickupAddressWard: string | null;
   pickupAddressDetail: string | null;
+  bankCode: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
   bankAccountHolder: string | null;
@@ -87,13 +86,12 @@ export class VendorApplicationMapper {
       legalRepName: app.legalRepName,
       legalRepCccd: options.maskPii ? maskCccd(app.legalRepCccd) : app.legalRepCccd,
       addressProvince: app.addressProvince,
-      addressDistrict: app.addressDistrict,
       addressWard: app.addressWard,
       addressDetail: app.addressDetail,
       pickupAddressProvince: app.pickupAddressProvince,
-      pickupAddressDistrict: app.pickupAddressDistrict,
       pickupAddressWard: app.pickupAddressWard,
       pickupAddressDetail: app.pickupAddressDetail,
+      bankCode: app.bankCode,
       bankName: app.bankName,
       bankAccountNumber: app.bankAccountNumber,
       bankAccountHolder: app.bankAccountHolder,

@@ -24,16 +24,16 @@ export function PriceDisplay({
   const isDiscounted = originalPriceMinor && originalPriceMinor > priceMinor;
 
   const sizeStyles = {
-    sm: 'text-sm font-semibold',
-    md: 'text-base font-bold',
-    lg: 'text-xl font-bold',
+    sm: 'text-body font-semibold',
+    md: 'text-body font-bold',
+    lg: 'text-heading font-bold',
   };
 
   return (
     <div className={cn('flex flex-wrap items-baseline gap-1.5', className)}>
       <span className={cn('text-primary', sizeStyles[size])}>{formatVnd(priceMinor)}</span>
       {isDiscounted && (
-        <span className="text-muted-foreground text-xs line-through">
+        <span className="text-muted-foreground text-label line-through">
           {formatVnd(originalPriceMinor)}
         </span>
       )}

@@ -33,37 +33,37 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <span className="text-foreground text-sm font-medium">{t('purchase.quantityLabel')}</span>
-      <div className="border-border bg-card flex items-center rounded-lg border">
+      <span className="text-foreground text-body font-medium">{t('purchase.quantityLabel')}</span>
+      <div className="border-border bg-card rounded-surface flex items-center border">
         <button
           type="button"
           onClick={handleDecrement}
           disabled={isOutOfStock || quantity <= 1}
-          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex h-9 w-9 items-center justify-center transition-colors disabled:opacity-30"
+          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex size-9 items-center justify-center transition-colors disabled:opacity-30"
           aria-label="Giảm số lượng"
         >
-          <Minus className="h-3.5 w-3.5" />
+          <Minus className="size-3.5" />
         </button>
         <input
           type="text"
           value={isOutOfStock ? 0 : quantity}
           onChange={handleChange}
           disabled={isOutOfStock}
-          className="border-border text-foreground h-9 w-12 border-x bg-transparent text-center text-sm font-semibold outline-none disabled:opacity-50"
+          className="border-border text-foreground text-body h-9 w-12 border-x bg-transparent text-center font-semibold outline-none disabled:opacity-50"
         />
         <button
           type="button"
           onClick={handleIncrement}
           disabled={isOutOfStock || quantity >= maxStock}
-          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex h-9 w-9 items-center justify-center transition-colors disabled:opacity-30"
+          className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground flex size-9 items-center justify-center transition-colors disabled:opacity-30"
           aria-label="Tăng số lượng"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="size-3.5" />
         </button>
       </div>
 
       <span
-        className={`text-xs ${isOutOfStock ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}
+        className={`text-label ${isOutOfStock ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}
       >
         {isOutOfStock
           ? t('purchase.outOfStock')

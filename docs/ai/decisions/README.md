@@ -1,0 +1,36 @@
+---
+title: Decision Record đã ghi
+description: Mục lục DR của các phiên agent
+status: stable
+updated: 2026-10-16
+owner: Solution Architecture
+---
+
+# Decision Record đã ghi
+
+Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-decision-records.md). Mẫu: [`TEMPLATE.md`](TEMPLATE.md).
+
+| ID                                                      | Tiêu đề                                                                            | Lane            | Trạng thái | Ngày       |
+| :------------------------------------------------------ | :--------------------------------------------------------------------------------- | :-------------- | :--------- | :--------- |
+| [DR-0001](0001-gioi-han-file-upload-10mb.md)            | Giới hạn file upload là 10MB, Figma sửa theo backend                               | `contract`      | Đã chốt    | 2026-10-16 |
+| [DR-0002](0002-dia-chi-lay-hang-hai-cap.md)             | Địa chỉ lấy hàng hai cấp, bỏ cấp Quận/Huyện                                        | `contract`      | Đã chốt    | 2026-10-17 |
+| [DR-0003](0003-danh-muc-ngan-hang-nhan-tien.md)         | Danh mục ngân hàng lên bảng `banks` với endpoint công khai                         | `contract`      | Đã chốt    | 2026-10-17 |
+| [DR-0004](0004-rls-cho-ba-bang-vendor-content.md)       | RLS cách ly theo `vendor_id` cho ba bảng nội dung gian hàng                        | `contract`      | Đã chốt    | 2026-10-17 |
+| [DR-0005](0005-nguon-du-lieu-hanh-chinh.md)             | Dữ liệu hành chính từ dump, danh sách tỉnh về đúng 34 đơn vị                       | `contract`      | Đã chốt    | 2026-10-17 |
+| [DR-0006](0006-ban-do-doi-class-tailwind-sang-token.md) | Bản đồ đổi 864 vi phạm `lint-ui` sang token, bảy nhóm                              | `ui-foundation` | Đã chốt    | 2026-10-17 |
+| [DR-0007](0007-bon-entry-sidebar-chua-co-route.md)      | Ba entry sidebar đợt ba trỏ `UnderConstruction`; `/vendor/orders` tắt khỏi sidebar | `ui-foundation` | Đã chốt    | 2026-10-17 |
+| [DR-0008](0008-role-selector-la-radiogroup.md)          | `RoleSelector` là `radiogroup`; ba trạng thái OTP về locale                        | `auth-polish`   | Đã chốt    | 2026-10-17 |
+
+| [DR-0009](0009-e2e-smoke-chan-api-o-tang-mang.md) | Năm kịch bản E2E chạy trên web thật, API chặn ở tầng mạng | `qa` | Đã chốt | 2026-10-17 |
+| [DR-0010](0010-buoc-2-thu-du-truong-cua-schema.md) | Bước 2 thu đủ trường của schema; địa chỉ pháp lý về hai cấp | `contract` + `vendor` | Đã chốt | 2026-10-17 |
+| [DR-0011](0011-pham-vi-man-quan-ly-nguoi-dung.md) | `/admin/users` ship nửa đọc cộng ba hành động đảo được | `admin-users` | Đã chốt | 2026-10-17 |
+| [DR-0012](0012-quyen-tren-san-pham-cua-gian-hang.md) | Gian hàng gửi duyệt, sàn xuất bản; RLS `vendor` cho bốn bảng sản phẩm | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
+| [DR-0013](0013-pham-vi-man-quan-gian-hang.md) | `/admin/vendors` ship danh sách cộng ba hành động; `OFFLINE` là công tắc hiển thị | `admin-vendors` | Đã chốt | 2026-10-17 |
+| [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả `id`, nếu không không màn nào tạo được sản phẩm | `contract` | Đã chốt | 2026-10-17 |
+| [DR-0016](0016-man-kiem-duyet-san-pham-cua-san.md) | `/admin/products` là màn Kiểm duyệt Sản phẩm; `/vendor/products` đòi phiên gắn gian hàng | `vendor-catalog` + `ui-foundation` | Đã chốt | 2026-10-17 |
+| [DR-0014](0014-be-mat-quan-san-pham-cua-gian-hang.md) | Một route `/vendor/products`, bảng sửa tồn kho tại chỗ, tab thứ năm `Tất cả` làm mặc định | `vendor-catalog` | Đã chốt | 2026-10-17 |
+| [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả thêm `id`, để màn hình đặt được `originProvinceId` | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
+| [DR-0017](0017-vo-ngoai-sidebar-va-app-bar.md) | Sidebar có dải workspace, chân cố định; app bar mang breadcrumb, công tắc giao diện và ngôn ngữ | `ui-foundation` | Đã chốt | 2026-10-17 |
+| [DR-0019](0019-rls-cho-gio-hang-va-so-dia-chi.md) | `carts`, `platform_vouchers` và `user_addresses` được bật RLS | `contract` | Đã chốt | 2026-10-17 |
+
+> Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

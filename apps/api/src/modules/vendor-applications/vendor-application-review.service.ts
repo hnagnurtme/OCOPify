@@ -276,7 +276,12 @@ export class VendorApplicationReviewService {
               hotline: app.hotline,
               legalRepresentativeName: app.legalRepName,
               addressProvince: app.addressProvince,
-              addressDistrict: app.addressDistrict,
+              /*
+               * No district: the application stopped carrying one when the
+               * tier left the administrative map (DR-0010). `vendors` keeps its
+               * nullable column for the records written before that, and this
+               * insert simply leaves it null.
+               */
               addressWard: app.addressWard,
               addressDetail: app.addressDetail,
               operationalStatus: 'ONBOARDING',

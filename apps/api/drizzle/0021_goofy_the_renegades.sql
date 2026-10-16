@@ -65,7 +65,7 @@ CREATE TABLE "user_addresses" (
 	"recipient_phone" text NOT NULL,
 	"province_id" uuid NOT NULL,
 	"province_name" text NOT NULL,
-	"district_name" text NOT NULL,
+	"district_name" text,
 	"ward_name" text NOT NULL,
 	"street_address" text NOT NULL,
 	"is_default" boolean DEFAULT false NOT NULL,
@@ -74,7 +74,6 @@ CREATE TABLE "user_addresses" (
 	"deleted_at" timestamp with time zone,
 	CONSTRAINT "ck_user_addresses_recipient_name" CHECK (length(btrim("user_addresses"."recipient_name")) > 0),
 	CONSTRAINT "ck_user_addresses_recipient_phone" CHECK (length(btrim("user_addresses"."recipient_phone")) >= 8),
-	CONSTRAINT "ck_user_addresses_district_name" CHECK (length(btrim("user_addresses"."district_name")) > 0),
 	CONSTRAINT "ck_user_addresses_ward_name" CHECK (length(btrim("user_addresses"."ward_name")) > 0),
 	CONSTRAINT "ck_user_addresses_street_address" CHECK (length(btrim("user_addresses"."street_address")) > 0)
 );
@@ -109,33 +108,17 @@ CREATE UNIQUE INDEX "uq_platform_vouchers_code" ON "platform_vouchers" USING btr
 CREATE INDEX "idx_platform_vouchers_active" ON "platform_vouchers" USING btree ("is_active","expires_at");--> statement-breakpoint
 CREATE INDEX "idx_user_addresses_user_id" ON "user_addresses" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "idx_user_addresses_province_id" ON "user_addresses" USING btree ("province_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "uq_user_addresses_one_default" ON "user_addresses" USING btree ("user_id") WHERE "user_addresses"."is_default" = true AND "user_addresses"."deleted_at" IS NULL;--> statement-breakpoint
-ALTER TABLE "vendor_collections" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "vendor_collections" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
-CREATE POLICY "vendor_collections_access_policy" ON "vendor_collections"
-  FOR ALL TO boilerplate_app
-  USING (
-    current_setting('app.access_mode', true) = 'admin'
-    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
-    OR (current_setting('app.access_mode', true) = 'public' AND "is_active" = true AND "deleted_at" IS NULL)
-  )
-  WITH CHECK (
-    current_setting('app.access_mode', true) = 'admin'
-    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
-  );--> statement-breakpoint
-ALTER TABLE "vendor_vouchers" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
-ALTER TABLE "vendor_vouchers" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
-CREATE POLICY "vendor_vouchers_access_policy" ON "vendor_vouchers"
-  FOR ALL TO boilerplate_app
-  USING (
-    current_setting('app.access_mode', true) = 'admin'
-    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
-    OR (current_setting('app.access_mode', true) = 'public' AND "is_active" = true AND "deleted_at" IS NULL)
-  )
-  WITH CHECK (
-    current_setting('app.access_mode', true) = 'admin'
-    OR (current_setting('app.access_mode', true) = 'vendor' AND "vendor_id" = NULLIF(current_setting('app.vendor_id', true), '')::uuid)
-  );--> statement-breakpoint
+CREATE UNIQUE INDEX "uq_user_addresses_one_default" ON "user_addresses" USING btree ("user_id") WHERE "user_addresses"."is_default" = true AND "user_addresses"."deleted_at" IS NULL;
+--> statement-breakpoint
+
+-- Merge note (2026-10-17): the two policies this migration carried for
+-- vendor_collections and vendor_vouchers were dropped here, because migration
+-- 0017_vendor_scoped_rls.sql already creates policies of the same names, and a
+-- second CREATE POLICY on the same name fails outright. The 0017 versions are
+-- kept on purpose: their `public` branch also requires the owning vendor to be
+-- active and READY_FOR_SALE (DR-0004), which this one did not check, so a
+-- suspended cooperative's collections and vouchers stayed on the storefront.
+--> statement-breakpoint
 ALTER TABLE "cart_items" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "cart_items" FORCE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE POLICY "cart_items_access_policy" ON "cart_items"

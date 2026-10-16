@@ -9,6 +9,8 @@ import {
   CategorySummaryListResponseDto,
   ProvinceSummaryListResponseDto,
   RegionSummaryListResponseDto,
+  WardSummaryListResponseDto,
+  BankSummaryListResponseDto,
 } from './catalog.response.js';
 
 export function ApiPublicCatalog(): MethodDecorator & ClassDecorator {
@@ -87,6 +89,55 @@ export function ApiGetPublicProvinces(): MethodDecorator {
       type: ProvinceSummaryListResponseDto,
       status: 200,
       description: 'Danh sách tỉnh thành',
+    }),
+  );
+}
+
+export function ApiGetPublicWards(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.FORBIDDEN,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.CONFLICT,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Lấy danh sách phường/xã của một tỉnh/thành',
+      description:
+        'Bắt buộc truyền provinceCode. Hai cấp hành chính: tỉnh/thành rồi phường/xã, không có cấp quận/huyện.',
+    }),
+    ApiResponse({
+      type: WardSummaryListResponseDto,
+      status: 200,
+      description: 'Danh sách phường/xã',
+    }),
+  );
+}
+
+export function ApiGetPublicBanks(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.FORBIDDEN,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.CONFLICT,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Lấy danh mục ngân hàng nhận tiền',
+      description: 'Phục vụ bước thiết lập tài khoản nhận tiền của hồ sơ mở gian hàng.',
+    }),
+    ApiResponse({
+      type: BankSummaryListResponseDto,
+      status: 200,
+      description: 'Danh sách ngân hàng',
     }),
   );
 }

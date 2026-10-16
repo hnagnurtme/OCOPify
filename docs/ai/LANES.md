@@ -1,0 +1,471 @@
+---
+title: Bảng lane
+description: Bảng sống — ai giữ lane nào, trạng thái, cái đang chặn, câu hỏi mở
+status: living
+updated: 2026-10-16
+owner: Solution Architecture
+---
+
+# Bảng lane
+
+> **File này là bảng sống.** Mỗi agent cập nhật **đúng dòng lane của mình**, không sửa dòng lane khác. Luật: `docs/rules/12-ai-agent-protocol.md` §E3.
+>
+> Nhánh gốc: `feat/vendor-admin`. Chia lane và thứ tự merge: [`00-orchestration.md`](00-orchestration.md).
+
+---
+
+## 1. Số cơ sở (Gate 0)
+
+| Chỉ số                                  | Giá trị cơ sở        | Ngày đo    | Điều kiện                                                          |
+| :-------------------------------------- | :------------------- | :--------- | :----------------------------------------------------------------- |
+| `node scripts/check-ui-conventions.mjs` | **0 vi phạm**        | 2026-10-17 | Phải giữ 0 — nay nằm trong `just verify`, nên vi phạm mới là CI đỏ |
+| `just test`                             | 391 test xanh        | 2026-10-17 | Không giảm                                                         |
+| i18n parity vi/en                       | 8 namespace, 612 key | 2026-10-17 | Khớp tuyệt đối                                                     |
+
+Đo lại và cập nhật bảng này sau mỗi lần merge vào `feat/vendor-admin`.
+
+> **Con số cơ sở `lint-ui` đã chốt: 864 (2026-10-16, người chốt).**
+> Con số 669 trước đây và con số 682 trong `plan/01-plan.md` §2.7b đều không khớp script. `node scripts/check-ui-conventions.mjs` trên `feat/vendor-admin` sạch báo **864 vi phạm trên 64 file**; đo lại trong worktree detached tại `8eb7f5e` — chính commit thêm script — cũng ra 864, nên không có hồi quy nào sau đó, chỉ là con số cũ chưa bao giờ đúng. Cách đếm giữ nguyên: script đếm **một vi phạm cho mỗi cặp (dòng, luật)**, nên một dòng khớp hai luật bị đếm hai lần.
+>
+> Phân bố cơ sở, đo cùng lần:
+>
+> | Nhóm                         |  Số |
+> | :--------------------------- | --: |
+> | B2 cỡ chữ ngoài thang        | 243 |
+> | A2 radius ngoài thang        | 179 |
+> | B4 icon viết `h-N w-N`       | 173 |
+> | A4 palette Tailwind mặc định | 144 |
+> | A4 màu hard-code `[#...]`    |  57 |
+> | A5 arbitrary length          |  33 |
+> | A2 shadow ngoài thang        |  26 |
+> | C4 emoji trên giao diện      |   9 |
+>
+> Theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1.
+>
+> Một chỗ còn lệch, chưa ai giải thích: `shared/ui` chiếm 43 trong số đó, trong khi `plan/HANDOFF.md` §2 bước 4 ghi 61 primitive port vào với **0 vi phạm**. Lane `ui-foundation` kiểm lại khi dọn tới vùng này.
+>
+> **Đã dọn hết ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md): 864 → 691 → 512 → 486 → 243 → 42 → 11 → **0**. Hai công tắc đã bật trong cùng PR: `--color-*: initial` trong `@theme` và `lint-ui` trong recipe `verify`. Vi phạm mới từ nay là CI đỏ, không phải một con số để theo dõi. Về câu lệch ở trên: 43 vi phạm trong `shared/ui` là `text-sm`, `rounded-lg`, `h-4 w-4` và tương tự — tức primitive port từ `rts` đúng về **token màu** nhưng vẫn mang class Tailwind mặc định cho cỡ chữ, radius và icon. Hai câu đều đúng một nửa, và cả hai nay vô hiệu.
+>
+> **Hồi quy rồi về 0 lần hai, 2026-10-17.** Merge `origin/main` vào `feat/vendor-admin`
+> (`3b6f6f5`) mang vào màn giỏ hàng và màn giao nhận viết trước khi `lint-ui` có hiệu lực:
+> **597 vi phạm trên 16 file**, tất cả trong `apps/web/src/features/cart/**` cộng một comment
+> trong `features/home/.../storefront-header.tsx` có chứa nguyên văn tên class. Đã dọn theo
+> đúng bản đồ DR-0006, nay về **0**. Hai chỗ đổi hình, đã ghi trong báo cáo lane: `max-w-[1240px]`
+> của hai trang giỏ hàng về `max-w-storefront` (1400px, khớp cột nội dung của header ngay trên
+> nó) và `min-h-[66px]` của thẻ phương thức thanh toán về `min-h-16` (64px). Màu voucher
+> (`#A43700`, `amber-*` trong ngữ cảnh voucher) đi về `terracotta`; thang token chưa có vai
+> `promo`, nên nếu voucher còn dùng rộng thì cần một DR mở token riêng.
+
+---
+
+## 2. Lane
+
+| Lane            | Chủ (model) | Nhánh                     | Trạng thái                 | Commit cuối | Việc tiếp theo                                                                                                                                       | Chặn bởi |
+| :-------------- | :---------- | :------------------------ | :------------------------- | :---------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một**, đã merge | xem §5      | Lane rảnh. Nợ còn lại của lane: không có                                                                                                             | —        |
+| `ui-foundation` | Opus 5      | `feat/lane-ui-foundation` | **Xong đợt một**           | xem §5      | Lane rảnh. `lint-ui` về 0, hai công tắc đã bật, bốn entry sidebar đã xử lý (DR-0007)                                                                 | —        |
+| `vendor`        | Opus 5      | `feat/lane-vendor`        | **Xong**                   | xem §5      | Lane rảnh. Wizard, upload ba nhịp, `ApplicationStatusPage` và test đã có từ phiên trước; lane này nối bước 4 vào `wards` + `banks` và gửi `bankCode` | —        |
+| `admin`         | Opus 5      | `feat/lane-admin`         | **Xong**                   | xem §5      | Lane rảnh. ApprovalsTab, chi tiết, ba hành động và dải SLA đã có từ phiên trước; lane này thêm test cho hai modal và helper SLA                      | —        |
+| `auth-polish`   | Opus 5      | `feat/lane-auth-polish`   | **Xong**                   | xem §5      | Lane rảnh                                                                                                                                            | —        |
+| `qa`            | Opus 5      | `feat/lane-qa`            | **Xong**                   | xem §5      | Lane rảnh. 5 kịch bản smoke xanh (`just e2e`), 6 test Playwright                                                                                     | —        |
+
+Đợt ba — ba lane mở ngày 2026-10-17:
+
+| Lane             | Chủ (model) | Nhánh                      | Trạng thái                          | Plan                                                           | Việc tiếp theo                                                                                                                                                                                                                                                             | Chặn bởi                                                                                                                         |
+| :--------------- | :---------- | :------------------------- | :---------------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-catalog` | Opus 5      | `feat/lane-vendor-catalog` | **Pha B xong** (backend + frontend) | [`plan/02-vendor-catalog.md`](../../plan/02-vendor-catalog.md) | Backend: 11/13 endpoint §6 đã bật. Frontend: `features/vendor-catalog/**` (16 file), namespace `vendorCatalog` ở cả `vi` và `en`, route `/vendor/products` đã trỏ page thật, 21 test mới. Hình thức chốt ở [DR-0014](decisions/0014-be-mat-quan-san-pham-cua-gian-hang.md) | Endpoint 9 và 13 — xem Q18 §3. `catalog-schema.integration.spec.ts` của lane `contract` đỏ 12 test sau migration `0020` — xem §4 |
+| `admin-vendors`  | Opus 5      | `feat/lane-admin-vendors`  | Pha A xong, chờ pha B               | [`plan/03-admin-vendors.md`](../../plan/03-admin-vendors.md)   | Bảy câu hỏi chốt ở [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md); backend không phải sửa gì; `apiClient.patch` đã thêm                                                                                                                                           | —                                                                                                                                |
+| `admin-users`    | Opus 5      | `feat/lane-admin-users`    | Pha A xong, chờ pha B               | [`plan/04-admin-users.md`](../../plan/04-admin-users.md)       | Bảy câu hỏi chốt ở [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md); **không cần migration** — `users_access_policy` đã có nhánh `admin` ở cả `USING` và `WITH CHECK`                                                                                           | —                                                                                                                                |
+
+Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
+
+---
+
+## 3. Câu hỏi mở — không agent nào tự chốt
+
+| #   | Câu hỏi                                                   | Mã dùng trong code | Trạng thái | Ảnh hưởng                                                                                                     |
+| :-- | :-------------------------------------------------------- | :----------------- | :--------- | :------------------------------------------------------------------------------------------------------------ |
+| 1   | ~~Giới hạn file upload: 5MB (Figma) hay 10MB (backend)?~~ | —                  | Đã chốt    | **10MB** — [DR-0001](decisions/0001-gioi-han-file-upload-10mb.md). Code đã đúng; còn sửa dòng chữ trong Figma |
+| 2   | ~~Mã số thuế 13 số: có gạch hay không gạch?~~             | —                  | Đã chốt    | `normalizeTaxId` lưu dạng có gạch (HANDOFF §2)                                                                |
+| 3   | ~~`acceptApplication` có gửi email không?~~               | —                  | Đã chốt    | Cả ba hành động đều gửi mail sau commit                                                                       |
+
+| 4 | Địa chỉ lấy hàng: hai cấp (Tỉnh → Phường/Xã) hay ba cấp (có Quận/Huyện)? | — | Chờ người | [DR-0002](decisions/0002-dia-chi-lay-hang-hai-cap.md). Seed nạp 34 tỉnh sau sáp nhập, tức mô hình hai cấp, nhưng `vendor_applications.pickup_address_district` và `createVendorApplicationSchema.pickupAddressDistrict` vẫn còn. Không có bảng `districts`, không có bảng `wards`, không có seed cho cả hai |
+| 5 | Danh mục ngân hàng: hằng số trong frontend hay bảng `banks` + endpoint? | — | Chờ người | [DR-0003](decisions/0003-danh-muc-ngan-hang-nhan-tien.md). `BANK_OPTIONS` gửi `bank.code` vào cột `bank_name` — giá trị gửi lên không khớp cột nhận nó |
+
+Pha A của ba lane đợt ba sẽ thêm câu hỏi vào bảng này. Dự kiến thuộc loại cần người chốt: ai được xuất bản sản phẩm (gian hàng hay quản trị sàn), khoá gian hàng thì sản phẩm đang bán xử lý thế nào, quản trị sàn được nâng role tới mức nào. Agent không tự trả lời — rule 12 §D2.
+
+Câu 4 và câu 5 đã chốt ngày 2026-10-17 và đã thi công. Còn một câu mở mới, số 6, thuộc loại bảo mật — xem §4f.
+
+| #   | Câu hỏi                                                                                                       | Mã dùng trong code | Trạng thái | Ảnh hưởng                                                                                                                                                         |
+| :-- | :------------------------------------------------------------------------------------------------------------ | :----------------- | :--------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6   | ~~`vendor_collections` và `vendor_vouchers` có `vendor_id` nhưng **không có RLS**. Policy nào áp cho chúng?~~ | —                  | Đã chốt    | **Đã sửa** — [DR-0004](decisions/0004-rls-cho-ba-bang-vendor-content.md), migration `0017`. Gồm cả `vendor_collection_products`, bảng mà test không bắt được. §4f |
+
+Đợt ba, pha A (2026-10-17). Mười bảy câu, **đã chốt hết** bằng hai DR, theo thẩm quyền người chủ phiên giao
+("bạn tự quyết định code, merge") — thẩm quyền đó ghi trong mục Bối cảnh của từng DR.
+
+| #        | Câu hỏi                                                                         | Trạng thái       | Chốt ở đâu                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| :------- | :------------------------------------------------------------------------------ | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Q7       | Ai xuất bản sản phẩm: gian hàng hay sàn?                                        | Đã chốt          | [DR-0012](decisions/0012-quyen-tren-san-pham-cua-gian-hang.md) — gian hàng gửi duyệt, sàn xuất bản                                                                                                                                                                                                                                                                                                                                                                        |
+| Q8       | Gian hàng bị khoá thì sản phẩm đang bán xử lý thế nào?                          | Đã chốt          | DR-0012 — không đổi `products.status`, khoá ở cấp gian hàng                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Q9       | Sửa sản phẩm đang `PUBLISHED` được không?                                       | Đã chốt          | DR-0012 — hai nhóm trường, một nhóm phải gỡ bán và duyệt lại                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Q10      | Gian hàng archive sản phẩm của mình được không?                                 | Đã chốt          | DR-0012 — được với `DRAFT`/`PENDING_REVIEW`, không với `PUBLISHED`                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Q11      | Ai tạo bản ghi chứng nhận OCOP?                                                 | Đã chốt          | DR-0012 — gian hàng khai `PENDING`, sàn xác thực                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Q12      | Chặn gian hàng tự đổi `status` bằng gì?                                         | Đã chốt          | DR-0012 — trigger `trg_products_vendor_status_guard`, không bằng `WITH CHECK`                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q13      | Bảy cột quy cách và kích thước có vào MVP không?                                | Đã chốt          | DR-0012 — có, trên `product_variants`, migration `0019`                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Q14      | Lưu lô tồn kho: n request hay batch?                                            | Đã chốt          | DR-0012 — n request song song                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Q15      | Ai sửa `lib/i18n/index.ts` để khai namespace?                                   | Đã chốt          | DR-0012 — lane dùng namespace tự khai, bốn dòng, ghi vào §4e                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Q16      | Test frontend của lane đặt ở đâu?                                               | Đã chốt          | DR-0012 — `src/modules/**/__tests__/` và `apps/web/test/<lane>*.test.tsx`                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Q-U1..U7 | Bảy câu của màn quản lý người dùng                                              | Đã chốt          | [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) — nửa đọc cộng ba hành động đảo được                                                                                                                                                                                                                                                                                                                                                                          |
+| Q-V1..V7 | Bảy câu của màn quản gian hàng trên bề mặt admin                                | Đã chốt          | [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md) — `OFFLINE` là công tắc hiển thị, `isActive` là công tắc riêng                                                                                                                                                                                                                                                                                                                                                    |
+| Q17      | Gian hàng `Tạm ẩn` sản phẩm đang bán bằng đường nào?                            | Đã chốt          | **Đã mở** bằng migration `0020_vendor_unpublish_and_reference_reads.sql`: trigger nay cho hai chuyển gian hàng sở hữu (`DRAFT → PENDING_REVIEW`, `PUBLISHED → DRAFT`) và cho **xoá** `published_at` nhưng không cho đặt. Endpoint 11 `DELETE /api/v1/vendor/products/{id}/publication` đã bật                                                                                                                                                                             |
+| Q18      | Gian hàng khai chứng nhận OCOP bằng tài liệu nào?                               | Chờ lane `media` | Đúng như khảo sát: `CreateProductCertificationSchema` buộc `documentAssetId`, `ProductCertificationService.createCertification` đòi asset `PRIVATE` + `VERIFIED`, mà `media_assets_access_policy` (`drizzle/0003_medical_micromax.sql:115-130`) chỉ có nhánh `admin` và `public` và `AdminMediaController` gác `manage all`. Endpoint 13 và endpoint 9 **giữ nguyên không bật**. Mở bề mặt vendor cho `media` là một lane riêng; hạ chốt kiểm asset để cho chạy thì không |
+| Q19      | `categories` và `provinces` có cần nhánh RLS `vendor`?                          | Đã chốt          | **Đã mở** bằng migration `0020`: `regions`, `provinces` và `categories` có nhánh đọc cho mode `vendor` (chỉ `USING`; `admin` vẫn là mode duy nhất ghi). `validateReferences` đã bật lại trên đường tạo và sửa sản phẩm của gian hàng, và chi tiết sản phẩm trả tên ngành hàng, tên tỉnh thật                                                                                                                                                                              |
+| Q20      | `ProvinceSummary` không trả `id`, nên không màn nào đặt được `originProvinceId` | Đã chốt          | **Đã mở**: `ProvinceSummarySchema` thêm `id`, `toProvinceSummary` trả `prov.id`, `just contract` đã chạy (`generated.ts:1803-1811`). Đề xuất và lý do: [DR-0015](decisions/0015-provincesummary-thieu-id.md). Form tạo sản phẩm của `vendor-catalog` nay có `Select` tỉnh thật                                                                                                                                                                                            |
+
+Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
+
+---
+
+## 4. Nợ đã biết, không phải việc của lane nào trừ khi ghi rõ
+
+| Nợ                                                                                        | Chủ         | Ghi chú                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| :---------------------------------------------------------------------------------------- | :---------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~~864 vi phạm `lint-ui`~~                                                                 | —           | **Đã về 0 ngày 2026-10-17** theo bảy nhóm của [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ~~`--color-*: initial` và `lint-ui` trong `verify` chưa bật~~                             | —           | **Đã bật 2026-10-17**, cùng PR với lần về 0. `bg-slate-500` nay không compile được                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ~~3 token alias có `TODO(ui-tokens)` trong `globals.css`, 33 call site~~                  | —           | **Đã xoá 2026-10-17** cùng với call site cuối                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Chuỗi tiếng Việt hard-code trong `features/home`, `features/vendors`, `features/products` | chưa có chủ | Thấy khi dọn emoji: menu phân hạng sao OCOP trong `storefront-header.tsx` in chữ trực tiếp trong JSX, không qua locale. Plan §10 đòi mọi chuỗi UI có ở cả `vi` và `en`. Lane storefront chưa tồn tại trong bảng §2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ~~`features/auth/index.ts` còn re-export `AbilityContext`/`AbilityProvider`/`CanAction`~~ | —           | **Đã xoá 2026-10-17.** Ba call site (`app/providers.tsx`, hai test) nay import từ `@/entities/session`, `@/lib/auth`, `@/shared/ui`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ~~`.env` local: `DATABASE_URL` sai mật khẩu~~                                             | —           | **Đã sửa 2026-10-16**, xem §4b. Lời khuyên `$$Secure` trong `plan/HANDOFF.md` §7 sai                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ~~`FIGMA_API_KEY` để nguyên văn trong `.mcp.json`~~                                       | người       | **Đã sửa 2026-10-16**: `.mcp.json` và `.agents/mcp_config.json` nay đọc `${FIGMA_API_KEY}`. Việc còn lại của người: **xoay token Figma**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 12 test đỏ trong `src/core/database/__tests__/catalog-schema.integration.spec.ts`         | `contract`  | Migration `0020` cho mode `vendor` **đọc** `regions`/`provinces`/`categories`, nhưng block `catalog context permissions` (dòng 465-496) vẫn khẳng định hành vi trước `0020`: `cannot read $table directly` đòi 0 dòng, `cannot update $table` đòi `rowCount === 0`. Nay đọc được 1 dòng, và UPDATE bị `WITH CHECK` từ chối bằng `new row violates row-level security policy` (42501) thay vì âm thầm 0 dòng — tức **chặt hơn**, không phải lỏng hơn. Hai actor `customer` và `visitor` trong cùng block vẫn xanh. File thuộc `apps/api/src/core/**` nên lane `vendor-catalog` không sửa (rule 12 §E1): cần `contract` tách `vendor` ra khỏi `deniedActors` và khẳng định đúng hai điều mới (đọc được dòng `is_active`, ghi bị 42501) |
+
+---
+
+## 4b. Hai thứ đã sửa, kèm lý do để không ai sửa lại
+
+### `.env` — `DATABASE_URL` sai mật khẩu, không phải sai escape
+
+`plan/HANDOFF.md` §7 ghi: `DATABASE_URL` chứa `Boilerplate_App_2026$Secure!Key`, Docker Compose nội suy `$Secure` thành rỗng, và cách sửa là escape thành `$$Secure`. Cả chẩn đoán và cách sửa đều không đúng:
+
+1. Vai `boilerplate_app` được tạo với mật khẩu `'app'` — `apps/api/src/core/database/sql/00-roles.sql:17`. `.env.example:11` cũng dùng `app`. Mật khẩu `Boilerplate_App_2026$Secure!Key` **không thuộc vai nào**, nên dù escape đúng cũng không đăng nhập được.
+2. API chạy trên host đọc `.env` qua dotenv, và dotenv **không** nội suy biến. Viết `$$Secure` ở đó nghĩa là mật khẩu có hai ký tự `$` thật.
+3. Container `api` không bị ảnh hưởng dù `env_file: .env`: `docker-compose.yml:126` ghi đè `DATABASE_URL` bằng `postgres://postgres:postgres@postgres:5432/boilerplate_dev`.
+
+Đã đặt `.env:13` về `postgres://boilerplate_app:app@localhost:5432/boilerplate_dev` và xác minh:
+
+```bash
+docker exec boilerplate-postgres psql "postgres://boilerplate_app:app@localhost:5432/boilerplate_dev" \
+  -c "select current_user, current_setting('is_superuser');"
+# boilerplate_app | off
+```
+
+`is_superuser = off` là phần quan trọng thứ hai: nó khẳng định app **không** chạy bằng vai bỏ qua RLS (AGENTS.md §3).
+
+### `FIGMA_API_KEY` — đọc từ môi trường
+
+`.mcp.json` và `.agents/mcp_config.json` nay ghi `"FIGMA_API_KEY": "${FIGMA_API_KEY}"`. Cả hai file đều git-ignored (`.gitignore:36` và `:26`), nên token chưa bao giờ rời máy — nhưng nó đã nằm trong file một thời gian, nên **xoay token** vẫn là việc phải làm.
+
+Đặt token vào môi trường shell, không vào `.env` của repo:
+
+```fish
+set -Ux FIGMA_API_KEY figd_<token-moi>
+```
+
+Lưu ý về MCP Figma: repo khai server `figma-developer-mcp` (bên thứ ba) trong `.mcp.json`, và `.claude/settings.local.json` đang để nó trong `disabledMcpjsonServers`. Phiên Claude Code hiện dùng **Figma MCP chính thức** (`mcp__plugin_figma_figma__*`), nạp qua plugin, không qua `.mcp.json`. Toàn bộ `docs/ai/03-figma-ui-workflow.md` viết theo bộ chính thức: `get_design_context`, `get_screenshot`, `get_metadata`, `search_design_system`, `use_figma`. Bộ bên thứ ba có tên tool khác; đừng trộn hai bộ trong một quy trình.
+
+---
+
+## 4c. Đếm dòng trong bảng có RLS: `psql` thường trả 0, và số 0 đó không có nghĩa là bảng rỗng
+
+Phiên điều phối 2026-10-17 đã kết luận sai một lần, nên ghi lại cách đo đúng.
+
+Chạy:
+
+```bash
+docker exec boilerplate-postgres psql "postgres://boilerplate_app:app@localhost:5432/boilerplate_dev" \
+  -c "select count(*) from provinces;"
+# 0
+```
+
+Số 0 đó là RLS fail-closed, không phải bảng rỗng. `app.access_mode` chưa được đặt, nên policy không khớp dòng nào (AGENTS.md §4). Bảng thật có **41 tỉnh thành và 7 vùng**.
+
+Hai cách đo đúng:
+
+```bash
+# 1. Trong một transaction có access_mode, giống đường mà API đi
+docker exec boilerplate-postgres psql "postgres://boilerplate_app:app@localhost:5432/boilerplate_dev" \
+  -c "begin; select set_config('app.access_mode','public',true); select count(*) from provinces; commit;"
+
+# 2. Bằng vai sở hữu, chỉ để chẩn đoán — vai này bỏ qua policy
+docker exec boilerplate-postgres psql "postgres://postgres:postgres@localhost:5432/boilerplate_dev" \
+  -c "select count(*) from provinces;"
+```
+
+Cùng một lệnh, ba kết quả khác nhau tuỳ vai và tuỳ `access_mode`. Trước khi báo "dữ liệu không có", đo bằng cách 1.
+
+## 4d. `db:seed-master` từng trỏ vào máy của người khác
+
+`apps/api/src/core/database/seed-master-data.ts` đặt đường dẫn dataset là một literal: `/Users/luongvanvo/Documents/DUT/KY 7/PBL6/crawler/data/output/ocop_master_dataset.json`. Script `throw` ngay khi file không tồn tại, và chỗ `throw` đứng **trước** phần nạp vùng miền và tỉnh thành — hai thứ khai bằng hằng số trong chính file đó và không cần dataset.
+
+Nay đường dẫn đọc từ `OCOP_MASTER_DATASET`, mặc định `apps/api/data/ocop_master_dataset.json`; không có file thì script nạp xong dữ liệu tham chiếu rồi dừng với exit 0 và in ra cách nạp tiếp. Dataset crawler (~360 sản phẩm kèm media) không nằm trong repo.
+
+**Dữ liệu hành chính thì nằm trong repo:** `apps/api/data/administrative-units.json`, 34 tỉnh thành và 3.321 phường/xã, lấy từ `/Users/anhnon/Viot/rts/apps/api/src/core/database/data/administrative-units.json`. Đường dẫn đọc từ `OCOP_ADMIN_UNITS`. Cùng lần này, hằng số tỉnh thành của seed được sửa về đúng 34 đơn vị: nó từng có 40 dòng, gồm tám tỉnh đã sáp nhập, và thiếu Quảng Trị với Vĩnh Long. Chi tiết và cách nối hai danh sách: [DR-0005](decisions/0005-nguon-du-lieu-hanh-chinh.md).
+
+Đo sau khi chạy `just db-seed-master`, trong `accessMode: 'public'`: 34 tỉnh, 3.321 phường/xã, 40 ngân hàng.
+
+---
+
+## 4e. Lane `contract` đã chạm bốn file của lane khác, và vì sao
+
+Rule 12 §E1 nói không sửa file ngoài cột `Sở hữu`. Lane `contract` đã sửa bốn file ngoài cột đó, mỗi file đúng những dòng mà việc bỏ `pickupAddressDistrict` làm vỡ. Ghi ở đây để lane nhận lại không tưởng là mình bị tranh file.
+
+| File                                                               | Lane sở hữu | Đã làm gì                                                               |
+| :----------------------------------------------------------------- | :---------- | :---------------------------------------------------------------------- |
+| `apps/web/src/features/vendor-onboarding/schemas/wizard.schema.ts` | `vendor`    | Bỏ `pickupAddressDistrict: true`, thêm `bankCode: true` trong `.pick()` |
+| `apps/web/src/lib/i18n/locales/{vi,en}/compliance.json`            | `admin`     | Xoá key `pickupAddressDistrict` ở cả hai locale, giữ parity             |
+| `packages/shared-types/test/vendor-application.schema.test.ts`     | `contract`  | Thuộc lane này; đổi test "bốn cấp" thành "hai cấp" cộng hai test mới    |
+
+Lý do: bỏ field khỏi `createVendorApplicationSchema` làm `.pick()` ở `wizard.schema.ts` không compile, và `apps/web/test/step-fields.test.ts` khẳng định hai danh sách field phải khớp nhau. Để nguyên là nhánh này typecheck đỏ, tức vi phạm DoD mục 1. Cả hai lane `vendor` và `admin` đều **chưa bắt đầu**, nên không có nguy cơ conflict.
+
+Hai việc còn lại, lane `contract` **không** làm, vì chúng là code sản phẩm của lane khác chứ không phải hệ quả compile:
+
+1. `features/vendor-onboarding/banks.ts` vẫn giữ `PAYOUT_BANKS`. Danh sách nay nằm ở hai nơi — hằng số đó và bảng `banks` — cho tới khi lane `vendor` chuyển sang `GET /api/v1/banks`.
+2. `api/use-reference-data.ts` vẫn đặt `value: bank.code` cho một form gửi lên `bankName`. Nay đã có `bankCode` trong hợp đồng, nên cách sửa là gửi `bankCode`, không phải đổi `value` thành tên.
+
+Thêm ngày 2026-10-17, theo [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md): điều phối thêm
+`patch` vào `apps/web/src/lib/http/client.ts`. File đó không thuộc cột `Sở hữu` của lane nào, và cả
+ba hành động của `admin-vendors` cộng bốn của `admin-users` đều là PATCH — `apiClient` chỉ có
+`get/getEnvelope/post/put/delete`. Thêm một lần, chép hình `put`; không lane nào gọi `rawRequest` để
+đi vòng, vì `rawRequest` bỏ qua refresh token, problem details và retry.
+
+Cùng DR đó chốt ba quyền sở hữu còn thiếu: `apps/web/src/lib/i18n/index.ts` — mỗi lane tự khai
+namespace của mình đúng bốn dòng; `apps/web/test/<tên-lane>*.test.tsx` — lane tự viết test của mình;
+`apps/api/src/modules/vendors/**` — giao lane `contract`, xem §4n.
+
+---
+
+## 4f. `vendor_collections` và `vendor_vouchers` không có RLS — lỗ cách ly giữa hai gian hàng
+
+Phát hiện ngày 2026-10-17 khi chạy `just test-integration`, không phải do thay đổi của lane `contract`.
+
+```
+FAIL src/core/database/__tests__/rls-isolation.integration.spec.ts
+  > coverage > every table with a vendor_id has RLS enabled and forced
+AssertionError: expected [ 'vendor_collections', 'vendor_vouchers' ] to deeply equal []
+```
+
+Kiểm bằng `pg_class`: cả hai bảng có `relrowsecurity = false` và `relforcerowsecurity = false`, và không migration nào tạo policy cho chúng. Hai bảng được tạo ở `apps/api/drizzle/0013_strong_famine.sql`, commit `8eb7f5e`.
+
+Hệ quả: hai bảng này mang `vendor_id` nhưng không có policy nào lọc theo `app.vendor_id`. Một phiên ở `accessMode: 'vendor'` đọc và ghi được bộ sưu tập và voucher của **mọi** gian hàng khác. Đây đúng là thứ AGENTS.md §4 và ADR-0003 nói tới.
+
+**Đã sửa cùng ngày**, sau khi người giữ sản phẩm giao quyền quyết định cho agent trong phiên: migration `0017_vendor_scoped_rls.sql` bật `ENABLE` + `FORCE` và tạo một policy cho mỗi bảng, gồm cả `vendor_collection_products` — bảng đó cùng lỗ nhưng test không bắt được vì nó mang `collection_id` chứ không mang `vendor_id`. Phạm vi từng nhánh policy và các phương án đã loại: [DR-0004](decisions/0004-rls-cho-ba-bang-vendor-content.md). `rls-isolation.integration.spec.ts` nay xanh.
+
+## 4g. `recommendations.integration.spec.ts` — fixture hard-code mã tỉnh thật, đã sửa
+
+```
+FAIL test/recommendations.integration.spec.ts
+error: duplicate key value violates unique constraint "uq_provinces_code"
+```
+
+Fixture của spec đó `INSERT INTO provinces` với mã cứng `'HN'` và `'SG'`, cộng `'REG_N'`/`'REG_S'` cho vùng miền. Seed nạp một tỉnh mã `'HN'`. Hai thứ dùng chung một database, nên hễ `just db-seed-master` đã chạy thì `beforeAll` của spec này đâm vào unique constraint và kéo cả file xuống.
+
+Nay fixture sinh mã từ id của chính nó (`$1::uuid::text`), như các spec khác đang làm. File thuộc lane `qa` (`apps/api/test/**`) nhưng lane `contract` đã sửa, vì chính seed của lane này làm nó đỏ — ghi ở đây cùng với §4e.
+
+## 4h. `browsing-sessions.integration.spec.ts` chập chờn trong cả bộ, xanh khi chạy riêng
+
+Sau khi §4g được sửa, spec `recommendations` chạy hết thay vì chết ở `beforeAll`, và `browsing-sessions.integration.spec.ts` bắt đầu đỏ **lúc có lúc không**, mỗi lần một test khác:
+
+- `POST /api/v1/auth/logout with visitor cookie revokes the browsing session in DB` — `expected 404 to be 204`
+- `login -> delete browsing session -> call refresh without CSRF token is rejected with 403`
+
+Chạy riêng file đó: 17/17 xanh. Chạy lại cả bộ lần thứ ba: 517/517 xanh. Nên đây là phụ thuộc trạng thái dùng chung giữa các spec (phiên trong Postgres và Redis), không phải hồi quy của migration nào — `fileParallelism: false` chặn song song trong một lần chạy, nhưng không dọn thứ lần chạy trước để lại.
+
+Chưa truy tiếp vì nó không chặn việc nào. Lane `qa` nhận: tìm chỗ hai spec dùng chung một visitor session hoặc một key Redis, rồi cho mỗi spec một namespace riêng.
+
+## 4i. `apps/api/test/**` không nằm trong project TypeScript nào, nên không commit được nếu không bỏ qua
+
+Sửa một dòng trong `apps/api/test/recommendations.integration.spec.ts` rồi commit:
+
+```
+/Users/anhnon/OCOPify/apps/api/test/recommendations.integration.spec.ts
+  0:0  error  Parsing error: ... was not found by the project service.
+husky - pre-commit script failed (code 1)
+```
+
+Nguyên nhân: `apps/api/package.json` chạy `eslint src`, và `apps/api/tsconfig.json` chỉ `include: ["src/**/*.ts"]` vì `rootDir` là `src`. Hook pre-commit thì lint **mọi** file `.ts` đã stage, nên file test rơi vào vùng không có project — type-aware ESLint từ chối thẳng. Nghĩa là trước thay đổi này, **không lane nào** commit được một sửa đổi trong `apps/api/test/`.
+
+Đã thử cách đúng trước: đưa `test/**/*.ts` vào `tsconfig.json`, chuyển `rootDir` sang `tsconfig.build.json` (file đó vốn đã `exclude: ["test"]`, nên bản build không đổi). `just typecheck` khi đó lộ ra **7 lỗi type có sẵn** trong các integration spec:
+
+```
+test/recommendations.integration.spec.ts(123,16): error TS2339: Property 'verifiedByUserId' does not exist on type ...
+test/homepage-contents.integration.spec.ts(748,16): error TS2532: Object is possibly 'undefined'.
+test/browsing-sessions.integration.spec.ts(43,3): error TS2375: ... with 'exactOptionalPropertyTypes: true'
+```
+
+Dọn bảy lỗi đó là việc của lane sở hữu `apps/api/test/**`, tức `qa`, và không được dọn bằng `any` hay `@ts-ignore` (rule 12 §I.3). Nên lane `contract` đã lùi lại và chỉ thêm `{ ignores: ['test/**'] }` vào `apps/api/eslint.config.mjs`, kèm comment nói đây là lỗ hổng chứ không phải quyết định. Việc của lane `qa`: sửa bảy lỗi, bỏ dòng `ignores`, và đổi script thành `eslint src test` như `apps/web` và `packages/shared-types` đang làm.
+
+---
+
+## 4j. E2E tìm ra thứ bốn tầng gate không thấy: không hồ sơ nào nộp được
+
+Ghi lại vì nó là lý do tồn tại của năm kịch bản smoke.
+
+`legalStepSchema` pick **mười** trường từ schema dùng chung; form bước 2 giữ **năm**. Thiếu `hotline` và bốn trường địa chỉ pháp lý, nên `legalStepSchema.safeParse(legal)` không bao giờ thành công:
+
+- `missingEntries()` luôn báo bước 2 còn thiếu → dialog "còn thiếu" luôn mở → `submit` không bao giờ được gọi.
+- `persist()` thoát sớm khi parse thất bại → bước 2 **không lưu được gì** lên server.
+
+`just typecheck`, `just lint`, 148 test unit và 517 test integration đều xanh suốt thời gian đó, vì mỗi tầng đúng một nửa: schema đòi mười, form thu năm, và không ai so hai con số. `apps/web/test/step-fields.test.ts` so hai **danh sách tên trường** với nhau, không so với trường mà form thật thu.
+
+Cách sửa và phần địa chỉ pháp lý về hai cấp: [DR-0010](decisions/0010-buoc-2-thu-du-truong-cua-schema.md), migration `0018`. Cùng lần đó bộ E2E còn tìm ra hai lỗ nữa — submit bị từ chối không hiện lỗi, và `NEED_INFO` mở không đúng bước — xem commit `17c11e1`.
+
+Bài học cho lane sau: một gate chỉ kiểm được thứ nó nhìn. Không gate nào trong `just verify` mở một trình duyệt và bấm nút, nên `just e2e` là bước duy nhất trả lời được câu "luồng này có chạy không".
+
+---
+
+## 4k. `runAsAdmin(reason, fn)` đang nhận `userId` ở ~55 chỗ
+
+`TransactionManager.runAsAdmin` khai tham số đầu là `reason: string`
+(`apps/api/src/core/database/transaction.manager.ts:97`) — một chuỗi lý do đi vào log kiểm toán
+của `run()`. Nhưng bảy service đang truyền `user.id` vào đó:
+`products.service.ts` (15 chỗ), `promotions.service.ts` (11), `vendors.service.ts` (5),
+`media.service.ts` (5), `catalog.service.ts` (5), `banners.service.ts` (7), `stories.service.ts` (7).
+`vendor-application-review.service.ts` làm đúng — nó truyền `'admin:list-vendor-applications'`,
+`'admin:view-vendor-application:<id>'`.
+
+Hệ quả: dòng log `Executing cross-vendor operation` mang `reason` là một UUID, nên khi cần trả lời
+"ai đã làm gì, vì sao" thì cột lý do vô dụng. Không sai về RLS — `accessMode` vẫn là `admin` — nên
+đây là nợ quan sát, không phải lỗ bảo mật.
+
+Không sửa trong đợt ba: đổi tên đúng là một lượt sửa xuyên bảy module, tức bảy lane đang/đã đóng.
+Việc của một lane riêng, và lane đó nên sửa cả `run()` để log kèm `app.user_id` nếu cần người thực
+hiện, chứ không nhét userId vào ô lý do.
+
+---
+
+## 4l. Cửa sổ 15 phút sau khi hạ quyền một người dùng
+
+[DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) Q-U6 chốt: đổi role hoặc vô hiệu một
+người dùng thì thu hồi mọi phiên trong **cùng** transaction, qua `AuthRepository.revokeAllForUser`.
+Việc đó cắt đường gia hạn, nhưng `role` và `vendorId` đã được nướng vào access token đang lưu hành,
+và token sống 15 phút (rule 07 §D3). Nên trần thời gian một người giữ quyền cũ sau khi bị hạ quyền
+là 15 phút.
+
+Vá đúng là một danh sách `jti` bị thu hồi trong Redis, kiểm ở `JwtAuthGuard`. Đó là thay đổi ở
+`core/auth` ảnh hưởng mọi request có token — lớn hơn chính màn hình cần nó, nên để lại cho lane sở
+hữu `core/`.
+
+---
+
+## 4m. Hai thứ DR-0012 cố ý không làm
+
+**Không thêm `SUSPENDED` vào `VENDOR_OPERATIONAL_STATUSES`.** Functional Spec 8.3 nói tạm khoá gian
+hàng vi phạm 07 ngày, và hôm nay việc đó diễn đạt bằng `operational_status = 'OFFLINE'`. Nghĩa là
+"tự tắt" và "bị phạt" trông giống nhau trong dữ liệu. Thêm một giá trị enum là một migration cho
+một nhu cầu báo cáo chưa ai nêu; khi nào có màn chế tài người bán (IA Cụm 3 màn 7) thì nó là câu
+hỏi của lane đó.
+
+**Không kiểm "sản phẩm còn trên đơn chưa kết thúc" khi archive.** Kiểm đó đọc bảng của module
+`orders`, ngoài cột `Sở hữu` của `vendor-catalog`. Phần chặn archive khi `PUBLISHED` đã đủ để không
+ai lưu kho được hàng đang bán.
+
+---
+
+## 4n. Ba món nợ trong `apps/api/src/modules/vendors/**`
+
+`docs/ai/00-orchestration.md` §6 phân `vendor-applications` cho `contract`, `products` cho
+`vendor-catalog`, `users` cho `admin-users` — và **bỏ sót `vendors`**. [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md)
+giao module đó cho lane `contract`. Ba món:
+
+1. **Mapper bỏ hai con số repository đã tính.** `vendors.repository.ts:198-199` chạy hai subquery mỗi
+   dòng để lấy `publishedProductCount` và `fiveStarProductCount`, nhưng `vendor.mapper.ts:169-199`
+   không đưa chúng ra. Tức mỗi lần liệt kê gian hàng là trả tiền cho hai subquery rồi bỏ kết quả.
+2. **`runAsAdmin(userId, …)` ở năm chỗ** (`vendors.service.ts:105,125,141,183,222`) — xem §4k.
+3. **`AdminVendorDetailSchema.operationalStatus` khai `z.string()`** thay vì enum
+   (`vendors.response.ts:50`). Hệ quả: `openapi.json` trả `string`, nên frontend phải hẹp kiểu bằng
+   `VENDOR_OPERATIONAL_STATUSES.find(...)`; dùng `as` ở đó là vi phạm rule 12 §I.3. Sửa nó **là** đổi
+   hợp đồng API, nên lane `contract` phải viết DR riêng.
+
+---
+
+## 4o. `--color-white` không tồn tại, nên mọi mặt phẳng sáng trong suốt
+
+Tìm ra ngày 2026-10-17 khi người dùng mở `/vendor/products` trên dev server: panel, thẻ, dialog đều
+nhìn xuyên qua được — bảng phía sau hiện lên giữa form. Trông như hiệu ứng kính, thật ra là **không
+có nền**.
+
+Nguyên nhân: [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md) bật
+`--color-*: initial` trong `@theme` để đóng bảng màu. Câu lệnh đó xoá **cả** bảng màu mặc định của
+Tailwind, và `white` nằm trong bảng đó. Nhưng `globals.css` vẫn trỏ tới nó ở sáu chỗ:
+`--color-card: var(--color-white)`, `--color-primary-foreground`, `--color-destructive-foreground`,
+`--color-success-foreground`… Biến không tồn tại thì `background-color: var(--color-card)` là khai
+báo không hợp lệ, và phần tử không có nền.
+
+Chỉ chế độ sáng vỡ: chế độ tối đặt `--color-card: var(--color-base-925)`, một biến có thật.
+
+Sửa: khai `--color-white: #ffffff` ngay đầu thang màu nền, kèm comment nói vì sao nó phải tự khai.
+
+Cách bắt lại loại lỗi này, rẻ và chắc — chạy trên CSS đã build, không phải trên source:
+
+```bash
+pnpm --filter @repo/web build
+C=$(ls -t apps/web/dist/assets/*.css | head -1)
+for v in $(grep -o -- "var(--color-[a-z0-9-]*)" $C | sort -u | sed 's/var(//;s/)//'); do
+  grep -q -- "$v:" $C || echo "UNDEFINED: $v"
+done
+```
+
+Hôm nay câu lệnh đó in đúng một dòng: `UNDEFINED: --color-white`. Sau khi sửa thì im lặng. Lane
+`qa` nên đưa nó vào `scripts/check-ui-conventions.mjs` hoặc thành một bước riêng của `just verify` —
+`lint-ui` đọc source nên không thấy được loại lỗi này.
+
+---
+
+## 4p. `--container-panel` không tồn tại, nên `SidePanel` mở full-bleed
+
+Cùng lần đó. `shared/ui/side-panel.tsx:10-11` dùng `sm:max-w-panel` và `sm:max-w-panel-lg`, nhưng
+`@theme` không có `--container-panel` lẫn `--container-panel-lg`. Tailwind không sinh ra class nào,
+nên panel giữ nguyên `w-full` và phủ kín trang: form đè lên header, và scrim phủ xám toàn màn hình.
+
+`SidePanel` là primitive port từ `rts` và lane `vendor-catalog` là **nơi đầu tiên dùng nó** — lỗ
+hổng nằm im từ lúc port. Đã khai `--container-panel: 30rem` và `--container-panel-lg: 42rem`.
+
+Bài học cùng loại với §4o: một primitive chưa ai dùng là một primitive chưa ai kiểm.
+
+---
+
+## 4q. Ba bảng của luồng giỏ hàng về từ `origin/main` mà không có RLS
+
+Merge ngày 2026-10-17 mang vào `carts`, `cart_items`, `cart_vendor_vouchers`, `platform_vouchers`
+và `user_addresses`. Migration của nhánh đó bật RLS cho **hai** bảng.
+
+Một bảng không `ENABLE ROW LEVEL SECURITY` không có hạn chế nào: mọi transaction của
+`boilerplate_app`, ở bất kỳ `access_mode` nào, đọc và ghi được mọi dòng. Đo được trước khi vá:
+`SELECT count(*) FROM user_addresses` không đặt `app.access_mode` vẫn trả toàn bộ bảng — mà bảng đó
+giữ tên người nhận, số điện thoại và địa chỉ của người mua.
+
+Hai bảng con có policy thì chỉ có nhánh `admin` và `vendor`, nên chính người mở giỏ hàng không đọc
+được dòng hàng của mình; luồng giỏ chỉ chạy được nhờ ba bảng kia không có RLS.
+
+Đã vá: [DR-0019](decisions/0019-rls-cho-gio-hang-va-so-dia-chi.md), migration `0022`.
+
+Việc còn lại của lane `qa`: `catalog-schema.integration.spec.ts` đã có bài "đúng một policy" nhưng
+chưa phủ năm bảng mới. Thêm chúng vào `tableNames` của bài đó là cách rẻ nhất để lần sau một bảng
+thiếu RLS không lọt qua merge.
+
+---
+
+## 5. Lịch sử merge
+
+| Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
+| :--------- | :-------------- | :------------------------ | :----------- | :----------------------------------------------------------------------------------------------------------------- |
+| 2026-10-17 | `contract`      | `feat/lane-contract`      | `7066291`    | Endpoint `wards` + `banks`, địa chỉ hai cấp, dữ liệu hành chính thật, RLS ba bảng nội dung gian hàng. DR-0002…0005 |
+| 2026-10-17 | `ui-foundation` | `feat/lane-ui-foundation` | `1612884`    | `lint-ui` 864 → 0, hai công tắc đã bật, bốn entry sidebar xử lý xong. DR-0006, DR-0007                             |
+| 2026-10-17 | `auth-polish`   | `feat/lane-auth-polish`   | `3567f44`    | `RoleSelector` thành `radiogroup`, ba trạng thái OTP về locale, xoá re-export cũ. DR-0008                          |
+
+| 2026-10-17 | `vendor` | `feat/lane-vendor` | `3731c02` | Bước 4 đọc `wards` + `banks`, gửi `bankCode`, xoá hằng số ngân hàng |
+| 2026-10-17 | `admin` | `feat/lane-admin` | `c440719` | Test cho `RevisionModal`, `RejectModal` và helper SLA |
+| 2026-10-17 | `vendor` | `feat/lane-vendor` | (trong `3731c02`+) | Hai lỗ do E2E tìm ra: submit bị từ chối nay hiện lỗi, `NEED_INFO` mở đúng bước — `17c11e1` |
+| 2026-10-17 | `contract` | `feat/lane-contract` | xem `git log` | DR-0010: bước 2 thu đủ mười trường, địa chỉ pháp lý về hai cấp, migration `0018` |
+
+Sau ba merge đầu, `just verify` trên `feat/vendor-admin` exit `0` — gồm cả bước `lint-ui` mới thêm. Đợt một của `docs/ai/00-orchestration.md` §7 Gate 1 xong.

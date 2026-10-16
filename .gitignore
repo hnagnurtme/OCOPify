@@ -26,7 +26,10 @@ __pycache__/
 .agents/mcp_config.json
 
 # AI agent tool directories (local developer tooling)
-.claude/
+# .claude/ is shared on purpose: agents/ and commands/ carry the per-role model
+# split and the lane workflow that docs/ai/ documents. Only machine-local state
+# stays out.
+.claude/settings.local.json
 .codex/
 .cursor/
 .gemini/
@@ -49,4 +52,10 @@ packages/*/test/**/*.d.ts.map
 # Raw Figma exports pulled down while designing a screen. Useful locally,
 # 13k lines of machine output in a diff, and regenerable from the MCP server.
 logs/
+test-results/
+playwright-report/
+
+# Cached crawl pages for scripts/build-ocop-dataset.mjs
+.cache/
+
 /*.sql

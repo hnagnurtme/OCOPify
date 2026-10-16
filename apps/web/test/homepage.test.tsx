@@ -298,7 +298,7 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Tất cả')).toBeInTheDocument();
     expect(screen.getByText('Bán chạy nhất')).toBeInTheDocument();
-    expect(screen.getByText('Đánh giá 5★')).toBeInTheDocument();
+    expect(screen.getByText('Đánh giá 5 sao')).toBeInTheDocument();
     expect(screen.getByText('OCOP 5 Sao')).toBeInTheDocument();
   });
 
@@ -308,10 +308,10 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
 
     expect(await screen.findByText('TINH HOA QUỐC GIA')).toBeInTheDocument();
     expect(screen.getByText('Sản Phẩm OCOP 5 Sao Tiêu Biểu')).toBeInTheDocument();
-    expect(screen.getByText('Xem bảng xếp hạng 5★')).toBeInTheDocument();
+    expect(screen.getByText('Xem bảng xếp hạng 5 sao')).toBeInTheDocument();
     const productTitles = await screen.findAllByText('Bạch Trà Shan Tuyết Cổ Thụ Suối Giàng');
     expect(productTitles.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('🎖 OCOP 5 Sao Quốc Gia')).toBeInTheDocument();
+    expect(screen.getByText('OCOP 5 Sao Quốc Gia')).toBeInTheDocument();
   });
 
   it('renders Featured Cooperatives (HTX) Section matching Figma', async () => {

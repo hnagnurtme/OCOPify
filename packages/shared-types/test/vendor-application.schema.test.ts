@@ -18,7 +18,6 @@ function validApplication(overrides: Record<string, unknown> = {}) {
     legalRepName: 'Nguyễn Văn An',
     legalRepCccd: '040099123456',
     addressProvince: 'Đắk Lắk',
-    addressDistrict: 'Buôn Đôn',
     addressWard: 'Ea Wer',
     addressDetail: 'Thôn 3, xã Ea Wer',
     ...overrides,
@@ -85,16 +84,35 @@ describe('contact and address', () => {
     expect(parsed.hotlineZaloEnabled).toBe(true);
   });
 
-  it('accepts a four-level pickup address', () => {
+  it('accepts a two-level pickup address', () => {
     const parsed = createVendorApplicationSchema.parse(
       validApplication({
         pickupAddressProvince: 'Đắk Lắk',
-        pickupAddressDistrict: 'Buôn Đôn',
         pickupAddressWard: 'Ea Wer',
         pickupAddressDetail: 'Kho số 2',
       }),
     );
-    expect(parsed.pickupAddressDistrict).toBe('Buôn Đôn');
+    expect(parsed.pickupAddressWard).toBe('Ea Wer');
+  });
+
+  /*
+   * The district tier is gone from the administrative map, so the field is gone
+   * from the schema. `.strict()` is what makes that a rejection rather than a
+   * silently dropped key — see docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md.
+   */
+  it('refuses a pickup district, which no longer exists', () => {
+    const result = createVendorApplicationSchema.safeParse(
+      validApplication({ pickupAddressDistrict: 'Buôn Đôn' }),
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it('carries the payout bank code alongside the name', () => {
+    const parsed = createVendorApplicationSchema.parse(
+      validApplication({ bankCode: 'VCB', bankName: 'Ngân hàng TMCP Ngoại thương Việt Nam' }),
+    );
+    expect(parsed.bankCode).toBe('VCB');
+    expect(parsed.bankName).toBe('Ngân hàng TMCP Ngoại thương Việt Nam');
   });
 
   it('rejects a hotline that is not a Vietnamese mobile number', () => {

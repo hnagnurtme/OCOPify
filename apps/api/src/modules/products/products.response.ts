@@ -83,6 +83,15 @@ export const AdminProductVariantSchema = z.object({
   currencyCode: z.string(),
   isDefault: z.boolean(),
   isActive: z.boolean(),
+  // Seven packaging columns, nullable because rows created before migration
+  // 0019 have nothing to fill them with (DR-0012 Q13).
+  netWeightGrams: z.union([z.number().int(), z.null()]),
+  grossWeightGrams: z.union([z.number().int(), z.null()]),
+  lengthCm: z.union([z.number().int(), z.null()]),
+  widthCm: z.union([z.number().int(), z.null()]),
+  heightCm: z.union([z.number().int(), z.null()]),
+  shelfLifeDays: z.union([z.number().int(), z.null()]),
+  packagingSpec: z.union([z.string(), z.null()]),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -141,11 +150,30 @@ export const AdminProductDetailSchema = z.object({
   updatedAt: z.string(),
 });
 
+/**
+ * One row of the platform's product review queue (DR-0016).
+ *
+ * `vendorId` alone cannot answer the reviewer's questions — whose shop, what
+ * price, is there stock — so the row carries the owning shop's name, the
+ * category name, the cheapest variant's price, the sellable stock and the
+ * current OCOP star rating.
+ *
+ * The five nullable cases are spelled out instead of being left optional: a
+ * product with no variant has no price, a product whose certificate is not
+ * verified yet has no star rating, and the two names are read through
+ * correlated sub-selects that return `null` if the referenced row has been
+ * soft-deleted under the reviewer's feet.
+ */
 export const AdminProductSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
   vendorId: z.string(),
+  vendorName: z.union([z.string(), z.null()]),
+  categoryName: z.union([z.string(), z.null()]),
+  priceMinor: z.union([z.number(), z.null()]),
+  stockQuantity: z.number().int(),
+  starRating: z.union([z.literal(3), z.literal(4), z.literal(5), z.null()]),
   status: z.string(),
   isFeatured: z.boolean(),
   updatedAt: z.string(),
@@ -181,6 +209,86 @@ export class AdminProductSummaryPageResponseDto extends createZodDto(
 
 export class AdminProductDetailResponseDto extends createZodDto(
   z.object({ data: AdminProductDetailSchema }),
+) {}
+
+/**
+ * One row of the vendor catalogue table (plan/02-vendor-catalog.md §5.2).
+ *
+ * Not `ProductCardSchema`: a card is the buyer's shape, already filtered
+ * through `catalog_product_is_public`, so it can never carry a draft or a
+ * product waiting for review — the two states this screen exists to show.
+ *
+ * `availableStock` and `minPriceMinor` are aggregates over the variants, and
+ * `defaultVariant` is the row the inline stock editor writes to.
+ */
+export const VendorProductSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  summary: z.union([z.string(), z.null()]),
+  status: z.string(),
+  categoryId: z.string(),
+  originProvinceId: z.string(),
+  ocopStarRating: z.union([z.literal(3), z.literal(4), z.literal(5), z.null()]),
+  certificationExpiresAt: z.union([z.string(), z.null()]),
+  availableStock: z.number().int(),
+  minPriceMinor: z.union([z.number().int(), z.null()]),
+  variantCount: z.number().int(),
+  defaultVariant: z.union([AdminProductVariantSchema, z.null()]),
+  publishedAt: z.union([z.string(), z.null()]),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+/** Feeds the three counters above the table; counted over the whole shop. */
+export const VendorCatalogStatsSchema = z.object({
+  sellingSkuCount: z.number().int(),
+  lowStockCount: z.number().int(),
+  outOfStockCount: z.number().int(),
+});
+
+export const VendorProductCertificationSchema = z.object({
+  id: z.string(),
+  productId: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+  starRating: z.union([z.literal(3), z.literal(4), z.literal(5)]),
+  certificateNumber: z.string(),
+  issuingAuthority: z.string(),
+  issuedAt: z.string(),
+  expiresAt: z.string(),
+  status: z.string(),
+  isCurrent: z.boolean(),
+  createdAt: z.string(),
+});
+
+export class VendorProductSummaryPageResponseDto extends createZodDto(
+  z.object({
+    data: z.array(VendorProductSummarySchema),
+    meta: z.object({
+      page: z.number().int(),
+      limit: z.number().int(),
+      total: z.number().int(),
+      totalPages: z.number().int(),
+      stats: VendorCatalogStatsSchema,
+    }),
+  }),
+) {}
+
+export class VendorProductCertificationPageResponseDto extends createZodDto(
+  z.object({
+    data: z.array(VendorProductCertificationSchema),
+    meta: z.object({
+      page: z.number().int(),
+      limit: z.number().int(),
+      total: z.number().int(),
+      totalPages: z.number().int(),
+    }),
+  }),
+) {}
+
+export class VendorProductVariantResponseDto extends createZodDto(
+  z.object({ data: AdminProductVariantSchema }),
 ) {}
 
 export const ReviewMediaSchema = z.object({

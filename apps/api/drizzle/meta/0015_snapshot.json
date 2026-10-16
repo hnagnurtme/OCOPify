@@ -1,5 +1,5 @@
 {
-  "id": "69ce4eaf-4742-4279-8222-84f1f912d491",
+  "id": "e0ccf47d-489e-443f-80ae-8159d6ea2fcd",
   "prevId": "4a598531-58fd-490a-bd19-7ee7de7d8e97",
   "version": "7",
   "dialect": "postgresql",
@@ -150,6 +150,120 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.banks": {
+      "name": "banks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "short_name": {
+          "name": "short_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_banks_public_order": {
+          "name": "idx_banks_public_order",
+          "columns": [
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"banks\".\"is_active\" = true",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "uq_banks_code": {
+          "name": "uq_banks_code",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ck_banks_code": {
+          "name": "ck_banks_code",
+          "value": "length(btrim(\"banks\".\"code\")) > 0"
+        },
+        "ck_banks_name": {
+          "name": "ck_banks_name",
+          "value": "length(btrim(\"banks\".\"name\")) > 0"
+        },
+        "ck_banks_short_name": {
+          "name": "ck_banks_short_name",
+          "value": "length(btrim(\"banks\".\"short_name\")) > 0"
+        },
+        "ck_banks_sort_order": {
+          "name": "ck_banks_sort_order",
+          "value": "\"banks\".\"sort_order\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.banners": {
@@ -498,535 +612,6 @@
         "ck_browsing_sessions_revoked_after_created": {
           "name": "ck_browsing_sessions_revoked_after_created",
           "value": "\"browsing_sessions\".\"revoked_at\" IS NULL OR \"browsing_sessions\".\"revoked_at\" >= \"browsing_sessions\".\"created_at\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.cart_items": {
-      "name": "cart_items",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "cart_id": {
-          "name": "cart_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "variant_id": {
-          "name": "variant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vendor_id": {
-          "name": "vendor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "is_selected": {
-          "name": "is_selected",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "unit_price_snapshot_minor": {
-          "name": "unit_price_snapshot_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_cart_items_cart_variant": {
-          "name": "uq_cart_items_cart_variant",
-          "columns": [
-            {
-              "expression": "cart_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "variant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_cart_items_cart_id": {
-          "name": "idx_cart_items_cart_id",
-          "columns": [
-            {
-              "expression": "cart_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_cart_items_cart_vendor": {
-          "name": "idx_cart_items_cart_vendor",
-          "columns": [
-            {
-              "expression": "cart_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "vendor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_cart_items_variant_id": {
-          "name": "idx_cart_items_variant_id",
-          "columns": [
-            {
-              "expression": "variant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cart_items_cart_id_carts_id_fk": {
-          "name": "cart_items_cart_id_carts_id_fk",
-          "tableFrom": "cart_items",
-          "tableTo": "carts",
-          "columnsFrom": [
-            "cart_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cart_items_product_id_products_id_fk": {
-          "name": "cart_items_product_id_products_id_fk",
-          "tableFrom": "cart_items",
-          "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cart_items_variant_id_product_variants_id_fk": {
-          "name": "cart_items_variant_id_product_variants_id_fk",
-          "tableFrom": "cart_items",
-          "tableTo": "product_variants",
-          "columnsFrom": [
-            "variant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cart_items_vendor_id_vendors_id_fk": {
-          "name": "cart_items_vendor_id_vendors_id_fk",
-          "tableFrom": "cart_items",
-          "tableTo": "vendors",
-          "columnsFrom": [
-            "vendor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_cart_items_quantity": {
-          "name": "ck_cart_items_quantity",
-          "value": "\"cart_items\".\"quantity\" >= 1 AND \"cart_items\".\"quantity\" <= 999"
-        },
-        "ck_cart_items_price_snapshot": {
-          "name": "ck_cart_items_price_snapshot",
-          "value": "\"cart_items\".\"unit_price_snapshot_minor\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.cart_vendor_vouchers": {
-      "name": "cart_vendor_vouchers",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "cart_id": {
-          "name": "cart_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vendor_id": {
-          "name": "vendor_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "vendor_voucher_id": {
-          "name": "vendor_voucher_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_cart_vendor_vouchers_cart_vendor": {
-          "name": "uq_cart_vendor_vouchers_cart_vendor",
-          "columns": [
-            {
-              "expression": "cart_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "vendor_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_cart_vendor_vouchers_cart_id": {
-          "name": "idx_cart_vendor_vouchers_cart_id",
-          "columns": [
-            {
-              "expression": "cart_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_cart_vendor_vouchers_voucher_id": {
-          "name": "idx_cart_vendor_vouchers_voucher_id",
-          "columns": [
-            {
-              "expression": "vendor_voucher_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cart_vendor_vouchers_cart_id_carts_id_fk": {
-          "name": "cart_vendor_vouchers_cart_id_carts_id_fk",
-          "tableFrom": "cart_vendor_vouchers",
-          "tableTo": "carts",
-          "columnsFrom": [
-            "cart_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cart_vendor_vouchers_vendor_id_vendors_id_fk": {
-          "name": "cart_vendor_vouchers_vendor_id_vendors_id_fk",
-          "tableFrom": "cart_vendor_vouchers",
-          "tableTo": "vendors",
-          "columnsFrom": [
-            "vendor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "cart_vendor_vouchers_vendor_voucher_id_vendor_vouchers_id_fk": {
-          "name": "cart_vendor_vouchers_vendor_voucher_id_vendor_vouchers_id_fk",
-          "tableFrom": "cart_vendor_vouchers",
-          "tableTo": "vendor_vouchers",
-          "columnsFrom": [
-            "vendor_voucher_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.carts": {
-      "name": "carts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "browsing_session_id": {
-          "name": "browsing_session_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "selected_address_id": {
-          "name": "selected_address_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "applied_platform_voucher_id": {
-          "name": "applied_platform_voucher_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "uq_carts_user_id": {
-          "name": "uq_carts_user_id",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"carts\".\"user_id\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_carts_guest_session_id": {
-          "name": "uq_carts_guest_session_id",
-          "columns": [
-            {
-              "expression": "browsing_session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"carts\".\"browsing_session_id\" IS NOT NULL AND \"carts\".\"user_id\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_carts_selected_address_id": {
-          "name": "idx_carts_selected_address_id",
-          "columns": [
-            {
-              "expression": "selected_address_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_carts_applied_platform_voucher_id": {
-          "name": "idx_carts_applied_platform_voucher_id",
-          "columns": [
-            {
-              "expression": "applied_platform_voucher_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "carts_user_id_users_id_fk": {
-          "name": "carts_user_id_users_id_fk",
-          "tableFrom": "carts",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "carts_browsing_session_id_browsing_sessions_id_fk": {
-          "name": "carts_browsing_session_id_browsing_sessions_id_fk",
-          "tableFrom": "carts",
-          "tableTo": "browsing_sessions",
-          "columnsFrom": [
-            "browsing_session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "carts_selected_address_id_user_addresses_id_fk": {
-          "name": "carts_selected_address_id_user_addresses_id_fk",
-          "tableFrom": "carts",
-          "tableTo": "user_addresses",
-          "columnsFrom": [
-            "selected_address_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "carts_applied_platform_voucher_id_platform_vouchers_id_fk": {
-          "name": "carts_applied_platform_voucher_id_platform_vouchers_id_fk",
-          "tableFrom": "carts",
-          "tableTo": "platform_vouchers",
-          "columnsFrom": [
-            "applied_platform_voucher_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_carts_owner_present": {
-          "name": "ck_carts_owner_present",
-          "value": "\"carts\".\"user_id\" IS NOT NULL OR \"carts\".\"browsing_session_id\" IS NOT NULL"
         }
       },
       "isRLSEnabled": false
@@ -1719,193 +1304,6 @@
         "ck_media_assets_storage_key": {
           "name": "ck_media_assets_storage_key",
           "value": "length(btrim(\"media_assets\".\"storage_key\")) > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.platform_vouchers": {
-      "name": "platform_vouchers",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "voucher_scope": {
-          "name": "voucher_scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'ORDER_DISCOUNT'"
-        },
-        "discount_type": {
-          "name": "discount_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'FIXED_AMOUNT'"
-        },
-        "discount_value": {
-          "name": "discount_value",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "min_order_value_minor": {
-          "name": "min_order_value_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "0"
-        },
-        "max_discount_minor": {
-          "name": "max_discount_minor",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "usage_limit": {
-          "name": "usage_limit",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "used_count": {
-          "name": "used_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "starts_at": {
-          "name": "starts_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_active": {
-          "name": "is_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "uq_platform_vouchers_code": {
-          "name": "uq_platform_vouchers_code",
-          "columns": [
-            {
-              "expression": "code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"platform_vouchers\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_platform_vouchers_active": {
-          "name": "idx_platform_vouchers_active",
-          "columns": [
-            {
-              "expression": "is_active",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_platform_vouchers_scope": {
-          "name": "ck_platform_vouchers_scope",
-          "value": "\"platform_vouchers\".\"voucher_scope\" IN ('ORDER_DISCOUNT', 'SHIPPING_DISCOUNT')"
-        },
-        "ck_platform_vouchers_discount_type": {
-          "name": "ck_platform_vouchers_discount_type",
-          "value": "\"platform_vouchers\".\"discount_type\" IN ('PERCENTAGE', 'FIXED_AMOUNT')"
-        },
-        "ck_platform_vouchers_discount_value": {
-          "name": "ck_platform_vouchers_discount_value",
-          "value": "\"platform_vouchers\".\"discount_value\" > 0"
-        },
-        "ck_platform_vouchers_min_order": {
-          "name": "ck_platform_vouchers_min_order",
-          "value": "\"platform_vouchers\".\"min_order_value_minor\" >= 0"
-        },
-        "ck_platform_vouchers_used_count": {
-          "name": "ck_platform_vouchers_used_count",
-          "value": "\"platform_vouchers\".\"used_count\" >= 0"
-        },
-        "ck_platform_vouchers_validity_window": {
-          "name": "ck_platform_vouchers_validity_window",
-          "value": "\"platform_vouchers\".\"expires_at\" > \"platform_vouchers\".\"starts_at\""
         }
       },
       "isRLSEnabled": false
@@ -2873,13 +2271,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "attributes": {
-          "name": "attributes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
         "price_minor": {
           "name": "price_minor",
           "type": "bigint",
@@ -3087,13 +2478,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "specifications": {
-          "name": "specifications",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "status": {
           "name": "status",
@@ -3995,196 +3379,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.user_addresses": {
-      "name": "user_addresses",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_name": {
-          "name": "recipient_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_phone": {
-          "name": "recipient_phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "province_id": {
-          "name": "province_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "province_name": {
-          "name": "province_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "district_name": {
-          "name": "district_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ward_name": {
-          "name": "ward_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "street_address": {
-          "name": "street_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_default": {
-          "name": "is_default",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "idx_user_addresses_user_id": {
-          "name": "idx_user_addresses_user_id",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_user_addresses_province_id": {
-          "name": "idx_user_addresses_province_id",
-          "columns": [
-            {
-              "expression": "province_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "uq_user_addresses_one_default": {
-          "name": "uq_user_addresses_one_default",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"user_addresses\".\"is_default\" = true AND \"user_addresses\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "user_addresses_user_id_users_id_fk": {
-          "name": "user_addresses_user_id_users_id_fk",
-          "tableFrom": "user_addresses",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "user_addresses_province_id_provinces_id_fk": {
-          "name": "user_addresses_province_id_provinces_id_fk",
-          "tableFrom": "user_addresses",
-          "tableTo": "provinces",
-          "columnsFrom": [
-            "province_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ck_user_addresses_recipient_name": {
-          "name": "ck_user_addresses_recipient_name",
-          "value": "length(btrim(\"user_addresses\".\"recipient_name\")) > 0"
-        },
-        "ck_user_addresses_recipient_phone": {
-          "name": "ck_user_addresses_recipient_phone",
-          "value": "length(btrim(\"user_addresses\".\"recipient_phone\")) >= 8"
-        },
-        "ck_user_addresses_district_name": {
-          "name": "ck_user_addresses_district_name",
-          "value": "length(btrim(\"user_addresses\".\"district_name\")) > 0"
-        },
-        "ck_user_addresses_ward_name": {
-          "name": "ck_user_addresses_ward_name",
-          "value": "length(btrim(\"user_addresses\".\"ward_name\")) > 0"
-        },
-        "ck_user_addresses_street_address": {
-          "name": "ck_user_addresses_street_address",
-          "value": "length(btrim(\"user_addresses\".\"street_address\")) > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.users": {
       "name": "users",
       "schema": "",
@@ -4762,6 +3956,12 @@
         },
         "pickup_address_detail": {
           "name": "pickup_address_detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bank_code": {
+          "name": "bank_code",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -6046,6 +5246,140 @@
         "ck_vendors_featured_sort_order": {
           "name": "ck_vendors_featured_sort_order",
           "value": "\"vendors\".\"featured_sort_order\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.wards": {
+      "name": "wards",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "province_id": {
+          "name": "province_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_wards_province_id": {
+          "name": "idx_wards_province_id",
+          "columns": [
+            {
+              "expression": "province_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_wards_public_name": {
+          "name": "idx_wards_public_name",
+          "columns": [
+            {
+              "expression": "province_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"wards\".\"is_active\" = true",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "wards_province_id_provinces_id_fk": {
+          "name": "wards_province_id_provinces_id_fk",
+          "tableFrom": "wards",
+          "tableTo": "provinces",
+          "columnsFrom": [
+            "province_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "uq_wards_code": {
+          "name": "uq_wards_code",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ck_wards_code": {
+          "name": "ck_wards_code",
+          "value": "length(btrim(\"wards\".\"code\")) > 0"
+        },
+        "ck_wards_name": {
+          "name": "ck_wards_name",
+          "value": "length(btrim(\"wards\".\"name\")) > 0"
         }
       },
       "isRLSEnabled": false

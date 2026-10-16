@@ -51,6 +51,11 @@ lint:
 lint-ui:
   pnpm lint:ui
 
+# Enforces docs/rules/12-ai-agent-protocol.md §D3: shared-layer changes need a
+# Decision Record. Pass a base ref when not branching off develop.
+lint-dr base="origin/develop":
+  node scripts/check-decision-records.mjs {{base}}
+
 typecheck:
   pnpm typecheck
 
@@ -61,6 +66,17 @@ test:
 test-integration:
   pnpm --filter @repo/api test:integration
 
+# The five onboarding smoke scenarios. Builds the web app and stubs the API at
+# the network boundary, so it needs no database and no seeded hồ sơ
+# (docs/ai/decisions/0009-e2e-smoke-chan-api-o-tang-mang.md).
+e2e:
+  pnpm --filter @repo/web build
+  pnpm test:e2e
+
+e2e-ui:
+  pnpm --filter @repo/web build
+  pnpm test:e2e:ui
+
 # Update the lockfile after intentional dependency changes.
 install-update:
   pnpm install --no-frozen-lockfile
@@ -68,7 +84,7 @@ install-update:
 build:
   pnpm build
 
-verify: format-check lint typecheck test build audit
+verify: format-check lint lint-ui typecheck test build audit
 
 audit:
   pnpm audit:ci
