@@ -15,7 +15,7 @@ export function FlashSaleSection() {
 
   if (isCampaignLoading) {
     return (
-      <section className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <section className="max-w-storefront mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
@@ -25,7 +25,7 @@ export function FlashSaleSection() {
   if (!campaign || products.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <section className="max-w-storefront mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Header với đồng hồ đếm ngược matching Figma flash_sale.png - Không viền bao ngoài */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">

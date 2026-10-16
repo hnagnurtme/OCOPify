@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, QrCode, Search } from 'lucide-react';
+import { Award, ChevronLeft, ChevronRight, QrCode, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -47,7 +47,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
         {/* OCOP Badge Floating on Top Left */}
         {product.ocopStarRating && (
           <div className="backdrop-blur-xs rounded-pill shadow-raised text-label border-ocop-star/80 text-ocop-star-foreground absolute left-3 top-3 z-10 flex items-center gap-1.5 border bg-white/95 px-3 py-1 font-bold">
-            <span>🎖</span>
+            <Award aria-hidden="true" className="text-ocop-star size-4" />
             <span>{t('badge.ocopNational', { stars: product.ocopStarRating })}</span>
           </div>
         )}

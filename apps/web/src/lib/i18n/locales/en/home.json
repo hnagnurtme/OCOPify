@@ -45,7 +45,7 @@
     "subtitle": "Curated specialties from certified OCOP cultivation zones",
     "tabAll": "All",
     "tabBestSeller": "Best Sellers",
-    "tabRated5": "Rated 5★",
+    "tabRated5": "Rated 5 stars",
     "tabFastDelivery": "24h Express Delivery",
     "tabOcop5": "5-Star OCOP",
     "loadMore": "Discover More OCOP Products",
@@ -54,8 +54,8 @@
   "featuredProducts": {
     "badge": "NATIONAL HERITAGE",
     "title": "Featured 5-Star OCOP Products",
-    "viewRankings": "View 5★ Rankings",
-    "starBadge": "🎖 National 5-Star OCOP",
+    "viewRankings": "View 5-star rankings",
+    "starBadge": "National 5-Star OCOP",
     "defaultSummary": "National standard 5-star OCOP specialty with strict farming and artisan processing standards.",
     "listedPrice": "Listed Price",
     "viewDetail": "Details"

@@ -88,7 +88,7 @@ export function VendorStorySection({ story, vendor }: VendorStorySectionProps) {
 
         {/* Right Column: High Quality Picture with rounded-surface */}
         <div className="flex items-stretch lg:col-span-5">
-          <div className="rounded-surface bg-muted relative h-full min-h-[260px] w-full overflow-hidden sm:min-h-[320px]">
+          <div className="rounded-surface bg-muted relative h-full min-h-64 w-full overflow-hidden sm:min-h-80">
             <img src={coverUrl} alt={title} className="h-full w-full object-cover" />
           </div>
         </div>

@@ -13,12 +13,12 @@ export function OcopifyLogo({ className, variant = 'full', size = 'md' }: Ocopif
     sm: {
       emblem: 'size-8',
       title: 'text-body',
-      subtitle: 'text-[9px]',
+      subtitle: 'text-caption',
     },
     md: {
       emblem: 'size-10',
       title: 'text-heading',
-      subtitle: 'text-[10px]',
+      subtitle: 'text-caption',
     },
     lg: {
       emblem: 'size-14',

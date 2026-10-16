@@ -1,4 +1,14 @@
-import { ChevronDown, Compass, LogOut, QrCode, Search, ShoppingCart, User, X } from 'lucide-react';
+import {
+  Award,
+  ChevronDown,
+  Compass,
+  LogOut,
+  QrCode,
+  Search,
+  ShoppingCart,
+  User,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -45,7 +55,7 @@ export function StorefrontHeader() {
 
   return (
     <header className="border-border sticky top-0 z-50 border-b bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-[73px] max-w-[1400px] items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="h-18 max-w-storefront mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* 1. Left: Brand Logo matching Figma logo_OCOPify_3 */}
         <OcopifyLogo variant="full" size="md" className="shrink-0" />
 
@@ -145,7 +155,10 @@ export function StorefrontHeader() {
                     }}
                     className="rounded-overlay text-label text-ocop-star-foreground hover:bg-ocop-star-light flex items-center justify-between px-3 py-2 font-bold transition-colors"
                   >
-                    <span>🎖 OCOP 5 Sao Quốc Gia</span>
+                    <span className="flex items-center gap-1.5">
+                      <Award aria-hidden="true" className="text-ocop-star size-4" />
+                      OCOP 5 Sao Quốc Gia
+                    </span>
                   </Link>
                   <Link
                     to="/catalog?star=4"
@@ -293,7 +306,7 @@ export function StorefrontHeader() {
             title={t('header.cart')}
           >
             <ShoppingCart className="size-5" />
-            <span className="bg-primary rounded-pill absolute right-1.5 top-1.5 flex size-4 items-center justify-center text-[10px] font-bold text-white">
+            <span className="bg-primary rounded-pill text-caption absolute right-1.5 top-1.5 flex size-4 items-center justify-center font-bold text-white">
               0
             </span>
           </Link>
@@ -312,7 +325,7 @@ export function StorefrontHeader() {
                   {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="hidden text-left sm:block">
-                  <p className="text-label text-foreground max-w-[120px] truncate font-bold leading-tight">
+                  <p className="text-label text-foreground max-w-30 truncate font-bold leading-tight">
                     {user.fullName}
                   </p>
                 </div>
@@ -329,7 +342,7 @@ export function StorefrontHeader() {
                   <div className="border-border/60 text-label border-b px-3 py-2">
                     <p className="text-foreground font-bold">{user.fullName}</p>
                     <p className="text-caption text-muted-foreground truncate">{user.email}</p>
-                    <span className="rounded-xs bg-muted text-foreground-secondary mt-1 inline-block px-1.5 py-0.5 text-[10px] font-semibold">
+                    <span className="rounded-xs bg-muted text-foreground-secondary text-caption mt-1 inline-block px-1.5 py-0.5 font-semibold">
                       {user.role === 'PLATFORM_ADMIN'
                         ? 'Quản trị viên sàn'
                         : user.role === 'VENDOR_ADMIN' || user.role === 'VENDOR_STAFF'

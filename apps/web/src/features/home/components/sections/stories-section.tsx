@@ -10,7 +10,7 @@ export function StoriesSection() {
 
   if (isLoading) {
     return (
-      <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <section className="max-w-storefront mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
         <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
@@ -19,7 +19,7 @@ export function StoriesSection() {
   if (stories.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <section className="max-w-storefront mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       {/* Header matching Figma stories.png */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>

@@ -8,7 +8,7 @@ export function HeroSection() {
   return (
     <section className="border-border/40 w-full border-b">
       {/* 50/50 Split Grid matching Figma 53:399 with balanced 420px desktop height */}
-      <div className="grid w-full grid-cols-1 lg:h-[420px] lg:grid-cols-2">
+      <div className="lg:h-105 grid w-full grid-cols-1 lg:grid-cols-2">
         {/* Phần 1 (Trái 50%): Khối Mint Editorial & Giá trị OCOP */}
         <div className="bg-primary-100 flex flex-col justify-center px-6 py-8 sm:px-10 lg:px-12 xl:px-16">
           <div className="w-full max-w-xl">
@@ -19,7 +19,7 @@ export function HeroSection() {
             </div>
 
             {/* Heading matching Figma typography */}
-            <h1 className="text-foreground text-title sm:text-display mt-3.5 font-black leading-tight tracking-tight lg:text-[34px]">
+            <h1 className="text-foreground text-title sm:text-display mt-3.5 font-black leading-tight tracking-tight">
               {t('hero.titleLine1')}
               <br />
               <span>{t('hero.titleLine2')}</span>
@@ -67,7 +67,7 @@ export function HeroSection() {
         </div>
 
         {/* Phần 2 (Phải 50%): Ảnh tĩnh Figma 184:1906 (Nông dân thu hoạch đồi chè nón lá) */}
-        <div className="bg-muted relative min-h-[280px] w-full overflow-hidden lg:min-h-full">
+        <div className="bg-muted min-h-70 relative w-full overflow-hidden lg:min-h-full">
           <img
             src="/hero-tea-farm.png"
             alt={t('hero.imageAlt')}

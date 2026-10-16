@@ -45,7 +45,7 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
   return (
     <div className="shadow-2xs rounded-control border-border relative flex shrink-0 items-center overflow-hidden border bg-white">
       {/* Left voucher details */}
-      <div className="flex min-w-[155px] flex-col justify-center py-3 pl-4 pr-3">
+      <div className="flex min-w-40 flex-col justify-center py-3 pl-4 pr-3">
         <div className="flex items-center gap-1.5">
           <span className="text-body sm:text-heading text-primary font-bold">
             {discountDisplay}
@@ -57,13 +57,13 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
         <div className="text-label text-muted-foreground mt-0.5">
           {t('vouchers.minOrder')}: {formattedMinOrder}
         </div>
-        <div className="text-muted-foreground mt-0.5 text-[11px]">HSD: {expiryDate}</div>
+        <div className="text-muted-foreground text-caption mt-0.5">HSD: {expiryDate}</div>
       </div>
 
       {/* Vertical solid green line separator with notch cutouts */}
       <div className="relative flex h-14 flex-col items-center justify-between">
         <div className="rounded-pill border-border bg-background -mt-1.5 size-2 border-b" />
-        <div className="bg-primary h-9 w-[2px]" />
+        <div className="bg-primary h-9 w-0.5" />
         <div className="rounded-pill border-border bg-background -mb-1.5 size-2 border-t" />
       </div>
 

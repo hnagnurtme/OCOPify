@@ -30,13 +30,14 @@ export function OcopBadge({
           className,
         )}
       >
-        <span>☆ OCOP {starCount}★</span>
+        <Star aria-hidden="true" className="fill-ocop-star text-ocop-star size-2.5" />
+        <span>OCOP {starCount}</span>
       </span>
     );
   }
 
   const sizeClasses = {
-    sm: 'text-[10px] px-1.5 py-0.5 gap-0.5',
+    sm: 'text-caption px-1.5 py-0.5 gap-0.5',
     md: 'text-label px-2 py-0.5 gap-1',
     lg: 'text-body px-2.5 py-1 gap-1.5',
   };

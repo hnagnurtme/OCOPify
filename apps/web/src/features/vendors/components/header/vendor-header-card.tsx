@@ -123,7 +123,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
         </div>
 
         {/* Vertical Divider for Desktop */}
-        <div className="bg-sunken mx-2 hidden h-14 w-[1px] lg:block" />
+        <div className="bg-sunken mx-2 hidden h-14 w-px lg:block" />
 
         {/* Right: 4 Stats matching Figma design */}
         <div className="text-label sm:text-body grid grid-cols-2 gap-x-10 gap-y-2.5">

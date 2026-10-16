@@ -46,7 +46,7 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
 
       {/* 2. Bottom Preview Section: "XEM NHANH SẢN PHẨM NỔI BẬT" */}
       <div className="flex flex-col gap-2 pt-3.5">
-        <div className="text-muted-foreground text-[11px] font-semibold uppercase tracking-wider">
+        <div className="text-muted-foreground text-caption font-semibold uppercase tracking-wider">
           {t('collections.quickPreview')}
         </div>
 

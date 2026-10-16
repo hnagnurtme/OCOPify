@@ -23,7 +23,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
   } = form;
 
   return (
-    <div className="mx-auto w-full max-w-[420px] space-y-6">
+    <div className="max-w-form mx-auto w-full space-y-6">
       <RegisterFormHeader />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">

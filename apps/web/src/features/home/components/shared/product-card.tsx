@@ -146,7 +146,7 @@ export function ProductCard({
             )}
           </div>
           {soldCount > 0 && (
-            <span className="text-muted-foreground shrink-0 text-[11px]">
+            <span className="text-muted-foreground text-caption shrink-0">
               {t('product.sold', {
                 count: soldCount >= 1000 ? `${(soldCount / 1000).toFixed(1)}k` : String(soldCount),
               })}

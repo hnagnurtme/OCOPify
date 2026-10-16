@@ -85,7 +85,7 @@ export function ProductDetailPage() {
             {product.category.name}
           </Link>
           <ChevronRight className="size-3.5" />
-          <span className="text-foreground max-w-[240px] truncate font-semibold sm:max-w-md">
+          <span className="text-foreground max-w-60 truncate font-semibold sm:max-w-md">
             {product.name}
           </span>
         </nav>

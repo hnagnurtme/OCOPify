@@ -33,7 +33,7 @@ export function RecommendationsSection() {
 
   if (isLoading) {
     return (
-      <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <section className="max-w-storefront mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
         <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
@@ -42,7 +42,7 @@ export function RecommendationsSection() {
   if (allProducts.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <section className="max-w-storefront mx-auto px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       {/* Header with Title & Quick Filter Tabs matching Figma recommendations.png */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>

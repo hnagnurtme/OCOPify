@@ -10,7 +10,7 @@ export function StorefrontFooter() {
   return (
     <footer className="border-border text-foreground-secondary border-t bg-white">
       {/* 4-column Container matching Figma 185:3608 / 264:9814 */}
-      <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div className="max-w-storefront mx-auto px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Cột 1: Brand & Contact matching Figma 59:2843 */}
           <div className="flex flex-col">
@@ -108,7 +108,7 @@ export function StorefrontFooter() {
             </ul>
 
             <div className="mt-6">
-              <h5 className="text-foreground text-[11px] font-bold uppercase tracking-wider">
+              <h5 className="text-foreground text-caption font-bold uppercase tracking-wider">
                 {t('footer.certificationsHeading')}
               </h5>
 
@@ -117,7 +117,7 @@ export function StorefrontFooter() {
                 <img
                   src="/footer-certifications-payments.png"
                   alt={t('footer.certificationsAlt')}
-                  className="w-full max-w-[280px] object-contain"
+                  className="max-w-70 w-full object-contain"
                   loading="lazy"
                 />
               </div>
