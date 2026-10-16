@@ -38,6 +38,18 @@ Nạp `figma-design-to-code` **trước** `get_design_context`. Bắt buộc, kh
 | Design System      | `61:4207`   |
 | auth               | `264:9634`  |
 
+Section `Vendor` — tìm thấy ở pha A của lane `vendor-catalog` (2026-10-17), bảng trên trước đó thiếu cả section:
+
+| Màn                     | Node        |
+| :---------------------- | :---------- |
+| Vendor (section)        | `61:4211`   |
+| Quản lý tồn kho nhanh   | `497:41783` |
+| Tạo sản phẩm            | `497:41555` |
+| Quản lý chứng nhận OCOP | `497:42506` |
+| Mobile — Sản phẩm & Kho | `659:45398` |
+
+Hai màn của đợt ba **không có** trong file design: quản gian hàng trên bề mặt admin, và quản lý người dùng. Dựng từ primitive đã có, không bịa ra là Figma có (DR-0011, DR-0013).
+
 `get_screenshot` khi cần đối chiếu mắt thường; `get_metadata` khi chỉ cần cấu trúc, rẻ hơn.
 
 Ba điều đã kiểm thật (2026-10-16) để không mất lượt gọi:
