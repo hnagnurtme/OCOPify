@@ -172,5 +172,61 @@
     "title": "Giỏ hàng của bạn đang trống",
     "description": "Hãy khám phá thêm hàng trăm nông sản, đặc sản OCOP chất lượng cao từ khắp các vùng miền trên cả nước.",
     "cta": "Khám phá đặc sản ngay"
+  },
+  "delivery": {
+    "breadcrumb": {
+      "home": "Trang chủ",
+      "cart": "Giỏ hàng",
+      "delivery": "Thanh toán"
+    },
+    "paymentMethods": {
+      "title": "Chọn Phương Thức Thanh Toán",
+      "vietqr": {
+        "title": "Chuyển khoản VietQR",
+        "description": "Nhanh chóng và khuyên dùng"
+      },
+      "momo": {
+        "title": "Ví điện tử MoMo",
+        "description": "Thanh toán qua ứng dụng MoMo"
+      },
+      "zalopay": {
+        "title": "Ví điện tử ZaloPay",
+        "description": "Thanh toán bằng ZaloPay QR hoặc ví"
+      },
+      "vnpay": {
+        "title": "Cổng thanh toán VNPay",
+        "description": "Hỗ trợ ứng dụng ngân hàng & Thẻ quét QR"
+      },
+      "napasAtm": {
+        "title": "Thẻ ATM Nội Địa (Napas)",
+        "description": "Hỗ trợ 40+ ngân hàng nội địa Việt Nam"
+      },
+      "internationalCard": {
+        "title": "Thẻ Quốc Tế (Visa, Mastercard, JCB)",
+        "description": "Phí giao dịch tiêu chuẩn quốc tế"
+      }
+    },
+    "orderSummary": {
+      "title": "Tổng kết đơn hàng",
+      "vendorProductCount": "{{count}} sản phẩm",
+      "merchandiseLabel": "Tiền hàng ({{itemCount}} món / {{vendorCount}} HTX)",
+      "shippingLabel": "Phí vận chuyển ({{vendorCount}} kiện)",
+      "voucherDiscountLabel": "Giảm giá voucher",
+      "totalPayable": "Tổng thanh toán",
+      "confirmPayment": "Xác nhận thanh toán",
+      "confirmSuccess": "Đã chọn phương thức \"{{method}}\". Tính năng cổng thanh toán sẽ sớm được tích hợp!",
+      "missingAddressError": "Vui lòng chọn địa chỉ nhận nông sản trước khi xác nhận thanh toán."
+    },
+    "recipient": {
+      "title": "Địa chỉ nhận nông sản",
+      "change": "Thay đổi",
+      "addAddress": "Chọn địa chỉ nhận hàng",
+      "noAddressWarning": "Bạn chưa chọn địa chỉ nhận nông sản. Vui lòng thêm hoặc chọn địa chỉ để giao hàng."
+    },
+    "noSelectedItems": {
+      "title": "Chưa có sản phẩm nào được chọn để thanh toán",
+      "description": "Vui lòng quay lại giỏ hàng và chọn ít nhất một sản phẩm còn hàng để tiến hành thanh toán.",
+      "backToCart": "Quay lại giỏ hàng"
+    }
   }
 }
