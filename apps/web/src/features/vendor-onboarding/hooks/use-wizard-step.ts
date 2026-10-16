@@ -23,6 +23,14 @@ function parseStep(raw: string | null): VendorApplicationStep {
  */
 export interface WizardStepControls {
   step: VendorApplicationStep;
+  /**
+   * True when the URL names a step.
+   *
+   * The page needs the difference: a `NEED_INFO` row with no step in the URL
+   * should be sent to the step holding the flagged field, while a step the
+   * person asked for — from an email link or a reload — must not be overridden.
+   */
+  hasExplicitStep: boolean;
   isFirst: boolean;
   isLast: boolean;
   goToStep: (next: VendorApplicationStep) => void;
@@ -47,6 +55,7 @@ export function useWizardStep(): WizardStepControls {
 
   return {
     step,
+    hasExplicitStep: searchParams.get('step') !== null,
     isFirst: step <= FIRST_STEP,
     isLast: step >= LAST_STEP,
     goToStep,

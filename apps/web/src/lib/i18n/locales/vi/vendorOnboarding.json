@@ -27,7 +27,8 @@
     "readOnly": "Hồ sơ đang được thẩm định nên không sửa được.",
     "loadFailed": "Không tải được hồ sơ",
     "retry": "Thử lại",
-    "close": "Đóng"
+    "close": "Đóng",
+    "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút."
   },
   "legal": {
     "title": "Khai báo Pháp lý & Đại diện",
