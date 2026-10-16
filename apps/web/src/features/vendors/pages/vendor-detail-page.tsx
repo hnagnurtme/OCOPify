@@ -141,7 +141,7 @@ export function VendorDetailPage() {
           </p>
           <Link
             to="/"
-            className="rounded-overlay text-body mt-6 bg-[#15803D] px-6 py-2.5 font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay text-body bg-primary hover:bg-primary-800 mt-6 px-6 py-2.5 font-semibold text-white transition-colors"
           >
             Quay lại trang chủ
           </Link>
@@ -195,7 +195,7 @@ export function VendorDetailPage() {
                       onClick={() => {
                         handleTabChange('products');
                       }}
-                      className="text-label sm:text-body font-bold text-[#15803D] hover:underline"
+                      className="text-label sm:text-body text-primary font-bold hover:underline"
                     >
                       {t('storefront.viewAll')}
                     </button>

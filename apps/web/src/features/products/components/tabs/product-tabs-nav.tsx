@@ -37,7 +37,7 @@ export function ProductTabsNav({
             className={cn(
               'rounded-overlay text-body whitespace-nowrap px-5 py-2.5 transition-all duration-150',
               isActive
-                ? 'shadow-2xs bg-[#DCFCE7] font-bold text-[#15803D]'
+                ? 'shadow-2xs bg-primary-100 text-primary font-bold'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium',
             )}
           >

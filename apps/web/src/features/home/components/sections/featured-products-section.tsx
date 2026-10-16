@@ -15,7 +15,7 @@ export function FeaturedProductsSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="rounded-overlay h-80 w-full animate-pulse bg-slate-200/50" />
+        <div className="rounded-overlay bg-sunken/50 h-80 w-full animate-pulse" />
       </section>
     );
   }
@@ -27,8 +27,8 @@ export function FeaturedProductsSection() {
       {/* Header matching Figma featured.png */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <div className="text-label flex items-center gap-1.5 font-bold uppercase tracking-wider text-amber-600">
-            <Shield className="size-4 fill-amber-500/20 text-amber-600" />
+          <div className="text-label text-ocop-star flex items-center gap-1.5 font-bold uppercase tracking-wider">
+            <Shield className="fill-ocop-star/20 text-ocop-star size-4" />
             <span>{t('featuredProducts.badge')}</span>
           </div>
           <h2 className="text-foreground text-title sm:text-display mt-1 font-black tracking-tight">
@@ -60,12 +60,12 @@ export function FeaturedProductsSection() {
           return (
             <div
               key={item.id}
-              className="border-border/70 bg-surface-subtlest shadow-xs hover:border-primary/40 rounded-overlay hover:shadow-floating group flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1"
+              className="border-border/70 bg-background shadow-xs hover:border-primary/40 rounded-overlay hover:shadow-floating group flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1"
             >
               {/* 16:9 Image Container */}
               <Link
                 to={`/products/${item.slug}`}
-                className="relative aspect-video w-full overflow-hidden bg-slate-100"
+                className="bg-muted relative aspect-video w-full overflow-hidden"
               >
                 {thumbObj?.url ? (
                   <img
@@ -75,14 +75,14 @@ export function FeaturedProductsSection() {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="text-primary flex h-full w-full items-center justify-center bg-slate-100">
+                  <div className="text-primary bg-muted flex h-full w-full items-center justify-center">
                     <Shield className="size-12 opacity-30" />
                   </div>
                 )}
 
                 {/* Badge OCOP 5 Sao Quốc Gia matching Figma */}
                 <div className="absolute left-3 top-3">
-                  <span className="bg-gold-light text-gold-text shadow-2xs rounded-pill text-label inline-flex items-center gap-1 border border-amber-300/80 px-3 py-1 font-bold">
+                  <span className="bg-ocop-star-light text-ocop-star-foreground shadow-2xs rounded-pill text-label border-ocop-star/80 inline-flex items-center gap-1 border px-3 py-1 font-bold">
                     {t('featuredProducts.starBadge')}
                   </span>
                 </div>
@@ -103,13 +103,13 @@ export function FeaturedProductsSection() {
                 {/* Tags row matching Figma */}
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   {originObj?.provinceName && (
-                    <span className="border-border text-2xs rounded-control inline-flex items-center gap-1 border bg-white px-2.5 py-1 font-medium text-slate-700">
+                    <span className="border-border text-caption rounded-control text-foreground-secondary inline-flex items-center gap-1 border bg-white px-2.5 py-1 font-medium">
                       <MapPin className="text-primary size-3" />
                       <span>{originObj.provinceName}</span>
                     </span>
                   )}
                   {item.vendor.displayName && (
-                    <span className="border-border text-2xs rounded-control inline-flex items-center gap-1 border bg-white px-2.5 py-1 font-medium text-slate-700">
+                    <span className="border-border text-caption rounded-control text-foreground-secondary inline-flex items-center gap-1 border bg-white px-2.5 py-1 font-medium">
                       <Store className="text-primary size-3" />
                       <span>{item.vendor.displayName}</span>
                     </span>
@@ -119,7 +119,7 @@ export function FeaturedProductsSection() {
                 {/* Price & CTA row */}
                 <div className="border-border/60 mt-5 flex items-center justify-between border-t pt-4">
                   <div className="flex flex-col">
-                    <span className="text-2xs text-muted-foreground">
+                    <span className="text-caption text-muted-foreground">
                       {t('featuredProducts.listedPrice')}
                     </span>
                     <span className="text-primary text-heading font-black">

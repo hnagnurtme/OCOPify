@@ -28,10 +28,7 @@ export function VendorCollectionsList({
     return (
       <div className="grid grid-cols-1 gap-6 py-4 md:grid-cols-2">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="rounded-surface aspect-[16/11] w-full animate-pulse bg-gray-100"
-          />
+          <div key={i} className="rounded-surface bg-muted aspect-[16/11] w-full animate-pulse" />
         ))}
       </div>
     );
@@ -39,7 +36,7 @@ export function VendorCollectionsList({
 
   if (!collections || collections.length === 0) {
     return (
-      <div className="py-16 text-center text-gray-500">
+      <div className="text-muted-foreground py-16 text-center">
         <p className="text-body font-semibold">{t('collections.empty')}</p>
       </div>
     );

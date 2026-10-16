@@ -70,7 +70,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
       <div className="border-border bg-card shadow-xs rounded-overlay flex flex-col gap-6 border p-6 lg:flex-row lg:items-center">
         {/* Left: Overall Score */}
         <div className="border-border flex flex-col items-center justify-center pr-0 lg:border-r lg:pr-8">
-          <div className="text-display sm:text-display flex items-baseline gap-1 font-extrabold text-amber-500">
+          <div className="text-display sm:text-display text-ocop-star flex items-baseline gap-1 font-extrabold">
             <span>{summary.averageRating.toFixed(1)}</span>
             <span className="text-muted-foreground text-body font-semibold">
               {t('reviews.scoreOutOf')}
@@ -79,7 +79,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
 
           <div className="mt-1 flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="size-4 fill-amber-400 text-amber-400" />
+              <Star key={star} className="fill-ocop-star text-ocop-star size-4" />
             ))}
           </div>
         </div>
@@ -95,7 +95,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
             className={cn(
               'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
               isAllActive
-                ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
+                ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
                 : 'border-border bg-card text-foreground hover:bg-muted/50 border',
             )}
           >
@@ -116,7 +116,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
                 className={cn(
                   'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
                   isStarActive
-                    ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
+                    ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
                     : 'border-border bg-card text-foreground hover:bg-muted/50 border',
                 )}
               >
@@ -135,7 +135,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
               className={cn(
                 'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
                 selectedHasMedia === true
-                  ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
+                  ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
                   : 'border-border bg-card text-foreground hover:bg-muted/50 border',
               )}
             >
@@ -228,7 +228,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
           <div className="flex items-center gap-2">
             <span className="text-foreground text-body font-bold">{review.reviewerName}</span>
             {review.isVerifiedPurchase && (
-              <span className="text-2xs flex items-center gap-1 font-medium text-emerald-600">
+              <span className="text-caption text-primary flex items-center gap-1 font-medium">
                 <CheckCircle2 className="size-3" />
                 <span>{t('reviews.verified')}</span>
               </span>
@@ -242,7 +242,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                 key={star}
                 className={cn(
                   'size-3.5',
-                  star <= review.rating ? 'fill-amber-400 text-amber-400' : 'fill-muted text-muted',
+                  star <= review.rating ? 'fill-ocop-star text-ocop-star' : 'fill-muted text-muted',
                 )}
               />
             ))}
@@ -294,8 +294,8 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
 
           {/* Vendor Reply Banner */}
           {review.vendorReply && (
-            <div className="bg-muted/40 rounded-overlay text-label mt-3 border-l-4 border-[#15803D] p-3">
-              <div className="flex items-center gap-1.5 font-bold text-[#15803D]">
+            <div className="bg-muted/40 rounded-overlay text-label border-primary mt-3 border-l-4 p-3">
+              <div className="text-primary flex items-center gap-1.5 font-bold">
                 <MessageSquare className="size-3.5" />
                 <span>{t('reviews.vendorReply')}</span>
               </div>
@@ -310,7 +310,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
               onClick={handleHelpfulClick}
               className={cn(
                 'flex items-center gap-1.5 transition-colors',
-                isHelpfulClicked ? 'font-semibold text-[#15803D]' : 'hover:text-foreground',
+                isHelpfulClicked ? 'text-primary font-semibold' : 'hover:text-foreground',
               )}
             >
               <ThumbsUp className="size-3.5" />

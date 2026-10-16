@@ -62,7 +62,7 @@ export function VendorCollectionDetailPage() {
           </p>
           <Link
             to={slug ? `/vendors/${slug}?tab=collections` : '/'}
-            className="rounded-overlay text-body mt-6 bg-[#15803D] px-6 py-2.5 font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay text-body bg-primary hover:bg-primary-800 mt-6 px-6 py-2.5 font-semibold text-white transition-colors"
           >
             Quay lại danh sách bộ sưu tập
           </Link>

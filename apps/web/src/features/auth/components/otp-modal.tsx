@@ -254,19 +254,19 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
         </div>
 
         {/* Alert Box */}
-        <div className="rounded-overlay mt-4 flex items-start gap-2.5 border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+        <div className="rounded-overlay border-primary-100 bg-primary-50 text-primary mt-4 flex items-start gap-2.5 border p-3.5">
+          <CheckCircle2 className="text-primary mt-0.5 size-5 shrink-0" />
           <p className="text-label sm:text-body leading-relaxed">
             Đã gửi mã xác thực (OTP) gồm 6 số tới{' '}
-            <strong className="font-semibold text-emerald-950">{email}</strong>. Vui lòng nhập mã để
+            <strong className="text-primary-950 font-semibold">{email}</strong>. Vui lòng nhập mã để
             tiếp tục.
           </p>
         </div>
 
         {/* Resend success notification matching Figma frame [268:11882] */}
         {resendSuccess && (
-          <div className="rounded-overlay text-label mt-2.5 flex items-center gap-2 border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-emerald-800">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+          <div className="rounded-overlay text-label border-primary-200 bg-primary-50 text-primary-800 mt-2.5 flex items-center gap-2 border px-3.5 py-2.5">
+            <CheckCircle2 className="text-primary size-4 shrink-0" />
             <span>Đã gửi lại mã mới thành công.</span>
           </div>
         )}

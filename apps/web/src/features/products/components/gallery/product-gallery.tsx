@@ -46,7 +46,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
       <div className="border-border bg-muted/20 shadow-xs rounded-overlay relative aspect-square w-full overflow-hidden border">
         {/* OCOP Badge Floating on Top Left */}
         {product.ocopStarRating && (
-          <div className="backdrop-blur-xs rounded-pill shadow-raised text-label absolute left-3 top-3 z-10 flex items-center gap-1.5 border border-amber-300/80 bg-white/95 px-3 py-1 font-bold text-amber-700">
+          <div className="backdrop-blur-xs rounded-pill shadow-raised text-label border-ocop-star/80 text-ocop-star-foreground absolute left-3 top-3 z-10 flex items-center gap-1.5 border bg-white/95 px-3 py-1 font-bold">
             <span>🎖</span>
             <span>{t('badge.ocopNational', { stars: product.ocopStarRating })}</span>
           </div>
@@ -79,9 +79,9 @@ export function ProductGallery({ product }: ProductGalleryProps) {
             onClick={() => {
               setIsQrModalOpen(true);
             }}
-            className="backdrop-blur-xs rounded-overlay shadow-raised text-label flex items-center gap-1.5 border border-emerald-300/80 bg-white/95 px-3 py-1.5 font-bold text-emerald-800 transition-all hover:bg-emerald-50 hover:text-emerald-900"
+            className="backdrop-blur-xs rounded-overlay shadow-raised text-label border-primary-300/80 text-primary-800 hover:bg-primary-50 hover:text-primary-900 flex items-center gap-1.5 border bg-white/95 px-3 py-1.5 font-bold transition-all"
           >
-            <QrCode className="size-4 text-emerald-600" />
+            <QrCode className="text-primary size-4" />
             <span>{t('gallery.traceQr')}</span>
           </button>
         </div>

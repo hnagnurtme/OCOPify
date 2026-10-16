@@ -11,7 +11,7 @@ export function VendorsSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="rounded-overlay h-72 w-full animate-pulse bg-slate-200/50" />
+        <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
   }
@@ -76,7 +76,7 @@ export function VendorsSection() {
             >
               {/* Header with Circular Logo matching Figma */}
               <div className="flex items-center gap-3.5">
-                <div className="border-border rounded-pill flex size-12 shrink-0 items-center justify-center overflow-hidden border bg-slate-50">
+                <div className="border-border rounded-pill bg-background flex size-12 shrink-0 items-center justify-center overflow-hidden border">
                   {logoUrl ? (
                     <img src={logoUrl} alt={v.displayName} className="h-full w-full object-cover" />
                   ) : (
@@ -96,7 +96,7 @@ export function VendorsSection() {
                     {hasRating && (
                       <>
                         <span>•</span>
-                        <span className="flex shrink-0 items-center gap-0.5 font-semibold text-amber-500">
+                        <span className="text-ocop-star flex shrink-0 items-center gap-0.5 font-semibold">
                           <Star className="size-3 fill-current" />
                           <span>
                             {ratingAvg.toFixed(1)} (
@@ -115,7 +115,7 @@ export function VendorsSection() {
                   {t('vendors.productsCount', { count: v.publishedProductCount })}
                 </span>
                 {v.fiveStarProductCount > 0 && (
-                  <span className="bg-gold-light text-gold-text rounded-control text-label px-2.5 py-1 font-semibold">
+                  <span className="bg-ocop-star-light text-ocop-star-foreground rounded-control text-label px-2.5 py-1 font-semibold">
                     {t('vendors.fiveStarCount', { count: v.fiveStarProductCount })}
                   </span>
                 )}
@@ -126,7 +126,7 @@ export function VendorsSection() {
                 {['preview-1', 'preview-2', 'preview-3'].map((slotId) => (
                   <div
                     key={slotId}
-                    className="border-border/50 rounded-overlay aspect-square overflow-hidden border bg-slate-100"
+                    className="border-border/50 rounded-overlay bg-muted aspect-square overflow-hidden border"
                   >
                     {coverUrl ? (
                       <img
@@ -135,7 +135,7 @@ export function VendorsSection() {
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-slate-300">
+                      <div className="text-muted-foreground flex h-full w-full items-center justify-center">
                         <Store className="size-5" />
                       </div>
                     )}
@@ -146,7 +146,7 @@ export function VendorsSection() {
               {/* Bottom Action matching Figma */}
               <Link
                 to={`/vendors/${v.slug}`}
-                className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label mt-4 flex w-full items-center justify-center gap-2 py-2.5 font-bold transition-colors"
+                className="bg-background text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label mt-4 flex w-full items-center justify-center gap-2 py-2.5 font-bold transition-colors"
               >
                 <span>{t('vendors.viewStore')}</span>
                 <Store className="size-4" />

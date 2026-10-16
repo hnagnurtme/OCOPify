@@ -23,10 +23,10 @@ export function OcopBadge({
     return (
       <span
         className={cn(
-          'text-2xs backdrop-blur-xs shadow-2xs inline-flex items-center gap-1 rounded border border-slate-200/60 bg-white/95 px-2 py-0.5 font-semibold tracking-tight',
+          'text-caption backdrop-blur-xs shadow-2xs border-border/60 inline-flex items-center gap-1 rounded border bg-white/95 px-2 py-0.5 font-semibold tracking-tight',
           starCount === 5
-            ? 'border-amber-300 bg-amber-50/95 font-bold text-amber-700'
-            : 'text-slate-700',
+            ? 'border-ocop-star bg-ocop-star-light/95 text-ocop-star-foreground font-bold'
+            : 'text-foreground-secondary',
           className,
         )}
       >
@@ -50,10 +50,10 @@ export function OcopBadge({
   // Badge màu sắc theo số sao OCOP
   const colorClasses =
     starCount === 5
-      ? 'bg-amber-500/10 text-amber-700 border-amber-300 font-bold'
+      ? 'bg-ocop-star/10 text-ocop-star-foreground border-ocop-star font-bold'
       : starCount === 4
-        ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 font-semibold'
-        : 'bg-orange-500/10 text-orange-700 border-orange-300 font-medium';
+        ? 'bg-primary-500/10 text-primary border-primary-300 font-semibold'
+        : 'bg-terracotta/10 text-terracotta border-terracotta font-medium';
 
   return (
     <span

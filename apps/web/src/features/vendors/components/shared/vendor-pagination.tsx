@@ -55,7 +55,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         onClick={() => {
           onPageChange(currentPage - 1);
         }}
-        className="text-label sm:text-body flex items-center gap-1 px-2.5 py-1 font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700"
+        className="text-label sm:text-body text-foreground-secondary disabled:hover:text-foreground-secondary flex items-center gap-1 px-2.5 py-1 font-medium transition-colors hover:text-black disabled:opacity-30"
       >
         <ChevronLeft className="size-4" />
         <span>Previous</span>
@@ -66,7 +66,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         {pageItems.map((item) => {
           if (item.page === undefined) {
             return (
-              <span key={item.key} className="text-label sm:text-body px-1.5 text-gray-400">
+              <span key={item.key} className="text-label sm:text-body text-muted-foreground px-1.5">
                 {item.label}
               </span>
             );
@@ -82,8 +82,8 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
               }}
               className={`rounded-control text-label sm:text-body size-8 font-semibold transition-colors ${
                 isActive
-                  ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
-                  : 'font-medium text-gray-700 hover:bg-gray-100'
+                  ? 'bg-primary-50 text-primary-900 font-bold'
+                  : 'text-foreground-secondary hover:bg-muted font-medium'
               }`}
             >
               {item.label}
@@ -99,7 +99,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
         onClick={() => {
           onPageChange(currentPage + 1);
         }}
-        className="text-label sm:text-body flex items-center gap-1 px-2.5 py-1 font-medium text-gray-700 transition-colors hover:text-black disabled:opacity-30 disabled:hover:text-gray-700"
+        className="text-label sm:text-body text-foreground-secondary disabled:hover:text-foreground-secondary flex items-center gap-1 px-2.5 py-1 font-medium transition-colors hover:text-black disabled:opacity-30"
       >
         <span>Next</span>
         <ChevronRight className="size-4" />

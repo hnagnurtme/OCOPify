@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
               dưới.
             </p>
             {this.state.error && (
-              <pre className="text-2xs bg-muted text-muted-foreground rounded-surface max-h-32 overflow-auto p-2 text-left">
+              <pre className="text-caption bg-muted text-muted-foreground rounded-surface max-h-32 overflow-auto p-2 text-left">
                 {this.state.error.message}
               </pre>
             )}

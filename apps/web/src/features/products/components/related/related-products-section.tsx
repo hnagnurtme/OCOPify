@@ -38,7 +38,7 @@ export function RelatedProductsSection({ product }: RelatedProductsSectionProps)
 
         <Link
           to={`/vendors/${vendorSlug}`}
-          className="text-body flex items-center gap-1 font-semibold text-[#15803D] hover:underline"
+          className="text-body text-primary flex items-center gap-1 font-semibold hover:underline"
         >
           <span>{t('related.viewAll', { count: totalCount })}</span>
           <ArrowRight className="size-4" />

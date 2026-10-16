@@ -8,7 +8,7 @@ export function StorefrontFooter() {
   const { t } = useTranslation('home');
 
   return (
-    <footer className="border-border border-t bg-white text-slate-700">
+    <footer className="border-border text-foreground-secondary border-t bg-white">
       {/* 4-column Container matching Figma 185:3608 / 264:9814 */}
       <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
@@ -19,7 +19,7 @@ export function StorefrontFooter() {
               {t('footer.brandDescription')}
             </p>
 
-            <div className="text-label mt-6 flex flex-col gap-2.5 text-slate-600">
+            <div className="text-label text-foreground-secondary mt-6 flex flex-col gap-2.5">
               <div className="flex items-center gap-2">
                 <Phone className="text-primary size-4 shrink-0" />
                 <span>{t('footer.hotline')}</span>

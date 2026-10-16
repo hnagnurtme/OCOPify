@@ -15,7 +15,7 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: (id: stri
         toast.type === 'error'
           ? 'bg-destructive/10 border-destructive text-destructive'
           : toast.type === 'success'
-            ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
+            ? 'border-primary-500 bg-primary-50 text-primary-900 dark:bg-primary-950/50 dark:text-primary-200'
             : 'bg-card border-border text-foreground'
       }`}
     >

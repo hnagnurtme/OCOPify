@@ -33,7 +33,7 @@ export function CategoriesSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="rounded-overlay h-44 w-full animate-pulse bg-slate-200/50" />
+        <div className="rounded-overlay bg-sunken/50 h-44 w-full animate-pulse" />
       </section>
     );
   }

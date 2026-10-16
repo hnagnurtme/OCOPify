@@ -60,9 +60,9 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
       {/* Left: Cooperative Profile */}
       <div className="flex items-center gap-4">
         {/* Avatar / Logo */}
-        <div className="border-border rounded-pill relative flex size-14 shrink-0 items-center justify-center overflow-hidden border bg-emerald-50">
+        <div className="border-border rounded-pill bg-primary-50 relative flex size-14 shrink-0 items-center justify-center overflow-hidden border">
           <img src={logoUrl} alt={vendorName} className="h-full w-full object-cover" />
-          <span className="shadow-xs rounded-pill absolute bottom-0 right-0 flex size-4 items-center justify-center bg-emerald-600 text-white">
+          <span className="shadow-xs rounded-pill bg-primary absolute bottom-0 right-0 flex size-4 items-center justify-center text-white">
             <CheckCircle2 className="size-3 stroke-[3]" />
           </span>
         </div>
@@ -72,18 +72,18 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-foreground text-body sm:text-heading font-bold">{vendorName}</h3>
             {product.ocopStarRating && (
-              <span className="text-2xs rounded-pill border border-amber-300 bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
+              <span className="text-caption rounded-pill border-ocop-star bg-ocop-star-light text-ocop-star-foreground border px-2 py-0.5 font-bold">
                 OCOP {product.ocopStarRating} Sao
               </span>
             )}
           </div>
 
           <div className="text-muted-foreground text-label flex items-center gap-1.5">
-            <MapPin className="size-3.5 shrink-0 text-emerald-600" />
+            <MapPin className="text-primary size-3.5 shrink-0" />
             <span className="truncate">{fullAddress}</span>
           </div>
 
-          <div className="text-2xs text-muted-foreground flex items-center gap-3 pt-0.5">
+          <div className="text-caption text-muted-foreground flex items-center gap-3 pt-0.5">
             <span className="text-foreground font-medium">
               {t('vendor.rating', { rating: ratingValue })}
             </span>
@@ -98,7 +98,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
         <button
           type="button"
           onClick={handleConsult}
-          className="shadow-2xs rounded-overlay text-label flex items-center gap-2 border border-[#15803D] bg-white px-4 py-2.5 font-bold text-[#15803D] transition-colors hover:bg-emerald-50 active:scale-95"
+          className="shadow-2xs rounded-overlay text-label border-primary text-primary hover:bg-primary-50 flex items-center gap-2 border bg-white px-4 py-2.5 font-bold transition-colors active:scale-95"
         >
           <MessageSquare className="size-4" />
           <span>{t('vendor.consult')}</span>
@@ -106,7 +106,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
 
         <Link
           to={`/vendors/${product.vendor.slug}`}
-          className="shadow-2xs rounded-overlay text-label flex items-center gap-2 bg-[#15803D] px-4 py-2.5 font-bold text-white transition-colors hover:bg-[#166534] active:scale-95"
+          className="shadow-2xs rounded-overlay text-label bg-primary hover:bg-primary-800 flex items-center gap-2 px-4 py-2.5 font-bold text-white transition-colors active:scale-95"
         >
           <Store className="size-4" />
           <span>{t('vendor.visitShop')}</span>

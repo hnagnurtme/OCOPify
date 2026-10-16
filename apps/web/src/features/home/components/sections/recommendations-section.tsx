@@ -34,7 +34,7 @@ export function RecommendationsSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="rounded-overlay h-72 w-full animate-pulse bg-slate-200/50" />
+        <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
   }
@@ -67,7 +67,7 @@ export function RecommendationsSection() {
                 'rounded-pill text-label cursor-pointer px-4 py-1.5 font-semibold transition-all',
                 activeTab === tab.id
                   ? 'bg-primary shadow-2xs text-white'
-                  : 'border-border text-muted-foreground hover:text-foreground border bg-white hover:border-slate-300',
+                  : 'border-border text-muted-foreground hover:text-foreground hover:border-border-strong border bg-white',
               )}
             >
               {tab.label}
@@ -92,7 +92,7 @@ export function RecommendationsSection() {
               void fetchNextPage();
             }}
             disabled={isFetchingNextPage}
-            className="border-border text-foreground shadow-2xs hover:border-primary/40 rounded-overlay text-label sm:text-body inline-flex cursor-pointer items-center gap-2 border bg-white px-8 py-3 font-semibold transition-all hover:bg-slate-50 disabled:opacity-50"
+            className="border-border text-foreground shadow-2xs hover:border-primary/40 rounded-overlay text-label sm:text-body hover:bg-background inline-flex cursor-pointer items-center gap-2 border bg-white px-8 py-3 font-semibold transition-all disabled:opacity-50"
           >
             {isFetchingNextPage ? (
               <>

@@ -320,11 +320,11 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
         {step === 'otp' && (
           <form onSubmit={handleResetSubmit} className="mt-4 flex flex-col gap-4">
             {/* Alert banner */}
-            <div className="rounded-overlay flex items-start gap-2.5 border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+            <div className="rounded-overlay border-primary-100 bg-primary-50 text-primary flex items-start gap-2.5 border p-3.5">
+              <CheckCircle2 className="text-primary mt-0.5 size-5 shrink-0" />
               <p className="text-label sm:text-body leading-relaxed">
                 Mã xác thực đã được gửi tới{' '}
-                <strong className="font-semibold text-emerald-950">{email}</strong>
+                <strong className="text-primary-950 font-semibold">{email}</strong>
               </p>
             </div>
 

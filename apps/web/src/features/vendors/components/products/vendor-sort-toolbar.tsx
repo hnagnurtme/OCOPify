@@ -23,7 +23,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2.5">
-      <span className="text-label sm:text-body mr-1 font-medium text-gray-500">
+      <span className="text-label sm:text-body text-muted-foreground mr-1 font-medium">
         {t('sort.sortBy')}:
       </span>
 
@@ -35,8 +35,8 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         }}
         className={`rounded-control text-label sm:text-body px-4 py-1.5 font-semibold transition-colors ${
           currentSort === 'popular'
-            ? 'bg-[#1E4D2B] text-white'
-            : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+            ? 'bg-primary-900 text-white'
+            : 'border-border text-foreground-secondary hover:bg-background border bg-white'
         }`}
       >
         {t('sort.popular')}
@@ -50,8 +50,8 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         }}
         className={`rounded-control text-label sm:text-body px-4 py-1.5 font-semibold transition-colors ${
           currentSort === 'newest'
-            ? 'bg-[#1E4D2B] text-white'
-            : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+            ? 'bg-primary-900 text-white'
+            : 'border-border text-foreground-secondary hover:bg-background border bg-white'
         }`}
       >
         {t('sort.newest')}
@@ -65,8 +65,8 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         }}
         className={`rounded-control text-label sm:text-body px-4 py-1.5 font-semibold transition-colors ${
           currentSort === 'bestselling'
-            ? 'bg-[#1E4D2B] text-white'
-            : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+            ? 'bg-primary-900 text-white'
+            : 'border-border text-foreground-secondary hover:bg-background border bg-white'
         }`}
       >
         {t('sort.bestSelling')}
@@ -78,8 +78,8 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={handlePriceClick}
         className={`rounded-control text-label sm:text-body flex items-center gap-1 border px-4 py-1.5 font-semibold transition-colors ${
           isPriceActive
-            ? 'border-[#1E4D2B] bg-[#1E4D2B] text-white'
-            : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+            ? 'border-primary-900 bg-primary-900 text-white'
+            : 'border-border text-foreground-secondary hover:bg-background bg-white'
         }`}
       >
         <span>

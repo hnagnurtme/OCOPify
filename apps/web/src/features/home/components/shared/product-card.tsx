@@ -68,7 +68,7 @@ export function ProductCard({
   return (
     <div
       className={cn(
-        'bg-surface-subtlest border-border/60 hover:border-primary/30 rounded-overlay hover:shadow-raised group relative flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1',
+        'bg-background border-border/60 hover:border-primary/30 rounded-overlay hover:shadow-raised group relative flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1',
         className,
       )}
     >
@@ -76,7 +76,7 @@ export function ProductCard({
       <Link
         to={`/products/${product.slug}`}
         onClick={handleClick}
-        className="relative aspect-square w-full overflow-hidden bg-slate-100"
+        className="bg-muted relative aspect-square w-full overflow-hidden"
       >
         {imageUrl ? (
           <img
@@ -91,7 +91,7 @@ export function ProductCard({
         ) : (
           <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center p-4">
             <ShoppingCart className="text-primary/40 size-10" />
-            <span className="text-2xs mt-2 text-center">{t('product.defaultAlt')}</span>
+            <span className="text-caption mt-2 text-center">{t('product.defaultAlt')}</span>
           </div>
         )}
 
@@ -118,7 +118,7 @@ export function ProductCard({
         </h3>
 
         {/* Origin & Rating row */}
-        <div className="text-muted-foreground text-2xs mt-1 flex items-center justify-between px-3">
+        <div className="text-muted-foreground text-caption mt-1 flex items-center justify-between px-3">
           <div className="flex max-w-[65%] items-center gap-1 truncate">
             <MapPin className="text-primary size-3 shrink-0" />
             <span className="truncate">
@@ -126,7 +126,7 @@ export function ProductCard({
             </span>
           </div>
           {hasRating && (
-            <div className="flex items-center gap-0.5 font-medium text-amber-500">
+            <div className="text-ocop-star flex items-center gap-0.5 font-medium">
               <Star className="size-3 fill-current" />
               <span>{ratingAvg.toFixed(1)}</span>
             </div>
@@ -140,7 +140,7 @@ export function ProductCard({
               {formatVnd(effectivePrice)}
             </span>
             {originalPrice !== undefined && (
-              <span className="text-muted-foreground text-2xs line-through">
+              <span className="text-muted-foreground text-caption line-through">
                 {formatVnd(originalPrice)}
               </span>
             )}

@@ -11,7 +11,7 @@ export function StoriesSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="rounded-overlay h-72 w-full animate-pulse bg-slate-200/50" />
+        <div className="rounded-overlay bg-sunken/50 h-72 w-full animate-pulse" />
       </section>
     );
   }
@@ -61,7 +61,7 @@ export function StoriesSection() {
               {/* Cover Image 16:9 matching Figma */}
               <Link
                 to={`/stories/${story.slug}`}
-                className="relative aspect-video w-full overflow-hidden bg-slate-100"
+                className="bg-muted relative aspect-video w-full overflow-hidden"
               >
                 {coverUrl ? (
                   <img
@@ -71,7 +71,7 @@ export function StoriesSection() {
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="text-primary flex h-full w-full items-center justify-center bg-slate-100">
+                  <div className="text-primary bg-muted flex h-full w-full items-center justify-center">
                     <BookOpen className="size-10 opacity-30" />
                   </div>
                 )}

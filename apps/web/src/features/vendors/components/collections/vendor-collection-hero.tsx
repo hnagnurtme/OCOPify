@@ -21,7 +21,7 @@ export function VendorCollectionHero({ collection, vendorSlug }: VendorCollectio
   const vendorName = collection.vendor.displayName;
 
   return (
-    <div className="rounded-surface shadow-raised relative mb-8 overflow-hidden bg-gray-950 text-white">
+    <div className="rounded-surface shadow-raised bg-base-950 relative mb-8 overflow-hidden text-white">
       {/* Background Banner */}
       <img
         src={coverUrl}
@@ -33,18 +33,18 @@ export function VendorCollectionHero({ collection, vendorSlug }: VendorCollectio
       {/* Content */}
       <div className="relative z-10 max-w-4xl p-6 sm:p-10 md:p-12">
         {/* Breadcrumb matching Figma */}
-        <nav className="text-label sm:text-body mb-3 flex flex-wrap items-center gap-2 font-medium text-gray-300">
+        <nav className="text-label sm:text-body text-muted-foreground mb-3 flex flex-wrap items-center gap-2 font-medium">
           <Link to={`/vendors/${vendorSlug}`} className="transition-colors hover:text-white">
             {t('breadcrumb.storefront')}
           </Link>
-          <span className="text-gray-400">&gt;</span>
+          <span className="text-muted-foreground">&gt;</span>
           <Link
             to={`/vendors/${vendorSlug}?tab=collections`}
             className="transition-colors hover:text-white"
           >
             {t('breadcrumb.collections')}
           </Link>
-          <span className="text-gray-400">&gt;</span>
+          <span className="text-muted-foreground">&gt;</span>
           <span className="truncate font-medium text-white">{collection.title}</span>
         </nav>
 
@@ -54,14 +54,14 @@ export function VendorCollectionHero({ collection, vendorSlug }: VendorCollectio
         </h1>
 
         {/* Subtitle */}
-        <div className="text-label sm:text-body mt-2 font-semibold text-[#22C55E]">
+        <div className="text-label sm:text-body text-primary-500 mt-2 font-semibold">
           {collection.productCount} {t('collections.productsCount')} •{' '}
           {t('collections.collectionOf', { name: vendorName })}
         </div>
 
         {/* Description */}
         {collection.description && (
-          <p className="text-label sm:text-body md:text-body mt-4 max-w-3xl leading-relaxed text-gray-200">
+          <p className="text-label sm:text-body md:text-body text-muted-foreground mt-4 max-w-3xl leading-relaxed">
             {collection.description}
           </p>
         )}

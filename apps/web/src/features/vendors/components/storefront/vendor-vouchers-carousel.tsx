@@ -18,7 +18,7 @@ export function VendorVouchersCarousel({ vouchers, isLoading }: VendorVouchersCa
         <div className="bg-muted/60 mb-3 h-6 w-36 animate-pulse rounded" />
         <div className="flex gap-4 overflow-x-auto pb-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="rounded-control h-20 w-60 shrink-0 animate-pulse bg-gray-100" />
+            <div key={i} className="rounded-control bg-muted h-20 w-60 shrink-0 animate-pulse" />
           ))}
         </div>
       </div>
@@ -44,7 +44,7 @@ export function VendorVouchersCarousel({ vouchers, isLoading }: VendorVouchersCa
 
   return (
     <div className="mb-4 py-2">
-      <h2 className="text-heading mb-3 font-bold text-gray-900">{t('vouchers.title')}</h2>
+      <h2 className="text-heading text-foreground mb-3 font-bold">{t('vouchers.title')}</h2>
       <div className="scrollbar-thin scrollbar-thumb-muted flex gap-4 overflow-x-auto pb-2">
         {voucherList.map((voucher) => (
           <VoucherCard key={voucher.id} voucher={voucher} />

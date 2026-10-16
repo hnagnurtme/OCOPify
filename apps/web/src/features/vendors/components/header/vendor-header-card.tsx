@@ -64,12 +64,12 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
       : undefined;
 
   return (
-    <div className="rounded-surface mb-6 border border-gray-200 bg-white p-5 sm:p-6">
+    <div className="rounded-surface border-border mb-6 border bg-white p-5 sm:p-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Store Avatar, Name, Status, Action Buttons */}
         <div className="flex items-center gap-5">
           {/* Avatar / Logo */}
-          <div className="shadow-xs rounded-pill text-heading relative flex size-20 shrink-0 items-center justify-center overflow-hidden bg-[#374151] font-bold text-white">
+          <div className="shadow-xs rounded-pill text-heading bg-base-700 relative flex size-20 shrink-0 items-center justify-center overflow-hidden font-bold text-white">
             {logoUrl ? (
               <img src={logoUrl} alt={displayName} className="h-full w-full object-cover" />
             ) : (
@@ -79,11 +79,11 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
 
           {/* Info & Buttons */}
           <div className="space-y-1.5">
-            <h1 className="text-heading sm:text-heading font-bold tracking-tight text-gray-900">
+            <h1 className="text-heading sm:text-heading text-foreground font-bold tracking-tight">
               {displayName}
             </h1>
-            <div className="text-label flex items-center gap-1.5 text-gray-500">
-              <span className="rounded-pill size-2 bg-[#15803D]" />
+            <div className="text-label text-muted-foreground flex items-center gap-1.5">
+              <span className="rounded-pill bg-primary size-2" />
               <span>{t('header.onlineStatus')}</span>
             </div>
 
@@ -94,13 +94,13 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
                 onClick={handleToggleFollow}
                 className={`rounded-inner text-label flex items-center gap-1 border px-3.5 py-1 font-semibold transition-colors ${
                   isFollowing
-                    ? 'border-[#15803D] bg-[#E8F5E9] text-[#15803D]'
-                    : 'border-black text-black hover:bg-gray-100'
+                    ? 'border-primary bg-primary-50 text-primary'
+                    : 'hover:bg-muted border-black text-black'
                 }`}
               >
                 {isFollowing ? (
                   <>
-                    <Check className="size-3 text-[#15803D]" />
+                    <Check className="text-primary size-3" />
                     <span>{t('header.following')}</span>
                   </>
                 ) : (
@@ -114,7 +114,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
               <button
                 type="button"
                 onClick={handleOpenChat}
-                className="rounded-inner text-label border border-black px-4 py-1 font-semibold text-black transition-colors hover:bg-gray-100"
+                className="rounded-inner text-label hover:bg-muted border border-black px-4 py-1 font-semibold text-black transition-colors"
               >
                 <span>{t('header.chat')}</span>
               </button>
@@ -123,34 +123,34 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
         </div>
 
         {/* Vertical Divider for Desktop */}
-        <div className="mx-2 hidden h-14 w-[1px] bg-gray-200 lg:block" />
+        <div className="bg-sunken mx-2 hidden h-14 w-[1px] lg:block" />
 
         {/* Right: 4 Stats matching Figma design */}
         <div className="text-label sm:text-body grid grid-cols-2 gap-x-10 gap-y-2.5">
           {/* Stat 1: Sản Phẩm */}
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-500">{t('header.products')}:</span>
-            <span className="font-bold text-[#15803D]">{productCount}</span>
+            <span className="text-muted-foreground">{t('header.products')}:</span>
+            <span className="text-primary font-bold">{productCount}</span>
           </div>
 
           {/* Stat 2: Người Theo Dõi */}
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-500">{t('header.followers')}:</span>
-            <span className="font-bold text-[#15803D]">{followerCountFormatted}</span>
+            <span className="text-muted-foreground">{t('header.followers')}:</span>
+            <span className="text-primary font-bold">{followerCountFormatted}</span>
           </div>
 
           {/* Stat 3: Đánh Giá */}
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-500">{t('header.rating')}:</span>
-            <span className="font-bold text-[#15803D]">
+            <span className="text-muted-foreground">{t('header.rating')}:</span>
+            <span className="text-primary font-bold">
               {ratingAvg} ({String(ratingCount)} {t('header.reviewsCount')})
             </span>
           </div>
 
           {/* Stat 4: Tỉ Lệ Phản Hồi Chat */}
           <div className="flex items-center gap-1.5">
-            <span className="text-gray-500">{t('header.chatRate')}:</span>
-            <span className="font-bold text-[#15803D]">{responseRate}%</span>
+            <span className="text-muted-foreground">{t('header.chatRate')}:</span>
+            <span className="text-primary font-bold">{responseRate}%</span>
           </div>
         </div>
       </div>

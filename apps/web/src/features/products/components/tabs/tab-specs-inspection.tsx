@@ -70,7 +70,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
                     <td className="text-muted-foreground w-1/3 p-3 font-medium">{row.label}</td>
                     <td
                       className={`p-3 font-medium ${
-                        row.isHighlighted ? 'font-bold text-[#15803D]' : 'text-foreground'
+                        row.isHighlighted ? 'text-primary font-bold' : 'text-foreground'
                       }`}
                     >
                       {row.value}
@@ -84,8 +84,8 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
 
         {/* Dynamic Producer Description & Guide Box */}
         {product.description && (
-          <div className="rounded-overlay border border-[#DCFCE7] bg-[#F0FDF4] p-5">
-            <div className="text-body mb-3 flex items-center gap-2 font-bold text-[#15803D]">
+          <div className="rounded-overlay border-primary-100 bg-primary-50 border p-5">
+            <div className="text-body text-primary mb-3 flex items-center gap-2 font-bold">
               <Sparkles className="size-4" />
               <span>Mô tả & Hướng dẫn sử dụng</span>
             </div>
@@ -101,8 +101,8 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
         <div className="border-border bg-muted/30 rounded-overlay border p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-foreground text-body font-bold">{t('specs.certTitle')}</h3>
-            <span className="text-2xs rounded-pill flex items-center gap-1 border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-bold text-amber-800">
-              <FileCheck className="size-3.5 text-amber-600" />
+            <span className="text-caption rounded-pill border-ocop-star bg-ocop-star-light text-ocop-star-foreground flex items-center gap-1 border px-2.5 py-0.5 font-bold">
+              <FileCheck className="text-ocop-star size-3.5" />
               <span>OCOP {product.ocopStarRating} Sao</span>
             </span>
           </div>
@@ -123,7 +123,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             {/* Hover overlay hint */}
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
               <span className="text-foreground rounded-overlay shadow-floating text-label flex items-center gap-1.5 bg-white/95 px-3 py-1.5 font-bold">
-                <ZoomIn className="size-4 text-emerald-600" />
+                <ZoomIn className="text-primary size-4" />
                 <span>{t('specs.viewCertificate')}</span>
               </span>
             </div>
@@ -134,7 +134,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             <p className="text-foreground font-bold">
               Giấy chứng nhận sản phẩm OCOP {product.ocopStarRating} Sao Quốc Gia
             </p>
-            <p className="text-2xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {authority} • Quyết định số: {certNumber}
             </p>
           </div>

@@ -25,7 +25,7 @@ export function TabOcopStory({ product }: TabOcopStoryProps) {
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
       {/* Left Column: Terroir Narrative Content (7 cols) */}
       <div className="space-y-4 lg:col-span-7">
-        <span className="text-label inline-block font-bold uppercase tracking-wider text-[#15803D]">
+        <span className="text-label text-primary inline-block font-bold uppercase tracking-wider">
           Bản sắc OCOP & Nguồn gốc
         </span>
 
@@ -34,7 +34,7 @@ export function TabOcopStory({ product }: TabOcopStoryProps) {
         </h2>
 
         {product.summary && (
-          <p className="text-foreground/90 text-body border-l-2 border-[#15803D] py-1 pl-3 font-semibold italic">
+          <p className="text-foreground/90 text-body border-primary border-l-2 py-1 pl-3 font-semibold italic">
             &ldquo;{product.summary}&rdquo;
           </p>
         )}
@@ -61,7 +61,7 @@ export function TabOcopStory({ product }: TabOcopStoryProps) {
 
           {/* Text Overlaid at the bottom */}
           <div className="absolute bottom-5 left-5 right-5 space-y-1 text-white">
-            <span className="text-2xs inline-block font-extrabold uppercase tracking-widest text-emerald-300">
+            <span className="text-caption text-primary-300 inline-block font-extrabold uppercase tracking-widest">
               ĐẶC SẢN CHÍNH HIỆU
             </span>
             <p className="drop-shadow-xs text-body font-semibold leading-snug">
