@@ -254,6 +254,24 @@ export const apiClient = {
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     }),
 
+  /*
+   * Every admin action that changes one field of an existing row is a PATCH,
+   * and there were seven of them waiting on this method (DR-0013). Shaped like
+   * `put` on purpose: a feature that reaches for `rawRequest` instead loses the
+   * refresh-token retry, the problem-details parsing and the envelope handling
+   * this module is here to provide.
+   */
+  patch: <P extends keyof paths>(
+    endpoint: P,
+    body?: ApiRequestBody<P, 'patch'>,
+    options?: RequestOptions,
+  ): Promise<ApiResponseData<P, 'patch'>> =>
+    rawRequest<ApiResponseData<P, 'patch'>>(endpoint, {
+      ...options,
+      method: 'PATCH',
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    }),
+
   delete: <P extends keyof paths>(
     endpoint: P,
     options?: RequestOptions,
