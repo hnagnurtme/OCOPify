@@ -50,14 +50,14 @@ owner: Solution Architecture
 
 ## 2. Lane
 
-| Lane            | Chủ (model) | Nhánh                     | Trạng thái                 | Commit cuối | Việc tiếp theo                                                                                                                                       | Chặn bởi           |
-| :-------------- | :---------- | :------------------------ | :------------------------- | :---------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------- |
-| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một**, đã merge | xem §5      | Lane rảnh. Nợ còn lại của lane: không có                                                                                                             | —                  |
-| `ui-foundation` | Opus 5      | `feat/lane-ui-foundation` | **Xong đợt một**           | xem §5      | Lane rảnh. `lint-ui` về 0, hai công tắc đã bật, bốn entry sidebar đã xử lý (DR-0007)                                                                 | —                  |
-| `vendor`        | Opus 5      | `feat/lane-vendor`        | **Xong**                   | xem §5      | Lane rảnh. Wizard, upload ba nhịp, `ApplicationStatusPage` và test đã có từ phiên trước; lane này nối bước 4 vào `wards` + `banks` và gửi `bankCode` | —                  |
-| `admin`         | Opus 5      | `feat/lane-admin`         | **Xong**                   | xem §5      | Lane rảnh. ApprovalsTab, chi tiết, ba hành động và dải SLA đã có từ phiên trước; lane này thêm test cho hai modal và helper SLA                      | —                  |
-| `auth-polish`   | Opus 5      | `feat/lane-auth-polish`   | **Xong**                   | xem §5      | Lane rảnh                                                                                                                                            | —                  |
-| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu               | —           | 5 kịch bản E2E                                                                                                                                       | `vendor` + `admin` |
+| Lane            | Chủ (model) | Nhánh                     | Trạng thái                 | Commit cuối | Việc tiếp theo                                                                                                                                       | Chặn bởi |
+| :-------------- | :---------- | :------------------------ | :------------------------- | :---------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| `contract`      | Opus 5      | `feat/lane-contract`      | **Xong đợt một**, đã merge | xem §5      | Lane rảnh. Nợ còn lại của lane: không có                                                                                                             | —        |
+| `ui-foundation` | Opus 5      | `feat/lane-ui-foundation` | **Xong đợt một**           | xem §5      | Lane rảnh. `lint-ui` về 0, hai công tắc đã bật, bốn entry sidebar đã xử lý (DR-0007)                                                                 | —        |
+| `vendor`        | Opus 5      | `feat/lane-vendor`        | **Xong**                   | xem §5      | Lane rảnh. Wizard, upload ba nhịp, `ApplicationStatusPage` và test đã có từ phiên trước; lane này nối bước 4 vào `wards` + `banks` và gửi `bankCode` | —        |
+| `admin`         | Opus 5      | `feat/lane-admin`         | **Xong**                   | xem §5      | Lane rảnh. ApprovalsTab, chi tiết, ba hành động và dải SLA đã có từ phiên trước; lane này thêm test cho hai modal và helper SLA                      | —        |
+| `auth-polish`   | Opus 5      | `feat/lane-auth-polish`   | **Xong**                   | xem §5      | Lane rảnh                                                                                                                                            | —        |
+| `qa`            | Opus 5      | `feat/lane-qa`            | **Xong**                   | xem §5      | Lane rảnh. 5 kịch bản smoke xanh (`just e2e`), 6 test Playwright                                                                                     | —        |
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
@@ -253,6 +253,23 @@ Dọn bảy lỗi đó là việc của lane sở hữu `apps/api/test/**`, tứ
 
 ---
 
+## 4j. E2E tìm ra thứ bốn tầng gate không thấy: không hồ sơ nào nộp được
+
+Ghi lại vì nó là lý do tồn tại của năm kịch bản smoke.
+
+`legalStepSchema` pick **mười** trường từ schema dùng chung; form bước 2 giữ **năm**. Thiếu `hotline` và bốn trường địa chỉ pháp lý, nên `legalStepSchema.safeParse(legal)` không bao giờ thành công:
+
+- `missingEntries()` luôn báo bước 2 còn thiếu → dialog "còn thiếu" luôn mở → `submit` không bao giờ được gọi.
+- `persist()` thoát sớm khi parse thất bại → bước 2 **không lưu được gì** lên server.
+
+`just typecheck`, `just lint`, 148 test unit và 517 test integration đều xanh suốt thời gian đó, vì mỗi tầng đúng một nửa: schema đòi mười, form thu năm, và không ai so hai con số. `apps/web/test/step-fields.test.ts` so hai **danh sách tên trường** với nhau, không so với trường mà form thật thu.
+
+Cách sửa và phần địa chỉ pháp lý về hai cấp: [DR-0010](decisions/0010-buoc-2-thu-du-truong-cua-schema.md), migration `0018`. Cùng lần đó bộ E2E còn tìm ra hai lỗ nữa — submit bị từ chối không hiện lỗi, và `NEED_INFO` mở không đúng bước — xem commit `17c11e1`.
+
+Bài học cho lane sau: một gate chỉ kiểm được thứ nó nhìn. Không gate nào trong `just verify` mở một trình duyệt và bấm nút, nên `just e2e` là bước duy nhất trả lời được câu "luồng này có chạy không".
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
@@ -261,4 +278,9 @@ Dọn bảy lỗi đó là việc của lane sở hữu `apps/api/test/**`, tứ
 | 2026-10-17 | `ui-foundation` | `feat/lane-ui-foundation` | `1612884`    | `lint-ui` 864 → 0, hai công tắc đã bật, bốn entry sidebar xử lý xong. DR-0006, DR-0007                             |
 | 2026-10-17 | `auth-polish`   | `feat/lane-auth-polish`   | `3567f44`    | `RoleSelector` thành `radiogroup`, ba trạng thái OTP về locale, xoá re-export cũ. DR-0008                          |
 
-Sau ba merge này, `just verify` trên `feat/vendor-admin` exit `0` — gồm cả bước `lint-ui` mới thêm. Đợt một của `docs/ai/00-orchestration.md` §7 Gate 1 xong.
+| 2026-10-17 | `vendor` | `feat/lane-vendor` | `3731c02` | Bước 4 đọc `wards` + `banks`, gửi `bankCode`, xoá hằng số ngân hàng |
+| 2026-10-17 | `admin` | `feat/lane-admin` | `c440719` | Test cho `RevisionModal`, `RejectModal` và helper SLA |
+| 2026-10-17 | `vendor` | `feat/lane-vendor` | (trong `3731c02`+) | Hai lỗ do E2E tìm ra: submit bị từ chối nay hiện lỗi, `NEED_INFO` mở đúng bước — `17c11e1` |
+| 2026-10-17 | `contract` | `feat/lane-contract` | xem `git log` | DR-0010: bước 2 thu đủ mười trường, địa chỉ pháp lý về hai cấp, migration `0018` |
+
+Sau ba merge đầu, `just verify` trên `feat/vendor-admin` exit `0` — gồm cả bước `lint-ui` mới thêm. Đợt một của `docs/ai/00-orchestration.md` §7 Gate 1 xong.
