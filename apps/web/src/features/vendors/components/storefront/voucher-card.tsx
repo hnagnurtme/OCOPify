@@ -43,7 +43,7 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
   };
 
   return (
-    <div className="shadow-2xs relative flex shrink-0 items-center overflow-hidden rounded-md border border-gray-200 bg-white">
+    <div className="shadow-2xs rounded-control relative flex shrink-0 items-center overflow-hidden border border-gray-200 bg-white">
       {/* Left voucher details */}
       <div className="flex min-w-[155px] flex-col justify-center py-3 pl-4 pr-3">
         <div className="flex items-center gap-1.5">
@@ -60,9 +60,9 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
 
       {/* Vertical solid green line separator with notch cutouts */}
       <div className="relative flex h-14 flex-col items-center justify-between">
-        <div className="-mt-1.5 size-2 rounded-full border-b border-gray-200 bg-[#F9FAFB]" />
+        <div className="rounded-pill -mt-1.5 size-2 border-b border-gray-200 bg-[#F9FAFB]" />
         <div className="h-9 w-[2px] bg-[#15803D]" />
-        <div className="-mb-1.5 size-2 rounded-full border-t border-gray-200 bg-[#F9FAFB]" />
+        <div className="rounded-pill -mb-1.5 size-2 border-t border-gray-200 bg-[#F9FAFB]" />
       </div>
 
       {/* Right button action */}
@@ -70,7 +70,7 @@ export function VoucherCard({ voucher }: VoucherCardProps) {
         <button
           type="button"
           onClick={handleSave}
-          className={`flex items-center gap-1 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`rounded-control flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold transition-colors ${
             isSaved
               ? 'border border-[#15803D] bg-[#E8F5E9] text-[#15803D]'
               : 'shadow-2xs bg-[#1E4D2B] text-white hover:bg-[#163820]'

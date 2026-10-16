@@ -68,21 +68,21 @@ export function CountdownTimer({ endsAt, serverTime, className, onExpire }: Coun
       <div className="flex items-center gap-1 font-mono text-sm">
         {timeLeft.days > 0 && (
           <>
-            <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+            <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
               {pad(timeLeft.days)}d
             </span>
             <span className="text-terracotta font-black">:</span>
           </>
         )}
-        <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+        <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
           {pad(timeLeft.hours)}
         </span>
         <span className="text-terracotta font-black">:</span>
-        <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+        <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
           {pad(timeLeft.minutes)}
         </span>
         <span className="text-terracotta font-black">:</span>
-        <span className="bg-terracotta shadow-2xs rounded-md px-2 py-0.5 text-white">
+        <span className="bg-terracotta shadow-2xs rounded-control px-2 py-0.5 text-white">
           {pad(timeLeft.seconds)}
         </span>
       </div>

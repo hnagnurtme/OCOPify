@@ -234,11 +234,11 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
       />
 
       {/* Card container */}
-      <div className="border-border bg-card relative z-10 w-full max-w-md rounded-2xl border p-6 shadow-2xl">
+      <div className="border-border bg-card rounded-overlay relative z-10 w-full max-w-md border p-6 shadow-2xl">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
+            <div className="bg-primary-light text-primary rounded-surface flex size-9 items-center justify-center">
               <ShieldCheck className="size-5" />
             </div>
             <h3 className="text-foreground text-lg font-bold">Xác thực Email</h3>
@@ -247,14 +247,14 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-surface cursor-pointer p-1.5 transition-colors"
           >
             <X className="size-5" />
           </button>
         </div>
 
         {/* Alert Box */}
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
+        <div className="rounded-overlay mt-4 flex items-start gap-2.5 border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <p className="text-xs leading-relaxed sm:text-sm">
             Đã gửi mã xác thực (OTP) gồm 6 số tới{' '}
@@ -265,7 +265,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
 
         {/* Resend success notification matching Figma frame [268:11882] */}
         {resendSuccess && (
-          <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+          <div className="rounded-overlay mt-2.5 flex items-center gap-2 border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
             <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
             <span>Đã gửi lại mã mới thành công.</span>
           </div>
@@ -293,7 +293,7 @@ export function OtpModal({ isOpen, onClose, email, onSuccess, nextPath }: OtpMod
                 }}
                 onPaste={handlePaste}
                 aria-label={`Số thứ ${String(index + 1)}`}
-                className="border-border bg-card focus:border-primary focus:ring-primary/20 h-14 w-12 rounded-xl border text-center text-xl font-bold outline-none transition-all focus:ring-2"
+                className="border-border bg-card focus:border-primary focus:ring-primary/20 rounded-overlay h-14 w-12 border text-center text-xl font-bold outline-none transition-all focus:ring-2"
               />
             ))}
           </div>

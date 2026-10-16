@@ -49,7 +49,7 @@ export function TabOcopStory({ product }: TabOcopStoryProps) {
 
       {/* Right Column: Hand-Harvested Photography (5 cols) */}
       <div className="lg:col-span-5">
-        <div className="group relative aspect-[4/5] w-full overflow-hidden rounded-2xl shadow-md">
+        <div className="rounded-overlay group relative aspect-[4/5] w-full overflow-hidden shadow-md">
           <img
             src={storyImageUrl}
             alt={product.name}

@@ -80,7 +80,7 @@ export function VendorPagination({ currentPage, totalPages, onPageChange }: Vend
               onClick={() => {
                 onPageChange(targetPage);
               }}
-              className={`size-8 rounded-md text-xs font-semibold transition-colors sm:text-sm ${
+              className={`rounded-control size-8 text-xs font-semibold transition-colors sm:text-sm ${
                 isActive
                   ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                   : 'font-medium text-gray-700 hover:bg-gray-100'

@@ -34,7 +34,7 @@ export function QuantityStepper({ quantity, maxStock, onChange }: QuantitySteppe
   return (
     <div className="flex flex-wrap items-center gap-4">
       <span className="text-foreground text-sm font-medium">{t('purchase.quantityLabel')}</span>
-      <div className="border-border bg-card flex items-center rounded-lg border">
+      <div className="border-border bg-card rounded-surface flex items-center border">
         <button
           type="button"
           onClick={handleDecrement}

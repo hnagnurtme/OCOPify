@@ -32,7 +32,7 @@ export function LoginIdentityInput({ form }: LoginIdentityInputProps) {
           autoComplete="username"
           placeholder={t('form.identityPlaceholder')}
           error={errors.email?.message}
-          className="h-11 rounded-xl pl-10"
+          className="rounded-overlay h-11 pl-10"
         />
       </div>
     </div>

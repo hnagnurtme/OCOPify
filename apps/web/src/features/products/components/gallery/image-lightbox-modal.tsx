@@ -60,7 +60,7 @@ export function ImageLightboxModal({
             <button
               type="button"
               onClick={handleZoomOut}
-              className="rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
+              className="rounded-surface bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Thu nhỏ"
             >
               <ZoomOut className="size-4" />
@@ -68,14 +68,14 @@ export function ImageLightboxModal({
             <button
               type="button"
               onClick={handleReset}
-              className="rounded-lg bg-white/20 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-white/30"
+              className="rounded-surface bg-white/20 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-white/30"
             >
               {String(Math.round(scale * 100))}%
             </button>
             <button
               type="button"
               onClick={handleZoomIn}
-              className="rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
+              className="rounded-surface bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Phóng to"
             >
               <ZoomIn className="size-4" />
@@ -85,7 +85,7 @@ export function ImageLightboxModal({
               onClick={() => {
                 onClose();
               }}
-              className="ml-2 rounded-lg bg-white/20 p-1.5 transition-colors hover:bg-white/30"
+              className="rounded-surface ml-2 bg-white/20 p-1.5 transition-colors hover:bg-white/30"
               title="Đóng"
             >
               <X className="size-4" />
@@ -94,7 +94,7 @@ export function ImageLightboxModal({
         </div>
 
         {/* Image Container */}
-        <div className="bg-card overflow-auto rounded-xl shadow-2xl">
+        <div className="bg-card rounded-overlay overflow-auto shadow-2xl">
           <img
             src={imageUrl}
             alt={altText}

@@ -249,11 +249,11 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
       />
 
       {/* Card container */}
-      <div className="border-border bg-card relative z-10 w-full max-w-md rounded-2xl border p-6 shadow-2xl">
+      <div className="border-border bg-card rounded-overlay relative z-10 w-full max-w-md border p-6 shadow-2xl">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
+            <div className="bg-primary-light text-primary rounded-surface flex size-9 items-center justify-center">
               <KeyRound className="size-5" />
             </div>
             <h3 className="text-foreground text-lg font-bold">Quên mật khẩu</h3>
@@ -262,7 +262,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
             type="button"
             onClick={handleClose}
             aria-label="Đóng"
-            className="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-surface cursor-pointer p-1.5 transition-colors"
           >
             <X className="size-5" />
           </button>
@@ -317,7 +317,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
         {step === 'otp' && (
           <form onSubmit={handleResetSubmit} className="mt-4 flex flex-col gap-4">
             {/* Alert banner */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
+            <div className="rounded-overlay flex items-start gap-2.5 border border-[#DCFCE7] bg-[#F0FDF4] p-3.5 text-[#15803D]">
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
               <p className="text-xs leading-relaxed sm:text-sm">
                 Mã xác thực đã được gửi tới{' '}
@@ -479,7 +479,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
         {/* Step 3: Success */}
         {step === 'success' && (
           <div className="mt-4 flex flex-col items-center py-4 text-center">
-            <div className="bg-primary-light text-primary flex size-16 items-center justify-center rounded-full">
+            <div className="bg-primary-light text-primary rounded-pill flex size-16 items-center justify-center">
               <CheckCircle2 className="text-primary size-10" />
             </div>
             <h4 className="text-foreground mt-4 text-lg font-bold">Đặt lại mật khẩu thành công!</h4>

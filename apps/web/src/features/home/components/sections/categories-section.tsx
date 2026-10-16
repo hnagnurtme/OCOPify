@@ -33,7 +33,7 @@ export function CategoriesSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="h-44 w-full animate-pulse rounded-3xl bg-slate-200/50" />
+        <div className="rounded-overlay h-44 w-full animate-pulse bg-slate-200/50" />
       </section>
     );
   }
@@ -57,9 +57,9 @@ export function CategoriesSection() {
             <Link
               key={cat.id}
               to={`/catalog?category=${cat.slug}`}
-              className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 group relative flex flex-col items-center justify-center rounded-2xl border p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 rounded-overlay group relative flex flex-col items-center justify-center border p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
             >
-              <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs flex size-14 items-center justify-center rounded-2xl transition-all duration-300">
+              <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs rounded-overlay flex size-14 items-center justify-center transition-all duration-300">
                 {getCategoryIcon(cat.slug)}
               </div>
 

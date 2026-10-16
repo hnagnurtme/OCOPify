@@ -52,7 +52,7 @@ export function ProductDetailPage() {
           </p>
           <Link
             to="/"
-            className="mt-6 rounded-xl bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay mt-6 bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
           >
             Quay lại trang chủ
           </Link>

@@ -22,7 +22,7 @@ export function SegmentedControl({
   value,
 }: SegmentedControlProps) {
   return (
-    <div className={cn('bg-muted border-border flex rounded-xl border p-1', className)}>
+    <div className={cn('bg-muted border-border rounded-overlay flex border p-1', className)}>
       {options.map((option) => {
         const isSelected = option.value === value;
 
@@ -35,7 +35,7 @@ export function SegmentedControl({
               onValueChange(option.value);
             }}
             className={cn(
-              'flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all',
+              'rounded-surface flex flex-1 cursor-pointer items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-all',
               isSelected
                 ? 'bg-card text-primary shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',

@@ -68,7 +68,7 @@ export function ProductCard({
   return (
     <div
       className={cn(
-        'bg-surface-subtlest border-border/60 hover:border-primary/30 group relative flex flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-md',
+        'bg-surface-subtlest border-border/60 hover:border-primary/30 rounded-overlay group relative flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1 hover:shadow-md',
         className,
       )}
     >
@@ -159,7 +159,7 @@ export function ProductCard({
           <Link
             to={`/products/${product.slug}`}
             onClick={handleClick}
-            className="bg-primary-light text-primary hover:bg-primary flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors hover:text-white"
+            className="bg-primary-light text-primary hover:bg-primary rounded-surface flex w-full items-center justify-center gap-1.5 py-2 text-xs font-semibold transition-colors hover:text-white"
           >
             <ShoppingCart className="size-3.5" />
             <span>{t('product.addToCart')}</span>

@@ -18,7 +18,7 @@ export function VendorVouchersCarousel({ vouchers, isLoading }: VendorVouchersCa
         <div className="bg-muted/60 mb-3 h-6 w-36 animate-pulse rounded" />
         <div className="flex gap-4 overflow-x-auto pb-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-20 w-60 shrink-0 animate-pulse rounded-md bg-gray-100" />
+            <div key={i} className="rounded-control h-20 w-60 shrink-0 animate-pulse bg-gray-100" />
           ))}
         </div>
       </div>

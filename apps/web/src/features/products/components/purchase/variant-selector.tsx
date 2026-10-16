@@ -30,7 +30,7 @@ export function VariantSelector({ variants, selectedVariantId, onSelect }: Varia
                 onSelect(v);
               }}
               className={cn(
-                'relative flex flex-col items-center justify-center rounded-xl px-4 py-2 text-center transition-all duration-150',
+                'rounded-overlay relative flex flex-col items-center justify-center px-4 py-2 text-center transition-all duration-150',
                 isSelected
                   ? 'border-primary bg-primary/5 text-primary ring-primary/20 shadow-2xs border-2 font-semibold ring-2'
                   : 'border-border bg-card text-foreground hover:border-primary/50 border',
@@ -39,7 +39,7 @@ export function VariantSelector({ variants, selectedVariantId, onSelect }: Varia
               <div className="flex items-center gap-1.5 text-sm font-medium">
                 <span>{v.name}</span>
                 {isSelected && (
-                  <span className="bg-primary text-primary-foreground flex size-4 items-center justify-center rounded-full">
+                  <span className="bg-primary text-primary-foreground rounded-pill flex size-4 items-center justify-center">
                     <Check className="size-2.5 stroke-[3]" />
                   </span>
                 )}

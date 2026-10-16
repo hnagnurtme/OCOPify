@@ -11,7 +11,7 @@ export function StoriesSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+        <div className="rounded-overlay h-72 w-full animate-pulse bg-slate-200/50" />
       </section>
     );
   }
@@ -56,7 +56,7 @@ export function StoriesSection() {
           return (
             <article
               key={story.id}
-              className="border-border/80 shadow-xs hover:border-primary/40 group flex flex-col overflow-hidden rounded-2xl border bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="border-border/80 shadow-xs hover:border-primary/40 rounded-overlay group flex flex-col overflow-hidden border bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
               {/* Cover Image 16:9 matching Figma */}
               <Link

@@ -15,7 +15,7 @@ export function FeaturedProductsSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="h-80 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+        <div className="rounded-overlay h-80 w-full animate-pulse bg-slate-200/50" />
       </section>
     );
   }
@@ -60,7 +60,7 @@ export function FeaturedProductsSection() {
           return (
             <div
               key={item.id}
-              className="border-border/70 bg-surface-subtlest shadow-xs hover:border-primary/40 group flex flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="border-border/70 bg-surface-subtlest shadow-xs hover:border-primary/40 rounded-overlay group flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
               {/* 16:9 Image Container */}
               <Link
@@ -82,7 +82,7 @@ export function FeaturedProductsSection() {
 
                 {/* Badge OCOP 5 Sao Quốc Gia matching Figma */}
                 <div className="absolute left-3 top-3">
-                  <span className="bg-gold-light text-gold-text shadow-2xs inline-flex items-center gap-1 rounded-full border border-amber-300/80 px-3 py-1 text-xs font-bold">
+                  <span className="bg-gold-light text-gold-text shadow-2xs rounded-pill inline-flex items-center gap-1 border border-amber-300/80 px-3 py-1 text-xs font-bold">
                     {t('featuredProducts.starBadge')}
                   </span>
                 </div>
@@ -103,13 +103,13 @@ export function FeaturedProductsSection() {
                 {/* Tags row matching Figma */}
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   {originObj?.provinceName && (
-                    <span className="border-border text-2xs inline-flex items-center gap-1 rounded-md border bg-white px-2.5 py-1 font-medium text-slate-700">
+                    <span className="border-border text-2xs rounded-control inline-flex items-center gap-1 border bg-white px-2.5 py-1 font-medium text-slate-700">
                       <MapPin className="text-primary size-3" />
                       <span>{originObj.provinceName}</span>
                     </span>
                   )}
                   {item.vendor.displayName && (
-                    <span className="border-border text-2xs inline-flex items-center gap-1 rounded-md border bg-white px-2.5 py-1 font-medium text-slate-700">
+                    <span className="border-border text-2xs rounded-control inline-flex items-center gap-1 border bg-white px-2.5 py-1 font-medium text-slate-700">
                       <Store className="text-primary size-3" />
                       <span>{item.vendor.displayName}</span>
                     </span>
@@ -129,7 +129,7 @@ export function FeaturedProductsSection() {
 
                   <Link
                     to={`/products/${item.slug}`}
-                    className="bg-primary shadow-2xs hover:bg-primary-hover rounded-lg px-4 py-2 text-xs font-bold text-white transition-colors"
+                    className="bg-primary shadow-2xs hover:bg-primary-hover rounded-surface px-4 py-2 text-xs font-bold text-white transition-colors"
                   >
                     {t('featuredProducts.viewDetail')}
                   </Link>

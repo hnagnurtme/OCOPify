@@ -28,7 +28,10 @@ export function VendorCollectionsList({
     return (
       <div className="grid grid-cols-1 gap-6 py-4 md:grid-cols-2">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="aspect-[16/11] w-full animate-pulse rounded-lg bg-gray-100" />
+          <div
+            key={i}
+            className="rounded-surface aspect-[16/11] w-full animate-pulse bg-gray-100"
+          />
         ))}
       </div>
     );

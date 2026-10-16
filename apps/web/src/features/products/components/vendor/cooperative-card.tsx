@@ -56,13 +56,13 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
   };
 
   return (
-    <div className="border-border bg-card shadow-xs flex flex-col justify-between gap-4 rounded-2xl border p-5 md:flex-row md:items-center">
+    <div className="border-border bg-card shadow-xs rounded-overlay flex flex-col justify-between gap-4 border p-5 md:flex-row md:items-center">
       {/* Left: Cooperative Profile */}
       <div className="flex items-center gap-4">
         {/* Avatar / Logo */}
-        <div className="border-border relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-emerald-50">
+        <div className="border-border rounded-pill relative flex size-14 shrink-0 items-center justify-center overflow-hidden border bg-emerald-50">
           <img src={logoUrl} alt={vendorName} className="h-full w-full object-cover" />
-          <span className="shadow-xs absolute bottom-0 right-0 flex size-4 items-center justify-center rounded-full bg-emerald-600 text-white">
+          <span className="shadow-xs rounded-pill absolute bottom-0 right-0 flex size-4 items-center justify-center bg-emerald-600 text-white">
             <CheckCircle2 className="size-3 stroke-[3]" />
           </span>
         </div>
@@ -72,7 +72,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-foreground text-base font-bold sm:text-lg">{vendorName}</h3>
             {product.ocopStarRating && (
-              <span className="text-2xs rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
+              <span className="text-2xs rounded-pill border border-amber-300 bg-amber-50 px-2 py-0.5 font-bold text-amber-700">
                 OCOP {product.ocopStarRating} Sao
               </span>
             )}
@@ -98,7 +98,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
         <button
           type="button"
           onClick={handleConsult}
-          className="shadow-2xs flex items-center gap-2 rounded-xl border border-[#15803D] bg-white px-4 py-2.5 text-xs font-bold text-[#15803D] transition-colors hover:bg-emerald-50 active:scale-95"
+          className="shadow-2xs rounded-overlay flex items-center gap-2 border border-[#15803D] bg-white px-4 py-2.5 text-xs font-bold text-[#15803D] transition-colors hover:bg-emerald-50 active:scale-95"
         >
           <MessageSquare className="size-4" />
           <span>{t('vendor.consult')}</span>
@@ -106,7 +106,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
 
         <Link
           to={`/vendors/${product.vendor.slug}`}
-          className="shadow-2xs flex items-center gap-2 rounded-xl bg-[#15803D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#166534] active:scale-95"
+          className="shadow-2xs rounded-overlay flex items-center gap-2 bg-[#15803D] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#166534] active:scale-95"
         >
           <Store className="size-4" />
           <span>{t('vendor.visitShop')}</span>

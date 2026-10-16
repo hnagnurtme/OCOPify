@@ -48,7 +48,7 @@ export function VendorSidebarFilter({
         {isLoadingCategories ? (
           <div className="space-y-2">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-8 w-full animate-pulse rounded-md bg-gray-100" />
+              <div key={i} className="rounded-control h-8 w-full animate-pulse bg-gray-100" />
             ))}
           </div>
         ) : (
@@ -59,7 +59,7 @@ export function VendorSidebarFilter({
               onClick={() => {
                 onSelectCategory(undefined);
               }}
-              className={`flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+              className={`rounded-control flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                 selectedCategorySlug === undefined
                   ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                   : 'text-gray-700 hover:bg-gray-100'
@@ -79,7 +79,7 @@ export function VendorSidebarFilter({
                   onClick={() => {
                     onSelectCategory(cat.slug);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                  className={`rounded-control flex w-full items-center justify-between gap-2 px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                     isSelected
                       ? 'bg-[#E8F5E9] font-bold text-[#1E4D2B]'
                       : 'text-gray-700 hover:bg-gray-100'
@@ -111,7 +111,7 @@ export function VendorSidebarFilter({
                 setMinInput(e.target.value);
               }}
               placeholder="₫ Tối thiểu"
-              className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
+              className="rounded-control w-full border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
             />
             <span className="font-semibold text-gray-400">-</span>
             <input
@@ -123,13 +123,13 @@ export function VendorSidebarFilter({
                 setMaxInput(e.target.value);
               }}
               placeholder="₫ Tối đa"
-              className="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
+              className="rounded-control w-full border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#1E4D2B]"
             />
           </div>
 
           <button
             type="submit"
-            className="shadow-2xs w-full rounded-md bg-[#1E4D2B] py-2 text-xs font-semibold text-white transition-colors hover:bg-[#163820]"
+            className="shadow-2xs rounded-control w-full bg-[#1E4D2B] py-2 text-xs font-semibold text-white transition-colors hover:bg-[#163820]"
           >
             {t('sidebar.apply')}
           </button>

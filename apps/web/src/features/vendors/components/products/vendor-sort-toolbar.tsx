@@ -31,7 +31,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={() => {
           onSortChange('popular');
         }}
-        className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
           currentSort === 'popular'
             ? 'bg-[#1E4D2B] text-white'
             : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -46,7 +46,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={() => {
           onSortChange('newest');
         }}
-        className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
           currentSort === 'newest'
             ? 'bg-[#1E4D2B] text-white'
             : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -61,7 +61,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
         onClick={() => {
           onSortChange('bestselling');
         }}
-        className={`rounded-md px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
           currentSort === 'bestselling'
             ? 'bg-[#1E4D2B] text-white'
             : 'border border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
@@ -74,7 +74,7 @@ export function VendorSortToolbar({ currentSort, onSortChange }: VendorSortToolb
       <button
         type="button"
         onClick={handlePriceClick}
-        className={`flex items-center gap-1 rounded-md border px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+        className={`rounded-control flex items-center gap-1 border px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
           isPriceActive
             ? 'border-[#1E4D2B] bg-[#1E4D2B] text-white'
             : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'

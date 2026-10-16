@@ -21,7 +21,7 @@ export function VendorCollectionHero({ collection, vendorSlug }: VendorCollectio
   const vendorName = collection.vendor.displayName;
 
   return (
-    <div className="relative mb-8 overflow-hidden rounded-lg bg-gray-950 text-white shadow-sm">
+    <div className="rounded-surface relative mb-8 overflow-hidden bg-gray-950 text-white shadow-sm">
       {/* Background Banner */}
       <img
         src={coverUrl}

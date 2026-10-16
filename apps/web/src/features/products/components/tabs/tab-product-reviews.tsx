@@ -67,7 +67,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
   return (
     <div className="space-y-6">
       {/* Reviews Summary & Filter Header */}
-      <div className="border-border bg-card shadow-xs flex flex-col gap-6 rounded-2xl border p-6 lg:flex-row lg:items-center">
+      <div className="border-border bg-card shadow-xs rounded-overlay flex flex-col gap-6 border p-6 lg:flex-row lg:items-center">
         {/* Left: Overall Score */}
         <div className="border-border flex flex-col items-center justify-center pr-0 lg:border-r lg:pr-8">
           <div className="flex items-baseline gap-1 text-3xl font-extrabold text-amber-500 sm:text-4xl">
@@ -93,7 +93,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
               handleFilterClick(undefined, undefined);
             }}
             className={cn(
-              'rounded-xl px-4 py-2 text-xs font-semibold transition-all',
+              'rounded-overlay px-4 py-2 text-xs font-semibold transition-all',
               isAllActive
                 ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
                 : 'border-border bg-card text-foreground hover:bg-muted/50 border',
@@ -114,7 +114,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
                   handleFilterClick(star, undefined);
                 }}
                 className={cn(
-                  'rounded-xl px-4 py-2 text-xs font-semibold transition-all',
+                  'rounded-overlay px-4 py-2 text-xs font-semibold transition-all',
                   isStarActive
                     ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
                     : 'border-border bg-card text-foreground hover:bg-muted/50 border',
@@ -133,7 +133,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
                 handleFilterClick(undefined, true);
               }}
               className={cn(
-                'rounded-xl px-4 py-2 text-xs font-semibold transition-all',
+                'rounded-overlay px-4 py-2 text-xs font-semibold transition-all',
                 selectedHasMedia === true
                   ? 'shadow-2xs border border-amber-500 bg-amber-50 text-amber-700'
                   : 'border-border bg-card text-foreground hover:bg-muted/50 border',
@@ -208,7 +208,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
     <div className="py-5">
       <div className="flex items-start gap-3">
         {/* Reviewer Avatar */}
-        <div className="border-border bg-muted flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border">
+        <div className="border-border bg-muted rounded-pill flex size-10 shrink-0 items-center justify-center overflow-hidden border">
           {review.reviewerAvatarUrl ? (
             <img
               src={review.reviewerAvatarUrl}
@@ -272,7 +272,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
                   onClick={() => {
                     onPreviewMedia(item);
                   }}
-                  className="border-border group relative aspect-square size-16 cursor-pointer overflow-hidden rounded-xl border bg-black/5 hover:opacity-90"
+                  className="border-border rounded-overlay group relative aspect-square size-16 cursor-pointer overflow-hidden border bg-black/5 hover:opacity-90"
                 >
                   <img
                     src={item.thumbnailUrl ?? item.url}
@@ -294,7 +294,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
 
           {/* Vendor Reply Banner */}
           {review.vendorReply && (
-            <div className="bg-muted/40 mt-3 rounded-xl border-l-4 border-[#15803D] p-3 text-xs">
+            <div className="bg-muted/40 rounded-overlay mt-3 border-l-4 border-[#15803D] p-3 text-xs">
               <div className="flex items-center gap-1.5 font-bold text-[#15803D]">
                 <MessageSquare className="size-3.5" />
                 <span>{t('reviews.vendorReply')}</span>

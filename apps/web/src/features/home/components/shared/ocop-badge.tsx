@@ -58,7 +58,7 @@ export function OcopBadge({
   return (
     <span
       className={cn(
-        'shadow-2xs backdrop-blur-xs inline-flex items-center rounded-full border transition-colors',
+        'shadow-2xs backdrop-blur-xs rounded-pill inline-flex items-center border transition-colors',
         colorClasses,
         sizeClasses[size],
         className,

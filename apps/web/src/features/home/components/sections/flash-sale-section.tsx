@@ -16,7 +16,7 @@ export function FlashSaleSection() {
   if (isCampaignLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+        <div className="rounded-overlay h-72 w-full animate-pulse bg-slate-200/50" />
       </section>
     );
   }
@@ -57,7 +57,7 @@ export function FlashSaleSection() {
               (slotId) => (
                 <div
                   key={slotId}
-                  className="aspect-square animate-pulse rounded-xl bg-slate-200/60"
+                  className="rounded-overlay aspect-square animate-pulse bg-slate-200/60"
                 />
               ),
             )}

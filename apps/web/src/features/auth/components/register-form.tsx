@@ -43,7 +43,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
               autoComplete="name"
               placeholder="Nguyễn Văn A"
               error={errors.fullName?.message}
-              className="h-11 rounded-xl pl-10"
+              className="rounded-overlay h-11 pl-10"
             />
           </div>
         </div>
@@ -66,7 +66,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
                 autoComplete="tel"
                 placeholder="09xx xxx xxx"
                 error={errors.phoneNumber?.message}
-                className="h-11 rounded-xl pl-10"
+                className="rounded-overlay h-11 pl-10"
               />
             </div>
           </div>
@@ -87,7 +87,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
                 autoComplete="email"
                 placeholder="email@ocop.vn"
                 error={errors.email?.message}
-                className="h-11 rounded-xl pl-10"
+                className="rounded-overlay h-11 pl-10"
               />
             </div>
           </div>
@@ -109,7 +109,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
               autoComplete="new-password"
               placeholder="Tạo mật khẩu"
               error={errors.password?.message}
-              className="h-11 rounded-xl pl-10 pr-10"
+              className="rounded-overlay h-11 pl-10 pr-10"
             />
             <button
               type="button"
@@ -164,7 +164,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
           type="submit"
           variant="primary"
           isLoading={isSubmitting}
-          className="bg-primary hover:bg-primary-hover text-primary-foreground flex h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold"
+          className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-overlay flex h-11 w-full items-center justify-center gap-2 font-semibold"
         >
           {isSubmitting ? (
             <span>Đang xử lý...</span>
@@ -184,7 +184,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       <Button
         type="button"
         variant="secondary"
-        className="border-border h-11 w-full gap-2 rounded-xl border"
+        className="border-border rounded-overlay h-11 w-full gap-2 border"
       >
         <GoogleIcon className="size-4" />
         <span>Đăng nhập bằng Google</span>

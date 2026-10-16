@@ -141,7 +141,7 @@ export function VendorDetailPage() {
           </p>
           <Link
             to="/"
-            className="mt-6 rounded-xl bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
+            className="rounded-overlay mt-6 bg-[#15803D] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534]"
           >
             Quay lại trang chủ
           </Link>
@@ -206,7 +206,7 @@ export function VendorDetailPage() {
                       {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                         <div
                           key={i}
-                          className="bg-muted/50 aspect-[3/4] animate-pulse rounded-2xl"
+                          className="bg-muted/50 rounded-overlay aspect-[3/4] animate-pulse"
                         />
                       ))}
                     </div>
@@ -260,7 +260,10 @@ export function VendorDetailPage() {
                 {isProductsLoading ? (
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
-                      <div key={i} className="bg-muted/50 aspect-[3/4] animate-pulse rounded-2xl" />
+                      <div
+                        key={i}
+                        className="bg-muted/50 rounded-overlay aspect-[3/4] animate-pulse"
+                      />
                     ))}
                   </div>
                 ) : !productsData?.items || productsData.items.length === 0 ? (

@@ -11,7 +11,7 @@ export function VendorsSection() {
   if (isLoading) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <div className="h-72 w-full animate-pulse rounded-2xl bg-slate-200/50" />
+        <div className="rounded-overlay h-72 w-full animate-pulse bg-slate-200/50" />
       </section>
     );
   }
@@ -70,11 +70,11 @@ export function VendorsSection() {
           return (
             <div
               key={v.id}
-              className="border-border/80 shadow-xs hover:border-primary/40 group flex flex-col rounded-2xl border bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="border-border/80 shadow-xs hover:border-primary/40 rounded-overlay group flex flex-col border bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
             >
               {/* Header with Circular Logo matching Figma */}
               <div className="flex items-center gap-3.5">
-                <div className="border-border flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-slate-50">
+                <div className="border-border rounded-pill flex size-12 shrink-0 items-center justify-center overflow-hidden border bg-slate-50">
                   {logoUrl ? (
                     <img src={logoUrl} alt={v.displayName} className="h-full w-full object-cover" />
                   ) : (
@@ -109,11 +109,11 @@ export function VendorsSection() {
 
               {/* Dynamic Badges directly from backend DTO */}
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="bg-primary-light text-primary rounded-md px-2.5 py-1 text-xs font-semibold">
+                <span className="bg-primary-light text-primary rounded-control px-2.5 py-1 text-xs font-semibold">
                   {t('vendors.productsCount', { count: v.publishedProductCount })}
                 </span>
                 {v.fiveStarProductCount > 0 && (
-                  <span className="bg-gold-light text-gold-text rounded-md px-2.5 py-1 text-xs font-semibold">
+                  <span className="bg-gold-light text-gold-text rounded-control px-2.5 py-1 text-xs font-semibold">
                     {t('vendors.fiveStarCount', { count: v.fiveStarProductCount })}
                   </span>
                 )}
@@ -124,7 +124,7 @@ export function VendorsSection() {
                 {['preview-1', 'preview-2', 'preview-3'].map((slotId) => (
                   <div
                     key={slotId}
-                    className="border-border/50 aspect-square overflow-hidden rounded-xl border bg-slate-100"
+                    className="border-border/50 rounded-overlay aspect-square overflow-hidden border bg-slate-100"
                   >
                     {coverUrl ? (
                       <img
@@ -144,7 +144,7 @@ export function VendorsSection() {
               {/* Bottom Action matching Figma */}
               <Link
                 to={`/vendors/${v.slug}`}
-                className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-colors"
+                className="bg-surface-subtlest text-foreground hover:bg-primary-light hover:text-primary rounded-overlay mt-4 flex w-full items-center justify-center gap-2 py-2.5 text-xs font-bold transition-colors"
               >
                 <span>{t('vendors.viewStore')}</span>
                 <Store className="size-4" />
