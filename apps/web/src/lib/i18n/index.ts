@@ -7,6 +7,7 @@ import enCompliance from '@/lib/i18n/locales/en/compliance.json';
 import enHome from '@/lib/i18n/locales/en/home.json';
 import enNav from '@/lib/i18n/locales/en/nav.json';
 import enProduct from '@/lib/i18n/locales/en/product.json';
+import enVendor from '@/lib/i18n/locales/en/vendor.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
@@ -14,6 +15,7 @@ import viCompliance from '@/lib/i18n/locales/vi/compliance.json';
 import viHome from '@/lib/i18n/locales/vi/home.json';
 import viNav from '@/lib/i18n/locales/vi/nav.json';
 import viProduct from '@/lib/i18n/locales/vi/product.json';
+import viVendor from '@/lib/i18n/locales/vi/vendor.json';
 import viVendorOnboarding from '@/lib/i18n/locales/vi/vendorOnboarding.json';
 
 export const defaultNS = 'auth';
@@ -26,6 +28,7 @@ export const resources = {
     home: viHome,
     nav: viNav,
     product: viProduct,
+    vendor: viVendor,
     vendorOnboarding: viVendorOnboarding,
   },
   en: {
@@ -35,6 +38,7 @@ export const resources = {
     home: enHome,
     nav: enNav,
     product: enProduct,
+    vendor: enVendor,
     vendorOnboarding: enVendorOnboarding,
   },
 } as const;

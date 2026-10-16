@@ -1,13 +1,38 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, ilike, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { auditLogs } from '@/core/database/schema/audit-logs.js';
+import { categories } from '@/core/database/schema/categories.js';
 import { mediaAssets } from '@/core/database/schema/media-assets.js';
+import { productCertifications } from '@/core/database/schema/product-certifications.js';
+import { productImages } from '@/core/database/schema/product-images.js';
+import { productVariants } from '@/core/database/schema/product-variants.js';
+import { products } from '@/core/database/schema/products.js';
 import { provinces } from '@/core/database/schema/provinces.js';
 import { regions } from '@/core/database/schema/regions.js';
+import { stories } from '@/core/database/schema/stories.js';
 import { vendorApplications } from '@/core/database/schema/vendor-applications.js';
+import {
+  vendorCollectionProducts,
+  vendorCollections,
+} from '@/core/database/schema/vendor-collections.js';
+import { vendorVouchers } from '@/core/database/schema/vendor-vouchers.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 
 import {
@@ -92,6 +117,10 @@ export class VendorsRepository {
         coverAsset: this.coverAlias,
         province: provinces,
         region: regions,
+        ratingAverage: sql<
+          number | null
+        >`(SELECT round(avg(pr.rating)::numeric, 1)::float FROM public.products_reviews pr JOIN public.products p ON p.id = pr.product_id WHERE p.vendor_id = ${vendors.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
+        ratingCount: sql<number>`(SELECT count(*)::int FROM public.products_reviews pr JOIN public.products p ON p.id = pr.product_id WHERE p.vendor_id = ${vendors.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
       })
       .from(vendors)
       .leftJoin(this.logoAlias, eq(vendors.logoAssetId, this.logoAlias.id))
@@ -116,6 +145,10 @@ export class VendorsRepository {
         coverAsset: this.coverAlias,
         province: provinces,
         region: regions,
+        ratingAverage: sql<
+          number | null
+        >`(SELECT round(avg(pr.rating)::numeric, 1)::float FROM public.products_reviews pr JOIN public.products p ON p.id = pr.product_id WHERE p.vendor_id = ${vendors.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
+        ratingCount: sql<number>`(SELECT count(*)::int FROM public.products_reviews pr JOIN public.products p ON p.id = pr.product_id WHERE p.vendor_id = ${vendors.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
       })
       .from(vendors)
       .leftJoin(this.logoAlias, eq(vendors.logoAssetId, this.logoAlias.id))
@@ -257,5 +290,333 @@ export class VendorsRepository {
       .where(and(eq(vendors.id, id), isNull(vendors.deletedAt)))
       .returning();
     return updated ?? null;
+  }
+
+  /** Lấy danh sách Voucher còn hiệu lực của gian hàng theo Slug */
+  async findActiveVouchersByVendorSlug(
+    slug: string,
+    tx: Tx,
+  ): Promise<(typeof vendorVouchers.$inferSelect)[]> {
+    const now = new Date();
+    return tx
+      .select({ voucher: vendorVouchers })
+      .from(vendorVouchers)
+      .innerJoin(vendors, eq(vendorVouchers.vendorId, vendors.id))
+      .where(
+        and(
+          eq(vendors.slug, slug),
+          eq(vendors.isActive, true),
+          eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+          isNull(vendors.deletedAt),
+          eq(vendorVouchers.isActive, true),
+          gt(vendorVouchers.expiresAt, now),
+          isNull(vendorVouchers.deletedAt),
+        ),
+      )
+      .orderBy(asc(vendorVouchers.expiresAt), desc(vendorVouchers.createdAt))
+      .then((rows) => rows.map((r) => r.voucher));
+  }
+
+  /** Lấy danh sách bộ sưu tập của gian hàng kèm số lượng & preview ảnh sản phẩm */
+  async findCollectionsByVendorSlug(
+    slug: string,
+    page: number,
+    limit: number,
+    tx: Tx,
+  ): Promise<{
+    items: {
+      collection: typeof vendorCollections.$inferSelect;
+      coverAsset: typeof mediaAssets.$inferSelect | null;
+      productCount: number;
+      previewThumbnailKeys: string[];
+    }[];
+    total: number;
+  }> {
+    const whereClause = and(
+      eq(vendors.slug, slug),
+      eq(vendors.isActive, true),
+      eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+      isNull(vendors.deletedAt),
+      eq(vendorCollections.isActive, true),
+      isNull(vendorCollections.deletedAt),
+    );
+
+    const [totalResult] = await tx
+      .select({ val: count() })
+      .from(vendorCollections)
+      .innerJoin(vendors, eq(vendorCollections.vendorId, vendors.id))
+      .where(whereClause);
+
+    const total = totalResult?.val ?? 0;
+    const offset = (page - 1) * limit;
+
+    const collections = await tx
+      .select({
+        collection: vendorCollections,
+        coverAsset: mediaAssets,
+        productCount: sql<number>`(SELECT count(*)::int FROM public.vendor_collection_products vcp JOIN public.products p ON p.id = vcp.product_id WHERE vcp.collection_id = ${vendorCollections.id} AND public.catalog_product_is_public(p.id))`,
+      })
+      .from(vendorCollections)
+      .innerJoin(vendors, eq(vendorCollections.vendorId, vendors.id))
+      .leftJoin(mediaAssets, eq(vendorCollections.coverAssetId, mediaAssets.id))
+      .where(whereClause)
+      .orderBy(asc(vendorCollections.sortOrder), desc(vendorCollections.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    const items = await Promise.all(
+      collections.map(async (row) => {
+        const prodThumbnails = await tx
+          .select({ storageKey: mediaAssets.storageKey })
+          .from(vendorCollectionProducts)
+          .innerJoin(products, eq(vendorCollectionProducts.productId, products.id))
+          .innerJoin(productImages, eq(products.id, productImages.productId))
+          .innerJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
+          .where(
+            and(
+              eq(vendorCollectionProducts.collectionId, row.collection.id),
+              eq(productImages.sortOrder, 0),
+              isNull(productImages.deletedAt),
+              eq(mediaAssets.visibility, 'PUBLIC'),
+              eq(mediaAssets.status, 'PUBLISHED'),
+              isNull(mediaAssets.deletedAt),
+            ),
+          )
+          .orderBy(asc(vendorCollectionProducts.sortOrder))
+          .limit(4);
+
+        return {
+          collection: row.collection,
+          coverAsset: row.coverAsset,
+          productCount: row.productCount,
+          previewThumbnailKeys: prodThumbnails.map((t) => t.storageKey),
+        };
+      }),
+    );
+
+    return { items, total };
+  }
+
+  /** Lấy chi tiết bộ sưu tập kèm danh sách sản phẩm phân trang và các bộ sưu tập khác */
+  async findCollectionDetail(
+    vendorSlug: string,
+    collectionSlug: string,
+    page: number,
+    limit: number,
+    tx: Tx,
+  ): Promise<{
+    collection: typeof vendorCollections.$inferSelect;
+    coverAsset: typeof mediaAssets.$inferSelect | null;
+    vendor: typeof vendors.$inferSelect;
+    productCount: number;
+    productRows: {
+      product: typeof products.$inferSelect;
+      thumbnailAsset: typeof mediaAssets.$inferSelect | null;
+      defaultVariant: typeof productVariants.$inferSelect;
+      currentCertification: typeof productCertifications.$inferSelect;
+      province: typeof provinces.$inferSelect | null;
+      ratingAverage: number | null;
+      ratingCount: number;
+    }[];
+    productsTotal: number;
+    otherCollections: {
+      collection: typeof vendorCollections.$inferSelect;
+      coverAsset: typeof mediaAssets.$inferSelect | null;
+      productCount: number;
+    }[];
+  } | null> {
+    const [found] = await tx
+      .select({
+        collection: vendorCollections,
+        coverAsset: mediaAssets,
+        vendor: vendors,
+        productCount: sql<number>`(SELECT count(*)::int FROM public.vendor_collection_products vcp JOIN public.products p ON p.id = vcp.product_id WHERE vcp.collection_id = ${vendorCollections.id} AND public.catalog_product_is_public(p.id))`,
+      })
+      .from(vendorCollections)
+      .innerJoin(vendors, eq(vendorCollections.vendorId, vendors.id))
+      .leftJoin(mediaAssets, eq(vendorCollections.coverAssetId, mediaAssets.id))
+      .where(
+        and(
+          eq(vendors.slug, vendorSlug),
+          eq(vendorCollections.slug, collectionSlug),
+          eq(vendors.isActive, true),
+          eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+          isNull(vendors.deletedAt),
+          eq(vendorCollections.isActive, true),
+          isNull(vendorCollections.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!found) return null;
+
+    const offset = (page - 1) * limit;
+    const now = new Date();
+
+    const productConditions = [
+      eq(vendorCollectionProducts.collectionId, found.collection.id),
+      eq(products.status, 'PUBLISHED'),
+      isNull(products.deletedAt),
+      eq(productVariants.isDefault, true),
+      eq(productVariants.isActive, true),
+      gt(productVariants.priceMinor, 0n),
+      isNull(productVariants.deletedAt),
+      eq(productCertifications.isCurrent, true),
+      eq(productCertifications.status, 'VERIFIED'),
+      isNull(productCertifications.deletedAt),
+      lte(productCertifications.issuedAt, now),
+      gt(productCertifications.expiresAt, now),
+    ];
+
+    const [prodTotalResult] = await tx
+      .select({ val: count() })
+      .from(vendorCollectionProducts)
+      .innerJoin(products, eq(vendorCollectionProducts.productId, products.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(and(...productConditions));
+
+    const productsTotal = prodTotalResult?.val ?? 0;
+
+    const prodRows = await tx
+      .select({
+        product: products,
+        thumbnailAsset: this.coverAlias,
+        defaultVariant: productVariants,
+        currentCertification: productCertifications,
+        province: provinces,
+        ratingAverage: sql<
+          number | null
+        >`(SELECT round(avg(pr.rating)::numeric, 1)::float FROM public.products_reviews pr WHERE pr.product_id = ${products.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
+        ratingCount: sql<number>`(SELECT count(*)::int FROM public.products_reviews pr WHERE pr.product_id = ${products.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
+      })
+      .from(vendorCollectionProducts)
+      .innerJoin(products, eq(vendorCollectionProducts.productId, products.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .leftJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .leftJoin(
+        productImages,
+        and(eq(products.id, productImages.productId), eq(productImages.sortOrder, 0)),
+      )
+      .leftJoin(this.coverAlias, eq(productImages.assetId, this.coverAlias.id))
+      .where(and(...productConditions))
+      .orderBy(asc(vendorCollectionProducts.sortOrder), desc(products.publishedAt))
+      .limit(limit)
+      .offset(offset);
+
+    const otherCols = await tx
+      .select({
+        collection: vendorCollections,
+        coverAsset: mediaAssets,
+        productCount: sql<number>`(SELECT count(*)::int FROM public.vendor_collection_products vcp JOIN public.products p ON p.id = vcp.product_id WHERE vcp.collection_id = ${vendorCollections.id} AND public.catalog_product_is_public(p.id))`,
+      })
+      .from(vendorCollections)
+      .leftJoin(mediaAssets, eq(vendorCollections.coverAssetId, mediaAssets.id))
+      .where(
+        and(
+          eq(vendorCollections.vendorId, found.vendor.id),
+          ne(vendorCollections.id, found.collection.id),
+          eq(vendorCollections.isActive, true),
+          isNull(vendorCollections.deletedAt),
+        ),
+      )
+      .orderBy(asc(vendorCollections.sortOrder))
+      .limit(3);
+
+    return {
+      collection: found.collection,
+      coverAsset: found.coverAsset,
+      vendor: found.vendor,
+      productCount: found.productCount,
+      productRows: prodRows,
+      productsTotal,
+      otherCollections: otherCols,
+    };
+  }
+
+  /** Lấy câu chuyện văn hóa OCOP đại diện của gian hàng */
+  async findVendorStory(
+    slug: string,
+    tx: Tx,
+  ): Promise<{
+    story: typeof stories.$inferSelect | null;
+    vendor: typeof vendors.$inferSelect;
+    coverAsset: typeof mediaAssets.$inferSelect | null;
+  } | null> {
+    const [foundVendor] = await tx
+      .select({ vendor: vendors })
+      .from(vendors)
+      .where(
+        and(
+          eq(vendors.slug, slug),
+          eq(vendors.isActive, true),
+          eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+          isNull(vendors.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!foundVendor) return null;
+
+    const [storyRow] = await tx
+      .select({
+        story: stories,
+        coverAsset: mediaAssets,
+      })
+      .from(stories)
+      .leftJoin(mediaAssets, eq(stories.coverAssetId, mediaAssets.id))
+      .where(
+        and(
+          eq(stories.vendorId, foundVendor.vendor.id),
+          eq(stories.status, 'PUBLISHED'),
+          isNull(stories.deletedAt),
+        ),
+      )
+      .orderBy(desc(stories.isFeatured), desc(stories.publishedAt))
+      .limit(1);
+
+    return {
+      story: storyRow?.story ?? null,
+      vendor: foundVendor.vendor,
+      coverAsset: storyRow?.coverAsset ?? null,
+    };
+  }
+
+  async findCategoriesByVendorSlug(
+    slug: string,
+    tx: Tx,
+  ): Promise<{ id: string; name: string; slug: string; productCount: number }[]> {
+    const rows = await tx
+      .select({
+        id: categories.id,
+        name: categories.name,
+        slug: categories.slug,
+        productCount: count(products.id),
+      })
+      .from(categories)
+      .innerJoin(products, eq(products.categoryId, categories.id))
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .where(
+        and(
+          eq(vendors.slug, slug),
+          eq(vendors.isActive, true),
+          eq(vendors.operationalStatus, 'READY_FOR_SALE'),
+          isNull(vendors.deletedAt),
+          eq(products.status, 'PUBLISHED'),
+          isNull(products.deletedAt),
+          eq(categories.isActive, true),
+          isNull(categories.deletedAt),
+        ),
+      )
+      .groupBy(categories.id, categories.name, categories.slug, categories.sortOrder)
+      .orderBy(asc(categories.sortOrder), asc(categories.name));
+
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      slug: r.slug,
+      productCount: r.productCount,
+    }));
   }
 }

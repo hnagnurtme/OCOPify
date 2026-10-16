@@ -90,3 +90,14 @@ export type {
 
 export { productReviews } from './product-reviews.js';
 export type { ProductReview, NewProductReview, ReviewMediaItem } from './product-reviews.js';
+
+export { vendorVouchers } from './vendor-vouchers.js';
+export type { NewVendorVoucher, VendorVoucher, VoucherDiscountType } from './vendor-vouchers.js';
+
+export { vendorCollections, vendorCollectionProducts } from './vendor-collections.js';
+export type {
+  NewVendorCollection,
+  NewVendorCollectionProduct,
+  VendorCollection,
+  VendorCollectionProduct,
+} from './vendor-collections.js';

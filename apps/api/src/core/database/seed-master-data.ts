@@ -420,14 +420,20 @@ async function main() {
           displayName: s.store_name,
           slug: vendorSlug,
           taxId: s.tax_id ?? `0100000${String(s.id)}`,
-          hotline: s.contact_phone ?? '0901234567',
-          addressDetail: s.address_detail ?? 'Việt Nam',
-          addressProvince: s.address_province ?? 'Hà Nội',
-          provinceId,
+          hotline: s.contact_phone ?? '1900 6868',
+          legalRepresentativeName: 'Ban Quản Trị HTX',
+          addressProvince: s.address_province,
+          addressDetail: s.address_detail ?? s.address_province,
           operationalStatus: 'READY_FOR_SALE',
+          description: 'Hợp tác xã nông sản đạt chuẩn OCOP quốc gia.',
+          provinceId,
           isActive: true,
           isFeatured,
           featuredSortOrder: s.id,
+          followerCount: s.id === 1 ? 1420 : 350 + s.id * 80,
+          chatResponseRate: s.id === 1 ? 95 : 90 + (s.id % 10),
+          farmerCount: s.id === 1 ? 300 : 50 + s.id * 20,
+          totalSoldCount: s.id === 1 ? 320 : 120 + s.id * 40,
         })
         .onConflictDoUpdate({
           target: schema.vendors.slug,
@@ -436,6 +442,10 @@ async function main() {
             operationalStatus: 'READY_FOR_SALE',
             isActive: true,
             isFeatured,
+            followerCount: s.id === 1 ? 1420 : 350 + s.id * 80,
+            chatResponseRate: s.id === 1 ? 95 : 90 + (s.id % 10),
+            farmerCount: s.id === 1 ? 300 : 50 + s.id * 20,
+            totalSoldCount: s.id === 1 ? 320 : 120 + s.id * 40,
           },
         })
         .returning();
@@ -473,6 +483,7 @@ async function main() {
 
     const insertedProductIds: string[] = [];
     const insertedVariantIds: string[] = [];
+    const primaryAssetIdByProductId = new Map<number, string>();
 
     let countProducts = 0;
     for (const p of masterData.products) {
@@ -570,6 +581,9 @@ async function main() {
           .returning();
 
         if (asset) {
+          if (idx === 0) {
+            primaryAssetIdByProductId.set(p.id, asset.id);
+          }
           await db
             .insert(schema.productImages)
             .values({
@@ -750,56 +764,56 @@ async function main() {
     // H. Seed Stories (Câu chuyện văn hóa OCOP)
     // ------------------------------------------------------------------------
     process.stdout.write(`7. Đang nạp Câu chuyện văn hóa OCOP...\n`);
-    const storiesData = masterData.product_stories;
+    await db.delete(schema.stories);
 
-    for (let i = 0; i < Math.min(6, storiesData.length); i++) {
+    const storiesData = masterData.product_stories;
+    const [fallbackStoryAsset] = await db
+      .select({ id: schema.mediaAssets.id })
+      .from(schema.mediaAssets)
+      .limit(1);
+
+    for (let i = 0; i < storiesData.length; i++) {
       const s = storiesData[i];
       if (!s) continue;
 
       const prodObj = masterData.products.find((p) => p.id === s.product_id);
+      const vendorId = prodObj ? storeIdToVendorId.get(prodObj.store_id) : undefined;
+      const storeObj = prodObj
+        ? masterData.stores.find((st) => st.id === prodObj.store_id)
+        : undefined;
+      const provCode = PROVINCE_MAPPING[storeObj?.address_province ?? ''] ?? 'HN';
+      const provinceId = provinceIdMap.get(provCode);
+
+      const coverAssetId = primaryAssetIdByProductId.get(s.product_id) ?? fallbackStoryAsset?.id;
+      if (!coverAssetId) continue;
+
       const storyTitle = s.title || `Hành trình bản sắc: ${prodObj?.name ?? 'Đặc sản OCOP'}`;
-      const storySlug = `${slugify(storyTitle)}-${String(i + 1)}`;
+      const storySlug = `${slugify(storyTitle)}-${String(s.product_id)}`;
 
-      const coverUrl =
-        'https://cdn.nhandan.vn/images/IvCZyovHroGqKo00FqhL-Lnch3K_Qz4KGQV6Yhj4aR9oKf1PwvCmANQhOKuHdI1Ha0ZSyIkBkAsqd645aW5STqr-NXIVeUlilX5IvCjCMylc-s1e6JjRgQKQEJSNmEag/ruou-ba-kich-sam-cau-tam-dao-1-3821.jpg.webp';
+      const excerpt =
+        (s.cultural_context && s.cultural_context.trim().length > 0
+          ? s.cultural_context.slice(0, 200)
+          : null) ?? 'Khám phá câu chuyện hình thành và tinh hoa truyền thống của đặc sản OCOP.';
+      const bodyContent =
+        `${s.cultural_context ?? ''}\n\n### Quy trình chế biến:\n${s.crafting_process ?? ''}\n\n### Vùng nguyên liệu:\n${s.ingredients_origin ?? ''}`.trim();
+      const body = bodyContent.length > 0 ? bodyContent : excerpt;
 
-      const [storyAsset] = await db
-        .insert(schema.mediaAssets)
+      await db
+        .insert(schema.stories)
         .values({
-          storageKey: coverUrl,
-          originalFileName: `story-cover-${String(i + 1)}.webp`,
-          mimeType: 'image/webp',
-          sizeBytes: 250_000,
-          width: 1200,
-          height: 800,
-          visibility: 'PUBLIC',
+          title: storyTitle,
+          slug: storySlug,
+          excerpt,
+          body,
+          coverAssetId,
+          vendorId: vendorId ?? null,
+          provinceId: provinceId ?? null,
+          isFeatured: i < 6,
+          featuredSortOrder: i + 1,
           status: 'PUBLISHED',
-          createdByUserId: adminId,
+          publishedAt: new Date(Date.now() - i * 3600_000),
         })
-        .onConflictDoUpdate({
-          target: schema.mediaAssets.storageKey,
-          set: { status: 'PUBLISHED', visibility: 'PUBLIC' },
-        })
-        .returning();
-
-      if (storyAsset) {
-        await db
-          .insert(schema.stories)
-          .values({
-            title: storyTitle,
-            slug: storySlug,
-            excerpt:
-              s.cultural_context?.slice(0, 200) ??
-              'Khám phá câu chuyện hình thành và tinh hoa truyền thống của đặc sản OCOP.',
-            body: `${s.cultural_context ?? ''}\n\n### Quy trình chế biến:\n${s.crafting_process ?? ''}\n\n### Vùng nguyên liệu:\n${s.ingredients_origin ?? ''}`,
-            coverAssetId: storyAsset.id,
-            isFeatured: true,
-            featuredSortOrder: i + 1,
-            status: 'PUBLISHED',
-            publishedAt: sql`now()`,
-          })
-          .onConflictDoNothing();
-      }
+        .onConflictDoNothing();
     }
 
     // --------------------------------------------------------------------------
@@ -873,6 +887,183 @@ async function main() {
       }
     }
 
+    // --------------------------------------------------------------------------
+    // 9. Seed Ưu đãi độc quyền (Vendor Vouchers) cho các HTX
+    // --------------------------------------------------------------------------
+    process.stdout.write(`9. Đang nạp Ưu đãi độc quyền (Vouchers) cho các HTX...\n`);
+    const allVendors = await db.select().from(schema.vendors);
+    for (const v of allVendors) {
+      const existingVouchers = await db
+        .select({ id: schema.vendorVouchers.id })
+        .from(schema.vendorVouchers)
+        .where(eq(schema.vendorVouchers.vendorId, v.id))
+        .limit(1);
+
+      if (existingVouchers.length === 0) {
+        const voucherItems = [
+          {
+            code: `${v.slug.slice(0, 4).toUpperCase()}15A`,
+            title: 'Giảm 15%',
+            discountValue: 15,
+            minOrder: 300_000_000n,
+          },
+          {
+            code: `${v.slug.slice(0, 4).toUpperCase()}15B`,
+            title: 'Giảm 15%',
+            discountValue: 15,
+            minOrder: 300_000_000n,
+          },
+          {
+            code: `${v.slug.slice(0, 4).toUpperCase()}15C`,
+            title: 'Giảm 15%',
+            discountValue: 15,
+            minOrder: 300_000_000n,
+          },
+          {
+            code: `${v.slug.slice(0, 4).toUpperCase()}15D`,
+            title: 'Giảm 15%',
+            discountValue: 15,
+            minOrder: 300_000_000n,
+          },
+          {
+            code: `${v.slug.slice(0, 4).toUpperCase()}15E`,
+            title: 'Giảm 15%',
+            discountValue: 15,
+            minOrder: 300_000_000n,
+          },
+        ];
+
+        for (const item of voucherItems) {
+          await db
+            .insert(schema.vendorVouchers)
+            .values({
+              vendorId: v.id,
+              code: item.code,
+              title: item.title,
+              description: `Ưu đãi độc quyền dành cho khách hàng của ${v.displayName ?? v.name}`,
+              discountType: 'PERCENTAGE',
+              discountValue: item.discountValue,
+              minOrderValueMinor: item.minOrder,
+              expiresAt: new Date('2026-10-30T23:59:59Z'),
+              isActive: true,
+            })
+            .onConflictDoNothing();
+        }
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. Seed Bộ sưu tập (Vendor Collections) cho các HTX
+    // --------------------------------------------------------------------------
+    process.stdout.write(`10. Đang nạp Bộ sưu tập nông sản đặc sản (Collections) cho các HTX...\n`);
+    await db.delete(schema.vendorCollectionProducts);
+    await db.delete(schema.vendorCollections);
+
+    const [sampleAsset] = await db
+      .select({ id: schema.mediaAssets.id })
+      .from(schema.mediaAssets)
+      .limit(1);
+
+    for (const v of allVendors) {
+      const vendorName = v.displayName ?? v.name;
+
+      // Lấy danh sách sản phẩm và ảnh đại diện thuộc vendor
+      const rawVendorProds = await db
+        .select({
+          id: schema.products.id,
+          name: schema.products.name,
+          assetId: schema.productImages.assetId,
+          sortOrder: schema.productImages.sortOrder,
+        })
+        .from(schema.products)
+        .leftJoin(schema.productImages, eq(schema.productImages.productId, schema.products.id))
+        .where(eq(schema.products.vendorId, v.id))
+        .orderBy(schema.products.id, schema.productImages.sortOrder);
+
+      // Deduplicate products
+      const prodMap = new Map<string, { id: string; name: string; assetId: string | null }>();
+      for (const row of rawVendorProds) {
+        if (!prodMap.has(row.id)) {
+          prodMap.set(row.id, { id: row.id, name: row.name, assetId: row.assetId });
+        }
+      }
+      const vendorProds = Array.from(prodMap.values());
+
+      if (vendorProds.length > 0) {
+        // Collection 1: Đặc Sản Tiêu Biểu
+        const col1Title = `Đặc Sản ${vendorName}`;
+        const col1Desc = `Tuyển chọn những sản phẩm tiêu biểu, trọn vị bản sắc truyền thống đạt chứng nhận OCOP của ${vendorName}.`;
+        const col1Cover = vendorProds[0]?.assetId ?? sampleAsset?.id;
+
+        const [col1] = await db
+          .insert(schema.vendorCollections)
+          .values({
+            vendorId: v.id,
+            title: col1Title,
+            slug: 'dac-san-tieu-bieu',
+            description: col1Desc,
+            coverAssetId: col1Cover,
+            sortOrder: 1,
+            isActive: true,
+          })
+          .returning();
+
+        if (col1) {
+          const prodsToAttach = vendorProds.slice(0, 4);
+          for (let i = 0; i < prodsToAttach.length; i++) {
+            const pItem = prodsToAttach[i];
+            if (pItem) {
+              await db
+                .insert(schema.vendorCollectionProducts)
+                .values({
+                  collectionId: col1.id,
+                  productId: pItem.id,
+                  sortOrder: i + 1,
+                })
+                .onConflictDoNothing();
+            }
+          }
+        }
+
+        // Collection 2: Nông Sản Chọn Lọc (nếu vendor có >= 2 sản phẩm)
+        if (vendorProds.length >= 2) {
+          const col2Title = `Nông Sản Chọn Lọc`;
+          const col2Desc = `Các dòng nông sản và đặc sản được canh tác, chọn lọc theo quy trình tiêu chuẩn của ${vendorName}.`;
+          const col2Cover = vendorProds[1]?.assetId ?? vendorProds[0]?.assetId ?? sampleAsset?.id;
+
+          const [col2] = await db
+            .insert(schema.vendorCollections)
+            .values({
+              vendorId: v.id,
+              title: col2Title,
+              slug: 'nong-san-chon-loc',
+              description: col2Desc,
+              coverAssetId: col2Cover,
+              sortOrder: 2,
+              isActive: true,
+            })
+            .returning();
+
+          if (col2) {
+            const prodsToAttach = vendorProds.slice(1, 5);
+            for (let i = 0; i < prodsToAttach.length; i++) {
+              const pItem = prodsToAttach[i];
+              if (pItem) {
+                await db
+                  .insert(schema.vendorCollectionProducts)
+                  .values({
+                    collectionId: col2.id,
+                    productId: pItem.id,
+                    sortOrder: i + 1,
+                  })
+                  .onConflictDoNothing();
+              }
+            }
+          }
+        }
+      }
+    }
+
     process.stdout.write(`\n=======================================================\n`);
     process.stdout.write(` HOÀN TẤT SEED MASTER DATA THÀNH CÔNG RỰC RỠ!\n`);
     process.stdout.write(` - 6 Vùng sinh thái & 34 Tỉnh thành phố (NQ 202/2025/QH15)\n`);
@@ -884,6 +1075,8 @@ async function main() {
     process.stdout.write(` - 1 Chiến dịch Flash Sale đang diễn ra (48h countdown)\n`);
     process.stdout.write(` - 6 Câu chuyện OCOP bản sắc nổi bật\n`);
     process.stdout.write(` - Đánh giá mẫu cho Sản phẩm OCOP (3 reviews/sản phẩm)\n`);
+    process.stdout.write(` - Ưu đãi độc quyền (Vouchers) cho các HTX\n`);
+    process.stdout.write(` - Bộ sưu tập nông sản đặc sản (Collections) cho các HTX\n`);
     process.stdout.write(`=======================================================\n`);
   } finally {
     await pool.end();
