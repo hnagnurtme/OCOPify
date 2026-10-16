@@ -40,6 +40,12 @@ Nạp `figma-design-to-code` **trước** `get_design_context`. Bắt buộc, kh
 
 `get_screenshot` khi cần đối chiếu mắt thường; `get_metadata` khi chỉ cần cấu trúc, rẻ hơn.
 
+Ba điều đã kiểm thật (2026-10-16) để không mất lượt gọi:
+
+- Cả file nằm trên **một** page, `0:1`. `get_metadata` ở `0:1` trả 1,9 triệu ký tự và bị chặn vì quá giới hạn token. Luôn truyền `nodeId` của section hoặc frame cụ thể, không bao giờ của page.
+- Node `226:15451` (toast phê duyệt, plan §5.5) **không còn tồn tại** trong file. Lane `admin` lấy nội dung toast từ plan §5.5 và locale, không chờ node này; muốn bản thiết kế thì tìm lại node mới trong section `Xét duyệt HTX` (`222:11156`).
+- Tài khoản Figma đang ở tier `student`/`starter` với `code_layers_enabled: false` và `specs_enabled: false`. Code Connect và Figma specs **không dùng được**; `search_design_system`, `get_design_context`, `get_metadata`, `get_screenshot` dùng được bình thường.
+
 ### Bước 3 — Lọc: cái gì giữ, cái gì bỏ
 
 Giữ: thứ tự bước, nhóm trường, nhãn tiếng Việt, placeholder, trạng thái rỗng, nội dung toast, điều kiện hiện/ẩn.
