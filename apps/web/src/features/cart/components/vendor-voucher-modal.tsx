@@ -105,16 +105,18 @@ export function VendorVoucherModal({
       aria-modal="true"
       className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="rounded-overlay shadow-overlay relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden bg-white">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div className="border-border flex items-center justify-between border-b px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-[#A43700]">
-              <Store className="h-5 w-5" />
+            <div className="rounded-overlay bg-terracotta-light text-terracotta flex size-9 items-center justify-center">
+              <Store className="size-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">{t('vendorVoucherModal.title')}</h2>
-              <p className="line-clamp-1 text-xs text-gray-500">{vendorName}</p>
+              <h2 className="text-body text-foreground font-bold">
+                {t('vendorVoucherModal.title')}
+              </h2>
+              <p className="text-label text-muted-foreground line-clamp-1">{vendorName}</p>
             </div>
           </div>
           <button
@@ -122,17 +124,17 @@ export function VendorVoucherModal({
             onClick={() => {
               onClose();
             }}
-            className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+            className="rounded-surface text-muted-foreground hover:bg-muted hover:text-muted-foreground p-1.5 transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
         {/* Search & Direct Apply Bar */}
-        <div className="border-b border-gray-100 bg-gray-50/70 p-4">
+        <div className="border-border bg-background/70 border-b p-4">
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" />
               <input
                 type="text"
                 value={inputCode}
@@ -140,13 +142,13 @@ export function VendorVoucherModal({
                   setInputCode(e.target.value.toUpperCase());
                 }}
                 placeholder={t('vendorVoucherModal.searchPlaceholder')}
-                className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-xs font-medium uppercase placeholder:font-normal placeholder:normal-case focus:border-[#A43700] focus:outline-none"
+                className="rounded-overlay border-border text-label focus:border-terracotta h-10 w-full border bg-white pl-9 pr-3 font-medium uppercase placeholder:font-normal placeholder:normal-case focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={!inputCode.trim() || applyVoucherMutation.isPending}
-              className="h-10 rounded-xl bg-[#A43700] px-4 text-xs font-bold text-white transition-all hover:bg-[#832c00] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-overlay bg-terracotta text-label h-10 px-4 font-bold text-white transition-all hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {applyVoucherMutation.isPending
                 ? t('vendorVoucherModal.checking')
@@ -158,15 +160,15 @@ export function VendorVoucherModal({
         {/* Voucher List Content */}
         <div className="flex-1 space-y-3 overflow-y-auto p-6">
           {isLoading ? (
-            <div className="py-12 text-center text-xs text-gray-400">
+            <div className="text-label text-muted-foreground py-12 text-center">
               {t('vendorVoucherModal.loading')}
             </div>
           ) : filteredVouchers.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="text-sm font-semibold text-gray-700">
+              <p className="text-body text-muted-foreground font-semibold">
                 {t('vendorVoucherModal.emptyTitle')}
               </p>
-              <p className="mt-1 text-xs text-gray-400">
+              <p className="text-label text-muted-foreground mt-1">
                 {inputCode.trim()
                   ? t('vendorVoucherModal.emptySubtitleSearch')
                   : t('vendorVoucherModal.emptySubtitleNoVouchers')}
@@ -190,12 +192,12 @@ export function VendorVoucherModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50 px-6 py-3.5">
-          <p className="text-2xs text-gray-500">
+        <div className="border-border bg-background flex items-center justify-between border-t px-6 py-3.5">
+          <p className="text-2xs text-muted-foreground">
             {currentAppliedCode ? (
               <span>
                 {t('vendorVoucherModal.appliedInfo')}
-                <strong className="text-amber-800">{currentAppliedCode}</strong>
+                <strong className="text-terracotta">{currentAppliedCode}</strong>
               </span>
             ) : (
               t('vendorVoucherModal.defaultInfo')
@@ -206,7 +208,7 @@ export function VendorVoucherModal({
             onClick={() => {
               onClose();
             }}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+            className="rounded-overlay border-border text-label text-muted-foreground hover:bg-background border bg-white px-4 py-2 font-semibold"
           >
             {t('vendorVoucherModal.close')}
           </button>
@@ -254,18 +256,18 @@ function VendorVoucherCardItem({
   return (
     <div
       className={cn(
-        'group relative flex items-stretch overflow-hidden rounded-xl border transition-all',
+        'rounded-overlay group relative flex items-stretch overflow-hidden border transition-all',
         isApplied
-          ? 'border-[#A43700] bg-amber-50/40 ring-1 ring-[#A43700]'
+          ? 'border-terracotta bg-terracotta-light/40 ring-terracotta ring-1'
           : isEligible
-            ? 'border-gray-200 bg-white hover:border-gray-300'
-            : 'border-gray-200 bg-gray-50/60 opacity-80',
+            ? 'border-border hover:border-border-strong bg-white'
+            : 'border-border bg-background/60 opacity-80',
       )}
     >
       {/* Left Coupon Badge Strip */}
-      <div className="flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed border-amber-200 bg-amber-50/70 p-2.5 text-center text-amber-900">
-        <Tag className="h-6 w-6 stroke-[1.8] text-[#A43700]" />
-        <span className="mt-1 text-[10px] font-black uppercase tracking-wider text-[#A43700]">
+      <div className="border-terracotta/30 bg-terracotta-light/70 text-terracotta flex w-24 shrink-0 flex-col items-center justify-center border-r border-dashed p-2.5 text-center">
+        <Tag className="text-terracotta size-6 stroke-[1.8]" />
+        <span className="text-caption text-terracotta mt-1 font-black uppercase tracking-wider">
           {t('vendorVoucherModal.badge')}
         </span>
       </div>
@@ -274,15 +276,15 @@ function VendorVoucherCardItem({
       <div className="flex min-w-0 flex-1 flex-col justify-between p-3">
         <div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-extrabold text-gray-900">{discountText}</span>
-            <span className="rounded-sm bg-gray-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-gray-700">
+            <span className="text-label text-foreground font-extrabold">{discountText}</span>
+            <span className="rounded-inner bg-muted text-caption text-muted-foreground px-1.5 py-0.5 font-mono font-bold">
               {voucher.code}
             </span>
           </div>
 
-          <p className="mt-1 line-clamp-1 text-xs text-gray-600">{voucher.title}</p>
+          <p className="text-label text-muted-foreground mt-1 line-clamp-1">{voucher.title}</p>
 
-          <div className="text-2xs mt-1.5 flex flex-wrap items-center gap-2 text-gray-500">
+          <div className="text-2xs text-muted-foreground mt-1.5 flex flex-wrap items-center gap-2">
             <span>
               {t('vendorVoucherModal.minOrder', {
                 amount: formatVnd(voucher.minOrderValueMinor),
@@ -299,8 +301,8 @@ function VendorVoucherCardItem({
 
         {/* Eligibility message */}
         {!isEligible && (
-          <div className="text-2xs mt-2 flex items-center gap-1 font-medium text-amber-700">
-            <Info className="h-3 w-3 shrink-0" />
+          <div className="text-2xs text-warning mt-2 flex items-center gap-1 font-medium">
+            <Info className="size-3 shrink-0" />
             <span>
               {t('vendorVoucherModal.missingCondition', {
                 missing: formatVnd(missingAmount),
@@ -314,8 +316,8 @@ function VendorVoucherCardItem({
       <div className="flex shrink-0 items-center justify-center p-3">
         {isApplied ? (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-2xs inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">
-              <Check className="h-3 w-3 stroke-[3]" />
+            <span className="text-2xs rounded-pill bg-primary-light text-primary inline-flex items-center gap-1 px-2.5 py-1 font-bold">
+              <Check className="size-3 stroke-[3]" />
               <span>{t('vendorVoucherModal.using')}</span>
             </span>
             <button
@@ -324,7 +326,7 @@ function VendorVoucherCardItem({
                 onRemove();
               }}
               disabled={isPending}
-              className="cursor-pointer text-[11px] text-red-600 hover:underline"
+              className="text-caption text-destructive cursor-pointer hover:underline"
             >
               {t('vendorVoucherModal.unselect')}
             </button>
@@ -336,7 +338,7 @@ function VendorVoucherCardItem({
               onApply();
             }}
             disabled={isPending}
-            className="shadow-xs rounded-lg bg-[#A43700] px-3.5 py-1.5 text-xs font-bold text-white transition-all hover:bg-[#832c00] active:scale-[0.98] disabled:opacity-50"
+            className="shadow-xs rounded-surface bg-terracotta text-label px-3.5 py-1.5 font-bold text-white transition-all hover:brightness-95 active:scale-[0.98] disabled:opacity-50"
           >
             {t('vendorVoucherModal.apply')}
           </button>
@@ -344,7 +346,7 @@ function VendorVoucherCardItem({
           <button
             type="button"
             disabled
-            className="cursor-not-allowed rounded-lg border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-400"
+            className="rounded-surface border-border bg-muted text-label text-muted-foreground cursor-not-allowed border px-3 py-1.5 font-medium"
           >
             {t('vendorVoucherModal.notEligible')}
           </button>

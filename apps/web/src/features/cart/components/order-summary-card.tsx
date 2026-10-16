@@ -53,46 +53,46 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
   };
 
   return (
-    <div className="shadow-xs sticky top-24 rounded-2xl border border-gray-100 bg-white p-5">
-      <h3 className="border-b border-[#E6F0E8] pb-3 text-base font-bold text-[#151E19]">
+    <div className="shadow-xs rounded-overlay border-border sticky top-24 border bg-white p-5">
+      <h3 className="border-border text-body text-foreground border-b pb-3 font-bold">
         {t('summary.title')}
       </h3>
 
       {/* Breakdown */}
-      <div className="mt-4 space-y-3 text-xs">
+      <div className="text-label mt-4 space-y-3">
         {/* Merchandise subtotal */}
-        <div className="flex items-center justify-between text-[#66736B]">
+        <div className="text-muted-foreground flex items-center justify-between">
           <span>{t('summary.merchandiseSubtotal', { count: selectedItemCount })}</span>
-          <span className="font-semibold text-gray-900">
+          <span className="text-foreground font-semibold">
             {formatVnd(summary.rawMerchandiseSubtotalMinor)}
           </span>
         </div>
 
         {/* Shipping fee */}
-        <div className="flex items-center justify-between text-[#66736B]">
+        <div className="text-muted-foreground flex items-center justify-between">
           <span>{t('summary.shippingFee')}</span>
-          <span className="font-semibold text-gray-900">
+          <span className="text-foreground font-semibold">
             {summary.totalShippingFeeMinor > 0 ? formatVnd(summary.totalShippingFeeMinor) : '0₫'}
           </span>
         </div>
 
         {/* Platform Voucher Input or Applied Chip */}
-        <div className="border-t border-[#E6F0E8] pt-1">
-          <div className="text-2xs mb-1.5 font-semibold text-gray-700">
+        <div className="border-border border-t pt-1">
+          <div className="text-2xs text-muted-foreground mb-1.5 font-semibold">
             {t('summary.platformVoucher')}
           </div>
 
           {appliedVoucher ? (
-            <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-2.5">
+            <div className="rounded-overlay border-primary-light bg-primary-subtle flex items-center justify-between border p-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="text-primary size-4 shrink-0" />
                 <div className="truncate">
-                  <div className="text-xs font-bold text-emerald-800">{appliedVoucher.code}</div>
-                  <div className="text-2xs truncate text-emerald-700">{appliedVoucher.title}</div>
+                  <div className="text-label text-primary font-bold">{appliedVoucher.code}</div>
+                  <div className="text-2xs text-primary truncate">{appliedVoucher.title}</div>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="text-xs font-bold text-emerald-700">
+                <span className="text-label text-primary font-bold">
                   -{formatVnd(appliedVoucher.discountAmountMinor)}
                 </span>
                 <button
@@ -100,7 +100,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
                   onClick={() => {
                     setIsVoucherModalOpen(true);
                   }}
-                  className="text-2xs cursor-pointer font-bold text-[#1E6915] hover:underline"
+                  className="text-2xs text-primary cursor-pointer font-bold hover:underline"
                 >
                   {t('summary.changeVoucher')}
                 </button>
@@ -108,10 +108,10 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
                   type="button"
                   onClick={handleRemovePlatformVoucher}
                   disabled={applyPlatformVoucherMutation.isPending}
-                  className="rounded p-0.5 text-emerald-600 transition-colors hover:text-red-600"
+                  className="text-primary hover:text-destructive rounded p-0.5 transition-colors"
                   title={t('summary.removeVoucherTooltip')}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="size-3.5" />
                 </button>
               </div>
             </div>
@@ -128,17 +128,17 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
                   setIsVoucherModalOpen(true);
                 }
               }}
-              className="group flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[#1E6915]/60 bg-emerald-50/40 px-3.5 py-2.5 transition-all hover:border-[#1E6915] hover:bg-emerald-50"
+              className="rounded-overlay border-primary/60 bg-primary-subtle/40 hover:border-primary hover:bg-primary-subtle group flex cursor-pointer items-center justify-between border border-dashed px-3.5 py-2.5 transition-all"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <Ticket className="h-4 w-4 shrink-0 text-[#1E6915]" />
-                <span className="truncate text-xs font-medium text-gray-700 group-hover:text-[#1E6915]">
+                <Ticket className="text-primary size-4 shrink-0" />
+                <span className="text-label text-muted-foreground group-hover:text-primary truncate font-medium">
                   {t('summary.appliedPlatformVoucher')}
                 </span>
               </div>
-              <div className="text-2xs flex shrink-0 items-center gap-1 font-bold text-[#1E6915]">
+              <div className="text-2xs text-primary flex shrink-0 items-center gap-1 font-bold">
                 <span>{t('summary.selectVoucher')}</span>
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight className="size-3.5" />
               </div>
             </div>
           )}
@@ -146,7 +146,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
 
         {/* Total Discounts */}
         {summary.totalDiscountMinor > 0 && (
-          <div className="flex items-center justify-between pt-1 font-semibold text-[#1E6915]">
+          <div className="text-primary flex items-center justify-between pt-1 font-semibold">
             <span>{t('summary.discounts')}</span>
             <span>-{formatVnd(summary.totalDiscountMinor)}</span>
           </div>
@@ -154,12 +154,12 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
       </div>
 
       {/* Divider */}
-      <div className="my-4 border-t border-[#E6F0E8]" />
+      <div className="border-border my-4 border-t" />
 
       {/* Grand Total */}
       <div className="mb-4 flex items-baseline justify-between">
-        <span className="text-sm font-bold text-[#151E19]">{t('summary.totalPayable')}</span>
-        <span className="text-3xl font-extrabold tracking-tight text-[#A43700]">
+        <span className="text-body text-foreground font-bold">{t('summary.totalPayable')}</span>
+        <span className="text-display text-terracotta font-extrabold tracking-tight">
           {formatVnd(summary.totalPayableMinor)}
         </span>
       </div>
@@ -169,21 +169,21 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
         type="button"
         onClick={handleProceedToCheckout}
         disabled={!summary.canCheckout || selectedItemCount === 0}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#1E6915] text-sm font-bold text-white shadow-sm transition-all hover:bg-[#165010] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#1E6915]"
+        className="rounded-overlay bg-primary text-body shadow-raised hover:bg-primary-hover disabled:hover:bg-primary flex h-12 w-full items-center justify-center gap-2 font-bold text-white transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span>{t('summary.checkout')}</span>
       </button>
 
       {/* Helpful Hint if cannot checkout */}
       {selectedItemCount > 0 && !summary.canCheckout && (
-        <p className="text-2xs mt-2 text-center font-medium text-red-600">
+        <p className="text-2xs text-destructive mt-2 text-center font-medium">
           {t('summary.hasOutOfStockSelected')}
         </p>
       )}
 
       {/* Guarantee Notice */}
-      <div className="text-2xs mt-4 flex items-center justify-center gap-1.5 text-[#66736B]">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1E6915]" />
+      <div className="text-2xs text-muted-foreground mt-4 flex items-center justify-center gap-1.5">
+        <ShieldCheck className="text-primary size-3.5 shrink-0" />
         <span>{t('summary.checkoutNotice')}</span>
       </div>
 

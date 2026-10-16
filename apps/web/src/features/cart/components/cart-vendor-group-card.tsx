@@ -52,9 +52,9 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
   };
 
   return (
-    <div className="shadow-xs mb-4 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5">
+    <div className="shadow-xs rounded-overlay border-border mb-4 border bg-white p-4 sm:p-5">
       {/* 1. Vendor Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6F0E8] pb-3.5">
+      <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
         <div className="flex items-center gap-2.5">
           {/* Vendor items checkbox */}
           <input
@@ -62,22 +62,22 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
             checked={group.allVendorItemsSelected}
             onChange={handleToggleVendorItems}
             disabled={toggleSelectionMutation.isPending}
-            className="h-4 w-4 rounded border-gray-300 text-[#1E6915] focus:ring-[#1E6915]/30 focus:ring-offset-0"
+            className="border-border-strong text-primary focus:ring-primary/30 size-4 rounded focus:ring-offset-0"
           />
 
-          <Store className="h-4 w-4 text-[#1E6915]" />
+          <Store className="text-primary size-4" />
 
           {/* Vendor Name */}
           <Link
             to={`/vendors/${group.vendor.slug}`}
-            className="text-sm font-bold text-[#151E19] transition-colors hover:text-[#1E6915]"
+            className="text-body text-foreground hover:text-primary font-bold transition-colors"
           >
             {group.vendor.name}
           </Link>
 
           {/* Province */}
           {group.vendor.provinceName && (
-            <span className="text-2xs rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-800">
+            <span className="text-2xs rounded-control border-primary-light bg-primary-subtle text-primary border px-2 py-0.5 font-medium">
               {group.vendor.provinceName}
             </span>
           )}
@@ -86,28 +86,28 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
         {/* Link: Gom thêm hàng cùng HTX */}
         <Link
           to={`/vendors/${group.vendor.slug}`}
-          className="flex items-center gap-1 text-xs font-semibold text-[#1E6915] hover:underline"
+          className="text-label text-primary flex items-center gap-1 font-semibold hover:underline"
         >
           <span>{t('vendor.viewMore')}</span>
-          <ArrowRight className="h-3 w-3" />
+          <ArrowRight className="size-3" />
         </Link>
       </div>
 
       {/* 2. Items List */}
-      <div className="divide-y divide-[#E6F0E8]">
+      <div className="divide-border divide-y">
         {group.items.map((item) => (
           <CartItemRow key={item.id} item={item} />
         ))}
       </div>
 
       {/* 3. Vendor Footer: Shipping Estimation & Vendor Voucher */}
-      <div className="mt-3.5 flex flex-col gap-3 rounded-xl bg-[#F7F9F8] p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="rounded-overlay bg-background mt-3.5 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Estimated shipping fee */}
-        <div className="flex items-center gap-2 text-xs text-[#66736B]">
-          <Truck className="h-4 w-4 shrink-0 text-[#1E6915]" />
+        <div className="text-label text-muted-foreground flex items-center gap-2">
+          <Truck className="text-primary size-4 shrink-0" />
           <span>
             {t('vendor.shippingEstimate')}{' '}
-            <strong className="font-bold text-gray-900">
+            <strong className="text-foreground font-bold">
               {quote.estimatedShippingFeeMinor > 0
                 ? formatVnd(quote.estimatedShippingFeeMinor)
                 : quote.rawSubtotalMinor > 0
@@ -116,7 +116,7 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
             </strong>
           </span>
           {quote.totalWeightGrams > 0 && (
-            <span className="text-2xs text-gray-400">
+            <span className="text-2xs text-muted-foreground">
               ({(quote.totalWeightGrams / 1000).toFixed(1)}kg)
             </span>
           )}
@@ -125,9 +125,9 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
         {/* Vendor Voucher Trigger or Applied Chip */}
         <div className="flex items-center gap-2">
           {appliedVoucher ? (
-            <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1 text-xs">
-              <Tag className="h-3.5 w-3.5 text-[#A43700]" />
-              <span className="font-semibold text-amber-900">
+            <div className="rounded-surface border-terracotta/30 bg-terracotta-light/80 text-label flex items-center gap-2 border px-2.5 py-1">
+              <Tag className="text-terracotta size-3.5" />
+              <span className="text-terracotta font-semibold">
                 {appliedVoucher.code}: -{formatVnd(appliedVoucher.discountAmountMinor)}
               </span>
               <button
@@ -135,7 +135,7 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
                 onClick={() => {
                   setIsVoucherModalOpen(true);
                 }}
-                className="text-2xs ml-1 font-bold text-[#A43700] hover:underline"
+                className="text-2xs text-terracotta ml-1 font-bold hover:underline"
               >
                 {t('vendor.changeVoucher')}
               </button>
@@ -143,10 +143,10 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
                 type="button"
                 onClick={handleRemoveVoucher}
                 disabled={applyVoucherMutation.isPending}
-                className="ml-0.5 text-gray-400 transition-colors hover:text-red-600"
+                className="text-muted-foreground hover:text-destructive ml-0.5 transition-colors"
                 title={t('vendor.remove')}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             </div>
           ) : (
@@ -155,9 +155,9 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
               onClick={() => {
                 setIsVoucherModalOpen(true);
               }}
-              className="flex items-center gap-1.5 rounded-lg border border-dashed border-[#A43700]/30 bg-amber-50/50 px-3 py-1.5 text-xs font-semibold text-[#A43700] transition-colors hover:border-[#A43700] hover:bg-amber-100/60"
+              className="rounded-surface border-terracotta/30 bg-terracotta-light/50 text-label text-terracotta hover:border-terracotta hover:bg-terracotta-light flex items-center gap-1.5 border border-dashed px-3 py-1.5 font-semibold transition-colors"
             >
-              <Tag className="h-3.5 w-3.5 text-[#A43700]" />
+              <Tag className="text-terracotta size-3.5" />
               <span>{t('vendor.voucherPlaceholder')}</span>
             </button>
           )}

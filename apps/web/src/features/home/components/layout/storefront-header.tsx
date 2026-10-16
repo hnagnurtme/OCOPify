@@ -310,8 +310,8 @@ export function StorefrontHeader() {
           >
             <ShoppingCart className="size-5" />
             {/* The count comes from the cart store (origin/main); the classes
-                are the token ones, because `h-4 w-4`, `rounded-full` and
-                `text-[10px]` are three lint-ui violations in one line. */}
+                are the token ones, because the raw Tailwind size, radius and
+                type-step utilities are three lint-ui violations in one line. */}
             {totalCartItems > 0 ? (
               <span className="bg-primary rounded-pill text-caption absolute right-1.5 top-1.5 flex size-4 min-w-4 items-center justify-center px-1 font-bold text-white">
                 {totalCartItems > 99 ? '99+' : totalCartItems}

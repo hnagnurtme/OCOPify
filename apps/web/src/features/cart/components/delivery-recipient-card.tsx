@@ -31,23 +31,23 @@ export function DeliveryRecipientCard({
     <>
       <section
         aria-labelledby="delivery-recipient-heading"
-        className="shadow-xs rounded-xl border border-gray-100 bg-white p-4"
+        className="shadow-xs rounded-overlay border-border border bg-white p-4"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 id="delivery-recipient-heading" className="text-sm font-semibold text-[#151E19]">
+          <h3 id="delivery-recipient-heading" className="text-body text-foreground font-semibold">
             {t('delivery.recipient.title')}
           </h3>
           <button
             type="button"
             onClick={onOpenModal}
-            className="cursor-pointer text-xs font-semibold text-[#1E6915] hover:underline"
+            className="text-label text-primary cursor-pointer font-semibold hover:underline"
           >
             {deliveryAddress ? t('delivery.recipient.change') : t('delivery.recipient.addAddress')}
           </button>
         </div>
 
         {deliveryAddress ? (
-          <div className="mt-2 space-y-1 text-[13px] text-[#66736B]">
+          <div className="text-label text-muted-foreground mt-2 space-y-1">
             <div>
               {deliveryAddress.recipientName} • {deliveryAddress.recipientPhone}
             </div>
@@ -55,7 +55,7 @@ export function DeliveryRecipientCard({
           </div>
         ) : (
           <div className="mt-2.5">
-            <p className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-700">
+            <p className="rounded-surface border-warning-border bg-warning-light text-label text-warning border p-2.5">
               {t('delivery.recipient.noAddressWarning')}
             </p>
           </div>

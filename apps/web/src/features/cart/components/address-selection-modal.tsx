@@ -168,40 +168,40 @@ export function AddressSelectionModal({
 
   return (
     <div className="backdrop-blur-2xs fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
+      <div className="rounded-overlay border-border shadow-overlay relative flex max-h-[90vh] w-full max-w-lg flex-col border bg-white p-6">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div className="border-border flex items-center justify-between border-b pb-3">
           <div className="flex items-center gap-2">
-            <MapPin className="h-5 w-5 text-[#1E6915]" />
-            <h3 className="text-base font-bold text-gray-900">{t('address.modalTitle')}</h3>
+            <MapPin className="text-primary size-5" />
+            <h3 className="text-body text-foreground font-bold">{t('address.modalTitle')}</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            className="rounded-surface text-muted-foreground hover:bg-muted hover:text-muted-foreground p-1"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto py-4">
           {!isAuthenticated ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-center">
-              <p className="text-xs font-medium leading-relaxed text-amber-800">
+            <div className="rounded-overlay border-warning-border bg-warning-light border p-4 text-center">
+              <p className="text-label text-warning font-medium leading-relaxed">
                 {t('address.guestWarning')}
               </p>
               <div className="mt-3 flex justify-center gap-3">
                 <Link
                   to="/login"
-                  className="rounded-lg bg-[#1E6915] px-4 py-2 text-xs font-bold text-white hover:bg-[#165010]"
+                  className="rounded-surface bg-primary text-label hover:bg-primary-hover px-4 py-2 font-bold text-white"
                 >
                   {t('address.loginNow')}
                 </Link>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  className="rounded-surface border-border text-label text-muted-foreground hover:bg-background border px-4 py-2 font-semibold"
                 >
                   {t('address.close')}
                 </button>
@@ -214,7 +214,7 @@ export function AddressSelectionModal({
                 <div>
                   <label
                     htmlFor="address-recipient-name"
-                    className="text-2xs font-semibold text-gray-700"
+                    className="text-2xs text-muted-foreground font-semibold"
                   >
                     {t('address.fullName')}
                   </label>
@@ -226,14 +226,14 @@ export function AddressSelectionModal({
                       setRecipientName(e.target.value);
                     }}
                     placeholder={t('address.fullNamePlaceholder')}
-                    className="mt-1 h-9 w-full rounded-lg border border-gray-200 px-3 text-xs focus:border-[#1E6915] focus:outline-none"
+                    className="rounded-surface border-border text-label focus:border-primary mt-1 h-9 w-full border px-3 focus:outline-none"
                     required
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="address-recipient-phone"
-                    className="text-2xs font-semibold text-gray-700"
+                    className="text-2xs text-muted-foreground font-semibold"
                   >
                     {t('address.phone')}
                   </label>
@@ -245,7 +245,7 @@ export function AddressSelectionModal({
                       setRecipientPhone(e.target.value);
                     }}
                     placeholder={t('address.phonePlaceholder')}
-                    className="mt-1 h-9 w-full rounded-lg border border-gray-200 px-3 text-xs focus:border-[#1E6915] focus:outline-none"
+                    className="rounded-surface border-border text-label focus:border-primary mt-1 h-9 w-full border px-3 focus:outline-none"
                     required
                   />
                 </div>
@@ -255,7 +255,7 @@ export function AddressSelectionModal({
               <div>
                 <label
                   htmlFor="address-province-id"
-                  className="text-2xs font-semibold text-gray-700"
+                  className="text-2xs text-muted-foreground font-semibold"
                 >
                   {t('address.province')}
                 </label>
@@ -265,7 +265,7 @@ export function AddressSelectionModal({
                   onChange={(e) => {
                     handleProvinceChange(e.target.value);
                   }}
-                  className="mt-1 h-9 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2.5 text-xs focus:border-[#1E6915] focus:outline-none"
+                  className="rounded-surface border-border text-label focus:border-primary mt-1 h-9 w-full cursor-pointer border bg-white px-2.5 focus:outline-none"
                   required
                 >
                   <option value="">{t('address.selectProvince')}</option>
@@ -282,12 +282,12 @@ export function AddressSelectionModal({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="address-ward-name"
-                    className="text-2xs font-semibold text-gray-700"
+                    className="text-2xs text-muted-foreground font-semibold"
                   >
                     {t('address.ward')}
                   </label>
                   {provinceId && (
-                    <span className="text-2xs font-medium text-[#1E6915]">
+                    <span className="text-2xs text-primary font-medium">
                       {availableWards.length > 0
                         ? t('address.wardsAvailable', { count: availableWards.length })
                         : t('address.manualInput')}
@@ -303,7 +303,7 @@ export function AddressSelectionModal({
                     onChange={(e) => {
                       handleWardSelectChange(e.target.value);
                     }}
-                    className="mt-1 h-9 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-2.5 text-xs focus:border-[#1E6915] focus:outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                    className="rounded-surface border-border text-label focus:border-primary disabled:bg-muted disabled:text-muted-foreground mt-1 h-9 w-full cursor-pointer border bg-white px-2.5 focus:outline-none"
                     required
                   >
                     <option value="">
@@ -330,7 +330,7 @@ export function AddressSelectionModal({
                           setCustomWardText(e.target.value);
                         }}
                         placeholder={t('address.customWardPlaceholder')}
-                        className="h-9 flex-1 rounded-lg border border-gray-200 px-3 text-xs focus:border-[#1E6915] focus:outline-none"
+                        className="rounded-surface border-border text-label focus:border-primary h-9 flex-1 border px-3 focus:outline-none"
                         required
                       />
                       <button
@@ -339,7 +339,7 @@ export function AddressSelectionModal({
                           setIsCustomWard(false);
                           setCustomWardText('');
                         }}
-                        className="shrink-0 rounded-lg border border-gray-200 px-2.5 text-xs text-gray-600 hover:bg-gray-50"
+                        className="rounded-surface border-border text-label text-muted-foreground hover:bg-background shrink-0 border px-2.5"
                       >
                         {t('address.selectFromList')}
                       </button>
@@ -352,7 +352,7 @@ export function AddressSelectionModal({
               <div>
                 <label
                   htmlFor="address-street-address"
-                  className="text-2xs font-semibold text-gray-700"
+                  className="text-2xs text-muted-foreground font-semibold"
                 >
                   {t('address.street')}
                 </label>
@@ -364,7 +364,7 @@ export function AddressSelectionModal({
                     setStreetAddress(e.target.value);
                   }}
                   placeholder={t('address.streetPlaceholder')}
-                  className="mt-1 h-9 w-full rounded-lg border border-gray-200 px-3 text-xs focus:border-[#1E6915] focus:outline-none"
+                  className="rounded-surface border-border text-label focus:border-primary mt-1 h-9 w-full border px-3 focus:outline-none"
                   required
                 />
               </div>
@@ -376,26 +376,26 @@ export function AddressSelectionModal({
                   onChange={(e) => {
                     setIsDefault(e.target.checked);
                   }}
-                  className="h-4 w-4 rounded border-gray-300 text-[#1E6915] focus:ring-[#1E6915]"
+                  className="border-border-strong text-primary focus:ring-primary size-4 rounded"
                 />
-                <span className="text-xs text-gray-700">{t('address.setDefault')}</span>
+                <span className="text-label text-muted-foreground">{t('address.setDefault')}</span>
               </label>
 
-              <div className="flex justify-end gap-2 border-t border-gray-100 pt-3">
+              <div className="border-border flex justify-end gap-2 border-t pt-3">
                 <button
                   type="button"
                   onClick={() => {
                     resetForm();
                     setIsAddingNew(false);
                   }}
-                  className="rounded-lg border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  className="rounded-surface border-border text-label text-muted-foreground hover:bg-background border px-4 py-2 font-semibold"
                 >
                   {t('address.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={createAddressMutation.isPending}
-                  className="rounded-lg bg-[#1E6915] px-4 py-2 text-xs font-bold text-white hover:bg-[#165010] disabled:opacity-50"
+                  className="rounded-surface bg-primary text-label hover:bg-primary-hover px-4 py-2 font-bold text-white disabled:opacity-50"
                 >
                   {createAddressMutation.isPending ? t('address.saving') : t('address.save')}
                 </button>
@@ -405,12 +405,12 @@ export function AddressSelectionModal({
             /* Address List */
             <div className="space-y-3">
               {isLoadingAddresses ? (
-                <div className="py-8 text-center text-xs text-gray-400">
+                <div className="text-label text-muted-foreground py-8 text-center">
                   {t('address.loadingAddresses')}
                 </div>
               ) : addresses.length === 0 ? (
                 <div className="py-6 text-center">
-                  <p className="text-xs text-gray-500">{t('address.emptyAddresses')}</p>
+                  <p className="text-label text-muted-foreground">{t('address.emptyAddresses')}</p>
                 </div>
               ) : (
                 addresses.map((addr) => {
@@ -430,25 +430,27 @@ export function AddressSelectionModal({
                         }
                       }}
                       className={cn(
-                        'group relative flex cursor-pointer items-start justify-between rounded-xl border p-3.5 transition-all',
+                        'rounded-overlay group relative flex cursor-pointer items-start justify-between border p-3.5 transition-all',
                         isCurrent
-                          ? 'border-[#1E6915] bg-emerald-50/30 ring-1 ring-[#1E6915]'
-                          : 'border-gray-200 bg-white hover:border-gray-300',
+                          ? 'border-primary bg-primary-subtle/30 ring-primary ring-1'
+                          : 'border-border hover:border-border-strong bg-white',
                       )}
                     >
                       <div className="flex-1 space-y-1 pr-4">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-gray-900">
+                          <span className="text-label text-foreground font-bold">
                             {addr.recipientName}
                           </span>
-                          <span className="text-xs text-gray-500">• {addr.recipientPhone}</span>
+                          <span className="text-label text-muted-foreground">
+                            • {addr.recipientPhone}
+                          </span>
                           {addr.isDefault && (
-                            <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                            <span className="rounded-control bg-primary-light text-caption text-primary px-1.5 py-0.5 font-bold">
                               {t('address.defaultBadge')}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs leading-relaxed text-gray-600">
+                        <p className="text-label text-muted-foreground leading-relaxed">
                           {addr.fullAddressText ||
                             (addr.districtName
                               ? `${addr.streetAddress}, ${addr.wardName}, ${addr.districtName}, ${addr.provinceName}`
@@ -458,11 +460,11 @@ export function AddressSelectionModal({
 
                       <div className="flex shrink-0 flex-col items-end gap-2">
                         {isCurrent ? (
-                          <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1E6915] text-white">
-                            <Check className="h-3 w-3 stroke-[3]" />
+                          <div className="rounded-pill bg-primary flex size-5 items-center justify-center text-white">
+                            <Check className="size-3 stroke-[3]" />
                           </div>
                         ) : (
-                          <div className="h-5 w-5 rounded-full border border-gray-300" />
+                          <div className="rounded-pill border-border-strong size-5 border" />
                         )}
 
                         {!addr.isDefault && (
@@ -471,7 +473,7 @@ export function AddressSelectionModal({
                             onClick={(e) => {
                               handleSetDefault(addr.id, e);
                             }}
-                            className="text-[11px] text-gray-500 underline hover:text-[#1E6915]"
+                            className="text-caption text-muted-foreground hover:text-primary underline"
                           >
                             {t('address.setDefaultButton')}
                           </button>
@@ -488,9 +490,9 @@ export function AddressSelectionModal({
                 onClick={() => {
                   setIsAddingNew(true);
                 }}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 py-3 text-xs font-bold text-[#1E6915] transition-all hover:border-[#1E6915] hover:bg-emerald-50/50"
+                className="rounded-overlay border-border-strong text-label text-primary hover:border-primary hover:bg-primary-subtle/50 mt-2 flex w-full items-center justify-center gap-2 border border-dashed py-3 font-bold transition-all"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="size-4" />
                 <span>{t('address.addNew')}</span>
               </button>
             </div>
