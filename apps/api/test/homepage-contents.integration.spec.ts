@@ -2,12 +2,11 @@ import '../src/core/telemetry/tracer.js';
 
 import { randomUUID } from 'node:crypto';
 
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 
 import { AppModule } from '../src/app.module.js';
 import { getEnv } from '../src/config/index.js';
@@ -234,7 +233,7 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
     // 3. Khách vãng lai xem Storefront -> Banner DRAFT không xuất hiện
     const publicBeforeRes = await request(server).get('/api/v1/banners?placement=HOME_HERO');
     expect(publicBeforeRes.status).toBe(200);
-    const publicBeforeData = (publicBeforeRes.body.data ?? []) as Array<{ id: string }>;
+    const publicBeforeData = (publicBeforeRes.body.data ?? []) as { id: string }[];
     const foundBefore = publicBeforeData.some((b) => b.id === bannerId);
     expect(foundBefore).toBe(false);
 
@@ -265,7 +264,7 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
     // 6. Khách vãng lai xem Storefront -> Banner ĐÃ xuất hiện
     const publicAfterRes = await request(server).get('/api/v1/banners?placement=HOME_HERO');
     expect(publicAfterRes.status).toBe(200);
-    const publicAfterData = (publicAfterRes.body.data ?? []) as Array<{ id: string }>;
+    const publicAfterData = (publicAfterRes.body.data ?? []) as { id: string }[];
     const foundAfter = publicAfterData.some((b) => b.id === bannerId);
     expect(foundAfter).toBe(true);
 
@@ -281,7 +280,7 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
     // 8. Khách vãng lai xem Storefront -> Banner biến mất
     const publicFinalRes = await request(server).get('/api/v1/banners?placement=HOME_HERO');
     expect(publicFinalRes.status).toBe(200);
-    const publicFinalData = (publicFinalRes.body.data ?? []) as Array<{ id: string }>;
+    const publicFinalData = (publicFinalRes.body.data ?? []) as { id: string }[];
     const foundFinal = publicFinalData.some((b) => b.id === bannerId);
     expect(foundFinal).toBe(false);
   });
@@ -661,7 +660,7 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
 
       // 2. Khách vãng lai xem -> Thấy banner
       const publicBefore = await request(server).get('/api/v1/banners?placement=HOME_HERO');
-      const itemsBefore = (publicBefore.body.data ?? []) as Array<{ id: string }>;
+      const itemsBefore = (publicBefore.body.data ?? []) as { id: string }[];
       expect(itemsBefore.some((b) => b.id === bannerId)).toBe(true);
 
       // 3. Category bị vô hiệu hóa trong DB
@@ -671,7 +670,7 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
 
       // 4. Khách vãng lai xem lại -> Banner tự động ẩn do RLS (0009_content_catalog_cta_revalidation)
       const publicHidden = await request(server).get('/api/v1/banners?placement=HOME_HERO');
-      const itemsHidden = (publicHidden.body.data ?? []) as Array<{ id: string }>;
+      const itemsHidden = (publicHidden.body.data ?? []) as { id: string }[];
       expect(itemsHidden.some((b) => b.id === bannerId)).toBe(false);
 
       // 5. Category được kích hoạt lại
@@ -679,7 +678,7 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
 
       // 6. Khách vãng lai xem lại -> Banner hiển thị lại
       const publicReappear = await request(server).get('/api/v1/banners?placement=HOME_HERO');
-      const itemsReappear = (publicReappear.body.data ?? []) as Array<{ id: string }>;
+      const itemsReappear = (publicReappear.body.data ?? []) as { id: string }[];
       expect(itemsReappear.some((b) => b.id === bannerId)).toBe(true);
     });
   });
@@ -692,7 +691,10 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
       const server = app.getHttpServer();
 
       // Dọn dẹp các banner cũ để kiểm tra chính xác số lượng và thứ tự
-      await ownerPool.query('DELETE FROM banners WHERE desktop_asset_id = $1', [ids.desktopAsset]);
+      await ownerPool.query(
+        "DELETE FROM banners WHERE desktop_asset_id = $1 OR placement = 'HOME_HERO'",
+        [ids.desktopAsset],
+      );
 
       // 1. Tạo và xuất bản 12 banner với sortOrder từ 1 đến 12
       for (let i = 1; i <= 12; i++) {
@@ -731,11 +733,11 @@ describe('Contents (Banners & Stories) HTTP Lifecycle with RLS', () => {
       // 3. Khách vãng lai gọi Storefront GET /api/v1/banners?placement=HOME_HERO
       const publicRes = await request(server).get('/api/v1/banners?placement=HOME_HERO');
       expect(publicRes.status).toBe(200);
-      const items = (publicRes.body.data ?? []) as Array<{
+      const items = (publicRes.body.data ?? []) as {
         id: string;
         sortOrder: number;
         title: string;
-      }>;
+      }[];
 
       // Phải có tối đa đúng 10 phần tử
       expect(items.length).toBe(10);

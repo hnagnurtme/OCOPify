@@ -73,6 +73,10 @@ const VendorCollectionDetailPage = lazy(() =>
   import('@/features/vendors').then((module) => ({ default: module.VendorCollectionDetailPage })),
 );
 
+const CartPage = lazy(() =>
+  import('@/features/cart').then((module) => ({ default: module.CartPage })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
@@ -80,6 +84,7 @@ export function AppRouter() {
         <Routes>
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/cart" element={<CartPage />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/vendors/:slug" element={<VendorDetailPage />} />
           <Route

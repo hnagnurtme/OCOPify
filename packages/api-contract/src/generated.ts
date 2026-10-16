@@ -265,6 +265,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy chi tiết giỏ hàng đầy đủ (đã gom nhóm HTX, tính ship & phân bổ voucher) */
+        get: operations["CartController_getCart_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy số lượng hiển thị badge trên Header */
+        get: operations["CartController_getCount_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/platform-vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách mã ưu đãi sàn khả dụng cho giỏ hàng */
+        get: operations["CartController_getAvailablePlatformVouchers_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thêm sản phẩm vào giỏ hàng hoặc Mua ngay */
+        post: operations["CartController_addItem_v1"];
+        /** Xóa toàn bộ các sản phẩm đang được tick chọn */
+        delete: operations["CartController_clearSelectedItems_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa 1 dòng sản phẩm khỏi giỏ hàng */
+        delete: operations["CartController_removeItem_v1"];
+        options?: never;
+        head?: never;
+        /** Cập nhật số lượng hoặc trạng thái chọn của 1 dòng sản phẩm */
+        patch: operations["CartController_updateItem_v1"];
+        trace?: never;
+    };
+    "/api/v1/cart/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Chọn hoặc bỏ chọn hàng loạt (toàn giỏ hàng hoặc theo HTX) */
+        patch: operations["CartController_toggleSelection_v1"];
+        trace?: never;
+    };
+    "/api/v1/cart/vendors/{vendorId}/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách mã giảm giá khả dụng của một Hợp tác xã/Shop */
+        get: operations["CartController_getAvailableVendorVouchers_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/vendors/{vendorId}/voucher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Áp dụng hoặc gỡ bỏ (code: null) mã giảm giá của Hợp tác xã */
+        put: operations["CartController_applyVendorVoucher_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/platform-voucher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Áp dụng hoặc gỡ bỏ (code: null) mã giảm giá Toàn sàn (FREESHIP_OCOP, OCOP50K) */
+        put: operations["CartController_applyPlatformVoucher_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/delivery-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Gắn địa chỉ giao hàng vào giỏ hàng để cập nhật phí vận chuyển từng HTX */
+        put: operations["CartController_setDeliveryAddress_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy sổ địa chỉ nhận nông sản của tôi */
+        get: operations["UserAddressesController_getMyAddresses_v1"];
+        put?: never;
+        /** Thêm địa chỉ nhận nông sản mới */
+        post: operations["UserAddressesController_createAddress_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa địa chỉ nhận nông sản */
+        delete: operations["UserAddressesController_deleteAddress_v1"];
+        options?: never;
+        head?: never;
+        /** Cập nhật thông tin địa chỉ nhận nông sản */
+        patch: operations["UserAddressesController_updateAddress_v1"];
+        trace?: never;
+    };
+    "/api/v1/user-addresses/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đặt địa chỉ làm mặc định */
+        put: operations["UserAddressesController_setDefault_v1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -1574,6 +1799,195 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        CartDetailResponseDto: {
+            /** Format: uuid */
+            id: string;
+            totalDistinctItems: number;
+            selectedItemCount: number;
+            selectedTotalQuantity: number;
+            allSelected: boolean;
+            deliveryAddress: {
+                /** Format: uuid */
+                id: string;
+                recipientName: string;
+                recipientPhone: string;
+                /** Format: uuid */
+                provinceId: string;
+                provinceName: string;
+                districtName: string | null;
+                wardName: string;
+                streetAddress: string;
+                fullAddressText: string;
+            } | null;
+            vendorGroups: {
+                vendor: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    slug: string;
+                    provinceName: string | null;
+                };
+                allVendorItemsSelected: boolean;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    productId: string;
+                    productName: string;
+                    productSlug: string;
+                    productSummary: string | null;
+                    thumbnailUrl: string | null;
+                    /** Format: uuid */
+                    variantId: string;
+                    variantName: string;
+                    sku: string;
+                    unitLabel: string;
+                    formattedVariantAttributes: string;
+                    weightGrams: number;
+                    unitPriceMinor: number;
+                    originalUnitPriceMinor: number;
+                    isFlashSaleApplied: boolean;
+                    quantity: number;
+                    stockQuantity: number;
+                    lineTotalMinor: number;
+                    isSelected: boolean;
+                    /** @enum {string} */
+                    availabilityStatus: "AVAILABLE" | "OUT_OF_STOCK" | "INSUFFICIENT_STOCK" | "UNAVAILABLE";
+                }[];
+                subOrderQuote: {
+                    rawSubtotalMinor: number;
+                    estimatedShippingFeeMinor: number;
+                    totalWeightGrams: number;
+                    appliedVendorVoucher: {
+                        /** Format: uuid */
+                        id: string;
+                        code: string;
+                        title: string;
+                        discountAmountMinor: number;
+                    } | null;
+                    subOrderValueAfterVendorVoucherMinor: number;
+                    allocatedPlatformDiscountMinor: number;
+                    allocatedShippingDiscountMinor: number;
+                    subOrderPayableMinor: number;
+                };
+            }[];
+            summary: {
+                rawMerchandiseSubtotalMinor: number;
+                totalShippingFeeMinor: number;
+                totalVendorDiscountMinor: number;
+                totalPlatformDiscountMinor: number;
+                totalShippingDiscountMinor: number;
+                totalDiscountMinor: number;
+                appliedPlatformVoucher: {
+                    /** Format: uuid */
+                    id: string;
+                    code: string;
+                    title: string;
+                    /** @enum {string} */
+                    voucherScope: "ORDER_DISCOUNT" | "SHIPPING_DISCOUNT";
+                    discountAmountMinor: number;
+                } | null;
+                totalPayableMinor: number;
+                canCheckout: boolean;
+            };
+        };
+        CartCountResponseDto: {
+            totalDistinctItems: number;
+            totalQuantity: number;
+        };
+        PlatformVoucherItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            voucherScope: "ORDER_DISCOUNT" | "SHIPPING_DISCOUNT";
+            /** @enum {string} */
+            discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+            discountValue: number;
+            minOrderValueMinor: number;
+            maxDiscountMinor: number | null;
+            expiresAt: string;
+            isActive: boolean;
+        };
+        AddToCartDto: {
+            /** Format: uuid */
+            variantId: string;
+            /** @default 1 */
+            quantity: number;
+            /** @default false */
+            buyNow: boolean;
+        };
+        UpdateCartItemDto: {
+            quantity?: number;
+            isSelected?: boolean;
+        };
+        ToggleCartSelectionDto: {
+            /** @enum {string} */
+            scope: "ALL" | "VENDOR";
+            /** Format: uuid */
+            vendorId?: string;
+            isSelected: boolean;
+        };
+        VendorVoucherItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+            discountValue: number;
+            minOrderValueMinor: number;
+            maxDiscountMinor: number | null;
+            expiresAt: string;
+            isActive: boolean;
+        };
+        ApplyVoucherDto: {
+            code: string | null;
+        };
+        SetDeliveryAddressDto: {
+            /** Format: uuid */
+            addressId: string;
+        };
+        UserAddressResponseDto: {
+            /** Format: uuid */
+            id: string;
+            recipientName: string;
+            recipientPhone: string;
+            /** Format: uuid */
+            provinceId: string;
+            provinceName: string;
+            districtName: string | null;
+            wardName: string;
+            streetAddress: string;
+            fullAddressText: string;
+            isDefault: boolean;
+            createdAt: string;
+        };
+        CreateUserAddressDto: {
+            recipientName: string;
+            recipientPhone: string;
+            /** Format: uuid */
+            provinceId: string;
+            districtName?: string;
+            wardName: string;
+            streetAddress: string;
+            /** @default false */
+            isDefault: boolean;
+        };
+        UpdateUserAddressDto: {
+            recipientName?: string;
+            recipientPhone?: string;
+            /** Format: uuid */
+            provinceId?: string;
+            districtName?: string;
+            wardName?: string;
+            streetAddress?: string;
+            /** @default false */
+            isDefault: boolean;
+        };
         CategorySummaryListResponseDto: {
             data: {
                 id: string;
@@ -1599,6 +2013,8 @@ export interface components {
         };
         ProvinceSummaryListResponseDto: {
             data: {
+                /** Format: uuid */
+                id: string;
                 code: string;
                 name: string;
                 regionCode: string;
@@ -4251,6 +4667,357 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    CartController_getCart_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_getCount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartCountResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_getAvailablePlatformVouchers_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformVoucherItemResponseDto"][];
+                };
+            };
+        };
+    };
+    CartController_addItem_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToCartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_clearSelectedItems_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_removeItem_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_updateItem_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCartItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_toggleSelection_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToggleCartSelectionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_getAvailableVendorVouchers_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherItemResponseDto"][];
+                };
+            };
+        };
+    };
+    CartController_applyVendorVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyVoucherDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_applyPlatformVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyVoucherDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CartController_setDeliveryAddress_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDeliveryAddressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartDetailResponseDto"];
+                };
+            };
+        };
+    };
+    UserAddressesController_getMyAddresses_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAddressResponseDto"][];
+                };
+            };
+        };
+    };
+    UserAddressesController_createAddress_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserAddressDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAddressResponseDto"];
+                };
+            };
+        };
+    };
+    UserAddressesController_deleteAddress_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserAddressesController_updateAddress_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserAddressDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserAddressResponseDto"];
+                };
+            };
+        };
+    };
+    UserAddressesController_setDefault_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
