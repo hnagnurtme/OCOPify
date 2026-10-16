@@ -222,7 +222,7 @@ export function PlatformVoucherModal({
 
         {/* Footer */}
         <div className="border-border bg-background flex items-center justify-between border-t px-6 py-3.5">
-          <p className="text-2xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {currentAppliedCode ? (
               <span>
                 {t('platformVoucherModal.appliedInfo')}
@@ -325,7 +325,7 @@ function VoucherCardItem({
 
           <p className="text-label text-muted-foreground mt-1 line-clamp-1">{voucher.title}</p>
 
-          <div className="text-2xs text-muted-foreground mt-1.5 flex flex-wrap items-center gap-2">
+          <div className="text-caption text-muted-foreground mt-1.5 flex flex-wrap items-center gap-2">
             <span>
               {t('platformVoucherModal.minOrder', {
                 amount: formatVnd(voucher.minOrderValueMinor),
@@ -342,7 +342,7 @@ function VoucherCardItem({
 
         {/* Eligibility message */}
         {!isEligible && (
-          <div className="text-2xs text-warning mt-2 flex items-center gap-1 font-medium">
+          <div className="text-caption text-warning mt-2 flex items-center gap-1 font-medium">
             <Info className="size-3" />
             <span>
               {t('platformVoucherModal.missingCondition', {
@@ -357,7 +357,7 @@ function VoucherCardItem({
       <div className="flex shrink-0 items-center justify-center p-3">
         {isApplied ? (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-2xs rounded-pill bg-primary-light text-primary inline-flex items-center gap-1 px-2.5 py-1 font-bold">
+            <span className="text-caption rounded-pill bg-primary-light text-primary inline-flex items-center gap-1 px-2.5 py-1 font-bold">
               <Check className="size-3 stroke-[3]" />
               <span>{t('platformVoucherModal.using')}</span>
             </span>

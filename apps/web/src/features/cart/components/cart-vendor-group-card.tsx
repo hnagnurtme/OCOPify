@@ -77,7 +77,7 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
 
           {/* Province */}
           {group.vendor.provinceName && (
-            <span className="text-2xs rounded-control border-primary-light bg-primary-subtle text-primary border px-2 py-0.5 font-medium">
+            <span className="text-caption rounded-control border-primary-light bg-primary-subtle text-primary border px-2 py-0.5 font-medium">
               {group.vendor.provinceName}
             </span>
           )}
@@ -116,7 +116,7 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
             </strong>
           </span>
           {quote.totalWeightGrams > 0 && (
-            <span className="text-2xs text-muted-foreground">
+            <span className="text-caption text-muted-foreground">
               ({(quote.totalWeightGrams / 1000).toFixed(1)}kg)
             </span>
           )}
@@ -135,7 +135,7 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
                 onClick={() => {
                   setIsVoucherModalOpen(true);
                 }}
-                className="text-2xs text-terracotta ml-1 font-bold hover:underline"
+                className="text-caption text-terracotta ml-1 font-bold hover:underline"
               >
                 {t('vendor.changeVoucher')}
               </button>

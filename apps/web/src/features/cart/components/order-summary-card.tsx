@@ -78,7 +78,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
 
         {/* Platform Voucher Input or Applied Chip */}
         <div className="border-border border-t pt-1">
-          <div className="text-2xs text-muted-foreground mb-1.5 font-semibold">
+          <div className="text-caption text-muted-foreground mb-1.5 font-semibold">
             {t('summary.platformVoucher')}
           </div>
 
@@ -88,7 +88,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
                 <CheckCircle2 className="text-primary size-4 shrink-0" />
                 <div className="truncate">
                   <div className="text-label text-primary font-bold">{appliedVoucher.code}</div>
-                  <div className="text-2xs text-primary truncate">{appliedVoucher.title}</div>
+                  <div className="text-caption text-primary truncate">{appliedVoucher.title}</div>
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -100,7 +100,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
                   onClick={() => {
                     setIsVoucherModalOpen(true);
                   }}
-                  className="text-2xs text-primary cursor-pointer font-bold hover:underline"
+                  className="text-caption text-primary cursor-pointer font-bold hover:underline"
                 >
                   {t('summary.changeVoucher')}
                 </button>
@@ -136,7 +136,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
                   {t('summary.appliedPlatformVoucher')}
                 </span>
               </div>
-              <div className="text-2xs text-primary flex shrink-0 items-center gap-1 font-bold">
+              <div className="text-caption text-primary flex shrink-0 items-center gap-1 font-bold">
                 <span>{t('summary.selectVoucher')}</span>
                 <ChevronRight className="size-3.5" />
               </div>
@@ -176,13 +176,13 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
 
       {/* Helpful Hint if cannot checkout */}
       {selectedItemCount > 0 && !summary.canCheckout && (
-        <p className="text-2xs text-destructive mt-2 text-center font-medium">
+        <p className="text-caption text-destructive mt-2 text-center font-medium">
           {t('summary.hasOutOfStockSelected')}
         </p>
       )}
 
       {/* Guarantee Notice */}
-      <div className="text-2xs text-muted-foreground mt-4 flex items-center justify-center gap-1.5">
+      <div className="text-caption text-muted-foreground mt-4 flex items-center justify-center gap-1.5">
         <ShieldCheck className="text-primary size-3.5 shrink-0" />
         <span>{t('summary.checkoutNotice')}</span>
       </div>

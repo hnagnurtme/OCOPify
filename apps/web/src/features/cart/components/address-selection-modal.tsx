@@ -214,7 +214,7 @@ export function AddressSelectionModal({
                 <div>
                   <label
                     htmlFor="address-recipient-name"
-                    className="text-2xs text-muted-foreground font-semibold"
+                    className="text-caption text-muted-foreground font-semibold"
                   >
                     {t('address.fullName')}
                   </label>
@@ -233,7 +233,7 @@ export function AddressSelectionModal({
                 <div>
                   <label
                     htmlFor="address-recipient-phone"
-                    className="text-2xs text-muted-foreground font-semibold"
+                    className="text-caption text-muted-foreground font-semibold"
                   >
                     {t('address.phone')}
                   </label>
@@ -255,7 +255,7 @@ export function AddressSelectionModal({
               <div>
                 <label
                   htmlFor="address-province-id"
-                  className="text-2xs text-muted-foreground font-semibold"
+                  className="text-caption text-muted-foreground font-semibold"
                 >
                   {t('address.province')}
                 </label>
@@ -282,12 +282,12 @@ export function AddressSelectionModal({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="address-ward-name"
-                    className="text-2xs text-muted-foreground font-semibold"
+                    className="text-caption text-muted-foreground font-semibold"
                   >
                     {t('address.ward')}
                   </label>
                   {provinceId && (
-                    <span className="text-2xs text-primary font-medium">
+                    <span className="text-caption text-primary font-medium">
                       {availableWards.length > 0
                         ? t('address.wardsAvailable', { count: availableWards.length })
                         : t('address.manualInput')}
@@ -352,7 +352,7 @@ export function AddressSelectionModal({
               <div>
                 <label
                   htmlFor="address-street-address"
-                  className="text-2xs text-muted-foreground font-semibold"
+                  className="text-caption text-muted-foreground font-semibold"
                 >
                   {t('address.street')}
                 </label>

@@ -134,17 +134,17 @@ export function CartItemRow({ item }: CartItemRowProps) {
           {/* OCOP Dynamic Attributes */}
           <div className="text-label text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
             {item.formattedVariantAttributes ? (
-              <span className="text-2xs rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
+              <span className="text-caption rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
                 {item.formattedVariantAttributes}
               </span>
             ) : item.variantName ? (
-              <span className="text-2xs rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
+              <span className="text-caption rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
                 {item.variantName}
               </span>
             ) : null}
 
             {item.unitLabel && (
-              <span className="text-2xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 • {t('item.unit')} {item.unitLabel}
               </span>
             )}
@@ -156,17 +156,17 @@ export function CartItemRow({ item }: CartItemRowProps) {
 
           {/* Stock / Availability Badges */}
           {isOutOfStock && (
-            <span className="text-2xs rounded-control border-destructive-border bg-destructive-light text-destructive mt-1.5 inline-flex w-fit items-center border px-2 py-0.5 font-bold">
+            <span className="text-caption rounded-control border-destructive-border bg-destructive-light text-destructive mt-1.5 inline-flex w-fit items-center border px-2 py-0.5 font-bold">
               {t('item.status.outOfStock')}
             </span>
           )}
           {isInsufficient && (
-            <span className="text-2xs rounded-control border-warning-border bg-warning-light text-warning mt-1.5 inline-flex w-fit items-center border px-2 py-0.5 font-bold">
+            <span className="text-caption rounded-control border-warning-border bg-warning-light text-warning mt-1.5 inline-flex w-fit items-center border px-2 py-0.5 font-bold">
               {t('item.status.insufficientStock', { stock: item.stockQuantity })}
             </span>
           )}
           {isUnavailable && (
-            <span className="text-2xs rounded-control bg-muted text-muted-foreground mt-1.5 inline-flex w-fit items-center px-2 py-0.5 font-bold">
+            <span className="text-caption rounded-control bg-muted text-muted-foreground mt-1.5 inline-flex w-fit items-center px-2 py-0.5 font-bold">
               {t('item.status.unavailable')}
             </span>
           )}
@@ -179,11 +179,11 @@ export function CartItemRow({ item }: CartItemRowProps) {
         <div className="shrink-0 text-right sm:w-28">
           <div className="text-body text-primary font-bold">{formatVnd(item.unitPriceMinor)}</div>
           {item.isFlashSaleApplied && item.originalUnitPriceMinor > item.unitPriceMinor ? (
-            <div className="text-2xs text-muted-foreground line-through">
+            <div className="text-caption text-muted-foreground line-through">
               {formatVnd(item.originalUnitPriceMinor)}
             </div>
           ) : (
-            <div className="text-2xs text-muted-foreground">{t('item.originalPriceLabel')}</div>
+            <div className="text-caption text-muted-foreground">{t('item.originalPriceLabel')}</div>
           )}
         </div>
 
