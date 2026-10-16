@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm';
 
 import { Tx } from '@/core/database/drizzle.module.js';
+import { users } from '@/core/database/schema/users.js';
 import {
   NewVendorApplicationDocument,
   VendorApplicationDocument,
@@ -27,6 +28,32 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { QueryVendorApplicationsDto } from './dto/query-vendor-applications.dto.js';
 
 type LoosePartial<T> = { [K in keyof T]?: T[K] | undefined };
+
+/**
+ * A breach: the clock has run out on a hồ sơ nobody has decided yet.
+ *
+ * Written once and reused by the filter and by the count, so the badge on a row
+ * and the number in the KPI tile can never disagree about what "overdue" means.
+ */
+function overdueConditions() {
+  return [
+    inArray(vendorApplications.status, ['SUBMITTED', 'RESUBMITTED']),
+    lt(vendorApplications.reviewDueAt, sql`now()`),
+  ];
+}
+
+/** Just enough of the applicant to address a mail to them. */
+export interface ApplicantContact {
+  email: string;
+  fullName: string;
+}
+
+/** What the review queue shows above the table. */
+export interface AdminQueueStats {
+  awaitingReview: number;
+  overdue: number;
+  decidedToday: number;
+}
 
 export interface AdminVendorApplicationsList {
   items: VendorApplication[];
@@ -57,6 +84,21 @@ export class VendorApplicationsRepository {
         ),
       )
       .orderBy(desc(vendorApplications.createdAt))
+      .limit(1);
+
+    return rows[0];
+  }
+
+  /**
+   * Địa chỉ nhận thư của ứng viên. Hồ sơ chỉ lưu `applicantUserId`, nên phần
+   * này phải đọc sang bảng `users`; giữ ở repository để module không phải phụ
+   * thuộc vào module auth chỉ vì một lượt tra cứu.
+   */
+  async findApplicantContact(userId: string, tx: Tx): Promise<ApplicantContact | undefined> {
+    const rows = await tx
+      .select({ email: users.email, fullName: users.fullName })
+      .from(users)
+      .where(eq(users.id, userId))
       .limit(1);
 
     return rows[0];
@@ -211,16 +253,64 @@ export class VendorApplicationsRepository {
   }
 
   // -- ADMIN LIST QUERY ---
+  /**
+   * The three numbers the review queue puts above the table.
+   *
+   * Counted on the server in one round trip rather than derived from the page
+   * the reviewer happens to be looking at: a KPI computed from twenty of two
+   * hundred rows is a wrong number presented as a fact.
+   */
+  async countForAdminQueue(tx: Tx): Promise<AdminQueueStats> {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const [row] = await tx
+      .select({
+        awaitingReview: sql<number>`count(*) filter (
+          where ${vendorApplications.status} in ('SUBMITTED', 'RESUBMITTED')
+        )::int`,
+        overdue: sql<number>`count(*) filter (
+          where ${vendorApplications.status} in ('SUBMITTED', 'RESUBMITTED')
+            and ${vendorApplications.reviewDueAt} < now()
+        )::int`,
+        decidedToday: sql<number>`count(*) filter (
+          where ${vendorApplications.status} in ('ACCEPTED', 'REJECTED', 'NEED_INFO')
+            and ${vendorApplications.reviewedAt} >= ${startOfToday}
+        )::int`,
+      })
+      .from(vendorApplications);
+
+    return {
+      awaitingReview: row?.awaitingReview ?? 0,
+      overdue: row?.overdue ?? 0,
+      decidedToday: row?.decidedToday ?? 0,
+    };
+  }
+
   async listForAdmin(
     query: QueryVendorApplicationsDto,
     tx: Tx,
   ): Promise<AdminVendorApplicationsList> {
-    const { page, limit, status, search } = query;
+    const { page, limit, status, search, submittedFrom, submittedTo, overdueOnly } = query;
     const offset = (page - 1) * limit;
 
     const conditions = [];
     if (status) {
       conditions.push(eq(vendorApplications.status, status));
+    }
+    if (submittedFrom !== undefined) {
+      conditions.push(gte(vendorApplications.submittedAt, new Date(`${submittedFrom}T00:00:00Z`)));
+    }
+    if (submittedTo !== undefined) {
+      // Exclusive upper bound on the next day, so the last day of the range is
+      // included whole: `<= 2026-10-16` would drop everything submitted after
+      // midnight that morning.
+      const end = new Date(`${submittedTo}T00:00:00Z`);
+      end.setUTCDate(end.getUTCDate() + 1);
+      conditions.push(lt(vendorApplications.submittedAt, end));
+    }
+    if (overdueOnly === true) {
+      conditions.push(...overdueConditions());
     }
     if (search) {
       const escaped = search.replace(/([%_\\])/g, '\\$1');

@@ -2,13 +2,13 @@ import { create } from 'zustand';
 
 import type { SessionContext, UserContext } from '@repo/shared-types';
 
-export interface PublicUser {
-  id: string;
-  email: string;
-  fullName: string;
-  role: 'PLATFORM_ADMIN' | 'VENDOR_ADMIN' | 'VENDOR_STAFF' | 'CUSTOMER';
-  vendorId?: string | null;
-}
+import type { SessionUser } from '@/lib/http/session-user';
+
+/**
+ * One shape for the signed-in user, defined in `lib/http` because `refresh.ts`
+ * needs it too and `lib` may not import `entities`.
+ */
+export type PublicUser = SessionUser;
 
 export type SessionStatus = 'initializing' | 'authenticated' | 'anonymous';
 
@@ -42,7 +42,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }));
 
-export function selectUserContext(state: AuthState): UserContext | null {
+/**
+ * The slice `selectUserContext` needs. Narrower than `AuthState` on purpose:
+ * the provider holds these two fields and nothing else, so it can call this
+ * without a cast.
+ */
+export interface SessionSlice {
+  user: PublicUser | null;
+  sessionContext: SessionContext | null;
+}
+
+export function selectUserContext(state: SessionSlice): UserContext | null {
   if (!state.user) return null;
 
   return {

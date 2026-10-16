@@ -38,7 +38,7 @@ import type {
   AuthResult,
   ChangePasswordResponse,
   ForgotPasswordResponse,
-  PublicUser,
+  MeBody,
   RegisterResponse,
   ResendOtpResponse,
   ResetPasswordResponse,
@@ -218,7 +218,7 @@ export class AuthController {
   @ApiOperation({ summary: 'The currently authenticated user' })
   @ApiPublicUserResponse('The caller')
   @ApiProblemResponses(UNAUTHORIZED)
-  me(@CurrentUser() actor: AuthContext): Promise<PublicUser> {
+  me(@CurrentUser() actor: AuthContext): Promise<MeBody> {
     return this.auth.getProfile(actor.id);
   }
 }

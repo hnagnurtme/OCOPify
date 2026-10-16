@@ -6,8 +6,18 @@ install:
   pnpm install --frozen-lockfile
 
 # Postgres 16 + Redis 7 for local development.
+# Local infrastructure: Postgres, Redis, Mailpit (SMTP + inbox at :8025),
+# MinIO (S3 API at :9000, console at :9001).
 up:
   docker compose up -d
+
+# Mailpit's inbox — the dev replacement for reading OTP codes out of the logs.
+mail:
+  open http://localhost:8025 || echo 'Mailpit UI: http://localhost:8025'
+
+# MinIO console; sign in with R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY.
+storage:
+  open http://localhost:9001 || echo 'MinIO console: http://localhost:9001'
 
 down:
   docker compose down
@@ -35,6 +45,11 @@ format-check:
 
 lint:
   pnpm lint
+
+# Mechanical half of docs/rules/11-ui-design-system.md. Not in `verify` yet:
+# apps/web still has pre-existing violations. Clear them, then add it there.
+lint-ui:
+  pnpm lint:ui
 
 typecheck:
   pnpm typecheck

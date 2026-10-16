@@ -27,6 +27,10 @@ export const VendorCardSchema = z.object({
   fiveStarProductCount: z.number(),
   ratingAverage: z.union([z.number(), z.null()]),
   ratingCount: z.number(),
+  followerCount: z.number().default(0),
+  chatResponseRate: z.number().default(95),
+  farmerCount: z.number().default(0),
+  totalSoldCount: z.number().default(0),
 });
 
 export const AdminVendorDetailSchema = z.object({
@@ -82,4 +86,130 @@ export class AdminVendorDetailPageResponseDto extends createZodDto(
 
 export class AdminVendorDetailResponseDto extends createZodDto(
   z.object({ data: AdminVendorDetailSchema }),
+) {}
+
+// ============================================================================
+// VENDOR VOUCHERS SCHEMAS
+// ============================================================================
+export const VendorVoucherSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  title: z.string(),
+  description: z.union([z.string(), z.null()]),
+  discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']),
+  discountValue: z.number(),
+  minOrderValueMinor: z.number(),
+  maxDiscountMinor: z.union([z.number(), z.null()]),
+  expiresAt: z.string(),
+  isActive: z.boolean(),
+});
+
+export class VendorVouchersResponseDto extends createZodDto(
+  z.object({ data: z.array(VendorVoucherSchema) }),
+) {}
+
+// ============================================================================
+// VENDOR COLLECTIONS SCHEMAS
+// ============================================================================
+export const VendorCollectionItemSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.union([z.string(), z.null()]),
+  cover: z.union([PublicImageSchema, z.null()]),
+  productCount: z.number(),
+  previewThumbnails: z.array(z.string()),
+  remainingProductCount: z.number(),
+});
+
+export class VendorCollectionsPageResponseDto extends createZodDto(
+  z.object({
+    data: z.array(VendorCollectionItemSchema),
+    meta: z.object({
+      page: z.number().int(),
+      limit: z.number().int(),
+      total: z.number().int(),
+      totalPages: z.number().int(),
+    }),
+  }),
+) {}
+
+export const VendorCollectionDetailProductSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  thumbnail: z.union([PublicImageSchema, z.null()]),
+  priceMinor: z.number(),
+  ratingAverage: z.union([z.number(), z.null()]),
+  ratingCount: z.number(),
+  soldCount: z.number(),
+  ocopStarRating: z.union([z.literal(3), z.literal(4), z.literal(5)]),
+  provinceName: z.union([z.string(), z.null()]),
+});
+
+export const RelatedCollectionSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  productCount: z.number(),
+  cover: z.union([PublicImageSchema, z.null()]),
+});
+
+export const VendorCollectionDetailSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.union([z.string(), z.null()]),
+  cover: z.union([PublicImageSchema, z.null()]),
+  productCount: z.number(),
+  vendor: z.object({
+    id: z.string(),
+    slug: z.string(),
+    displayName: z.string(),
+  }),
+  products: z.array(VendorCollectionDetailProductSchema),
+  productsMeta: z.object({
+    page: z.number().int(),
+    limit: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+  }),
+  otherCollections: z.array(RelatedCollectionSchema),
+});
+
+export class VendorCollectionDetailResponseDto extends createZodDto(
+  z.object({ data: VendorCollectionDetailSchema }),
+) {}
+
+// ============================================================================
+// VENDOR STORY SCHEMAS
+// ============================================================================
+export const VendorStorySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  slug: z.string(),
+  excerpt: z.string(),
+  body: z.string(),
+  cover: z.union([PublicImageSchema, z.null()]),
+  farmerCount: z.number(),
+  totalSoldCount: z.number(),
+  ocopCertifiedPercent: z.number(),
+});
+
+export class VendorStoryResponseDto extends createZodDto(
+  z.object({ data: z.union([VendorStorySchema, z.null()]) }),
+) {}
+
+// ============================================================================
+// VENDOR CATEGORIES SCHEMAS
+// ============================================================================
+export const VendorCategoryItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  productCount: z.number(),
+});
+
+export class VendorCategoriesResponseDto extends createZodDto(
+  z.object({ data: z.array(VendorCategoryItemSchema) }),
 ) {}

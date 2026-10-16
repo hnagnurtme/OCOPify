@@ -1,6 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import type { SessionContext } from '@repo/shared-types';
+
 import type { AuthContext, ClientInfo } from '@/common/index.js';
+import { AuthorizationContextService } from '@/core/auth/authorization-context.service.js';
 import {
   ResourceConflictError,
   ResourceNotFoundError,
@@ -14,6 +17,7 @@ import {
   AuthResult,
   type AuthBody,
   type ChangePasswordResponse,
+  type MeBody,
   type ForgotPasswordResponse,
   type PublicUser,
   type RegisterResponse,
@@ -48,6 +52,8 @@ export class AuthService {
     @Inject(OtpService) private readonly otpService: OtpService,
     @Inject(MailService) private readonly mailService: MailService,
     @Inject(BrowsingSessionsService) private readonly browsingSessions: BrowsingSessionsService,
+    @Inject(AuthorizationContextService)
+    private readonly authorizationContext: AuthorizationContextService,
   ) {}
 
   async login(
@@ -199,11 +205,11 @@ export class AuthService {
     return new AuthResult<null>(null, [], this.cookies.clearedNames());
   }
 
-  async getProfile(userId: string): Promise<PublicUser> {
+  async getProfile(userId: string): Promise<MeBody> {
     const user = await this.users.findActive(userId);
     if (user === undefined) throw new UnauthenticatedError('Account is no longer active');
 
-    return user;
+    return { ...user, context: await this.sessionContextFor(user) };
   }
 
   /**
@@ -211,15 +217,41 @@ export class AuthService {
    * jar and nowhere safe for JavaScript to keep a long-lived secret. Those are
    * the only two answers, and they are not interchangeable.
    */
-  private deliver(
+  /**
+   * Narrows the guard's `UserContext` to the three fields the SPA needs.
+   *
+   * It calls the same `resolveUserContext` with the same inputs as
+   * `JwtAuthGuard`, so a membership the API will honour is a membership the
+   * client was told about. Deriving it here from the user's own row instead of
+   * trusting a client-supplied vendor id is the point: `activeVendorId` decides
+   * which vendor's data CASL will unlock.
+   */
+  private async sessionContextFor(user: PublicUser): Promise<SessionContext> {
+    const resolved = await this.authorizationContext.resolveUserContext(
+      user.id,
+      user.role,
+      user.vendorId,
+    );
+
+    return {
+      activeVendorId: resolved.activeVendorId ?? null,
+      activeVendorRole: resolved.activeVendorRole ?? null,
+      memberships: resolved.memberships ?? [],
+    };
+  }
+
+  private async deliver(
     user: PublicUser,
     issued: IssuedSession,
     client: ClientInfo,
-  ): AuthResult<AuthBody> {
+  ): Promise<AuthResult<AuthBody>> {
+    const context = await this.sessionContextFor(user);
+
     if (client.isMobile) {
       return new AuthResult<AuthBody>({
         accessToken: issued.accessToken,
         user,
+        context,
         refreshToken: issued.refreshToken,
       });
     }
@@ -227,7 +259,7 @@ export class AuthService {
     const csrfToken = this.sessions.issueCsrfToken();
 
     return new AuthResult<AuthBody>(
-      { accessToken: issued.accessToken, user, csrfToken },
+      { accessToken: issued.accessToken, user, context, csrfToken },
       [
         this.cookies.refresh(issued.refreshToken, issued.refreshTtlMs),
         this.cookies.csrf(csrfToken, issued.refreshTtlMs),

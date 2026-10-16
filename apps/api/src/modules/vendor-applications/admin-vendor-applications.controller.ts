@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import type { Vendor, VendorApplicationEvent } from '@/core/database/schema/index.js';
@@ -23,6 +23,14 @@ import {
 } from './dto/index.js';
 import { VendorApplicationReviewService } from './vendor-application-review.service.js';
 import type { MappedApplication } from './vendor-application.mapper.js';
+import {
+  ApiApplicationAcceptResponse,
+  ApiApplicationDetailResponse,
+  ApiApplicationListResponse,
+  ApiApplicationQueueStatsResponse,
+  ApiApplicationResponse,
+} from './vendor-applications.openapi.js';
+import type { AdminQueueStats } from './vendor-applications.repository.js';
 
 interface AdminApplicationDetailsResponse extends MappedApplication {
   events: VendorApplicationEvent[];
@@ -56,14 +64,28 @@ export class AdminVendorApplicationsController {
 
   @Get()
   @ApiOperation({ summary: 'Admin tìm kiếm và lọc danh sách hồ sơ đăng ký vendor' })
+  @ApiQuery({ type: QueryVendorApplicationsDto })
+  @ApiApplicationListResponse('Danh sách hồ sơ, phân trang')
   listApplications(
     @Query() query: QueryVendorApplicationsDto,
   ): Promise<AdminListApplicationsResponse> {
     return this.reviewService.listApplications(query);
   }
 
+  /*
+   * Declared before `:id`, or the parameter route swallows the literal and
+   * `/stats` arrives as a hồ sơ id that does not exist.
+   */
+  @Get('stats')
+  @ApiOperation({ summary: 'Admin đọc số hồ sơ chờ thẩm định, quá hạn và đã xử lý hôm nay' })
+  @ApiApplicationQueueStatsResponse('Ba con số của hàng đợi thẩm định')
+  getQueueStats(): Promise<AdminQueueStats> {
+    return this.reviewService.getQueueStats();
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Admin xem chi tiết hồ sơ (kèm CCCD gốc và signed URLs)' })
+  @ApiApplicationDetailResponse('Chi tiết hồ sơ kèm lịch sử xử lý')
   getApplicationDetails(@Param('id') id: string): Promise<AdminApplicationDetailsResponse> {
     return this.reviewService.getApplicationDetails(id);
   }
@@ -71,6 +93,8 @@ export class AdminVendorApplicationsController {
   @Post(':id/request-info')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin yêu cầu ứng viên bổ sung thông tin hoặc chứng từ' })
+  @ApiApplicationResponse('Hồ sơ đã chuyển sang NEED_INFO')
+  @ApiBody({ type: NeedInfoVendorApplicationDto })
   requestInfo(
     @Param('id') id: string,
     @CurrentUser() admin: AuthContext,
@@ -82,6 +106,8 @@ export class AdminVendorApplicationsController {
   @Post(':id/reject')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin từ chối hồ sơ kèm lý do' })
+  @ApiApplicationResponse('Hồ sơ đã bị từ chối')
+  @ApiBody({ type: RejectVendorApplicationDto })
   rejectApplication(
     @Param('id') id: string,
     @CurrentUser() admin: AuthContext,
@@ -93,6 +119,7 @@ export class AdminVendorApplicationsController {
   @Post(':id/accept')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Admin phê duyệt hồ sơ và kích hoạt Vendor + Owner ReBAC' })
+  @ApiApplicationAcceptResponse('Hồ sơ đã duyệt và gian hàng đã được tạo')
   acceptApplication(
     @Param('id') id: string,
     @CurrentUser() admin: AuthContext,

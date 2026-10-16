@@ -75,12 +75,16 @@ export class VendorApplicationsService {
           brandName: dto.brandName,
           taxId: dto.taxId,
           hotline: dto.hotline,
+          hotlineZaloEnabled: dto.hotlineZaloEnabled,
           legalRepName: dto.legalRepName,
           legalRepCccd: dto.legalRepCccd,
           addressProvince: dto.addressProvince,
           addressDistrict: dto.addressDistrict,
           addressWard: dto.addressWard,
           addressDetail: dto.addressDetail,
+          pickupAddressProvince: dto.pickupAddressProvince,
+          pickupAddressDistrict: dto.pickupAddressDistrict,
+          pickupAddressWard: dto.pickupAddressWard,
           pickupAddressDetail: dto.pickupAddressDetail,
           bankName: dto.bankName,
           bankAccountNumber: dto.bankAccountNumber,
@@ -248,10 +252,22 @@ export class VendorApplicationsService {
           applicationId: id,
           productName: dto.productName,
           starRating: dto.starRating,
-          certificateNumber: dto.certificateNumber,
-          issuingAuthority: dto.issuingAuthority,
-          issuedDate: dto.issuedDate,
-          expiresAt: dto.expiresAt,
+          /*
+           * The columns are NOT NULL, so an omitted certificate number becomes
+           * the empty string the table already defaults to. Absent and empty
+           * are the same thing here — the field is optional on the form because
+           * an applicant may not have the number to hand, not because the
+           * distinction means anything downstream.
+           */
+          certificateNumber: dto.certificateNumber ?? '',
+          issuingAuthority: dto.issuingAuthority ?? '',
+          /*
+           * The wire carries `YYYY-MM-DD` and the column holds a timestamp, so
+           * the conversion belongs here — at the boundary — rather than in a
+           * Zod transform that would make the generated contract say `unknown`.
+           */
+          issuedDate: new Date(dto.issuedDate),
+          expiresAt: new Date(dto.expiresAt),
           documentFileId: dto.documentFileId,
         },
         tx,
@@ -276,7 +292,27 @@ export class VendorApplicationsService {
         throw new VendorApplicationNotFoundError(productId);
       }
 
-      return this.repo.updateProduct(productId, dto, tx);
+      /*
+       * Built key by key rather than spread: only what the caller sent is
+       * written, and the two date fields cross the boundary from `YYYY-MM-DD`
+       * to a timestamp here. A spread would carry the string types through and
+       * an `undefined` would clear a date that was already set.
+       */
+      return this.repo.updateProduct(
+        productId,
+        {
+          ...(dto.productName === undefined ? {} : { productName: dto.productName }),
+          ...(dto.starRating === undefined ? {} : { starRating: dto.starRating }),
+          ...(dto.certificateNumber === undefined
+            ? {}
+            : { certificateNumber: dto.certificateNumber }),
+          ...(dto.issuingAuthority === undefined ? {} : { issuingAuthority: dto.issuingAuthority }),
+          ...(dto.issuedDate === undefined ? {} : { issuedDate: new Date(dto.issuedDate) }),
+          ...(dto.expiresAt === undefined ? {} : { expiresAt: new Date(dto.expiresAt) }),
+          ...(dto.documentFileId === undefined ? {} : { documentFileId: dto.documentFileId }),
+        },
+        tx,
+      );
     });
   }
 

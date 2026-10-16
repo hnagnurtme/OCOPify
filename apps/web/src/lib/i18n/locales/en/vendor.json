@@ -1,0 +1,71 @@
+{
+  "header": {
+    "onlineStatus": "Online 5 mins ago",
+    "follow": "Follow",
+    "following": "Following",
+    "followSuccess": "Successfully followed {{name}}!",
+    "unfollowSuccess": "Unfollowed {{name}}.",
+    "chat": "Chat",
+    "chatConnecting": "Connecting to {{name}} chat support...",
+    "products": "Products",
+    "rating": "Rating",
+    "reviewsCount": "Reviews",
+    "followers": "Followers",
+    "chatRate": "Chat Response Rate"
+  },
+  "tabs": {
+    "storefront": "Storefront",
+    "allProducts": "All Products",
+    "collections": "Collections"
+  },
+  "vouchers": {
+    "title": "Exclusive Offers",
+    "minOrder": "Min. Order",
+    "save": "Save",
+    "saved": "Saved",
+    "saveSuccess": "Voucher {{code}} saved to your wallet!",
+    "unsaveSuccess": "Voucher {{code}} removed from your wallet."
+  },
+  "sidebar": {
+    "categories": "Categories",
+    "allCategories": "All Categories",
+    "priceRange": "Price Range",
+    "minPrice": "₫ Min",
+    "maxPrice": "₫ Max",
+    "apply": "Apply"
+  },
+  "storefront": {
+    "featuredProducts": "Featured Products",
+    "viewAll": "View all",
+    "noProducts": "No products match your selected filters."
+  },
+  "sort": {
+    "sortBy": "Sort by",
+    "popular": "Popular",
+    "newest": "Newest",
+    "bestSelling": "Best Selling",
+    "price": "Price",
+    "priceAsc": "Price: Low to High",
+    "priceDesc": "Price: High to Low"
+  },
+  "story": {
+    "title": "Cooperative Story",
+    "farmers": "Farmer Households",
+    "sold": "Products Sold",
+    "ocopCert": "OCOP Certified"
+  },
+  "collections": {
+    "title": "Collections",
+    "productsCount": "products",
+    "quickPreview": "QUICK PREVIEW FEATURED PRODUCTS",
+    "empty": "This shop has no collections yet.",
+    "emptyProducts": "This collection has no products yet.",
+    "productsInCollection": "Products in Collection",
+    "otherCollections": "Other Collections",
+    "collectionOf": "Collection by {{name}}"
+  },
+  "breadcrumb": {
+    "storefront": "Storefront",
+    "collections": "Collections"
+  }
+}

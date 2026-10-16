@@ -22,12 +22,16 @@ export interface MappedApplication {
   brandName: string | null;
   taxId: string;
   hotline: string;
+  hotlineZaloEnabled: boolean;
   legalRepName: string;
   legalRepCccd: string;
   addressProvince: string;
   addressDistrict: string;
   addressWard: string;
   addressDetail: string;
+  pickupAddressProvince: string | null;
+  pickupAddressDistrict: string | null;
+  pickupAddressWard: string | null;
   pickupAddressDetail: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
@@ -79,12 +83,16 @@ export class VendorApplicationMapper {
       brandName: app.brandName,
       taxId: app.taxId,
       hotline: app.hotline,
+      hotlineZaloEnabled: app.hotlineZaloEnabled,
       legalRepName: app.legalRepName,
       legalRepCccd: options.maskPii ? maskCccd(app.legalRepCccd) : app.legalRepCccd,
       addressProvince: app.addressProvince,
       addressDistrict: app.addressDistrict,
       addressWard: app.addressWard,
       addressDetail: app.addressDetail,
+      pickupAddressProvince: app.pickupAddressProvince,
+      pickupAddressDistrict: app.pickupAddressDistrict,
+      pickupAddressWard: app.pickupAddressWard,
       pickupAddressDetail: app.pickupAddressDetail,
       bankName: app.bankName,
       bankAccountNumber: app.bankAccountNumber,

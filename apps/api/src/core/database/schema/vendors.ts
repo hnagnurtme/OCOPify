@@ -42,6 +42,12 @@ export const vendors = pgTable(
       .default('ONBOARDING'),
 
     description: text('description'),
+
+    followerCount: integer('follower_count').notNull().default(0),
+    chatResponseRate: integer('chat_response_rate').notNull().default(0),
+    farmerCount: integer('farmer_count').notNull().default(0),
+    totalSoldCount: integer('total_sold_count').notNull().default(0),
+
     logoAssetId: uuid('logo_asset_id').references((): AnyPgColumn => mediaAssets.id, {
       onDelete: 'restrict',
     }),
@@ -68,6 +74,15 @@ export const vendors = pgTable(
       'ck_vendors_operational_status',
       sql`${table.operationalStatus} IN ('ONBOARDING', 'READY_FOR_SALE', 'OFFLINE')`,
     ),
+
+    check('ck_vendors_follower_count', sql`${table.followerCount} >= 0`),
+    check(
+      'ck_vendors_chat_response_rate',
+      sql`${table.chatResponseRate} >= 0 AND ${table.chatResponseRate} <= 100`,
+    ),
+    check('ck_vendors_farmer_count', sql`${table.farmerCount} >= 0`),
+    check('ck_vendors_total_sold_count', sql`${table.totalSoldCount} >= 0`),
+
     index('idx_vendors_is_active').on(table.isActive),
     index('idx_vendors_tax_id').on(table.taxId),
     uniqueIndex('uq_vendors_tax_id')

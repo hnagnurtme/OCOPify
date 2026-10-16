@@ -1,7 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 
-import { USER_ROLES } from '@repo/shared-types';
+import {
+  USER_ROLES,
+  VENDOR_MEMBERSHIP_ROLES,
+  VENDOR_MEMBERSHIP_STATUSES,
+} from '@repo/shared-types';
 
 /** OpenAPI security-scheme name shared by protected auth operations and Swagger setup. */
 export const ACCESS_TOKEN_SECURITY_SCHEME = 'access-token';
@@ -20,12 +24,44 @@ const PUBLIC_USER_SCHEMA = {
   },
 } as const satisfies OpenApiSchema;
 
+const VENDOR_MEMBERSHIP_SCHEMA = {
+  type: 'object',
+  required: ['vendorId', 'role', 'status'],
+  properties: {
+    vendorId: { type: 'string', format: 'uuid' },
+    role: { type: 'string', enum: VENDOR_MEMBERSHIP_ROLES },
+    status: { type: 'string', enum: VENDOR_MEMBERSHIP_STATUSES },
+  },
+} as const satisfies OpenApiSchema;
+
+/*
+ * `activeVendorId` and `activeVendorRole` are nullable rather than optional: a
+ * customer with no gian hàng is a normal, expected state, and an absent field
+ * would leave the client guessing whether the server simply did not answer.
+ */
+const SESSION_CONTEXT_SCHEMA = {
+  type: 'object',
+  required: ['activeVendorId', 'activeVendorRole', 'memberships'],
+  properties: {
+    activeVendorId: { type: 'string', format: 'uuid', nullable: true },
+    activeVendorRole: { type: 'string', enum: VENDOR_MEMBERSHIP_ROLES, nullable: true },
+    memberships: { type: 'array', items: VENDOR_MEMBERSHIP_SCHEMA },
+  },
+} as const satisfies OpenApiSchema;
+
+const ME_SCHEMA = {
+  type: 'object',
+  required: [...PUBLIC_USER_SCHEMA.required, 'context'],
+  properties: { ...PUBLIC_USER_SCHEMA.properties, context: SESSION_CONTEXT_SCHEMA },
+} as const satisfies OpenApiSchema;
+
 const AUTH_BODY_SCHEMA = {
   type: 'object',
-  required: ['accessToken', 'user'],
+  required: ['accessToken', 'user', 'context'],
   properties: {
     accessToken: { type: 'string' },
     user: PUBLIC_USER_SCHEMA,
+    context: SESSION_CONTEXT_SCHEMA,
     refreshToken: { type: 'string' },
     csrfToken: { type: 'string' },
   },
@@ -83,7 +119,7 @@ export const ApiPublicUserResponse = (description: string): MethodDecorator =>
   ApiResponse({
     status: HttpStatus.OK,
     description,
-    schema: dataEnvelope(PUBLIC_USER_SCHEMA),
+    schema: dataEnvelope(ME_SCHEMA),
   });
 
 export const ApiRegisterResponse = (description: string): MethodDecorator =>

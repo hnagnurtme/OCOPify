@@ -1,0 +1,12 @@
+import type { AdminApplicationQuery } from './use-applications';
+
+/**
+ * Query keys as a factory (rule 04 §D3). The list key carries the filters, so
+ * changing a filter is a new query rather than a mutation of an old one — and
+ * an invalidate after a decision reaches every filter combination on screen.
+ */
+export const complianceKeys = {
+  all: ['admin-vendor-applications'] as const,
+  list: (query: AdminApplicationQuery) => [...complianceKeys.all, query] as const,
+  detail: (id: string) => [...complianceKeys.all, 'detail', id] as const,
+} as const;

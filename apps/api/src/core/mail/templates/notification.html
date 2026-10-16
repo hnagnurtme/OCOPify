@@ -1,0 +1,54 @@
+<h1 style="margin: 0 0 16px; font-size: 22px; line-height: 30px; font-weight: 600; color: #212823">
+  {{headline}}
+</h1>
+
+<p style="margin: 0 0 12px; font-size: 15px; line-height: 24px">
+  Xin chào <strong>{{recipientName}}</strong>,
+</p>
+
+<p style="margin: 0 0 24px; font-size: 15px; line-height: 24px">{{body}}</p>
+
+<table
+  role="presentation"
+  cellspacing="0"
+  cellpadding="0"
+  border="0"
+  style="margin: 0 0 24px; font-size: 15px; line-height: 24px"
+>
+  {{factRows}}
+</table>
+
+<!--[if mso]>
+  <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ctaUrl}}" style="height:46px;v-text-anchor:middle;width:260px;" arcsize="18%" stroke="f" fillcolor="#006a43">
+    <w:anchorlock/>
+    <center style="color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">{{ctaLabel}}</center>
+  </v:roundrect>
+<![endif]-->
+<!--[if !mso]><!-- -->
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px">
+  <tr>
+    <td align="center" bgcolor="#006a43" style="border-radius: 8px">
+      <a
+        href="{{ctaUrl}}"
+        style="
+          display: inline-block;
+          padding: 13px 32px;
+          font-size: 15px;
+          font-weight: 600;
+          color: #ffffff;
+          text-decoration: none;
+          border-radius: 8px;
+        "
+        >{{ctaLabel}}</a
+      >
+    </td>
+  </tr>
+</table>
+<!--<![endif]-->
+
+<p style="margin: 0 0 8px; font-size: 13px; line-height: 20px; color: #566159">
+  Nếu nút không hoạt động, hãy dán liên kết này vào trình duyệt:
+</p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; word-break: break-all">
+  <a href="{{ctaUrl}}" style="color: #006a43">{{ctaUrl}}</a>
+</p>

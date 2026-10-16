@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+
+import { VENDOR_APPLICATION_STEPS, type DocumentType } from '@repo/shared-types';
+
+import {
+  destinationFor,
+  isEditable,
+  VENDOR_APPLY_STATUS_PATH,
+} from '@/entities/vendor-application';
+import {
+  useMyApplication,
+  useSaveApplication,
+  useSubmitApplication,
+  useUploadDocument,
+} from '@/features/vendor-onboarding/api';
+import { CertificationStep } from '@/features/vendor-onboarding/components/certification-step';
+import { LegalStep } from '@/features/vendor-onboarding/components/legal-step';
+import { StorefrontStep } from '@/features/vendor-onboarding/components/storefront-step';
+import { useWizardStep } from '@/features/vendor-onboarding/hooks/use-wizard-step';
+import type { VendorApplication } from '@/features/vendor-onboarding/types';
+import {
+  Alert,
+  Button,
+  Dialog,
+  ErrorState,
+  MissingList,
+  PageLoader,
+  StepChain,
+  StickyFormBar,
+  UploadProgress,
+} from '@/shared/ui';
+
+import { useApplyForm } from './use-apply-form';
+
+/**
+ * The four-step onboarding wizard.
+ *
+ * It renders from the application the server returned, never from wizard-local
+ * state alone: the row carries the status, and the status decides whether this
+ * is a form, a read-only view, or a redirect somewhere else entirely.
+ */
+export function VendorApplyPage() {
+  const { t } = useTranslation('vendorOnboarding');
+  const navigate = useNavigate();
+  const { step, isFirst, isLast, goToStep, goNext, goBack } = useWizardStep();
+
+  const { data: application, isPending, isError, refetch } = useMyApplication();
+  const save = useSaveApplication();
+  const submit = useSubmitApplication(application?.id);
+  const upload = useUploadDocument(application?.id);
+
+  const form = useApplyForm(application ?? null);
+  const [isConfirmOpen, setConfirmOpen] = useState(false);
+
+  /*
+   * A submitted or decided application does not belong in a form. The
+   * redirect lives here rather than in the router because only the fetched row
+   * knows the status, and `destinationFor` is the single place that maps one to
+   * the other.
+   */
+  useEffect(() => {
+    if (application === undefined || application === null) return;
+    if (isEditable(application.status)) return;
+
+    const destination = destinationFor({
+      status: application.status,
+      requestedFields: application.requestedChanges?.fields,
+    });
+    void navigate(destination.path, { replace: destination.replace });
+  }, [application, navigate]);
+
+  const flaggedFields = useMemo(
+    () => application?.requestedChanges?.fields ?? [],
+    [application?.requestedChanges?.fields],
+  );
+
+  if (isPending) return <PageLoader />;
+  if (isError) {
+    return (
+      <ErrorState
+        title={t('wizard.loadFailed')}
+        action={
+          <Button
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            {t('wizard.retry')}
+          </Button>
+        }
+      />
+    );
+  }
+
+  const isReadOnly = application !== null && !isEditable(application.status);
+
+  const handleUpload = (file: File, documentType: DocumentType) => {
+    void upload.upload(file, documentType);
+  };
+
+  const handleSubmit = () => {
+    const missing = form.missingEntries();
+    if (missing.length > 0) {
+      setConfirmOpen(true);
+      return;
+    }
+
+    submit.mutate(undefined, {
+      onSuccess: () => {
+        void navigate(VENDOR_APPLY_STATUS_PATH, { replace: true });
+      },
+    });
+  };
+
+  return (
+    <div className="pb-24">
+      <StepChain
+        label={t('wizard.steps.account')}
+        className="mb-8"
+        selectedId={String(step)}
+        entries={VENDOR_APPLICATION_STEPS.map((entry) => ({
+          id: String(entry.step),
+          label: t(`wizard.steps.${entry.key}`),
+          state: entry.step < step ? 'done' : entry.step === step ? 'current' : 'pending',
+        }))}
+        onSelect={(id) => {
+          // Backwards only: jumping ahead would skip the save that creates the
+          // row the later steps patch.
+          const target = Number(id);
+          if (target < step) goToStep(target as (typeof VENDOR_APPLICATION_STEPS)[number]['step']);
+        }}
+      />
+
+      {application?.status === 'NEED_INFO' && application.needInfoMessage !== null ? (
+        <Alert tone="warning" className="mb-6">
+          {/* The heading and the reviewer's words, so the message is read as an
+              instruction rather than as a status label. */}
+          <strong className="block">{t('wizard.needInfoTitle')}</strong>
+          {application.needInfoMessage}
+        </Alert>
+      ) : null}
+
+      {isReadOnly ? (
+        <Alert tone="info" className="mb-6">
+          {t('wizard.readOnly')}
+        </Alert>
+      ) : null}
+
+      {upload.state.status !== 'idle' ? (
+        <UploadProgress
+          className="mb-6"
+          fileName={form.lastUploadName}
+          status={upload.state.status}
+          percent={upload.state.percent}
+          errorMessage={upload.state.error === undefined ? undefined : t('upload.failed')}
+          retryLabel={t('upload.retry')}
+          removeLabel={t('upload.remove')}
+          progressLabel={t('upload.progress')}
+          onRetry={() => {
+            void upload.retry();
+          }}
+          onRemove={upload.reset}
+        />
+      ) : null}
+
+      {step === 2 ? (
+        <LegalStep
+          values={form.legal}
+          errors={form.legalErrors}
+          isReadOnly={isReadOnly}
+          flaggedFields={flaggedFields}
+          application={application}
+          onChange={form.setLegalField}
+          onUpload={handleUpload}
+        />
+      ) : null}
+
+      {step === 3 ? (
+        <CertificationStep
+          products={application?.products ?? []}
+          draft={form.certificateDraft}
+          draftErrors={form.certificateErrors}
+          isReadOnly={isReadOnly}
+          isSaving={form.isSavingCertificate}
+          onDraftChange={form.setCertificateField}
+          onStartDraft={form.startCertificate}
+          onSaveDraft={form.saveCertificate}
+          onCancelDraft={form.cancelCertificate}
+          onRemove={form.removeCertificate}
+        />
+      ) : null}
+
+      {step === 4 ? (
+        <StorefrontStep
+          values={form.storefront}
+          errors={form.storefrontErrors}
+          isReadOnly={isReadOnly}
+          application={application}
+          provinces={form.provinces}
+          isLoadingProvinces={form.isLoadingProvinces}
+          banks={form.banks}
+          hasHolderMismatch={form.hasHolderMismatch}
+          onChange={form.setStorefrontField}
+          onUpload={handleUpload}
+        />
+      ) : null}
+
+      {isReadOnly ? null : (
+        <StickyFormBar>
+          <Button variant="ghost" disabled={isFirst} onClick={goBack}>
+            {t('wizard.back')}
+          </Button>
+
+          <div className="flex-1" />
+
+          <Button
+            variant="outline"
+            isLoading={save.isPending}
+            onClick={() => {
+              void form.persist();
+            }}
+          >
+            {t('wizard.saveDraft')}
+          </Button>
+
+          {isLast ? (
+            <Button isLoading={submit.isPending} onClick={handleSubmit}>
+              {t('wizard.submit')}
+            </Button>
+          ) : (
+            <Button
+              isLoading={save.isPending}
+              onClick={() => {
+                void form.persist().then(goNext);
+              }}
+            >
+              {t('wizard.next')}
+            </Button>
+          )}
+        </StickyFormBar>
+      )}
+
+      {/*
+        Not a toast. A generic "please complete the form" leaves the applicant
+        scanning four steps; each entry here is a link that scrolls to and
+        focuses the control it names.
+      */}
+      {isConfirmOpen ? (
+        <Dialog
+          title={t('wizard.missingTitle', { count: form.missingEntries().length })}
+          closeLabel={t('wizard.close')}
+          onClose={() => {
+            setConfirmOpen(false);
+          }}
+        >
+          <MissingList
+            title={t('wizard.missingHint')}
+            entries={form.missingEntries()}
+            onSelect={(id) => {
+              setConfirmOpen(false);
+              form.focusMissing(id);
+            }}
+          />
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
+export type { VendorApplication };

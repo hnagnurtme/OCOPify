@@ -97,6 +97,28 @@ describe('GlobalExceptionFilter', () => {
     expect(JSON.stringify(sent())).not.toContain('user_id');
   });
 
+  /*
+   * An RLS policy refusing a row is an answer about permissions, not a crash.
+   * Reported as a 500 it sends an operator hunting for a server fault that
+   * never happened — and tells the caller to retry something that will never
+   * succeed.
+   */
+  it('maps an RLS policy refusal to 403, not 500', () => {
+    const { host, sent, status } = makeHost();
+
+    filter.catch(
+      {
+        code: '42501',
+        detail: 'new row violates row-level security policy for table "vendor_applications"',
+      },
+      host,
+    );
+
+    expect(status()).toBe(HttpStatus.FORBIDDEN);
+    expect(sent().code).toBe('FORBIDDEN');
+    expect(JSON.stringify(sent())).not.toContain('vendor_applications');
+  });
+
   it('never leaks the message of an unexpected error', () => {
     const { host, sent, status } = makeHost();
 

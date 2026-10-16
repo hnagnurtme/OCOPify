@@ -84,6 +84,50 @@ describe('CASL Ability Definition (A1-A6)', () => {
     expect(ability.can('update', v2Product)).toBe(false);
   });
 
+  it('A4b: vendor ADMIN manages products and the vendor record, but no payouts', () => {
+    const ability = defineAbilityFor({
+      id: 'vendor-user-admin',
+      role: 'CUSTOMER',
+      activeVendorId: 'v1',
+      activeVendorRole: 'ADMIN',
+    });
+
+    const v1Product = subject('Product', { id: 'p1', vendorId: 'v1', isPublished: false });
+    const v1Payout = subject('Payout', { id: 'po1', vendorId: 'v1' });
+    const v1Vendor = subject('Vendor', { id: 'v1', isActive: true });
+
+    expect(ability.can('manage', v1Product)).toBe(true);
+    expect(ability.can('update', v1Vendor)).toBe(true);
+    expect(ability.can('manage', v1Payout)).toBe(false);
+  });
+
+  it('A4c: vendor STAFF manages products and orders, but not the vendor record', () => {
+    const ability = defineAbilityFor({
+      id: 'vendor-user-staff',
+      role: 'VENDOR_STAFF',
+      activeVendorId: 'v1',
+      activeVendorRole: 'STAFF',
+    });
+
+    const v1Product = subject('Product', { id: 'p1', vendorId: 'v1', isPublished: false });
+    const v2Product = subject('Product', { id: 'p2', vendorId: 'v2', isPublished: false });
+    const v1Order = subject('Order', { id: 'o1', vendorId: 'v1', customerId: 'c1' });
+    const v1Vendor = subject('Vendor', { id: 'v1', isActive: true });
+
+    // The sidebar and `RouteGuard` ask this type-level question for `/vendor`.
+    expect(ability.can('manage', 'Product')).toBe(true);
+    expect(ability.can('manage', v1Product)).toBe(true);
+    expect(ability.can('manage', v2Product)).toBe(false);
+    expect(ability.can('manage', v1Order)).toBe(true);
+    expect(ability.can('update', v1Vendor)).toBe(false);
+  });
+
+  it('A4d: a customer with no membership cannot manage products', () => {
+    const ability = defineAbilityFor({ id: 'user-1', role: 'CUSTOMER', isCustomer: true });
+
+    expect(ability.can('manage', 'Product')).toBe(false);
+  });
+
   it('A6: User without activeVendorRole or activeVendorId gets no vendor permissions', () => {
     const userWithoutRole: UserContext = {
       id: 'vendor-user-2',

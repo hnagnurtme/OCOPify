@@ -1,0 +1,13 @@
+{
+  "imageField": {
+    "current": "Current image",
+    "dragOrChoose": "Drag an image here or choose a file",
+    "dropHere": "Drop the image to upload",
+    "hint": "PNG, JPG or WEBP, up to {{limit}}",
+    "preview": "Image preview",
+    "remove": "Remove image",
+    "replace": "Replace image",
+    "tooLarge": "{{size}} exceeds the {{limit}} limit",
+    "wrongType": "Only PNG, JPG or WEBP images are accepted"
+  }
+}

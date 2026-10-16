@@ -80,6 +80,29 @@ export const envSchema = z
     SMTP_USER: z.string().default(''),
     SMTP_PASS: z.string().default(''),
     SMTP_FROM: z.string().default('OCOPify <no-reply@ocopify.vn>'),
+    /** Printed in every mail's subject, header and footer. */
+    APP_NAME: z.string().trim().min(1).default('OCOPify'),
+    /*
+     * The mail header's artwork. Left unset, MailService embeds
+     * `core/mail/assets/logo-ocopify.png` as a `cid:` attachment, which renders
+     * with images blocked and without the web app being reachable. Set it to a
+     * URL when a CDN should serve the mark instead.
+     */
+    MAIL_LOGO_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .url()
+        .refine((url) => !new URL(url).pathname.toLowerCase().endsWith('.svg'), {
+          message:
+            'MAIL_LOGO_URL must not be an SVG: Gmail, Outlook and Apple Mail all strip SVG images, so the header would render as a broken box. Use a PNG.',
+        })
+        .optional(),
+    ),
+    MAIL_SUPPORT_EMAIL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().email().optional(),
+    ),
 
     // Storage (Cloudflare R2)
     STORAGE_DRIVER: z.enum(['local', 'r2']).default('r2'),
@@ -90,6 +113,19 @@ export const envSchema = z
     R2_MEDIA_PRIVATE_BUCKET_NAME: z.string().min(1).optional(),
     R2_MEDIA_PUBLIC_BUCKET_NAME: z.string().min(1).optional(),
     R2_PUBLIC_DOMAIN: z.string().url().optional(),
+    /*
+     * Points the S3 client somewhere other than Cloudflare. Set it to
+     * `http://localhost:9000` (or `http://minio:9000` from inside Compose) and
+     * the whole upload path runs against the local MinIO; leave it unset and
+     * the endpoint is derived from `R2_ACCOUNT_ID` as before.
+     *
+     * An override also switches the client to path-style addressing, because
+     * MinIO serves `host/bucket/key` while R2 serves `bucket.host/key`.
+     */
+    R2_ENDPOINT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

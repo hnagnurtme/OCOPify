@@ -31,19 +31,20 @@ Tài liệu chia làm ba nhóm, đọc theo thứ tự khi onboard:
 
 ## 2. Quy tắc Code — [`rules/`](rules/)
 
-| #   | Quy tắc                                            | Áp dụng cho         |
-| :-- | :------------------------------------------------- | :------------------ |
-| 00  | [Nguyên tắc chung](rules/00-nguyen-tac-chung.md)   | Toàn bộ codebase    |
-| 01  | [TypeScript & Path Alias](rules/01-typescript.md)  | Toàn bộ code TS     |
-| 02  | [Backend NestJS](rules/02-backend-nestjs.md)       | `apps/api`          |
-| 03  | [Database & Drizzle](rules/03-database-drizzle.md) | Schema, migration   |
-| 04  | [Frontend React](rules/04-frontend-react.md)       | `apps/web`          |
-| 05  | [Mobile Expo](rules/05-mobile-expo.md)             | `apps/mobile`       |
-| 06  | [API Design](rules/06-api-design.md)               | Mọi endpoint HTTP   |
-| 07  | [Security](rules/07-security.md)                   | Toàn bộ codebase    |
-| 08  | [Testing](rules/08-testing.md)                     | Toàn bộ codebase    |
-| 09  | [Git & CI](rules/09-git-va-ci.md)                  | Quy trình làm việc  |
-| 10  | [Infra & DevOps](rules/10-infra-devops.md)         | Hạ tầng, triển khai |
+| #   | Quy tắc                                            | Áp dụng cho                                   |
+| :-- | :------------------------------------------------- | :-------------------------------------------- |
+| 00  | [Nguyên tắc chung](rules/00-nguyen-tac-chung.md)   | Toàn bộ codebase                              |
+| 01  | [TypeScript & Path Alias](rules/01-typescript.md)  | Toàn bộ code TS                               |
+| 02  | [Backend NestJS](rules/02-backend-nestjs.md)       | `apps/api`                                    |
+| 03  | [Database & Drizzle](rules/03-database-drizzle.md) | Schema, migration                             |
+| 04  | [Frontend React](rules/04-frontend-react.md)       | `apps/web`                                    |
+| 05  | [Mobile Expo](rules/05-mobile-expo.md)             | `apps/mobile`                                 |
+| 06  | [API Design](rules/06-api-design.md)               | Mọi endpoint HTTP                             |
+| 07  | [Security](rules/07-security.md)                   | Toàn bộ codebase                              |
+| 08  | [Testing](rules/08-testing.md)                     | Toàn bộ codebase                              |
+| 09  | [Git & CI](rules/09-git-va-ci.md)                  | Quy trình làm việc                            |
+| 10  | [Infra & DevOps](rules/10-infra-devops.md)         | Hạ tầng, triển khai                           |
+| 11  | [UI & Design System](rules/11-ui-design-system.md) | `apps/web` — token, primitive, Tailwind, icon |
 
 ## 3. Quyết định Kiến trúc — [`adr/`](adr/)
 
