@@ -11,6 +11,7 @@ export interface PublicUser {
   fullName: string;
   role: UserRole;
   vendorId: string | undefined;
+  avatarUrl?: string | null | undefined;
 }
 
 export interface RegisteredUser {

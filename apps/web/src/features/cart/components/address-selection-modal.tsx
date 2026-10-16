@@ -143,6 +143,7 @@ export function AddressSelectionModal({
         provinceId,
         wardName: finalWardName,
         streetAddress: streetAddress.trim(),
+        addressType: 'HOME',
         isDefault,
       },
       {

@@ -394,6 +394,10 @@
                             },
                             "vendorId": {
                               "type": "string"
+                            },
+                            "avatarUrl": {
+                              "type": "string",
+                              "nullable": true
                             }
                           }
                         },
@@ -1006,6 +1010,10 @@
                             },
                             "vendorId": {
                               "type": "string"
+                            },
+                            "avatarUrl": {
+                              "type": "string",
+                              "nullable": true
                             }
                           }
                         },
@@ -1328,6 +1336,10 @@
                             },
                             "vendorId": {
                               "type": "string"
+                            },
+                            "avatarUrl": {
+                              "type": "string",
+                              "nullable": true
                             }
                           }
                         },
@@ -2952,6 +2964,10 @@
                         },
                         "vendorId": {
                           "type": "string"
+                        },
+                        "avatarUrl": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "context": {
                           "type": "object",
@@ -6043,6 +6059,20 @@
           }
         },
         "summary": "Lấy danh mục ngân hàng nhận tiền",
+        "tags": [
+          "Catalog (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/trending-searches": {
+      "get": {
+        "operationId": "CatalogController_getTrendingSearches_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
         "tags": [
           "Catalog (Storefront)"
         ]
@@ -42282,6 +42312,418 @@
         ]
       }
     },
+    "/api/v1/user-profile": {
+      "get": {
+        "operationId": "UserProfileController_getProfile_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy thông tin hồ sơ tài khoản",
+        "tags": [
+          "User Profile"
+        ]
+      },
+      "patch": {
+        "operationId": "UserProfileController_updateProfile_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật thông tin hồ sơ tài khoản",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/avatar/presigned-url": {
+      "post": {
+        "operationId": "UserProfileController_getAvatarPresignedUrl_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetAvatarUploadUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarPresignedUploadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy Cloudflare R2 Presigned URL để upload ảnh đại diện",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/banks": {
+      "get": {
+        "operationId": "UserProfileController_getBanks_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBanksResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy danh sách ngân hàng và thẻ đã liên kết",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/bank-accounts": {
+      "post": {
+        "operationId": "UserProfileController_addBankAccount_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBankAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserBankAccountResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thêm tài khoản ngân hàng",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/bank-accounts/{id}/default": {
+      "put": {
+        "operationId": "UserProfileController_setDefaultBankAccount_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đặt tài khoản ngân hàng làm mặc định",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/bank-accounts/{id}": {
+      "delete": {
+        "operationId": "UserProfileController_deleteBankAccount_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa tài khoản ngân hàng",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/cards": {
+      "post": {
+        "operationId": "UserProfileController_addPaymentCard_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPaymentCardResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thêm thẻ tín dụng/ghi nợ",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/cards/{id}": {
+      "delete": {
+        "operationId": "UserProfileController_deletePaymentCard_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa thẻ tín dụng/ghi nợ",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/vouchers": {
+      "get": {
+        "operationId": "UserProfileController_getVouchers_v1",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ALL",
+                "PLATFORM",
+                "VENDOR"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserVoucherItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy danh sách mã ưu đãi trong Kho Voucher",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/orders": {
+      "get": {
+        "operationId": "UserProfileController_getOrders_v1",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ALL",
+                "PENDING_PAYMENT",
+                "SHIPPING",
+                "DELIVERING",
+                "COMPLETED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserOrderItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy danh sách đơn mua của tôi",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/notifications": {
+      "get": {
+        "operationId": "UserProfileController_getNotifications_v1",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ALL",
+                "ORDER",
+                "PROMOTION",
+                "SYSTEM"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserNotificationItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy danh sách thông báo",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
     "/api/v1/vendor-applications": {
       "post": {
         "operationId": "VendorApplicationsController_getOrCreateDraft_v1",
@@ -51561,6 +52003,14 @@
           "streetAddress": {
             "type": "string"
           },
+          "addressType": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "OFFICE"
+            ],
+            "default": "HOME"
+          },
           "fullAddressText": {
             "type": "string"
           },
@@ -51611,6 +52061,14 @@
             "type": "string",
             "minLength": 3
           },
+          "addressType": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "OFFICE"
+            ],
+            "default": "HOME"
+          },
           "isDefault": {
             "type": "boolean",
             "default": false
@@ -51649,6 +52107,14 @@
           "streetAddress": {
             "type": "string",
             "minLength": 3
+          },
+          "addressType": {
+            "type": "string",
+            "enum": [
+              "HOME",
+              "OFFICE"
+            ],
+            "default": "HOME"
           },
           "isDefault": {
             "type": "boolean",
@@ -57234,6 +57700,631 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "UserProfileResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "maskedEmail": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "maskedPhoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ],
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "email",
+          "maskedEmail",
+          "fullName",
+          "phoneNumber",
+          "maskedPhoneNumber",
+          "gender",
+          "dateOfBirth",
+          "avatarUrl",
+          "role"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "phoneNumber": {
+            "type": "string",
+            "pattern": "^(0|\\+84)[3|5|7|8|9][0-9]{8}$",
+            "nullable": true
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER"
+            ],
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "fullName",
+          "phoneNumber",
+          "gender",
+          "dateOfBirth",
+          "avatarUrl"
+        ]
+      },
+      "GetAvatarUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "maximum": 5242880,
+            "exclusiveMaximum": false,
+            "minimum": 0,
+            "exclusiveMinimum": true
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "AvatarPresignedUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string"
+          },
+          "storageKey": {
+            "type": "string"
+          },
+          "publicUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "storageKey",
+          "publicUrl"
+        ]
+      },
+      "UserBanksResponseDto": {
+        "type": "object",
+        "properties": {
+          "bankAccounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "bankCode": {
+                  "type": "string"
+                },
+                "bankName": {
+                  "type": "string"
+                },
+                "accountNumberMasked": {
+                  "type": "string"
+                },
+                "last4": {
+                  "type": "string"
+                },
+                "accountHolderName": {
+                  "type": "string"
+                },
+                "branchName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isDefault": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "bankCode",
+                "bankName",
+                "accountNumberMasked",
+                "last4",
+                "accountHolderName",
+                "branchName",
+                "isDefault",
+                "createdAt"
+              ]
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "cardBrand": {
+                  "type": "string"
+                },
+                "cardNumberMasked": {
+                  "type": "string"
+                },
+                "last4": {
+                  "type": "string"
+                },
+                "expiryDate": {
+                  "type": "string"
+                },
+                "cardholderName": {
+                  "type": "string"
+                },
+                "billingAddress": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "isDefault": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "cardBrand",
+                "cardNumberMasked",
+                "last4",
+                "expiryDate",
+                "cardholderName",
+                "billingAddress",
+                "isDefault",
+                "createdAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bankAccounts",
+          "cards"
+        ]
+      },
+      "CreateBankAccountDto": {
+        "type": "object",
+        "properties": {
+          "bankCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bankName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accountNumber": {
+            "type": "string",
+            "minLength": 6
+          },
+          "accountHolderName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "branchName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "bankCode",
+          "bankName",
+          "accountNumber",
+          "accountHolderName",
+          "branchName"
+        ]
+      },
+      "UserBankAccountResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bankCode": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "accountNumberMasked": {
+            "type": "string"
+          },
+          "last4": {
+            "type": "string"
+          },
+          "accountHolderName": {
+            "type": "string"
+          },
+          "branchName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bankCode",
+          "bankName",
+          "accountNumberMasked",
+          "last4",
+          "accountHolderName",
+          "branchName",
+          "isDefault",
+          "createdAt"
+        ]
+      },
+      "CreatePaymentCardDto": {
+        "type": "object",
+        "properties": {
+          "cardNumber": {
+            "type": "string",
+            "minLength": 12
+          },
+          "expiryDate": {
+            "type": "string",
+            "minLength": 4
+          },
+          "cardholderName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "billingAddress": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "cardNumber",
+          "expiryDate",
+          "cardholderName",
+          "billingAddress"
+        ]
+      },
+      "UserPaymentCardResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cardBrand": {
+            "type": "string"
+          },
+          "cardNumberMasked": {
+            "type": "string"
+          },
+          "last4": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string"
+          },
+          "cardholderName": {
+            "type": "string"
+          },
+          "billingAddress": {
+            "type": "string",
+            "nullable": true
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "cardBrand",
+          "cardNumberMasked",
+          "last4",
+          "expiryDate",
+          "cardholderName",
+          "billingAddress",
+          "isDefault",
+          "createdAt"
+        ]
+      },
+      "UserVoucherItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherType": {
+            "type": "string",
+            "enum": [
+              "PLATFORM",
+              "VENDOR",
+              "FREESHIP"
+            ]
+          },
+          "vendorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "vendorSlug": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountType": {
+            "type": "string",
+            "enum": [
+              "PERCENTAGE",
+              "FIXED_AMOUNT"
+            ]
+          },
+          "discountValue": {
+            "type": "number"
+          },
+          "minOrderValueMinor": {
+            "type": "number"
+          },
+          "maxDiscountMinor": {
+            "type": "number",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "isExpiringSoon": {
+            "type": "boolean"
+          },
+          "badgeLabel": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "description",
+          "voucherType",
+          "vendorName",
+          "vendorSlug",
+          "discountType",
+          "discountValue",
+          "minOrderValueMinor",
+          "maxDiscountMinor",
+          "expiresAt",
+          "isExpiringSoon",
+          "badgeLabel"
+        ]
+      },
+      "UserOrderItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "orderCode": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorName": {
+            "type": "string"
+          },
+          "vendorSlug": {
+            "type": "string"
+          },
+          "shippingCarrier": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "SHIPPING",
+              "DELIVERING",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "statusLabel": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "variantName": {
+                  "type": "string"
+                },
+                "thumbnailUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "priceMinor": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "variantName",
+                "thumbnailUrl",
+                "quantity",
+                "priceMinor"
+              ]
+            }
+          },
+          "totalPayableMinor": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "orderCode",
+          "vendorId",
+          "vendorName",
+          "vendorSlug",
+          "shippingCarrier",
+          "status",
+          "statusLabel",
+          "items",
+          "totalPayableMinor",
+          "createdAt"
+        ]
+      },
+      "UserNotificationItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "ORDER",
+              "PROMOTION",
+              "SYSTEM"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "actionType": {
+            "type": "string",
+            "enum": [
+              "VIEW_ORDER",
+              "USE_VOUCHER",
+              "EXPLORE_VENDOR"
+            ]
+          },
+          "actionLink": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "title",
+          "content",
+          "createdAt",
+          "isRead",
+          "actionType",
+          "actionLink"
         ]
       },
       "CreateVendorApplicationDto": {

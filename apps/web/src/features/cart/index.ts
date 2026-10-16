@@ -4,3 +4,4 @@ export * from './api';
 export * from './components';
 export * from './pages/cart-page';
 export * from './pages/delivery-page';
+export * from './utils/vietnam-wards';

@@ -8,3 +8,5 @@ export * from './use-stories';
 export * from './use-recommendations';
 export * from './use-record-interaction';
 export * from './use-browsing-session';
+export * from './use-product-search';
+export * from './use-trending-searches';

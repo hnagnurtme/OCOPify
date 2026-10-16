@@ -207,4 +207,16 @@ export class CatalogService {
       await this.repo.audit(userId, id, 'CATEGORY_ARCHIVED', tx);
     });
   }
+
+  /** Lấy danh sách từ khóa xu hướng OCOP hôm nay */
+  getTrendingSearches(): { rank: number; keyword: string; growth?: string }[] {
+    return [
+      { rank: 1, keyword: 'Trà Shan Tuyết 5 Sao', growth: '+120%' },
+      { rank: 2, keyword: 'Hồng treo gió Đà Lạt' },
+      { rank: 3, keyword: 'Mật ong Bạc hà Mèo Vạc' },
+      { rank: 4, keyword: 'Cà phê Robusta Đắk Lắk' },
+      { rank: 5, keyword: 'Chả mực giã tay Hạ Long' },
+      { rank: 6, keyword: 'Tỏi cô đơn Lý Sơn' },
+    ];
+  }
 }

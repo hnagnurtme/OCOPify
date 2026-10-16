@@ -189,6 +189,7 @@ function toPublicUser(user: {
   fullName: string;
   role: string;
   vendorId: string | null;
+  avatarUrl?: string | null | undefined;
 }): PublicUser {
   return {
     id: user.id,
@@ -196,5 +197,6 @@ function toPublicUser(user: {
     fullName: user.fullName,
     role: user.role as PublicUser['role'],
     vendorId: user.vendorId ?? undefined,
+    avatarUrl: user.avatarUrl ?? null,
   };
 }

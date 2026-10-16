@@ -38,10 +38,6 @@ const ProductDetailPage = lazy(() =>
   import('@/features/products').then((module) => ({ default: module.ProductDetailPage })),
 );
 
-const VendorApplyPage = lazy(() =>
-  import('@/features/vendor-onboarding').then((module) => ({ default: module.VendorApplyPage })),
-);
-
 const ApplicationStatusPage = lazy(() =>
   import('@/features/vendor-onboarding').then((module) => ({
     default: module.ApplicationStatusPage,
@@ -94,6 +90,38 @@ const DeliveryPage = lazy(() =>
   import('@/features/cart').then((module) => ({ default: module.DeliveryPage })),
 );
 
+const UserProfileLayout = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.UserProfileLayout })),
+);
+
+const ProfileInfoPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfileInfoPage })),
+);
+
+const ProfileBanksPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfileBanksPage })),
+);
+
+const ProfileAddressesPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfileAddressesPage })),
+);
+
+const ProfilePasswordPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfilePasswordPage })),
+);
+
+const ProfileOrdersPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfileOrdersPage })),
+);
+
+const ProfileNotificationsPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfileNotificationsPage })),
+);
+
+const ProfileVouchersPage = lazy(() =>
+  import('@/features/profile').then((module) => ({ default: module.ProfileVouchersPage })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
@@ -114,6 +142,24 @@ export function AppRouter() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />
 
+          {/* User Profile, protected by RouteGuard and UserProfileLayout */}
+          <Route
+            path="/profile"
+            element={
+              <RouteGuard>
+                <UserProfileLayout />
+              </RouteGuard>
+            }
+          >
+            <Route index element={<ProfileInfoPage />} />
+            <Route path="banks" element={<ProfileBanksPage />} />
+            <Route path="addresses" element={<ProfileAddressesPage />} />
+            <Route path="password" element={<ProfilePasswordPage />} />
+            <Route path="orders" element={<ProfileOrdersPage />} />
+            <Route path="notifications" element={<ProfileNotificationsPage />} />
+            <Route path="vouchers" element={<ProfileVouchersPage />} />
+          </Route>
+
           {/*
             The wizard gets its own frame, not the signed-in shell: an applicant
             holds no vendor ability yet, so every row the sidebar could offer is
@@ -127,7 +173,6 @@ export function AppRouter() {
               </RouteGuard>
             }
           >
-            <Route path="/vendor/apply" element={<VendorApplyPage />} />
             <Route path="/vendor/apply/status" element={<ApplicationStatusPage />} />
           </Route>
 

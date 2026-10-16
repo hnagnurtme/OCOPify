@@ -64,4 +64,9 @@ export class CatalogController {
     const data = await this.service.getPublicBanks();
     return data;
   }
+
+  @Get('trending-searches')
+  getTrendingSearches(): { rank: number; keyword: string; growth?: string }[] {
+    return this.service.getTrendingSearches();
+  }
 }

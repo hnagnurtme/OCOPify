@@ -6,8 +6,8 @@ import {
   QrCode,
   Search,
   ShoppingCart,
+  Store,
   User,
-  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,13 +17,16 @@ import { broadcastLogout, useAuthStore } from '@/entities/session';
 import { AUTH_ENDPOINTS } from '@/features/auth';
 import { useCartCount } from '@/features/cart';
 import { useCategories, useRegions } from '@/features/home/api';
+import { StorefrontSearchModal } from '@/features/home/components/search';
+import { useUserProfile } from '@/features/profile';
+import { useAbility } from '@/lib/auth';
 import { apiClient } from '@/lib/http/client';
 import { cn } from '@/lib/utils';
 import { OcopifyLogo } from '@/shared/ui';
 
 export function StorefrontHeader() {
   const { t } = useTranslation('home');
-  const [searchQuery, setSearchQuery] = useState('');
+  const ability = useAbility();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
   const [isOcopMenuOpen, setIsOcopMenuOpen] = useState(false);
@@ -34,19 +37,13 @@ export function StorefrontHeader() {
   const isAuthenticated = useAuthStore((s) => s.status === 'authenticated');
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
+  const { data: profile } = useUserProfile();
+  const avatarUrl = profile?.avatarUrl ?? user?.avatarUrl;
 
   const { data: categories = [] } = useCategories();
   const { data: regions = [] } = useRegions();
   const { data: cartCount } = useCartCount();
   const totalCartItems = cartCount?.totalDistinctItems ?? 0;
-
-  const handleSearch = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      setIsSearchOpen(false);
-      void navigate(`/catalog?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
 
   const handleLogout = () => {
     void apiClient.post(AUTH_ENDPOINTS.LOGOUT).catch(() => undefined);
@@ -256,42 +253,18 @@ export function StorefrontHeader() {
 
         {/* 3. Right: Utility matching Figma Button_Search, QR, Cart, User */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Search Trigger */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsSearchOpen(!isSearchOpen);
-              }}
-              className="text-foreground rounded-overlay hover:bg-muted flex size-10 items-center justify-center transition-colors"
-              title={t('header.searchPlaceholder')}
-            >
-              {isSearchOpen ? <X className="size-5" /> : <Search className="size-5" />}
-            </button>
-
-            {/* Expandable Search Input */}
-            {isSearchOpen && (
-              <div className="border-border rounded-overlay shadow-overlay absolute right-0 top-full z-50 mt-2 w-80 border bg-white p-3 sm:w-96">
-                <form onSubmit={handleSearch} className="relative flex items-center">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                    }}
-                    placeholder={t('header.searchPlaceholder')}
-                    className="border-border bg-background focus:border-primary focus:ring-primary/20 rounded-overlay text-label sm:text-body w-full border py-2.5 pl-4 pr-20 outline-none focus:bg-white focus:ring-2"
-                  />
-                  <button
-                    type="submit"
-                    className="bg-primary hover:bg-primary-hover rounded-surface text-label absolute right-1.5 px-3 py-1.5 font-bold text-white transition-colors"
-                  >
-                    Tìm
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
+          {/* Search Trigger matching Figma Button_Search */}
+          <button
+            type="button"
+            onClick={() => {
+              setIsSearchOpen(true);
+            }}
+            className="text-foreground flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
+            title={t('header.searchPlaceholder')}
+            aria-label={t('header.searchPlaceholder')}
+          >
+            <Search className="h-5 w-5" />
+          </button>
 
           {/* QR Code Scanner (OCOP Traceability) */}
           <Link
@@ -329,8 +302,18 @@ export function StorefrontHeader() {
                 }}
                 className="text-foreground rounded-overlay hover:bg-muted flex cursor-pointer items-center gap-2 p-1.5 transition-colors"
               >
-                <div className="shadow-2xs rounded-surface text-body bg-primary-50 text-primary-900 flex size-8 items-center justify-center font-bold">
-                  {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+                <div className="shadow-2xs flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt={user.fullName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : user.fullName ? (
+                    user.fullName.charAt(0).toUpperCase()
+                  ) : (
+                    'U'
+                  )}
                 </div>
                 <div className="hidden text-left sm:block">
                   <p className="text-label text-foreground max-w-30 truncate font-bold leading-tight">
@@ -347,16 +330,24 @@ export function StorefrontHeader() {
                     setIsUserMenuOpen(false);
                   }}
                 >
-                  <div className="border-border/60 text-label border-b px-3 py-2">
-                    <p className="text-foreground font-bold">{user.fullName}</p>
-                    <p className="text-caption text-muted-foreground truncate">{user.email}</p>
-                    <span className="rounded-xs bg-muted text-foreground-secondary text-caption mt-1 inline-block px-1.5 py-0.5 font-semibold">
-                      {user.role === 'PLATFORM_ADMIN'
-                        ? 'Quản trị viên sàn'
-                        : user.role === 'VENDOR_ADMIN' || user.role === 'VENDOR_STAFF'
-                          ? 'Đối tác HTX'
-                          : 'Khách hàng'}
-                    </span>
+                  <div className="border-border/60 flex items-center gap-3 border-b px-3 py-2 text-xs">
+                    <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                      {avatarUrl ? (
+                        <img
+                          src={avatarUrl}
+                          alt={user.fullName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : user.fullName ? (
+                        user.fullName.charAt(0).toUpperCase()
+                      ) : (
+                        'U'
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-foreground truncate font-bold">{user.fullName}</p>
+                      <p className="text-2xs text-muted-foreground truncate">{user.email}</p>
+                    </div>
                   </div>
 
                   <Link
@@ -370,7 +361,7 @@ export function StorefrontHeader() {
                     <span>{t('header.profile')}</span>
                   </Link>
 
-                  {user.role === 'PLATFORM_ADMIN' && (
+                  {ability.can('manage', 'all') && (
                     <Link
                       to="/admin"
                       onClick={() => {
@@ -383,7 +374,7 @@ export function StorefrontHeader() {
                     </Link>
                   )}
 
-                  {(user.role === 'VENDOR_ADMIN' || user.role === 'VENDOR_STAFF') && (
+                  {ability.can('manage', 'Product') && (
                     <Link
                       to="/vendor"
                       onClick={() => {
@@ -394,6 +385,20 @@ export function StorefrontHeader() {
                       <Compass className="size-4" />
                       <span>{t('header.vendorPortal')}</span>
                     </Link>
+                  )}
+
+                  {!ability.can('manage', 'Product') && !ability.can('manage', 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        // Tạm thời để trống cho team của user triển khai
+                      }}
+                      className="text-foreground hover:bg-primary-light hover:text-primary flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors"
+                    >
+                      <Store className="h-4 w-4" />
+                      <span>{t('header.becomeVendor')}</span>
+                    </button>
                   )}
 
                   <button
@@ -418,6 +423,14 @@ export function StorefrontHeader() {
           )}
         </div>
       </div>
+
+      {/* Global Search Modal matching Figma 424:22007 */}
+      <StorefrontSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => {
+          setIsSearchOpen(false);
+        }}
+      />
     </header>
   );
 }
