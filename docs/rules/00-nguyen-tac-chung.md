@@ -42,7 +42,7 @@ class ProductService {
 
 **Dấu hiệu vi phạm:** mô tả class phải dùng chữ "và"; file service vượt ~300 dòng; import cả `MailerService` lẫn `StorageService` lẫn `PaymentService`.
 
-**Cưỡng chế:** 👀 review. Cảnh báo mềm: `max-lines` ESLint ở ngưỡng 300.
+**Cưỡng chế:** 👀 review. (ESLint `max-lines` được cố ý tắt trong `packages/eslint-config`.)
 
 ### A2. Open/Closed — mở rộng bằng adapter mới, không sửa code cũ 🤖
 
@@ -330,10 +330,10 @@ Tên file khớp export chính. `product.service.ts` export `ProductService`.
 
 **Cưỡng chế:** 🤖 `import/no-cycle`, `boundaries/entry-point`.
 
-### F4. Giới hạn kích thước 🤖
+### F4. Giới hạn kích thước 👀
 
-- File: cảnh báo ở 300 dòng, lỗi ở 500.
-- Hàm: cảnh báo ở 50 dòng.
-- Component React: lỗi ở 200 dòng ➔ tách.
+- File: nên dưới ~300 dòng.
+- Hàm: nên dưới ~50 dòng.
+- Component React: quá 200 dòng ➔ tách.
 
-**Cưỡng chế:** 🤖 `max-lines`, `max-lines-per-function`.
+**Cưỡng chế:** 👀 review (`max-lines` và `max-lines-per-function` được cố ý tắt trong ESLint config).

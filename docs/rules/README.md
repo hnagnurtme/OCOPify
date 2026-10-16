@@ -42,6 +42,7 @@ Mỗi quy tắc được trình bày theo đúng 4 phần:
 | 08  | [Testing](08-testing.md)                     | Toàn bộ codebase                              |
 | 09  | [Git & CI](09-git-va-ci.md)                  | Quy trình làm việc                            |
 | 10  | [Infra & DevOps](10-infra-devops.md)         | Hạ tầng, triển khai                           |
+| 11  | [UI & Design System](11-ui-design-system.md) | `apps/web` — token, primitive, Tailwind, icon |
 
 ## Khi quy tắc cản trở công việc
 
