@@ -48,14 +48,14 @@ owner: Solution Architecture
 
 ## 2. Lane
 
-| Lane            | Chủ (model) | Nhánh                     | Trạng thái   | Commit cuối | Việc tiếp theo                                            | Chặn bởi                                |
-| :-------------- | :---------- | :------------------------ | :----------- | :---------- | :-------------------------------------------------------- | :-------------------------------------- |
-| `contract`      | _chưa nhận_ | `feat/lane-contract`      | Chưa bắt đầu | —           | Endpoint reference data (provinces/districts/wards/banks) | —                                       |
-| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu | —           | Khai sẵn 6 route + nav registry                           | —                                       |
-| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu | —           | `ApplicationStatusPage` (plan §5.3)                       | reference data từ `contract` cho bước 4 |
-| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu | —           | ApprovalsTab (plan §5.4)                                  | `data-table` từ `ui-foundation`         |
-| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu | —           | `SupportModal` thay dead link `#support`                  | —                                       |
-| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu | —           | 5 kịch bản E2E                                            | `vendor` + `admin`                      |
+| Lane            | Chủ (model) | Nhánh                     | Trạng thái                                   | Commit cuối            | Việc tiếp theo                                                                                                                                 | Chặn bởi                                                                                                                                              |
+| :-------------- | :---------- | :------------------------ | :------------------------------------------- | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract`      | Opus 5      | `feat/lane-contract`      | **Chặn** — chờ người chốt DR-0002 và DR-0003 | (DR, chưa commit code) | Khi chốt: migration bỏ `pickup_address_district`, bảng `wards` + `banks`, endpoint `GET /api/v1/wards` và `/api/v1/banks`, rồi `just contract` | Câu hỏi §3 số 4 và số 5. Cần sửa `features/vendor-onboarding/banks.ts`, `api/use-reference-data.ts`, `schemas/wizard.schema.ts` — thuộc lane `vendor` |
+| `ui-foundation` | _chưa nhận_ | `feat/lane-ui-foundation` | Chưa bắt đầu                                 | —                      | Khai sẵn 6 route + nav registry                                                                                                                | —                                                                                                                                                     |
+| `vendor`        | _chưa nhận_ | `feat/lane-vendor`        | Chưa bắt đầu                                 | —                      | `ApplicationStatusPage` (plan §5.3)                                                                                                            | reference data từ `contract` cho bước 4                                                                                                               |
+| `admin`         | _chưa nhận_ | `feat/lane-admin`         | Chưa bắt đầu                                 | —                      | ApprovalsTab (plan §5.4)                                                                                                                       | `data-table` từ `ui-foundation`                                                                                                                       |
+| `auth-polish`   | _chưa nhận_ | `feat/lane-auth-polish`   | Chưa bắt đầu                                 | —                      | `SupportModal` thay dead link `#support`                                                                                                       | —                                                                                                                                                     |
+| `qa`            | _chưa nhận_ | `feat/lane-qa`            | Chưa bắt đầu                                 | —                      | 5 kịch bản E2E                                                                                                                                 | `vendor` + `admin`                                                                                                                                    |
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
@@ -69,9 +69,12 @@ Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-o
 | 2   | ~~Mã số thuế 13 số: có gạch hay không gạch?~~             | —                  | Đã chốt    | `normalizeTaxId` lưu dạng có gạch (HANDOFF §2)                                                                |
 | 3   | ~~`acceptApplication` có gửi email không?~~               | —                  | Đã chốt    | Cả ba hành động đều gửi mail sau commit                                                                       |
 
+| 4 | Địa chỉ lấy hàng: hai cấp (Tỉnh → Phường/Xã) hay ba cấp (có Quận/Huyện)? | — | Chờ người | [DR-0002](decisions/0002-dia-chi-lay-hang-hai-cap.md). Seed nạp 34 tỉnh sau sáp nhập, tức mô hình hai cấp, nhưng `vendor_applications.pickup_address_district` và `createVendorApplicationSchema.pickupAddressDistrict` vẫn còn. Không có bảng `districts`, không có bảng `wards`, không có seed cho cả hai |
+| 5 | Danh mục ngân hàng: hằng số trong frontend hay bảng `banks` + endpoint? | — | Chờ người | [DR-0003](decisions/0003-danh-muc-ngan-hang-nhan-tien.md). `BANK_OPTIONS` gửi `bank.code` vào cột `bank_name` — giá trị gửi lên không khớp cột nhận nó |
+
 Pha A của ba lane đợt ba sẽ thêm câu hỏi vào bảng này. Dự kiến thuộc loại cần người chốt: ai được xuất bản sản phẩm (gian hàng hay quản trị sàn), khoá gian hàng thì sản phẩm đang bán xử lý thế nào, quản trị sàn được nâng role tới mức nào. Agent không tự trả lời — rule 12 §D2.
 
-Không còn câu hỏi nghiệp vụ nào mở cho luồng vendor onboarding.
+Luồng vendor onboarding còn hai câu hỏi mở: số 4 và số 5, cả hai do lane `contract` phát hiện khi khảo sát reference data.
 
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
