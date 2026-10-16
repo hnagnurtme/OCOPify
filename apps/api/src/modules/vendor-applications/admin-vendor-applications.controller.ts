@@ -22,7 +22,6 @@ import {
   RejectVendorApplicationDto,
 } from './dto/index.js';
 import { VendorApplicationReviewService } from './vendor-application-review.service.js';
-import type { AdminQueueStats } from './vendor-applications.repository.js';
 import type { MappedApplication } from './vendor-application.mapper.js';
 import {
   ApiApplicationAcceptResponse,
@@ -31,6 +30,7 @@ import {
   ApiApplicationQueueStatsResponse,
   ApiApplicationResponse,
 } from './vendor-applications.openapi.js';
+import type { AdminQueueStats } from './vendor-applications.repository.js';
 
 interface AdminApplicationDetailsResponse extends MappedApplication {
   events: VendorApplicationEvent[];

@@ -51,7 +51,7 @@ export function useLoginForm(): UseLoginFormReturn {
     loginMutation.mutate(
       { email: data.email, password: data.password },
       {
-        onSuccess: ({ user }) => {
+        onSuccess: ({ user, context }) => {
           /*
            * An explicit destination wins over the role default: somebody who
            * came here from "Đăng ký bán hàng OCOP" is mid-application, and
@@ -64,15 +64,27 @@ export function useLoginForm(): UseLoginFormReturn {
           }
 
           const role = (user as typeof user | undefined)?.role;
-          if (role === 'VENDOR_ADMIN' || role === 'VENDOR_STAFF') {
-            void navigate('/vendor', { replace: true });
-          } else if (role === 'PLATFORM_ADMIN') {
+          if (role === 'PLATFORM_ADMIN') {
             // The queue, not `/admin`: there is no page at `/admin`, so the
             // wildcard sent every platform admin back to the storefront.
             void navigate('/admin/vendor-applications', { replace: true });
-          } else {
-            void navigate('/', { replace: true });
+            return;
           }
+
+          /*
+           * The membership decides, not the role column: an applicant keeps
+           * `CUSTOMER` after approval, and a `VENDOR_ADMIN` row with no ACTIVE
+           * membership holds no vendor ability — sending either one to
+           * `/vendor` on the strength of the role let `RouteGuard` bounce them
+           * straight back to `/`, which read as a failed login.
+           */
+          const activeVendorId = (context as typeof context | undefined)?.activeVendorId;
+          if (activeVendorId !== null && activeVendorId !== undefined) {
+            void navigate('/vendor', { replace: true });
+            return;
+          }
+
+          void navigate('/', { replace: true });
         },
         onError: (error) => {
           if (error instanceof ApiError) {

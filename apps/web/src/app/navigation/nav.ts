@@ -69,11 +69,14 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'vendorDashboard',
     icon: LayoutDashboard,
     /*
-     * `update`, not `read`: every signed-in customer may `read` an active
-     * vendor — that is how the storefront works — so a read check would put the
-     * gian hàng dashboard in every customer's menu.
+     * `manage Product`, not any check on `Vendor`: every signed-in customer may
+     * `read` an active vendor — that is how the storefront works — and a CASL
+     * type-level check ignores conditions, so `read Vendor` would put the gian
+     * hàng dashboard in every customer's menu. `update Vendor` swings the other
+     * way and hides the dashboard from STAFF, who are the people working in it.
+     * Managing products is held by every ACTIVE member and by no customer.
      */
-    can: { action: 'update', subject: 'Vendor' },
+    can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
   },
