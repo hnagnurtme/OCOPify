@@ -1802,6 +1802,8 @@ export interface components {
         };
         ProvinceSummaryListResponseDto: {
             data: {
+                /** Format: uuid */
+                id: string;
                 code: string;
                 name: string;
                 regionCode: string;

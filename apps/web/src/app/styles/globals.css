@@ -52,6 +52,15 @@
    * exist for dark surfaces, where the gap between 900 and 950 is too wide for
    * a card to sit in.
    */
+  /*
+   * Pure white, redefined by hand. `--color-*: initial` above wipes Tailwind's
+   * default palette, and that palette is where `white` came from — so after the
+   * switch was turned on, `--color-card: var(--color-white)` resolved to
+   * nothing and every card, dialog and side panel in light mode rendered with
+   * no background at all. The page showed through them like glass.
+   */
+  --color-white: #ffffff;
+
   --color-base-50: #f7faf8;
   --color-base-100: #eef3f0;
   --color-base-200: #dfe7e2;
@@ -298,6 +307,15 @@
   --container-dialog-md: 32rem;
   --container-dialog-lg: 45rem;
   /* The app shell: full sidebar, and the collapsed rail that shows icons only. */
+  /*
+   * Side panels. These were missing until 2026-10-17, so `SidePanel`'s
+   * `sm:max-w-panel` compiled to nothing and every panel opened full-bleed over
+   * the page it was meant to sit beside — the table behind it stayed visible
+   * under the scrim, and the form landed on top of the page header.
+   */
+  --container-panel: 30rem;
+  --container-panel-lg: 42rem;
+
   --container-sidebar: 16rem;
   --container-rail: 4rem;
   /*

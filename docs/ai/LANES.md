@@ -377,6 +377,52 @@ giao module đó cho lane `contract`. Ba món:
 
 ---
 
+## 4o. `--color-white` không tồn tại, nên mọi mặt phẳng sáng trong suốt
+
+Tìm ra ngày 2026-10-17 khi người dùng mở `/vendor/products` trên dev server: panel, thẻ, dialog đều
+nhìn xuyên qua được — bảng phía sau hiện lên giữa form. Trông như hiệu ứng kính, thật ra là **không
+có nền**.
+
+Nguyên nhân: [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md) bật
+`--color-*: initial` trong `@theme` để đóng bảng màu. Câu lệnh đó xoá **cả** bảng màu mặc định của
+Tailwind, và `white` nằm trong bảng đó. Nhưng `globals.css` vẫn trỏ tới nó ở sáu chỗ:
+`--color-card: var(--color-white)`, `--color-primary-foreground`, `--color-destructive-foreground`,
+`--color-success-foreground`… Biến không tồn tại thì `background-color: var(--color-card)` là khai
+báo không hợp lệ, và phần tử không có nền.
+
+Chỉ chế độ sáng vỡ: chế độ tối đặt `--color-card: var(--color-base-925)`, một biến có thật.
+
+Sửa: khai `--color-white: #ffffff` ngay đầu thang màu nền, kèm comment nói vì sao nó phải tự khai.
+
+Cách bắt lại loại lỗi này, rẻ và chắc — chạy trên CSS đã build, không phải trên source:
+
+```bash
+pnpm --filter @repo/web build
+C=$(ls -t apps/web/dist/assets/*.css | head -1)
+for v in $(grep -o -- "var(--color-[a-z0-9-]*)" $C | sort -u | sed 's/var(//;s/)//'); do
+  grep -q -- "$v:" $C || echo "UNDEFINED: $v"
+done
+```
+
+Hôm nay câu lệnh đó in đúng một dòng: `UNDEFINED: --color-white`. Sau khi sửa thì im lặng. Lane
+`qa` nên đưa nó vào `scripts/check-ui-conventions.mjs` hoặc thành một bước riêng của `just verify` —
+`lint-ui` đọc source nên không thấy được loại lỗi này.
+
+---
+
+## 4p. `--container-panel` không tồn tại, nên `SidePanel` mở full-bleed
+
+Cùng lần đó. `shared/ui/side-panel.tsx:10-11` dùng `sm:max-w-panel` và `sm:max-w-panel-lg`, nhưng
+`@theme` không có `--container-panel` lẫn `--container-panel-lg`. Tailwind không sinh ra class nào,
+nên panel giữ nguyên `w-full` và phủ kín trang: form đè lên header, và scrim phủ xám toàn màn hình.
+
+`SidePanel` là primitive port từ `rts` và lane `vendor-catalog` là **nơi đầu tiên dùng nó** — lỗ
+hổng nằm im từ lúc port. Đã khai `--container-panel: 30rem` và `--container-panel-lg: 42rem`.
+
+Bài học cùng loại với §4o: một primitive chưa ai dùng là một primitive chưa ai kiểm.
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
