@@ -170,18 +170,25 @@ describe('Recommendations & Product Interactions Storefront Integration', () => 
       [ids.vendorA, ids.vendorB],
     );
 
-    // 3. Regions & Provinces
+    /*
+     * 3. Regions & Provinces
+     *
+     * Codes are derived from the fixture ids rather than written out: `code` is
+     * unique on both tables, the database is shared with `db:seed-master`, and
+     * the seed carries real codes — `'HN'` and `'REG_N'` collided with it and
+     * took the whole suite down in beforeAll.
+     */
     await ownerPool.query(
       `INSERT INTO regions (id, code, slug, name, is_active) VALUES
-       ($1, 'REG_N', $1::uuid::text, 'Miền Bắc', true),
-       ($2, 'REG_S', $2::uuid::text, 'Miền Nam', true)`,
+       ($1, $1::uuid::text, $1::uuid::text, 'Miền Bắc', true),
+       ($2, $2::uuid::text, $2::uuid::text, 'Miền Nam', true)`,
       [ids.regionNorth, ids.regionSouth],
     );
 
     await ownerPool.query(
       `INSERT INTO provinces (id, code, name, region_id, is_active) VALUES
-       ($1, 'HN', 'Hà Nội', $2, true),
-       ($3, 'SG', 'TP. Hồ Chí Minh', $4, true)`,
+       ($1, $1::uuid::text, 'Hà Nội', $2, true),
+       ($3, $3::uuid::text, 'TP. Hồ Chí Minh', $4, true)`,
       [ids.provinceHanoi, ids.regionNorth, ids.provinceSaigon, ids.regionSouth],
     );
 

@@ -25,7 +25,9 @@ Bước 1–5 của §13 **xong và xanh**. Mọi gate đều pass.
 
 Hai thứ lane `vendor` phải làm vì lane `contract` không được chạm file của lane khác: thay `PAYOUT_BANKS` trong `features/vendor-onboarding/banks.ts` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì gửi mã ngân hàng vào `bankName`. Chi tiết: `docs/ai/LANES.md` §4e.
 
-Và một việc còn chờ dữ liệu, không chờ code: bảng `wards` đang rỗng, nên `GET /api/v1/wards` trả `[]`. Seed đọc `OCOP_WARDS_DATASET` (mặc định `apps/api/data/wards.json`); chưa ai có file đó trong repo.
+Dữ liệu tham chiếu là dữ liệu thật, không phải bảng rỗng: `apps/api/data/administrative-units.json` nay nằm trong repo và `just db-seed-master` nạp 34 tỉnh thành, 3.321 phường/xã và 40 ngân hàng ([DR-0005](../docs/ai/decisions/0005-nguon-du-lieu-hanh-chinh.md)). Cùng lần đó, hằng số tỉnh thành được sửa về đúng 34 đơn vị — nó từng có 40 dòng, gồm tám tỉnh đã sáp nhập.
+
+Một lỗ bảo mật ngoài phạm vi plan cũng đã bịt trong lane này: `vendor_collections`, `vendor_collection_products` và `vendor_vouchers` không có RLS kể từ migration `0013`, nên một phiên `accessMode: 'vendor'` đọc và ghi được nội dung của mọi gian hàng khác. Migration `0017` cách ly cả ba theo `app.vendor_id` ([DR-0004](../docs/ai/decisions/0004-rls-cho-ba-bang-vendor-content.md)).
 
 ## 2. Đã xong, có thể tin được
 

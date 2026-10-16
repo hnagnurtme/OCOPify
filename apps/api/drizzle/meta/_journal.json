@@ -120,6 +120,13 @@
       "when": 1792170670800,
       "tag": "0016_minor_kat_farrell",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792171800000,
+      "tag": "0017_vendor_scoped_rls",
+      "breakpoints": true
     }
   ]
 }

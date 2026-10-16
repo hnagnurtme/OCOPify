@@ -10,10 +10,12 @@ owner: Solution Architecture
 
 Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-decision-records.md). Mẫu: [`TEMPLATE.md`](TEMPLATE.md).
 
-| ID                                              | Tiêu đề                                                    | Lane       | Trạng thái | Ngày       |
-| :---------------------------------------------- | :--------------------------------------------------------- | :--------- | :--------- | :--------- |
-| [DR-0001](0001-gioi-han-file-upload-10mb.md)    | Giới hạn file upload là 10MB, Figma sửa theo backend       | `contract` | Đã chốt    | 2026-10-16 |
-| [DR-0002](0002-dia-chi-lay-hang-hai-cap.md)     | Địa chỉ lấy hàng hai cấp, bỏ cấp Quận/Huyện                | `contract` | Đề xuất    | 2026-10-17 |
-| [DR-0003](0003-danh-muc-ngan-hang-nhan-tien.md) | Danh mục ngân hàng lên bảng `banks` với endpoint công khai | `contract` | Đề xuất    | 2026-10-17 |
+| ID                                                | Tiêu đề                                                      | Lane       | Trạng thái | Ngày       |
+| :------------------------------------------------ | :----------------------------------------------------------- | :--------- | :--------- | :--------- |
+| [DR-0001](0001-gioi-han-file-upload-10mb.md)      | Giới hạn file upload là 10MB, Figma sửa theo backend         | `contract` | Đã chốt    | 2026-10-16 |
+| [DR-0002](0002-dia-chi-lay-hang-hai-cap.md)       | Địa chỉ lấy hàng hai cấp, bỏ cấp Quận/Huyện                  | `contract` | Đã chốt    | 2026-10-17 |
+| [DR-0003](0003-danh-muc-ngan-hang-nhan-tien.md)   | Danh mục ngân hàng lên bảng `banks` với endpoint công khai   | `contract` | Đã chốt    | 2026-10-17 |
+| [DR-0004](0004-rls-cho-ba-bang-vendor-content.md) | RLS cách ly theo `vendor_id` cho ba bảng nội dung gian hàng  | `contract` | Đã chốt    | 2026-10-17 |
+| [DR-0005](0005-nguon-du-lieu-hanh-chinh.md)       | Dữ liệu hành chính từ dump, danh sách tỉnh về đúng 34 đơn vị | `contract` | Đã chốt    | 2026-10-17 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

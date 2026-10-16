@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 import * as argon2 from 'argon2';
-import { eq, sql } from 'drizzle-orm';
+import { eq, notInArray, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
@@ -142,13 +142,32 @@ const BANKS: BankDef[] = [
   { code: 'COOPB', name: 'Ngân hàng Hợp tác xã Việt Nam (Co-opBank)', shortName: 'Co-opBank' },
 ];
 
-interface WardDef {
+/** One row of `data/administrative-units.json`: a province or one of its wards. */
+interface AdministrativeUnit {
   code: string;
   name: string;
-  provinceCode: string;
+  fullName: string;
+  level: 'PROVINCE' | 'WARD';
+  parentCode: string | null;
 }
 
-const PROVINCES_34: ProvinceDef[] = [
+/**
+ * The 34 provinces and cities in force after NQ 202/2025/QH15.
+ *
+ * `name` is also the join key against `data/administrative-units.json`, which
+ * is where the wards come from, so the two lists cannot drift apart unnoticed:
+ * the seed reports any province name the dump does not carry.
+ *
+ * It used to hold 40 rows — the 34 plus eight provinces the mergers dissolved
+ * (Quảng Bình, Bình Định, Bình Thuận, Bình Dương, Bà Rịa - Vũng Tàu, Long An,
+ * Tiền Giang, Trà Vinh) — while missing Quảng Trị and Vĩnh Long, two of the
+ * units that survived. `PROVINCE_MAPPING` below sends the old names to the
+ * province each was merged into.
+ *
+ * The letter codes stay: `provinces.code` already holds them, and rows in
+ * other tables point at these provinces by id.
+ */
+const PROVINCES: ProvinceDef[] = [
   // 1. Đồng bằng sông Hồng (6 đơn vị)
   { code: 'HN', name: 'Thành phố Hà Nội', regionCode: 'DBSH' },
   { code: 'HP', name: 'Thành phố Hải Phòng', regionCode: 'DBSH' },
@@ -168,40 +187,42 @@ const PROVINCES_34: ProvinceDef[] = [
   { code: 'LC', name: 'Tỉnh Lào Cai', regionCode: 'TDMNPB' },
   { code: 'TN', name: 'Tỉnh Thái Nguyên', regionCode: 'TDMNPB' },
 
-  // 3. Bắc Trung Bộ & Duyên hải miền Trung (10 đơn vị)
+  // 3. Bắc Trung Bộ & Duyên hải miền Trung (8 đơn vị)
   { code: 'TH', name: 'Tỉnh Thanh Hóa', regionCode: 'BTB_DHMT' },
   { code: 'NA', name: 'Tỉnh Nghệ An', regionCode: 'BTB_DHMT' },
   { code: 'HT', name: 'Tỉnh Hà Tĩnh', regionCode: 'BTB_DHMT' },
-  { code: 'QB', name: 'Tỉnh Quảng Bình', regionCode: 'BTB_DHMT' },
+  { code: 'QT', name: 'Tỉnh Quảng Trị', regionCode: 'BTB_DHMT' },
   { code: 'HUE', name: 'Thành phố Huế', regionCode: 'BTB_DHMT' },
   { code: 'DN', name: 'Thành phố Đà Nẵng', regionCode: 'BTB_DHMT' },
   { code: 'QNG', name: 'Tỉnh Quảng Ngãi', regionCode: 'BTB_DHMT' },
-  { code: 'BDH', name: 'Tỉnh Bình Định', regionCode: 'BTB_DHMT' },
   { code: 'KH', name: 'Tỉnh Khánh Hòa', regionCode: 'BTB_DHMT' },
-  { code: 'BT', name: 'Tỉnh Bình Thuận', regionCode: 'BTB_DHMT' },
 
   // 4. Tây Nguyên (3 đơn vị)
   { code: 'GL', name: 'Tỉnh Gia Lai', regionCode: 'TAY_NGUYEN' },
   { code: 'DLK', name: 'Tỉnh Đắk Lắk', regionCode: 'TAY_NGUYEN' },
   { code: 'LD', name: 'Tỉnh Lâm Đồng', regionCode: 'TAY_NGUYEN' },
 
-  // 5. Đông Nam Bộ (5 đơn vị)
+  // 5. Đông Nam Bộ (3 đơn vị)
   { code: 'HCM', name: 'Thành phố Hồ Chí Minh', regionCode: 'DONG_NAM_BO' },
   { code: 'DNA', name: 'Tỉnh Đồng Nai', regionCode: 'DONG_NAM_BO' },
-  { code: 'BD', name: 'Tỉnh Bình Dương', regionCode: 'DONG_NAM_BO' },
   { code: 'TNIN', name: 'Tỉnh Tây Ninh', regionCode: 'DONG_NAM_BO' },
-  { code: 'BRVT', name: 'Tỉnh Bà Rịa - Vũng Tàu', regionCode: 'DONG_NAM_BO' },
 
-  // 6. Đồng bằng sông Cửu Long (7 đơn vị)
+  // 6. Đồng bằng sông Cửu Long (5 đơn vị)
   { code: 'CT', name: 'Thành phố Cần Thơ', regionCode: 'DBSCL' },
-  { code: 'LA', name: 'Tỉnh Long An', regionCode: 'DBSCL' },
-  { code: 'TG', name: 'Tỉnh Tiền Giang', regionCode: 'DBSCL' },
   { code: 'DT', name: 'Tỉnh Đồng Tháp', regionCode: 'DBSCL' },
   { code: 'AG', name: 'Tỉnh An Giang', regionCode: 'DBSCL' },
+  { code: 'VL', name: 'Tỉnh Vĩnh Long', regionCode: 'DBSCL' },
   { code: 'CM', name: 'Tỉnh Cà Mau', regionCode: 'DBSCL' },
-  { code: 'TV', name: 'Tỉnh Trà Vinh', regionCode: 'DBSCL' },
 ];
 
+/**
+ * Crawler province names to the province that survived the 2025 mergers.
+ *
+ * The crawl predates NQ 202/2025/QH15, so it still names provinces that no
+ * longer exist. Each one points at the unit it was merged into; dropping those
+ * stores instead would lose a large part of the catalogue, and keeping the old
+ * names as provinces would put a dissolved province in a courier address.
+ */
 const PROVINCE_MAPPING: Record<string, string> = {
   'Hà Nội': 'HN',
   'Hải Phòng': 'HP',
@@ -231,18 +252,18 @@ const PROVINCE_MAPPING: Record<string, string> = {
   'Thanh Hóa': 'TH',
   'Nghệ An': 'NA',
   'Hà Tĩnh': 'HT',
-  'Quảng Bình': 'QB',
-  'Quảng Trị': 'QB',
+  'Quảng Bình': 'QT',
+  'Quảng Trị': 'QT',
   'Thừa Thiên Huế': 'HUE',
   Huế: 'HUE',
   'Đà Nẵng': 'DN',
   'Quảng Nam': 'DN',
   'Quảng Ngãi': 'QNG',
-  'Bình Định': 'BDH',
-  'Phú Yên': 'BDH',
+  'Bình Định': 'GL',
+  'Phú Yên': 'DLK',
   'Khánh Hòa': 'KH',
   'Ninh Thuận': 'KH',
-  'Bình Thuận': 'BT',
+  'Bình Thuận': 'LD',
   'Kon Tum': 'GL',
   'Gia Lai': 'GL',
   'Đắk Lắk': 'DLK',
@@ -250,16 +271,16 @@ const PROVINCE_MAPPING: Record<string, string> = {
   'Lâm Đồng': 'LD',
   'Bình Phước': 'DNA',
   'Tây Ninh': 'TNIN',
-  'Bình Dương': 'BD',
+  'Bình Dương': 'HCM',
   'Đồng Nai': 'DNA',
-  'Bà Rịa - Vũng Tàu': 'BRVT',
+  'Bà Rịa - Vũng Tàu': 'HCM',
   'TP. Hồ Chí Minh': 'HCM',
   'Hồ Chí Minh': 'HCM',
-  'Long An': 'LA',
-  'Tiền Giang': 'TG',
-  'Bến Tre': 'TG',
-  'Trà Vinh': 'TV',
-  'Vĩnh Long': 'DT',
+  'Long An': 'TNIN',
+  'Tiền Giang': 'DT',
+  'Bến Tre': 'VL',
+  'Trà Vinh': 'VL',
+  'Vĩnh Long': 'VL',
   'Đồng Tháp': 'DT',
   'An Giang': 'AG',
   'Kiên Giang': 'AG',
@@ -425,7 +446,7 @@ async function main() {
 
     const provinceIdMap = new Map<string, string>();
 
-    for (const p of PROVINCES_34) {
+    for (const p of PROVINCES) {
       const regionId = regionIdMap.get(p.regionCode);
       if (!regionId) continue;
 
@@ -445,43 +466,105 @@ async function main() {
       if (inserted) provinceIdMap.set(p.code, inserted.id);
     }
 
+    /*
+     * Provinces dissolved by the mergers stay as rows and lose `is_active`:
+     * other tables point at them by id, and an application submitted last month
+     * named one of them. Deactivated keeps the history readable while taking
+     * the province out of every public list, which a DELETE could not do.
+     */
+    const retired = await db
+      .update(schema.provinces)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(
+        notInArray(
+          schema.provinces.code,
+          PROVINCES.map((p) => p.code),
+        ),
+      )
+      .returning({ code: schema.provinces.code });
+
+    if (retired.length > 0) {
+      process.stdout.write(
+        `   Đã tắt ${String(retired.length)} tỉnh không còn trong bản đồ hành chính: ` +
+          `${retired.map((r) => r.code).join(', ')}.\n`,
+      );
+    }
+
     // ------------------------------------------------------------------------
     // B2. Seed phường/xã và danh mục ngân hàng nhận tiền
     // ------------------------------------------------------------------------
     /*
-     * The ward list is not in this file: it is ~3,300 rows, and inventing
-     * administrative names would put a courier label on a place that does not
-     * exist. It loads from a dataset when one is present, and the table stays
-     * empty otherwise — the wizard's ward field then has no options to offer,
-     * which is visible, unlike a plausible wrong name.
+     * The ward list comes from `data/administrative-units.json`, a committed
+     * dump of the 34 provinces and their 3,321 wards — the same file the `rts`
+     * repository migrates from. A committed file rather than a call to a public
+     * API: CI has no outbound internet, and a division list that changes under a
+     * running seed is worse than one that changes in a review.
+     *
+     * The dump keys provinces by their numeric code, this repository by letter
+     * code, so the join goes through the province name. A name in the dump that
+     * this seed does not know is reported rather than skipped silently: it means
+     * the two lists have drifted, and a missing province means missing wards.
      */
-    const wardsPath = path.resolve(
-      process.env['OCOP_WARDS_DATASET'] ?? path.join(API_ROOT, 'data/wards.json'),
+    const unitsPath = path.resolve(
+      process.env['OCOP_ADMIN_UNITS'] ?? path.join(API_ROOT, 'data/administrative-units.json'),
     );
 
-    if (fs.existsSync(wardsPath)) {
-      const wardDefs = JSON.parse(fs.readFileSync(wardsPath, 'utf-8')) as WardDef[];
-      let seededWards = 0;
+    if (fs.existsSync(unitsPath)) {
+      const units = JSON.parse(fs.readFileSync(unitsPath, 'utf-8')) as AdministrativeUnit[];
 
-      for (const w of wardDefs) {
-        const provinceId = provinceIdMap.get(w.provinceCode);
-        if (!provinceId) continue;
+      const provinceCodeByDumpCode = new Map<string, string>();
+      const unknownProvinces: string[] = [];
+
+      for (const unit of units) {
+        if (unit.level !== 'PROVINCE') continue;
+
+        const known = PROVINCES.find((p) => p.name === unit.name);
+        if (known === undefined) {
+          unknownProvinces.push(unit.name);
+          continue;
+        }
+        provinceCodeByDumpCode.set(unit.code, known.code);
+      }
+
+      if (unknownProvinces.length > 0) {
+        process.stdout.write(
+          `   CẢNH BÁO: dump có tỉnh mà PROVINCES không có: ${unknownProvinces.join(', ')}. ` +
+            `Phường/xã của chúng không được nạp.\n`,
+        );
+      }
+
+      let seededWards = 0;
+      let orphanWards = 0;
+
+      for (const unit of units) {
+        if (unit.level !== 'WARD' || unit.parentCode === null) continue;
+
+        const provinceCode = provinceCodeByDumpCode.get(unit.parentCode);
+        const provinceId = provinceCode === undefined ? undefined : provinceIdMap.get(provinceCode);
+
+        if (provinceId === undefined) {
+          orphanWards += 1;
+          continue;
+        }
 
         await db
           .insert(schema.wards)
-          .values({ code: w.code, name: w.name, provinceId, isActive: true })
+          .values({ code: unit.code, name: unit.name, provinceId, isActive: true })
           .onConflictDoUpdate({
             target: schema.wards.code,
-            set: { name: w.name, provinceId, isActive: true },
+            set: { name: unit.name, provinceId, isActive: true },
           });
         seededWards += 1;
       }
 
-      process.stdout.write(`   Đã nạp ${String(seededWards)} phường/xã từ ${wardsPath}.\n`);
+      process.stdout.write(
+        `   Đã nạp ${String(seededWards)} phường/xã từ ${unitsPath}` +
+          (orphanWards > 0 ? `, bỏ qua ${String(orphanWards)} phường không khớp tỉnh` : '') +
+          `.\n`,
+      );
     } else {
       process.stdout.write(
-        `   Bỏ qua phường/xã: không có dataset tại ${wardsPath}. ` +
-          `Đặt OCOP_WARDS_DATASET để nạp.\n`,
+        `   Bỏ qua phường/xã: không có dump tại ${unitsPath}. ` + `Đặt OCOP_ADMIN_UNITS để nạp.\n`,
       );
     }
 
