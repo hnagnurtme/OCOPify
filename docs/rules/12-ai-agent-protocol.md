@@ -169,7 +169,7 @@ Quyết định nào đủ to để ràng buộc cả hệ thống (chọn thư 
 | Chốt được một câu hỏi mở    | `plan/01-plan.md` §14 (gạch ngang + "Đã chốt") + `docs/ai/LANES.md` |
 | Endpoint / DTO              | `just contract`, commit cả `openapi.json` và `generated.ts`         |
 
-**Vì sao.** "Ghi lại sau" nghĩa là không ghi. Repo này đã có 669 vi phạm `lint-ui` tích lại đúng theo cách đó.
+**Vì sao.** "Ghi lại sau" nghĩa là không ghi. Repo này đã có 864 vi phạm `lint-ui` tích lại đúng theo cách đó.
 
 ---
 
@@ -213,7 +213,7 @@ Quyết định nào đủ to để ràng buộc cả hệ thống (chọn thư 
 | Quan sát / điều tra lỗi không rõ nguyên nhân, đọc blast radius         | Opus 5     |
 | Decision Record, review PR, chốt đối chiếu Figma ↔ docs                | Opus 5     |
 | Viết code theo plan đã có, port primitive, wiring, viết test, sửa lint | Sonnet 4.5 |
-| Việc cơ học hàng loạt (đổi `h-4 w-4` → `size-4`, dọn 669 vi phạm)      | Sonnet 4.5 |
+| Việc cơ học hàng loạt (đổi `h-4 w-4` → `size-4`, dọn 864 vi phạm)      | Sonnet 4.5 |
 
 Khai báo bằng `model:` trong `.claude/agents/*.md`. Danh sách agent: `docs/ai/01-agent-roles.md`.
 

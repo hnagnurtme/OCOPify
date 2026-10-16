@@ -79,7 +79,7 @@ Việc, theo thứ tự:
 2. Rà primitive mà plan §4 liệt kê và plan §5.4 cần (data-table 6 trạng thái, toolbar,
    filter-chips, column-visibility, stacked rows ở mobile). Thiếu cái nào thì port từ
    /Users/anhnon/Viot/rts/apps/web/src/shared/ui/ — chỉ cái thật dùng.
-3. Dọn 669 vi phạm lint-ui theo nhóm, mỗi nhóm một commit, bắt đầu từ B4 (h-N w-N → size-N)
+3. Dọn 864 vi phạm lint-ui theo nhóm, mỗi nhóm một commit, bắt đầu từ B4 (h-N w-N → size-N)
    và A2 (radius) vì cơ học, không đổi hình. Phân bố: plan §2.7b.
 4. Thay 33 call site của 3 token alias (surface-subtlest, gold-*, text-2xs) rồi xoá block
    alias có TODO(ui-tokens) trong globals.css.

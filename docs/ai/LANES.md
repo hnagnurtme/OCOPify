@@ -18,18 +18,16 @@ owner: Solution Architecture
 
 | Chỉ số                                  | Giá trị cơ sở        | Ngày đo    | Điều kiện                    |
 | :-------------------------------------- | :------------------- | :--------- | :--------------------------- |
-| `node scripts/check-ui-conventions.mjs` | 669 vi phạm          | 2026-10-16 | Không lane nào được làm tăng |
+| `node scripts/check-ui-conventions.mjs` | 864 vi phạm          | 2026-10-16 | Không lane nào được làm tăng |
 | `just test`                             | 356 test xanh        | 2026-10-16 | Không giảm                   |
 | i18n parity vi/en                       | 7 namespace, 527 key | 2026-10-16 | Khớp tuyệt đối               |
 
 Đo lại và cập nhật bảng này sau mỗi lần merge vào `feat/vendor-admin`.
 
-> **Con số cơ sở `lint-ui` đang sai, chờ người chốt (ghi 2026-10-16, phiên điều phối).**
-> `node scripts/check-ui-conventions.mjs` trên `feat/vendor-admin` (worktree sạch, commit `a3ad7f4`) báo **864 vi phạm trên 64 file**, không phải 669. Đo lại ở commit `8eb7f5e` — chính commit thêm script — cũng ra **864**, nên đây không phải hồi quy do commit sau đó, mà là con số cơ sở chưa bao giờ khớp với script. Repo còn một con số thứ ba: `plan/01-plan.md` §2.7b ghi 682 và bảng phân bố trong đó cộng lại chỉ 363.
+> **Con số cơ sở `lint-ui` đã chốt: 864 (2026-10-16, người chốt).**
+> Con số 669 trước đây và con số 682 trong `plan/01-plan.md` §2.7b đều không khớp script. `node scripts/check-ui-conventions.mjs` trên `feat/vendor-admin` sạch báo **864 vi phạm trên 64 file**; đo lại trong worktree detached tại `8eb7f5e` — chính commit thêm script — cũng ra 864, nên không có hồi quy nào sau đó, chỉ là con số cũ chưa bao giờ đúng. Cách đếm giữ nguyên: script đếm **một vi phạm cho mỗi cặp (dòng, luật)**, nên một dòng khớp hai luật bị đếm hai lần.
 >
-> Script đếm **một vi phạm cho mỗi cặp (dòng, luật)**, nên một dòng khớp hai luật bị đếm hai lần; đó là cách giải thích khả dĩ cho chênh lệch giữa ba con số, nhưng chưa ai xác nhận.
->
-> Phân bố thật đo được hôm nay:
+> Phân bố cơ sở, đo cùng lần:
 >
 > | Nhóm                         |  Số |
 > | :--------------------------- | --: |
@@ -42,9 +40,9 @@ owner: Solution Architecture
 > | A2 shadow ngoài thang        |  26 |
 > | C4 emoji trên giao diện      |   9 |
 >
-> Theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1. Lưu ý `shared/ui` có 43 vi phạm, trong khi `plan/HANDOFF.md` §2 bước 4 ghi 61 primitive port vào với **0 vi phạm** — hai câu này không thể cùng đúng.
+> Theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1.
 >
-> Gate 0 chưa xanh vì mục này. Lane `ui-foundation` **không** bắt đầu dọn trước khi người chốt con số cơ sở, vì ngưỡng "không được tăng" của mọi lane khác treo vào nó.
+> Một chỗ còn lệch, chưa ai giải thích: `shared/ui` chiếm 43 trong số đó, trong khi `plan/HANDOFF.md` §2 bước 4 ghi 61 primitive port vào với **0 vi phạm**. Lane `ui-foundation` kiểm lại khi dọn tới vùng này.
 
 ---
 
@@ -83,7 +81,7 @@ Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã
 
 | Nợ                                                                                    | Chủ             | Ghi chú                                                                                                                                  |
 | :------------------------------------------------------------------------------------ | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| 669 vi phạm `lint-ui`                                                                 | `ui-foundation` | Phân bố theo nhóm: plan §2.7b                                                                                                            |
+| 864 vi phạm `lint-ui`                                                                 | `ui-foundation` | Phân bố theo nhóm: plan §2.7b                                                                                                            |
 | `--color-*: initial` và `lint-ui` trong `verify` chưa bật                             | `ui-foundation` | Chỉ bật khi đã về 0, cùng một PR                                                                                                         |
 | 3 token alias có `TODO(ui-tokens)` trong `globals.css`, 33 call site                  | `ui-foundation` | Thay call site rồi xoá block alias                                                                                                       |
 | `features/auth/index.ts` còn re-export `AbilityContext`/`AbilityProvider`/`CanAction` | `auth-polish`   | Xoá khi đã sửa hết call site                                                                                                             |

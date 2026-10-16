@@ -25,7 +25,7 @@ Hệ quả: `shared/ui`, `globals.css`, `router.tsx`, `nav.ts`, `shared-types`, 
 | Lane             | Phạm vi                                                                                     | Sở hữu file                                                                                                                                                               | Model                   |
 | :--------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------- |
 | `contract`       | Reference data (`provinces`/`districts`/`wards`/`banks`), DTO, schema dùng chung, migration | `apps/api/**`, `apps/api/drizzle/**`, `packages/shared-types/**`, `packages/api-contract/**`                                                                              | Opus plan → Sonnet      |
-| `ui-foundation`  | Primitive còn thiếu, token, dọn 669 vi phạm `lint-ui`, route + nav                          | `apps/web/src/shared/ui/**`, `apps/web/src/app/styles/globals.css`, `apps/web/src/app/router.tsx`, `apps/web/src/app/navigation/**`, `apps/web/src/app/layouts/**`        | Opus plan → Sonnet      |
+| `ui-foundation`  | Primitive còn thiếu, token, dọn 864 vi phạm `lint-ui`, route + nav                          | `apps/web/src/shared/ui/**`, `apps/web/src/app/styles/globals.css`, `apps/web/src/app/router.tsx`, `apps/web/src/app/navigation/**`, `apps/web/src/app/layouts/**`        | Opus plan → Sonnet      |
 | `vendor`         | Wizard bước 2–4, upload R2, `ApplicationStatusPage`, luồng `NEED_INFO`, dashboard HTX       | `apps/web/src/features/vendor-onboarding/**`, `apps/web/src/features/vendor-dashboard/**`, `apps/web/src/entities/vendor-application/**`, locale `vendor-onboarding.json` | Opus plan → Sonnet      |
 | `admin`          | ApprovalsTab, chi tiết hồ sơ, RejectModal, RevisionModal, màn SLA quá hạn, 3 thẻ KPI        | `apps/web/src/features/compliance-review/**`, locale `compliance.json`                                                                                                    | Opus plan → Sonnet      |
 | `auth-polish`    | `SupportModal`, dọn 6 component mồ côi, `/register?intent=vendor` phân nhánh                | `apps/web/src/features/auth/**`, locale `auth.json`                                                                                                                       | Sonnet                  |
@@ -138,7 +138,7 @@ Không lane nào bước sang phase sau khi gate của phase trước chưa xanh
 ### Gate 0 — trước khi mở lane (agent điều phối, Opus)
 
 - [ ] `just typecheck`, `just lint`, `just test` xanh trên `feat/vendor-admin`.
-- [ ] `node scripts/check-ui-conventions.mjs` ghi lại **con số cơ sở** vào `LANES.md` (hiện 669). Lane nào làm số này tăng là fail.
+- [ ] `node scripts/check-ui-conventions.mjs` ghi lại **con số cơ sở** vào `LANES.md` (hiện 864). Lane nào làm số này tăng là fail.
 - [ ] `LANES.md` đã có 6 dòng lane với chủ, nhánh, phạm vi, câu hỏi mở.
 - [ ] 3 câu hỏi mở của plan §14 đều đã chốt (số 1 và 2 theo HANDOFF §5; số 3 — giới hạn file 10MB — theo [DR-0001](decisions/0001-gioi-han-file-upload-10mb.md)). Không mở lại.
 
@@ -163,7 +163,7 @@ Không lane nào bước sang phase sau khi gate của phase trước chưa xanh
 
 - [ ] 5 kịch bản E2E của plan §13 bước 10 xanh.
 - [ ] `just verify` exit `0`.
-- [ ] 669 vi phạm `lint-ui` về 0, rồi bật `--color-*: initial` và thêm `lint-ui` vào recipe `verify` **trong cùng một PR**.
+- [ ] 864 vi phạm `lint-ui` về 0, rồi bật `--color-*: initial` và thêm `lint-ui` vào recipe `verify` **trong cùng một PR**.
 - [ ] `plan/HANDOFF.md` cập nhật; mọi DR trong `docs/ai/decisions/` có trạng thái cuối.
 
 ---

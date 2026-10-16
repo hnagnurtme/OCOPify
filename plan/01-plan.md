@@ -80,7 +80,7 @@ Lý do cần `disable`: trong ApprovalsTab, nút `Phê duyệt` ẩn đi làm Co
 
 Xem §4. Đây là lý do wizard không thể bắt đầu bằng việc viết page. Phần lớn đã có sẵn ở `/Users/anhnon/Viot/rts`, nên đây là việc port chứ không phải thiết kế.
 
-### 2.7b. Nền design system vừa được đặt, 682 vi phạm đang chờ dọn
+### 2.7b. Nền design system vừa được đặt, 864 vi phạm đang chờ dọn
 
 Đã port vào repo: `docs/rules/11-ui-design-system.md`, `scripts/check-ui-conventions.mjs`, `just lint-ui`, và `apps/web/src/app/styles/globals.css` dựng lại theo kiến trúc hai tầng (ramp `primary-50..950`/`base-*`/`success`/`warning`/`danger`/`info` → token ngữ nghĩa) kèm dark mode và thang radius / type / elevation.
 
@@ -89,20 +89,22 @@ Hai công tắc **chưa** bật, cố ý:
 - `--color-*: initial` trong `@theme` (đóng palette, làm `bg-slate-500` không compile được nữa).
 - `lint-ui` trong recipe `verify`.
 
-Lý do: `node scripts/check-ui-conventions.mjs` đang báo **682 vi phạm trên 64 file**. Bật ngay là CI đỏ và không ai merge được gì. Phân bố:
+Lý do: `node scripts/check-ui-conventions.mjs` đang báo **864 vi phạm trên 64 file**. Bật ngay là CI đỏ và không ai merge được gì. Phân bố:
 
 | Nhóm                                                               |  Số | Việc phải làm                                                                                  |
 | :----------------------------------------------------------------- | --: | :--------------------------------------------------------------------------------------------- |
-| B2 cỡ chữ ngoài thang (`text-sm`, `text-xl`…)                      | 106 | → `text-body` / `text-label` / `text-heading` / `text-title` / `text-display` / `text-caption` |
-| B4 icon viết `h-N w-N`                                             | 104 | → `size-N`                                                                                     |
-| A2 radius ngoài thang (`rounded-lg`, `rounded-2xl`…)               |  79 | → `rounded-control` / `surface` / `overlay` / `inner` / `pill`                                 |
-| A4 palette Tailwind mặc định (`bg-slate-100`, `text-emerald-600`…) |  41 | → token dự án                                                                                  |
-| A5 arbitrary length (`-[16px]`)                                    |  17 | → khai token trong `@theme`                                                                    |
-| A2 shadow ngoài thang (`shadow-sm`…)                               |  12 | → `shadow-raised` / `floating` / `overlay`                                                     |
-| A4 màu hard-code `[#...]`                                          |   3 | → token                                                                                        |
-| C4 emoji trên giao diện                                            |   1 | → icon `lucide-react` + token màu                                                              |
+| B2 cỡ chữ ngoài thang (`text-sm`, `text-xl`…)                      | 243 | → `text-body` / `text-label` / `text-heading` / `text-title` / `text-display` / `text-caption` |
+| A2 radius ngoài thang (`rounded-lg`, `rounded-2xl`…)               | 179 | → `rounded-control` / `surface` / `overlay` / `inner` / `pill`                                 |
+| B4 icon viết `h-N w-N`                                             | 173 | → `size-N`                                                                                     |
+| A4 palette Tailwind mặc định (`bg-slate-100`, `text-emerald-600`…) | 144 | → token dự án                                                                                  |
+| A4 màu hard-code `[#...]`                                          |  57 | → token                                                                                        |
+| A5 arbitrary length (`-[16px]`)                                    |  33 | → khai token trong `@theme`                                                                    |
+| A2 shadow ngoài thang (`shadow-sm`…)                               |  26 | → `shadow-raised` / `floating` / `overlay`                                                     |
+| C4 emoji trên giao diện                                            |   9 | → icon `lucide-react` + token màu                                                              |
 
-Dọn theo từng PR, mỗi PR một nhóm, bắt đầu từ B4 và A2 (cơ học, không đổi hình). Hết 682 thì bật hai công tắc trong cùng một PR.
+Phân bố theo vùng: `features/home` 269, `features/vendors` 223, `features/products` 212, `features/auth` 96, `shared/ui` 43, `app/components` 11, `lib/i18n` 6, `lib/utils.ts` 3, `shared/icons` 1. Script đếm một vi phạm cho mỗi cặp (dòng, luật), nên một dòng khớp hai luật bị đếm hai lần — con số cơ sở chốt trong `docs/ai/LANES.md` §1 theo đúng cách đếm đó.
+
+Dọn theo từng PR, mỗi PR một nhóm, bắt đầu từ B4 và A2 (cơ học, không đổi hình). Hết 864 thì bật hai công tắc trong cùng một PR.
 
 Ba token cũ (`surface-subtlest`, `gold-*`, `text-2xs`) hiện là alias có đánh dấu `TODO(ui-tokens)` trong `globals.css` để 33 call site đang dùng không vỡ — thay call site rồi xoá block alias.
 
@@ -365,7 +367,7 @@ Một bước của luồng xong khi:
 1. `just typecheck` và `just lint` sạch — `--max-warnings=0` như CI.
 2. Boundary xanh: `lib/auth` không import `entities`; `shared/ui/can-action.tsx` không import `features`; mọi import xuyên feature đi qua `index.ts`.
 3. Không raw `<button>` / `<input>` / `<select>` / `<textarea>` ngoài `shared/ui`.
-   3b. `node scripts/check-ui-conventions.mjs` sạch **cho những file PR chạm vào** — không hex, không palette Tailwind mặc định, không arbitrary px, không radius / cỡ chữ / shadow ngoài thang, không `h-4 w-4`, không emoji. File mới không được thêm vi phạm vào con số 682 ở §2.7b.
+   3b. `node scripts/check-ui-conventions.mjs` sạch **cho những file PR chạm vào** — không hex, không palette Tailwind mặc định, không arbitrary px, không radius / cỡ chữ / shadow ngoài thang, không `h-4 w-4`, không emoji. File mới không được thêm vi phạm vào con số 864 ở §2.7b.
 4. Không `any`, không `@ts-ignore`, không `as never` — kể cả trong `test/`.
 5. Type response lấy từ `@repo/api-contract`; luật validate lấy từ `@repo/shared-types` (§6); `just contract` đã chạy nếu DTO đổi.
 6. Mọi chuỗi UI có mặt ở cả `vi` và `en`.
@@ -392,7 +394,7 @@ Một bước của luồng xong khi:
 | 8    | §5.4 + §5.5 ApprovalsTab, chi tiết, ba modal, màn SLA quá hạn                                                                                         | Dựng được trên `data-table` và `dialog` đã có; phần lớn là wiring                                  |
 | 9    | §2.5 `SupportModal`, §2.6 dọn component mồ côi, §5.1 `/register` phân nhánh                                                                           | Nhỏ, độc lập, nhưng phải xong trước khi mở luồng cho HTX thật                                      |
 | 10   | E2E smoke: F5 giữa bước 3 · deep link `?step=` sau F5 · nộp hồ sơ hai lần · `NEED_INFO` → sửa → `RESUBMITTED` → `ACCEPTED` · upload mất mạng ở nhịp 2 | Năm kịch bản này là nơi wizard thật sự vỡ                                                          |
-| 11   | Dọn 682 vi phạm `lint-ui` (§2.7b), rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`                                                        | Chạy song song được với mọi bước trên; chỉ phải xong trước khi nói design system đã được cưỡng chế |
+| 11   | Dọn 864 vi phạm `lint-ui` (§2.7b), rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`                                                        | Chạy song song được với mọi bước trên; chỉ phải xong trước khi nói design system đã được cưỡng chế |
 
 Bước 1 không gộp vào bước nào khác và không chạy song song với bước 2. Nó là một PR backend riêng, merge trước, vì nếu `context` đổi shape sau khi FE đã dựng provider thì phải sửa cả hai phía cùng lúc.
 

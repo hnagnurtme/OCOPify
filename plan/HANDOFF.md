@@ -18,7 +18,7 @@ Bước 1–5 của §13 **xong và xanh**. Mọi gate đều pass.
 | `pnpm typecheck`                        | ✅ 7/7 package                                               |
 | `pnpm test`                             | ✅ 356 test — api 236, web 98, shared-types 22               |
 | `pnpm --filter web build`               | ✅                                                           |
-| `node scripts/check-ui-conventions.mjs` | ⚠️ 669 vi phạm, **0 trong code mới** (nợ cũ, xem plan §2.7b) |
+| `node scripts/check-ui-conventions.mjs` | ⚠️ 864 vi phạm, **0 trong code mới** (nợ cũ, xem plan §2.7b) |
 | i18n vi/en parity                       | ✅ 7 namespace, 527 key, khớp tuyệt đối                      |
 
 **Việc đầu tiên của phiên sau:** §6 mục 1 — reference data cho bước 4 của wizard (`provinces`/`districts`/`wards`/`banks`), hiện trả `[]` với `TODO(provinces)`. Không có nó thì bước 4 không điền được địa chỉ lấy hàng.
@@ -147,7 +147,7 @@ Hai nguyên nhân đã gặp trong phiên này:
 |   4 | plan §2.5 `SupportModal`, §2.6 dọn 6 component mồ côi, §5.1 `/register` phân nhánh       | Nhỏ, độc lập                                                                                                                                                                                          |
 |   5 | Test cho wizard                                                                          | Chưa có test nào cho `vendor-onboarding`. Ít nhất: F5 giữa bước 3 giữ `?step=`, submit thiếu field mở dialog và focus đúng control, upload fail nhịp 3 thì retry gọi lại confirm chứ không upload lại |
 |   6 | E2E smoke (plan §13 bước 10)                                                             | 5 kịch bản                                                                                                                                                                                            |
-|   7 | Dọn 669 vi phạm `lint-ui`, rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`   | plan §2.7b có phân bố theo nhóm                                                                                                                                                                       |
+|   7 | Dọn 864 vi phạm `lint-ui`, rồi bật `--color-*: initial` và thêm `lint-ui` vào `verify`   | plan §2.7b có phân bố theo nhóm                                                                                                                                                                       |
 
 ---
 
