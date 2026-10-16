@@ -11,7 +11,7 @@ const DEFAULT_TOAST_DURATION_MS = 5000;
 function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: (id: string) => void }) {
   return (
     <div
-      className={`rounded-overlay pointer-events-auto flex items-start gap-3 border p-4 shadow-lg transition-all ${
+      className={`rounded-overlay shadow-floating pointer-events-auto flex items-start gap-3 border p-4 transition-all ${
         toast.type === 'error'
           ? 'bg-destructive/10 border-destructive text-destructive'
           : toast.type === 'success'

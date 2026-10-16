@@ -34,7 +34,7 @@ export function VendorRelatedCollections({
             <Link
               key={col.id}
               to={`/vendors/${vendorSlug}/collections/${col.slug}`}
-              className="shadow-2xs rounded-surface group flex flex-col overflow-hidden border border-gray-200 bg-white p-3 transition-all duration-200 hover:shadow-md"
+              className="shadow-2xs rounded-surface hover:shadow-raised group flex flex-col overflow-hidden border border-gray-200 bg-white p-3 transition-all duration-200"
             >
               <div className="rounded-control relative aspect-[16/9] w-full overflow-hidden bg-gray-100">
                 <img

@@ -57,7 +57,7 @@ export function CategoriesSection() {
             <Link
               key={cat.id}
               to={`/catalog?category=${cat.slug}`}
-              className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 rounded-overlay group relative flex flex-col items-center justify-center border p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              className="border-border bg-card hover:border-primary/40 hover:bg-primary-subtle/50 rounded-overlay hover:shadow-raised group relative flex flex-col items-center justify-center border p-5 text-center transition-all duration-300 hover:-translate-y-1"
             >
               <div className="bg-primary-light text-primary group-hover:bg-primary group-hover:text-primary-foreground shadow-2xs rounded-overlay flex size-14 items-center justify-center transition-all duration-300">
                 {getCategoryIcon(cat.slug)}

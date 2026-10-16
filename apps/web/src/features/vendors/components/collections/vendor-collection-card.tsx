@@ -21,7 +21,7 @@ export function VendorCollectionCard({ collection, vendorSlug }: VendorCollectio
   return (
     <Link
       to={`/vendors/${vendorSlug}/collections/${collection.slug}`}
-      className="shadow-2xs rounded-surface group flex flex-col overflow-hidden border border-gray-200 bg-white p-4 transition-all duration-200 hover:shadow-md"
+      className="shadow-2xs rounded-surface hover:shadow-raised group flex flex-col overflow-hidden border border-gray-200 bg-white p-4 transition-all duration-200"
     >
       {/* 1. Collection Banner Image */}
       <div className="rounded-surface relative aspect-[16/9] w-full overflow-hidden bg-gray-900">

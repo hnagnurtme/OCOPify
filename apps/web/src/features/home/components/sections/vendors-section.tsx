@@ -70,7 +70,7 @@ export function VendorsSection() {
           return (
             <div
               key={v.id}
-              className="border-border/80 shadow-xs hover:border-primary/40 rounded-overlay group flex flex-col border bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="border-border/80 shadow-xs hover:border-primary/40 rounded-overlay hover:shadow-floating group flex flex-col border bg-white p-5 transition-all duration-300 hover:-translate-y-1"
             >
               {/* Header with Circular Logo matching Figma */}
               <div className="flex items-center gap-3.5">

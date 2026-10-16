@@ -38,7 +38,7 @@ export function QrTraceModal({ isOpen, onClose, product }: QrTraceModalProps) {
         aria-label="Đóng cửa sổ"
       />
 
-      <div className="border-border bg-card rounded-overlay relative z-10 w-full max-w-lg border p-6 shadow-2xl">
+      <div className="border-border bg-card rounded-overlay shadow-overlay relative z-10 w-full max-w-lg border p-6">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">

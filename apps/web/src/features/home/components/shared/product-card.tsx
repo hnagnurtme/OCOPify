@@ -68,7 +68,7 @@ export function ProductCard({
   return (
     <div
       className={cn(
-        'bg-surface-subtlest border-border/60 hover:border-primary/30 rounded-overlay group relative flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1 hover:shadow-md',
+        'bg-surface-subtlest border-border/60 hover:border-primary/30 rounded-overlay hover:shadow-raised group relative flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1',
         className,
       )}
     >

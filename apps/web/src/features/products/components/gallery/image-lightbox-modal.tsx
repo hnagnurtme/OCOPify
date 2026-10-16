@@ -94,7 +94,7 @@ export function ImageLightboxModal({
         </div>
 
         {/* Image Container */}
-        <div className="bg-card rounded-overlay overflow-auto shadow-2xl">
+        <div className="bg-card rounded-overlay shadow-overlay overflow-auto">
           <img
             src={imageUrl}
             alt={altText}

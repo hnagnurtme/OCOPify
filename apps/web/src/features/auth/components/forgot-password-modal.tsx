@@ -249,7 +249,7 @@ export function ForgotPasswordModal({ isOpen, onClose, onSuccess }: ForgotPasswo
       />
 
       {/* Card container */}
-      <div className="border-border bg-card rounded-overlay relative z-10 w-full max-w-md border p-6 shadow-2xl">
+      <div className="border-border bg-card rounded-overlay shadow-overlay relative z-10 w-full max-w-md border p-6">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-2.5">

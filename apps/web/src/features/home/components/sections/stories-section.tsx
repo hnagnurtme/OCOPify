@@ -56,7 +56,7 @@ export function StoriesSection() {
           return (
             <article
               key={story.id}
-              className="border-border/80 shadow-xs hover:border-primary/40 rounded-overlay group flex flex-col overflow-hidden border bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="border-border/80 shadow-xs hover:border-primary/40 rounded-overlay hover:shadow-floating group flex flex-col overflow-hidden border bg-white transition-all duration-300 hover:-translate-y-1"
             >
               {/* Cover Image 16:9 matching Figma */}
               <Link

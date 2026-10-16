@@ -113,7 +113,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             onClick={() => {
               setIsCertLightboxOpen(true);
             }}
-            className="border-border shadow-xs rounded-overlay group relative aspect-[3/4] w-full cursor-pointer overflow-hidden border bg-white text-left transition-transform duration-200 hover:shadow-md"
+            className="border-border shadow-xs rounded-overlay hover:shadow-raised group relative aspect-[3/4] w-full cursor-pointer overflow-hidden border bg-white text-left transition-transform duration-200"
           >
             <img
               src={certImageUrl}
@@ -122,7 +122,7 @@ export function TabSpecsInspection({ product }: TabSpecsInspectionProps) {
             />
             {/* Hover overlay hint */}
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-              <span className="text-foreground rounded-overlay flex items-center gap-1.5 bg-white/95 px-3 py-1.5 text-xs font-bold shadow-lg">
+              <span className="text-foreground rounded-overlay shadow-floating flex items-center gap-1.5 bg-white/95 px-3 py-1.5 text-xs font-bold">
                 <ZoomIn className="size-4 text-emerald-600" />
                 <span>{t('specs.viewCertificate')}</span>
               </span>

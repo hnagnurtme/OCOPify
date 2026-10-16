@@ -60,7 +60,7 @@ export function FeaturedProductsSection() {
           return (
             <div
               key={item.id}
-              className="border-border/70 bg-surface-subtlest shadow-xs hover:border-primary/40 rounded-overlay group flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+              className="border-border/70 bg-surface-subtlest shadow-xs hover:border-primary/40 rounded-overlay hover:shadow-floating group flex flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-1"
             >
               {/* 16:9 Image Container */}
               <Link

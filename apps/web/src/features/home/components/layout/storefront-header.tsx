@@ -80,7 +80,7 @@ export function StorefrontHeader() {
             </button>
 
             {isCategoryMenuOpen && (
-              <div className="border-border rounded-overlay absolute left-0 top-full z-50 w-64 border bg-white p-2 shadow-xl">
+              <div className="border-border rounded-overlay shadow-floating absolute left-0 top-full z-50 w-64 border bg-white p-2">
                 <div className="border-border/60 text-2xs text-muted-foreground border-b px-3 py-1.5 font-bold uppercase tracking-wider">
                   {t('header.categoriesTitle')}
                 </div>
@@ -133,7 +133,7 @@ export function StorefrontHeader() {
             </button>
 
             {isOcopMenuOpen && (
-              <div className="border-border rounded-overlay absolute left-0 top-full z-50 w-56 border bg-white p-2 shadow-xl">
+              <div className="border-border rounded-overlay shadow-floating absolute left-0 top-full z-50 w-56 border bg-white p-2">
                 <div className="border-border/60 text-2xs text-muted-foreground border-b px-3 py-1.5 font-bold uppercase tracking-wider">
                   Phân Hạng Sao OCOP
                 </div>
@@ -192,7 +192,7 @@ export function StorefrontHeader() {
             </button>
 
             {isRegionMenuOpen && (
-              <div className="border-border rounded-overlay absolute left-0 top-full z-50 w-64 border bg-white p-2 shadow-xl">
+              <div className="border-border rounded-overlay shadow-floating absolute left-0 top-full z-50 w-64 border bg-white p-2">
                 <div className="border-border/60 text-2xs text-muted-foreground border-b px-3 py-1.5 font-bold uppercase tracking-wider">
                   {t('header.regionsTitle')}
                 </div>
@@ -255,7 +255,7 @@ export function StorefrontHeader() {
 
             {/* Expandable Search Input */}
             {isSearchOpen && (
-              <div className="border-border rounded-overlay absolute right-0 top-full z-50 mt-2 w-80 border bg-white p-3 shadow-2xl sm:w-96">
+              <div className="border-border rounded-overlay shadow-overlay absolute right-0 top-full z-50 mt-2 w-80 border bg-white p-3 sm:w-96">
                 <form onSubmit={handleSearch} className="relative flex items-center">
                   <input
                     type="text"
@@ -321,7 +321,7 @@ export function StorefrontHeader() {
 
               {isUserMenuOpen && (
                 <div
-                  className="border-border rounded-overlay absolute right-0 top-full z-50 mt-2 w-60 border bg-white p-2 shadow-xl"
+                  className="border-border rounded-overlay shadow-floating absolute right-0 top-full z-50 mt-2 w-60 border bg-white p-2"
                   onMouseLeave={() => {
                     setIsUserMenuOpen(false);
                   }}
