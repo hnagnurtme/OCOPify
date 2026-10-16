@@ -6,7 +6,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getEnv } from '@/config/index.js';
 import type { AccessContext } from '@/core/database/request-context.js';
 
-const tableNames = ['media_assets', 'categories', 'regions', 'provinces'] as const;
+const tableNames = [
+  'media_assets',
+  'categories',
+  'regions',
+  'provinces',
+  'wards',
+  'banks',
+] as const;
 
 const ids = {
   user: randomUUID(),
@@ -18,6 +25,10 @@ const ids = {
   hiddenProvince: randomUUID(),
   activeCategory: randomUUID(),
   inactiveCategory: randomUUID(),
+  activeWard: randomUUID(),
+  hiddenWard: randomUUID(),
+  activeBank: randomUUID(),
+  inactiveBank: randomUUID(),
 };
 
 const visibilityCases = [
@@ -40,6 +51,21 @@ const visibilityCases = [
     table: 'categories',
     visibleId: ids.activeCategory,
     hiddenId: ids.inactiveCategory,
+  },
+  /*
+   * The hidden ward is active itself and hangs off an inactive province, which
+   * is the case the policy's EXISTS clause exists for: a province switched off
+   * must not leave its wards readable.
+   */
+  {
+    table: 'wards',
+    visibleId: ids.activeWard,
+    hiddenId: ids.hiddenWard,
+  },
+  {
+    table: 'banks',
+    visibleId: ids.activeBank,
+    hiddenId: ids.inactiveBank,
   },
 ] as const;
 
@@ -114,6 +140,18 @@ async function insertValidRow(
         `INSERT INTO provinces (code, name, region_id)
          VALUES ($1, 'Test province', $2) RETURNING id`,
         [key, ids.activeRegion],
+      );
+    case 'wards':
+      return client.query<{ id: string }>(
+        `INSERT INTO wards (code, name, province_id)
+         VALUES ($1, 'Test ward', $2) RETURNING id`,
+        [key, ids.activeProvince],
+      );
+    case 'banks':
+      return client.query<{ id: string }>(
+        `INSERT INTO banks (code, name, short_name)
+         VALUES ($1, 'Test bank', 'Testbank') RETURNING id`,
+        [key],
       );
   }
 }
@@ -218,6 +256,29 @@ beforeAll(async () => {
       ],
     );
 
+    await client.query(
+      `INSERT INTO wards (id, code, name, province_id, is_active)
+       VALUES
+         ($1, $2, 'Visible ward', $3, true),
+         ($4, $5, 'Ward of a hidden province', $6, true)`,
+      [
+        ids.activeWard,
+        `ward-${ids.activeWard}`,
+        ids.activeProvince,
+        ids.hiddenWard,
+        `ward-${ids.hiddenWard}`,
+        ids.hiddenProvince,
+      ],
+    );
+
+    await client.query(
+      `INSERT INTO banks (id, code, name, short_name, is_active)
+       VALUES
+         ($1, $2, 'Visible bank', 'Visible', true),
+         ($3, $4, 'Inactive bank', 'Inactive', false)`,
+      [ids.activeBank, `bank-${ids.activeBank}`, ids.inactiveBank, `bank-${ids.inactiveBank}`],
+    );
+
     await client.query('COMMIT');
   } catch (error: unknown) {
     await client.query('ROLLBACK');
@@ -227,6 +288,14 @@ beforeAll(async () => {
   }
 
   cleanupTasks.push(async () => {
+    await ownerPool.query('DELETE FROM banks WHERE id = ANY($1::uuid[])', [
+      [ids.activeBank, ids.inactiveBank],
+    ]);
+
+    await ownerPool.query('DELETE FROM wards WHERE id = ANY($1::uuid[])', [
+      [ids.activeWard, ids.hiddenWard],
+    ]);
+
     await ownerPool.query('DELETE FROM categories WHERE id = ANY($1::uuid[])', [
       [ids.activeCategory, ids.inactiveCategory],
     ]);

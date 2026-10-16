@@ -103,7 +103,6 @@
     "brandName": "Storefront name",
     "hotlineZaloEnabled": "Zalo notifications",
     "pickupAddressProvince": "Province (pickup)",
-    "pickupAddressDistrict": "District (pickup)",
     "pickupAddressWard": "Ward (pickup)",
     "pickupAddressDetail": "Pickup address",
     "bankName": "Bank",
