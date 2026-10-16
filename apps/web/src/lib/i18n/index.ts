@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 
 import enAdminProducts from '@/lib/i18n/locales/en/adminProducts.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
+import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
 import enCompliance from '@/lib/i18n/locales/en/compliance.json';
 import enHome from '@/lib/i18n/locales/en/home.json';
@@ -13,6 +14,7 @@ import enVendorCatalog from '@/lib/i18n/locales/en/vendorCatalog.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
 import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
+import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
 import viCompliance from '@/lib/i18n/locales/vi/compliance.json';
 import viHome from '@/lib/i18n/locales/vi/home.json';
@@ -28,6 +30,7 @@ export const resources = {
   vi: {
     adminProducts: viAdminProducts,
     auth: viAuth,
+    cart: viCart,
     common: viCommon,
     compliance: viCompliance,
     home: viHome,
@@ -40,6 +43,7 @@ export const resources = {
   en: {
     adminProducts: enAdminProducts,
     auth: enAuth,
+    cart: enCart,
     common: enCommon,
     compliance: enCompliance,
     home: enHome,

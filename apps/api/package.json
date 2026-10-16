@@ -15,6 +15,7 @@
     "db:migrate": "tsx src/core/database/migrate.ts",
     "db:seed": "tsx src/core/database/seed.ts",
     "db:seed-master": "tsx src/core/database/seed-master-data.ts",
+    "db:seed-cart": "tsx src/core/database/seed-cart.ts",
     "upload:r2": "tsx src/core/database/upload-images-to-r2.ts",
     "db:studio": "drizzle-kit studio",
     "clean": "rm -rf dist .turbo coverage"

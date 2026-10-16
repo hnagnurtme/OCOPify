@@ -1,0 +1,232 @@
+{
+  "title": "Giỏ hàng",
+  "breadcrumb": {
+    "home": "Trang chủ",
+    "cart": "Giỏ hàng"
+  },
+  "page": {
+    "totalItems": "({{count}} sản phẩm)",
+    "syncing": "Đang đồng bộ...",
+    "loadError": "Không thể tải giỏ hàng: {{message}}",
+    "defaultErrorMessage": "Lỗi kết nối máy chủ",
+    "retry": "Thử lại"
+  },
+  "header": {
+    "selectAll": "Chọn tất cả sản phẩm",
+    "clearSelected": "Xóa mục đã chọn",
+    "confirmClearTitle": "Xóa sản phẩm đã chọn?",
+    "confirmClear": "Bạn có chắc chắn muốn xóa các sản phẩm đã chọn khỏi giỏ hàng?",
+    "cancel": "Hủy bỏ",
+    "confirmDelete": "Xóa ngay",
+    "clearedSuccess": "Đã xóa các sản phẩm được chọn khỏi giỏ hàng",
+    "clearError": "Không thể xóa các sản phẩm đã chọn"
+  },
+  "vendor": {
+    "viewMore": "Xem gian hàng",
+    "shippingEstimate": "Phí vận chuyển ước tính:",
+    "voucherPlaceholder": "Chọn hoặc nhập mã ưu đãi Shop",
+    "apply": "Áp dụng",
+    "applied": "Đã áp dụng mã",
+    "changeVoucher": "Đổi mã",
+    "remove": "Gỡ bỏ",
+    "freeShip": "Miễn phí",
+    "appliedSuccess": "Đã áp dụng mã ưu đãi của {{vendorName}}",
+    "applyError": "Mã giảm giá không hợp lệ hoặc chưa đạt đơn tối thiểu",
+    "removedSuccess": "Đã gỡ bỏ mã giảm giá của {{vendorName}}"
+  },
+  "item": {
+    "originalPriceLabel": "Giá niêm yết",
+    "flashSaleLabel": "Flash Sale",
+    "sku": "Mã SP:",
+    "unit": "ĐVT:",
+    "deleteTooltip": "Xóa khỏi giỏ",
+    "removedSuccess": "Đã xóa {{name}} khỏi giỏ hàng",
+    "removeError": "Không thể xóa sản phẩm",
+    "status": {
+      "available": "Còn hàng",
+      "outOfStock": "Hết hàng",
+      "insufficientStock": "Chỉ còn {{stock}} sản phẩm",
+      "unavailable": "Tạm ngừng bán"
+    }
+  },
+  "address": {
+    "title": "Địa chỉ nhận hàng",
+    "change": "Thay đổi",
+    "add": "Thêm địa chỉ nhận hàng",
+    "noAddressNotice": "Chưa có địa chỉ nhận hàng. Vui lòng chọn địa chỉ để ước tính cước vận chuyển chuẩn xác nhất.",
+    "modalTitle": "Chọn địa chỉ nhận hàng",
+    "guestWarning": "Bạn đang duyệt giỏ hàng với tư cách khách vãng lai. Vui lòng đăng nhập để lưu trữ sổ địa chỉ nhận hàng và đồng bộ đơn hàng.",
+    "loginNow": "Đăng nhập ngay",
+    "close": "Đóng",
+    "fullName": "Họ và tên *",
+    "phone": "Số điện thoại *",
+    "province": "Tỉnh / Thành phố *",
+    "selectProvince": "-- Chọn Tỉnh / Thành phố --",
+    "ward": "Phường / Xã *",
+    "wardsAvailable": "{{count}} xã/phường có sẵn",
+    "manualInput": "Nhập thủ công",
+    "selectProvinceFirst": "-- Vui lòng chọn Tỉnh / Thành phố trước --",
+    "selectWard": "-- Chọn Phường / Xã --",
+    "noWardsMerged": "-- Không có danh mục sáp nhập, vui lòng nhập tay --",
+    "customWardOption": "-- Nhập Phường / Xã khác --",
+    "customWardPlaceholder": "Nhập tên Phường / Xã cụ thể...",
+    "selectFromList": "Chọn từ danh sách",
+    "street": "Địa chỉ cụ thể (Số nhà, tên đường, thôn, xóm...) *",
+    "streetPlaceholder": "Số nhà, tên đường, ngõ, ngách, thôn, xóm...",
+    "setDefault": "Đặt làm địa chỉ mặc định",
+    "setDefaultButton": "Đặt mặc định",
+    "save": "Lưu địa chỉ",
+    "saving": "Đang lưu...",
+    "cancel": "Hủy",
+    "addNew": "Thêm địa chỉ mới",
+    "loadingAddresses": "Đang tải sổ địa chỉ...",
+    "emptyAddresses": "Bạn chưa có địa chỉ nhận hàng nào được lưu.",
+    "defaultBadge": "Mặc định",
+    "updateSuccess": "Đã cập nhật địa chỉ giao hàng cho giỏ hàng",
+    "updateError": "Không thể cập nhật địa chỉ",
+    "setDefaultSuccess": "Đã đặt làm địa chỉ mặc định",
+    "requiredFieldsError": "Vui lòng điền đầy đủ các thông tin địa chỉ bắt buộc",
+    "createSuccess": "Đã thêm địa chỉ mới thành công",
+    "createError": "Không thể tạo địa chỉ mới",
+    "recipient": "Người nhận:",
+    "fullNamePlaceholder": "Họ và tên người nhận",
+    "phonePlaceholder": "Số điện thoại liên hệ",
+    "district": "Quận / Huyện"
+  },
+  "summary": {
+    "title": "Tổng kết đơn hàng",
+    "merchandiseSubtotal": "Tổng cộng ({{count}} sản phẩm)",
+    "shippingFee": "Phí vận chuyển",
+    "platformVoucher": "Mã giảm giá sàn",
+    "voucherPlaceholder": "Nhập mã ưu đãi OCOP",
+    "appliedPlatformVoucher": "Mã ưu đãi OCOPify",
+    "changeVoucher": "Đổi mã",
+    "selectVoucher": "Chọn mã",
+    "removeVoucherTooltip": "Gỡ mã giảm giá sàn",
+    "removedVoucher": "Đã gỡ bỏ mã giảm giá sàn",
+    "apply": "Áp dụng",
+    "discounts": "Ưu đãi",
+    "totalPayable": "Tổng thanh toán",
+    "checkout": "Đặt hàng",
+    "checkoutNavigating": "Chuyển đến màn hình Xác nhận đơn hàng & Thanh toán...",
+    "checkoutNotice": "Sản phẩm được đóng gói và bảo quản trực tiếp",
+    "mustSelectItems": "Vui lòng chọn ít nhất 1 sản phẩm còn hàng để tiếp tục thanh toán.",
+    "hasOutOfStockSelected": "Có sản phẩm trong mục đã chọn hiện đang hết hàng. Vui lòng bỏ chọn để tiếp tục."
+  },
+  "platformVoucherModal": {
+    "title": "Mã Giảm Giá OCOPify",
+    "subtitle": "Ưu đãi vận chuyển & giảm giá trực tiếp đơn hàng",
+    "searchPlaceholder": "Nhập hoặc tìm kiếm mã ưu đãi...",
+    "checking": "Đang kiểm tra...",
+    "apply": "Áp dụng",
+    "loading": "Đang tải danh sách ưu đãi OCOPify...",
+    "emptyTitle": "Không tìm thấy mã ưu đãi phù hợp",
+    "emptySubtitle": "Vui lòng kiểm tra lại mã đã nhập",
+    "shippingSection": "Mã Miễn Phí Vận Chuyển (Freeship)",
+    "orderSection": "Mã Giảm Giá Đơn Hàng",
+    "appliedInfo": "Đang áp dụng: ",
+    "defaultInfo": "Chọn 1 mã ưu đãi toàn sàn phù hợp nhất",
+    "close": "Đóng",
+    "freeshipBadge": "FREESHIP",
+    "orderBadge": "OCOP VOUCHER",
+    "discountPercent": "Giảm {{percent}}%",
+    "maxCap": " (Tối đa {{cap}})",
+    "discountAmount": "Giảm {{amount}}",
+    "minOrder": "Đơn tối thiểu: {{amount}}",
+    "expiry": "HSD: {{date}}",
+    "missingCondition": "Mua thêm {{missing}} để áp dụng mã này",
+    "using": "Đang dùng",
+    "unselect": "Bỏ chọn",
+    "notEligible": "Chưa đủ ĐK",
+    "appliedSuccess": "Đã áp dụng mã ưu đãi {{code}} thành công!",
+    "applyError": "Mã ưu đãi không hợp lệ hoặc chưa đủ điều kiện",
+    "removedSuccess": "Đã gỡ mã ưu đãi toàn sàn"
+  },
+  "vendorVoucherModal": {
+    "title": "Mã Giảm Giá Shop",
+    "searchPlaceholder": "Nhập hoặc tìm kiếm mã của Shop...",
+    "checking": "Đang kiểm tra...",
+    "apply": "Áp dụng",
+    "loading": "Đang tải danh sách ưu đãi của gian hàng...",
+    "emptyTitle": "Không tìm thấy mã ưu đãi phù hợp",
+    "emptySubtitleSearch": "Vui lòng kiểm tra lại mã đã nhập hoặc bấm Áp dụng trực tiếp",
+    "emptySubtitleNoVouchers": "Gian hàng hiện chưa có mã giảm giá nào",
+    "appliedInfo": "Đang áp dụng: ",
+    "defaultInfo": "Chọn 1 mã ưu đãi từ gian hàng phù hợp nhất",
+    "close": "Đóng",
+    "badge": "SHOP VOUCHER",
+    "discountPercent": "Giảm {{percent}}%",
+    "maxCap": " (Tối đa {{cap}})",
+    "discountAmount": "Giảm {{amount}}",
+    "minOrder": "Đơn tối thiểu: {{amount}}",
+    "expiry": "HSD: {{date}}",
+    "missingCondition": "Mua thêm {{missing}} để áp dụng mã này",
+    "using": "Đang dùng",
+    "unselect": "Bỏ chọn",
+    "notEligible": "Chưa đủ ĐK",
+    "appliedSuccess": "Đã áp dụng mã ưu đãi {{code}} của {{vendorName}}!",
+    "applyError": "Mã ưu đãi không hợp lệ hoặc chưa đủ điều kiện",
+    "removedSuccess": "Đã gỡ mã ưu đãi của {{vendorName}}"
+  },
+  "empty": {
+    "title": "Giỏ hàng của bạn đang trống",
+    "description": "Hãy khám phá thêm hàng trăm nông sản, đặc sản OCOP chất lượng cao từ khắp các vùng miền trên cả nước.",
+    "cta": "Khám phá đặc sản ngay"
+  },
+  "delivery": {
+    "breadcrumb": {
+      "home": "Trang chủ",
+      "cart": "Giỏ hàng",
+      "delivery": "Thanh toán"
+    },
+    "paymentMethods": {
+      "title": "Chọn Phương Thức Thanh Toán",
+      "vietqr": {
+        "title": "Chuyển khoản VietQR",
+        "description": "Nhanh chóng và khuyên dùng"
+      },
+      "momo": {
+        "title": "Ví điện tử MoMo",
+        "description": "Thanh toán qua ứng dụng MoMo"
+      },
+      "zalopay": {
+        "title": "Ví điện tử ZaloPay",
+        "description": "Thanh toán bằng ZaloPay QR hoặc ví"
+      },
+      "vnpay": {
+        "title": "Cổng thanh toán VNPay",
+        "description": "Hỗ trợ ứng dụng ngân hàng & Thẻ quét QR"
+      },
+      "napasAtm": {
+        "title": "Thẻ ATM Nội Địa (Napas)",
+        "description": "Hỗ trợ 40+ ngân hàng nội địa Việt Nam"
+      },
+      "internationalCard": {
+        "title": "Thẻ Quốc Tế (Visa, Mastercard, JCB)",
+        "description": "Phí giao dịch tiêu chuẩn quốc tế"
+      }
+    },
+    "orderSummary": {
+      "title": "Tổng kết đơn hàng",
+      "vendorProductCount": "{{count}} sản phẩm",
+      "merchandiseLabel": "Tiền hàng ({{itemCount}} món / {{vendorCount}} HTX)",
+      "shippingLabel": "Phí vận chuyển ({{vendorCount}} kiện)",
+      "voucherDiscountLabel": "Giảm giá voucher",
+      "totalPayable": "Tổng thanh toán",
+      "confirmPayment": "Xác nhận thanh toán",
+      "confirmSuccess": "Đã chọn phương thức \"{{method}}\". Tính năng cổng thanh toán sẽ sớm được tích hợp!",
+      "missingAddressError": "Vui lòng chọn địa chỉ nhận nông sản trước khi xác nhận thanh toán."
+    },
+    "recipient": {
+      "title": "Địa chỉ nhận nông sản",
+      "change": "Thay đổi",
+      "addAddress": "Chọn địa chỉ nhận hàng",
+      "noAddressWarning": "Bạn chưa chọn địa chỉ nhận nông sản. Vui lòng thêm hoặc chọn địa chỉ để giao hàng."
+    },
+    "noSelectedItems": {
+      "title": "Chưa có sản phẩm nào được chọn để thanh toán",
+      "description": "Vui lòng quay lại giỏ hàng và chọn ít nhất một sản phẩm còn hàng để tiến hành thanh toán.",
+      "backToCart": "Quay lại giỏ hàng"
+    }
+  }
+}

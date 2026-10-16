@@ -137,6 +137,12 @@ function buildHeaders(headers?: HeadersInit, isFormData = false, method?: string
   if (token) {
     requestHeaders.set('Authorization', `Bearer ${token}`);
   }
+
+  const guestToken =
+    typeof window !== 'undefined' ? localStorage.getItem('ocopify_guest_cart_token') : null;
+  if (guestToken && !requestHeaders.has('x-guest-token')) {
+    requestHeaders.set('x-guest-token', guestToken);
+  }
   return requestHeaders;
 }
 
@@ -184,6 +190,11 @@ export async function rawRequest<T>(endpoint: string, options: RequestOptions = 
   }
 
   const response = await fetch(url, fetchOptions);
+
+  const receivedGuestToken = response.headers.get('x-guest-token');
+  if (receivedGuestToken && typeof window !== 'undefined') {
+    localStorage.setItem('ocopify_guest_cart_token', receivedGuestToken);
+  }
 
   // 401 Interceptor: attempt refresh and retry once
   if (response.status === HTTP_STATUS.UNAUTHORIZED && !skipAuthRefresh && !isRetry) {

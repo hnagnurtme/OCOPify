@@ -130,6 +130,10 @@ db-seed:
 db-seed-master:
   pnpm --filter @repo/api db:seed-master
 
+# Shopping cart, OCOP dynamic JSONB attributes, platform vouchers, and addresses.
+db-seed-cart:
+  pnpm --filter @repo/api db:seed-cart
+
 # Upload external CDN media assets to Cloudflare R2 and update database records.
 upload-r2 limit="":
   pnpm --filter @repo/api upload:r2 {{ if limit != "" { "--limit=" + limit } else { "" } }}

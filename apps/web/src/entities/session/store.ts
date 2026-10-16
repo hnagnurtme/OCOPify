@@ -23,22 +23,32 @@ interface AuthState {
   clearAuth: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   status: 'initializing',
   accessToken: null,
   user: null,
   sessionContext: null,
-  get isAuthenticated() {
-    return get().status === 'authenticated';
-  },
+  isAuthenticated: false,
   setAuth: (accessToken, user, sessionContext = null) => {
-    set({ status: 'authenticated', accessToken, user, sessionContext });
+    set({
+      status: 'authenticated',
+      accessToken,
+      user,
+      sessionContext,
+      isAuthenticated: true,
+    });
   },
   setUser: (user) => {
     set({ user });
   },
   clearAuth: () => {
-    set({ status: 'anonymous', accessToken: null, user: null, sessionContext: null });
+    set({
+      status: 'anonymous',
+      accessToken: null,
+      user: null,
+      sessionContext: null,
+      isAuthenticated: false,
+    });
   },
 }));
 

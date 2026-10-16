@@ -43,6 +43,8 @@ function makeProduct(overrides: Partial<ProductEntity> = {}): ProductEntity {
     slug: 'che-shan-tuyet',
     summary: null,
     description: null,
+    // Added by the cart-engine merge: jsonb, NOT NULL, defaults to an empty list.
+    specifications: [],
     status: 'DRAFT',
     publishedAt: null,
     isFeatured: false,
@@ -66,6 +68,7 @@ function makeVariant(overrides: Partial<ProductVariantEntity> = {}): ProductVari
     currencyCode: 'VND',
     isDefault: true,
     isActive: true,
+    attributes: {},
     netWeightGrams: null,
     grossWeightGrams: null,
     lengthCm: null,

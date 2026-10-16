@@ -28,6 +28,8 @@ function productEntity(overrides: Partial<ProductEntity> = {}): ProductEntity {
     slug: 'che-shan-tuyet-ta-xua',
     summary: null,
     description: null,
+    // Added by the cart-engine merge: jsonb, NOT NULL, defaults to an empty list.
+    specifications: [],
     status: 'PENDING_REVIEW',
     publishedAt: null,
     isFeatured: false,

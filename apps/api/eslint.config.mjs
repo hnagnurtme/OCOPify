@@ -1,4 +1,5 @@
 import config from '@repo/eslint-config/nest';
+import tseslint from 'typescript-eslint';
 
 /**
  * `apps/api/test` is outside every TypeScript project here: `tsconfig.json`
@@ -12,4 +13,9 @@ import config from '@repo/eslint-config/nest';
  * real pre-existing type errors in them (docs/ai/LANES.md section 4i), and that
  * cleanup belongs to the lane that owns `apps/api/test`.
  */
-export default [...config, { ignores: ['test/**'] }];
+export default tseslint.config(
+  {
+    ignores: ['test/**', 'dist/**', 'drizzle/**'],
+  },
+  ...config,
+);

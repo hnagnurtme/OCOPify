@@ -3088,6 +3088,472 @@
         ]
       }
     },
+    "/api/v1/cart": {
+      "get": {
+        "operationId": "CartController_getCart_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy chi tiết giỏ hàng đầy đủ (đã gom nhóm HTX, tính ship & phân bổ voucher)",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/count": {
+      "get": {
+        "operationId": "CartController_getCount_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartCountResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy số lượng hiển thị badge trên Header",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/platform-vouchers": {
+      "get": {
+        "operationId": "CartController_getAvailablePlatformVouchers_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformVoucherItemResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy danh sách mã ưu đãi sàn khả dụng cho giỏ hàng",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "operationId": "CartController_addItem_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddToCartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Thêm sản phẩm vào giỏ hàng hoặc Mua ngay",
+        "tags": [
+          "Shopping Cart"
+        ]
+      },
+      "delete": {
+        "operationId": "CartController_clearSelectedItems_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Xóa toàn bộ các sản phẩm đang được tick chọn",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/items/{itemId}": {
+      "patch": {
+        "operationId": "CartController_updateItem_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCartItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cập nhật số lượng hoặc trạng thái chọn của 1 dòng sản phẩm",
+        "tags": [
+          "Shopping Cart"
+        ]
+      },
+      "delete": {
+        "operationId": "CartController_removeItem_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Xóa 1 dòng sản phẩm khỏi giỏ hàng",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/selection": {
+      "patch": {
+        "operationId": "CartController_toggleSelection_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleCartSelectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chọn hoặc bỏ chọn hàng loạt (toàn giỏ hàng hoặc theo HTX)",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/vendors/{vendorId}/vouchers": {
+      "get": {
+        "operationId": "CartController_getAvailableVendorVouchers_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VendorVoucherItemResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy danh sách mã giảm giá khả dụng của một Hợp tác xã/Shop",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/vendors/{vendorId}/voucher": {
+      "put": {
+        "operationId": "CartController_applyVendorVoucher_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVoucherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Áp dụng hoặc gỡ bỏ (code: null) mã giảm giá của Hợp tác xã",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/platform-voucher": {
+      "put": {
+        "operationId": "CartController_applyPlatformVoucher_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyVoucherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Áp dụng hoặc gỡ bỏ (code: null) mã giảm giá Toàn sàn (FREESHIP_OCOP, OCOP50K)",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/cart/delivery-address": {
+      "put": {
+        "operationId": "CartController_setDeliveryAddress_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDeliveryAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Gắn địa chỉ giao hàng vào giỏ hàng để cập nhật phí vận chuyển từng HTX",
+        "tags": [
+          "Shopping Cart"
+        ]
+      }
+    },
+    "/api/v1/user-addresses": {
+      "get": {
+        "operationId": "UserAddressesController_getMyAddresses_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserAddressResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy sổ địa chỉ nhận nông sản của tôi",
+        "tags": [
+          "User Addresses"
+        ]
+      },
+      "post": {
+        "operationId": "UserAddressesController_createAddress_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAddressResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thêm địa chỉ nhận nông sản mới",
+        "tags": [
+          "User Addresses"
+        ]
+      }
+    },
+    "/api/v1/user-addresses/{id}": {
+      "patch": {
+        "operationId": "UserAddressesController_updateAddress_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserAddressDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAddressResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cập nhật thông tin địa chỉ nhận nông sản",
+        "tags": [
+          "User Addresses"
+        ]
+      },
+      "delete": {
+        "operationId": "UserAddressesController_deleteAddress_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Xóa địa chỉ nhận nông sản",
+        "tags": [
+          "User Addresses"
+        ]
+      }
+    },
+    "/api/v1/user-addresses/{id}/default": {
+      "put": {
+        "operationId": "UserAddressesController_setDefault_v1",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đặt địa chỉ làm mặc định",
+        "tags": [
+          "User Addresses"
+        ]
+      }
+    },
     "/api/v1/categories": {
       "get": {
         "description": "Chỉ trả về các danh mục đang kích hoạt (active), hỗ trợ ảnh icon/thumbnail.",
@@ -50492,6 +50958,703 @@
           "currentPassword",
           "newPassword"
         ]
+      },
+      "CartDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalDistinctItems": {
+            "type": "number"
+          },
+          "selectedItemCount": {
+            "type": "number"
+          },
+          "selectedTotalQuantity": {
+            "type": "number"
+          },
+          "allSelected": {
+            "type": "boolean"
+          },
+          "deliveryAddress": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "recipientName": {
+                "type": "string"
+              },
+              "recipientPhone": {
+                "type": "string"
+              },
+              "provinceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "provinceName": {
+                "type": "string"
+              },
+              "districtName": {
+                "type": "string",
+                "nullable": true
+              },
+              "wardName": {
+                "type": "string"
+              },
+              "streetAddress": {
+                "type": "string"
+              },
+              "fullAddressText": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "recipientName",
+              "recipientPhone",
+              "provinceId",
+              "provinceName",
+              "districtName",
+              "wardName",
+              "streetAddress",
+              "fullAddressText"
+            ],
+            "nullable": true
+          },
+          "vendorGroups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vendor": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "provinceName": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "provinceName"
+                  ]
+                },
+                "allVendorItemsSelected": {
+                  "type": "boolean"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "productId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "productName": {
+                        "type": "string"
+                      },
+                      "productSlug": {
+                        "type": "string"
+                      },
+                      "productSummary": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "thumbnailUrl": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "variantId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "variantName": {
+                        "type": "string"
+                      },
+                      "sku": {
+                        "type": "string"
+                      },
+                      "unitLabel": {
+                        "type": "string"
+                      },
+                      "formattedVariantAttributes": {
+                        "type": "string"
+                      },
+                      "weightGrams": {
+                        "type": "number"
+                      },
+                      "unitPriceMinor": {
+                        "type": "number"
+                      },
+                      "originalUnitPriceMinor": {
+                        "type": "number"
+                      },
+                      "isFlashSaleApplied": {
+                        "type": "boolean"
+                      },
+                      "quantity": {
+                        "type": "integer"
+                      },
+                      "stockQuantity": {
+                        "type": "integer"
+                      },
+                      "lineTotalMinor": {
+                        "type": "number"
+                      },
+                      "isSelected": {
+                        "type": "boolean"
+                      },
+                      "availabilityStatus": {
+                        "type": "string",
+                        "enum": [
+                          "AVAILABLE",
+                          "OUT_OF_STOCK",
+                          "INSUFFICIENT_STOCK",
+                          "UNAVAILABLE"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "productId",
+                      "productName",
+                      "productSlug",
+                      "productSummary",
+                      "thumbnailUrl",
+                      "variantId",
+                      "variantName",
+                      "sku",
+                      "unitLabel",
+                      "formattedVariantAttributes",
+                      "weightGrams",
+                      "unitPriceMinor",
+                      "originalUnitPriceMinor",
+                      "isFlashSaleApplied",
+                      "quantity",
+                      "stockQuantity",
+                      "lineTotalMinor",
+                      "isSelected",
+                      "availabilityStatus"
+                    ]
+                  }
+                },
+                "subOrderQuote": {
+                  "type": "object",
+                  "properties": {
+                    "rawSubtotalMinor": {
+                      "type": "number"
+                    },
+                    "estimatedShippingFeeMinor": {
+                      "type": "number"
+                    },
+                    "totalWeightGrams": {
+                      "type": "number"
+                    },
+                    "appliedVendorVoucher": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "discountAmountMinor": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "code",
+                        "title",
+                        "discountAmountMinor"
+                      ],
+                      "nullable": true
+                    },
+                    "subOrderValueAfterVendorVoucherMinor": {
+                      "type": "number"
+                    },
+                    "allocatedPlatformDiscountMinor": {
+                      "type": "number"
+                    },
+                    "allocatedShippingDiscountMinor": {
+                      "type": "number"
+                    },
+                    "subOrderPayableMinor": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "rawSubtotalMinor",
+                    "estimatedShippingFeeMinor",
+                    "totalWeightGrams",
+                    "appliedVendorVoucher",
+                    "subOrderValueAfterVendorVoucherMinor",
+                    "allocatedPlatformDiscountMinor",
+                    "allocatedShippingDiscountMinor",
+                    "subOrderPayableMinor"
+                  ]
+                }
+              },
+              "required": [
+                "vendor",
+                "allVendorItemsSelected",
+                "items",
+                "subOrderQuote"
+              ]
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "rawMerchandiseSubtotalMinor": {
+                "type": "number"
+              },
+              "totalShippingFeeMinor": {
+                "type": "number"
+              },
+              "totalVendorDiscountMinor": {
+                "type": "number"
+              },
+              "totalPlatformDiscountMinor": {
+                "type": "number"
+              },
+              "totalShippingDiscountMinor": {
+                "type": "number"
+              },
+              "totalDiscountMinor": {
+                "type": "number"
+              },
+              "appliedPlatformVoucher": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "voucherScope": {
+                    "type": "string",
+                    "enum": [
+                      "ORDER_DISCOUNT",
+                      "SHIPPING_DISCOUNT"
+                    ]
+                  },
+                  "discountAmountMinor": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "title",
+                  "voucherScope",
+                  "discountAmountMinor"
+                ],
+                "nullable": true
+              },
+              "totalPayableMinor": {
+                "type": "number"
+              },
+              "canCheckout": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "rawMerchandiseSubtotalMinor",
+              "totalShippingFeeMinor",
+              "totalVendorDiscountMinor",
+              "totalPlatformDiscountMinor",
+              "totalShippingDiscountMinor",
+              "totalDiscountMinor",
+              "appliedPlatformVoucher",
+              "totalPayableMinor",
+              "canCheckout"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "totalDistinctItems",
+          "selectedItemCount",
+          "selectedTotalQuantity",
+          "allSelected",
+          "deliveryAddress",
+          "vendorGroups",
+          "summary"
+        ]
+      },
+      "CartCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "totalDistinctItems": {
+            "type": "number"
+          },
+          "totalQuantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "totalDistinctItems",
+          "totalQuantity"
+        ]
+      },
+      "PlatformVoucherItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "voucherScope": {
+            "type": "string",
+            "enum": [
+              "ORDER_DISCOUNT",
+              "SHIPPING_DISCOUNT"
+            ]
+          },
+          "discountType": {
+            "type": "string",
+            "enum": [
+              "PERCENTAGE",
+              "FIXED_AMOUNT"
+            ]
+          },
+          "discountValue": {
+            "type": "number"
+          },
+          "minOrderValueMinor": {
+            "type": "number"
+          },
+          "maxDiscountMinor": {
+            "type": "number",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "description",
+          "voucherScope",
+          "discountType",
+          "discountValue",
+          "minOrderValueMinor",
+          "maxDiscountMinor",
+          "expiresAt",
+          "isActive"
+        ]
+      },
+      "AddToCartDto": {
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "exclusiveMinimum": false,
+            "maximum": 999,
+            "exclusiveMaximum": false,
+            "default": 1
+          },
+          "buyNow": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "variantId"
+        ]
+      },
+      "UpdateCartItemDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "exclusiveMinimum": false,
+            "maximum": 999,
+            "exclusiveMaximum": false
+          },
+          "isSelected": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ToggleCartSelectionDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "ALL",
+              "VENDOR"
+            ]
+          },
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isSelected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope",
+          "isSelected"
+        ]
+      },
+      "VendorVoucherItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountType": {
+            "type": "string",
+            "enum": [
+              "PERCENTAGE",
+              "FIXED_AMOUNT"
+            ]
+          },
+          "discountValue": {
+            "type": "number"
+          },
+          "minOrderValueMinor": {
+            "type": "number"
+          },
+          "maxDiscountMinor": {
+            "type": "number",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "title",
+          "description",
+          "discountType",
+          "discountValue",
+          "minOrderValueMinor",
+          "maxDiscountMinor",
+          "expiresAt",
+          "isActive"
+        ]
+      },
+      "ApplyVoucherDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SetDeliveryAddressDto": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "addressId"
+        ]
+      },
+      "UserAddressResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipientName": {
+            "type": "string"
+          },
+          "recipientPhone": {
+            "type": "string"
+          },
+          "provinceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provinceName": {
+            "type": "string"
+          },
+          "districtName": {
+            "type": "string",
+            "nullable": true
+          },
+          "wardName": {
+            "type": "string"
+          },
+          "streetAddress": {
+            "type": "string"
+          },
+          "fullAddressText": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "recipientName",
+          "recipientPhone",
+          "provinceId",
+          "provinceName",
+          "districtName",
+          "wardName",
+          "streetAddress",
+          "fullAddressText",
+          "isDefault",
+          "createdAt"
+        ]
+      },
+      "CreateUserAddressDto": {
+        "type": "object",
+        "properties": {
+          "recipientName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "recipientPhone": {
+            "type": "string",
+            "pattern": "^(0|\\+84)[3|5|7|8|9][0-9]{8}$"
+          },
+          "provinceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "districtName": {
+            "type": "string"
+          },
+          "wardName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "streetAddress": {
+            "type": "string",
+            "minLength": 3
+          },
+          "isDefault": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "recipientName",
+          "recipientPhone",
+          "provinceId",
+          "wardName",
+          "streetAddress"
+        ]
+      },
+      "UpdateUserAddressDto": {
+        "type": "object",
+        "properties": {
+          "recipientName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "recipientPhone": {
+            "type": "string",
+            "pattern": "^(0|\\+84)[3|5|7|8|9][0-9]{8}$"
+          },
+          "provinceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "districtName": {
+            "type": "string"
+          },
+          "wardName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "streetAddress": {
+            "type": "string",
+            "minLength": 3
+          },
+          "isDefault": {
+            "type": "boolean",
+            "default": false
+          }
+        }
       },
       "CategorySummaryListResponseDto": {
         "type": "object",

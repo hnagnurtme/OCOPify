@@ -57,3 +57,5 @@ playwright-report/
 
 # Cached crawl pages for scripts/build-ocop-dataset.mjs
 .cache/
+
+/*.sql

@@ -148,6 +148,13 @@
       "when": 1792180117807,
       "tag": "0020_vendor_unpublish_and_reference_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792185016596,
+      "tag": "0021_goofy_the_renegades",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -22,6 +23,13 @@ import { vendors } from './vendors.js';
  * held to that single transition by `trg_products_vendor_status_guard`.
  */
 export type ProductStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
+
+export interface ProductSpecificationItem {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string;
+}
 
 export const products = pgTable(
   'products',
@@ -47,6 +55,11 @@ export const products = pgTable(
     summary: text('summary'),
 
     description: text('description'),
+
+    specifications: jsonb('specifications')
+      .$type<ProductSpecificationItem[]>()
+      .notNull()
+      .default([]),
 
     status: text('status').$type<ProductStatus>().notNull().default('DRAFT'),
 

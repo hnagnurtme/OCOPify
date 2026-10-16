@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -16,6 +17,27 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { products } from './products.js';
+
+export interface VariantCustomAttribute {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string;
+}
+
+export interface VariantShippingMetadata {
+  weightGrams?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+  isFragile?: boolean;
+}
+
+export interface ProductVariantAttributes {
+  unitLabel?: string;
+  customAttributes?: VariantCustomAttribute[];
+  shipping?: VariantShippingMetadata;
+}
 
 export const productVariants = pgTable(
   'product_variants',
@@ -29,6 +51,8 @@ export const productVariants = pgTable(
     sku: text('sku').notNull(),
 
     name: text('name').notNull(),
+
+    attributes: jsonb('attributes').$type<ProductVariantAttributes>().notNull().default({}),
 
     priceMinor: bigint('price_minor', { mode: 'bigint' }).notNull(),
 

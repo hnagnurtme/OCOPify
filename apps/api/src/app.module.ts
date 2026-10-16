@@ -4,6 +4,7 @@ import { CoreModule } from './core/core.module.js';
 import { StorageModule } from './integrations/storage/storage.module.js';
 import { AuthModule } from './modules/auth/index.js';
 import { BrowsingSessionsModule } from './modules/browsing-sessions/index.js';
+import { CartModule } from './modules/cart/cart.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ContentModule } from './modules/contents/index.js';
 import { HealthModule } from './modules/health/index.js';
@@ -21,6 +22,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     HealthModule,
     StorageModule,
     AuthModule,
+    CartModule,
     CatalogModule,
     ContentModule,
     MediaModule,

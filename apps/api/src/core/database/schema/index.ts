@@ -50,10 +50,16 @@ export type {
 } from './media-assets.js';
 
 export { products } from './products.js';
-export type { NewProduct, Product, ProductStatus } from './products.js';
+export type { NewProduct, Product, ProductSpecificationItem, ProductStatus } from './products.js';
 
 export { productVariants } from './product-variants.js';
-export type { NewProductVariant, ProductVariant } from './product-variants.js';
+export type {
+  NewProductVariant,
+  ProductVariant,
+  ProductVariantAttributes,
+  VariantCustomAttribute,
+  VariantShippingMetadata,
+} from './product-variants.js';
 
 export { productImages } from './product-images.js';
 export type { NewProductImage, ProductImage } from './product-images.js';
@@ -107,3 +113,18 @@ export type {
   VendorCollection,
   VendorCollectionProduct,
 } from './vendor-collections.js';
+
+export { userAddresses } from './user-addresses.js';
+export type { NewUserAddress, UserAddress } from './user-addresses.js';
+export { platformVouchers } from './platform-vouchers.js';
+export type {
+  NewPlatformVoucher,
+  PlatformVoucher,
+  PlatformVoucherScope,
+} from './platform-vouchers.js';
+export { carts } from './carts.js';
+export type { Cart, NewCart } from './carts.js';
+export { cartItems } from './cart-items.js';
+export type { CartItem, NewCartItem } from './cart-items.js';
+export { cartVendorVouchers } from './cart-vendor-vouchers.js';
+export type { CartVendorVoucher, NewCartVendorVoucher } from './cart-vendor-vouchers.js';
