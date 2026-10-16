@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -16,6 +17,13 @@ import { provinces } from './provinces.js';
 import { vendors } from './vendors.js';
 
 export type ProductStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+export interface ProductSpecificationItem {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string;
+}
 
 export const products = pgTable(
   'products',
@@ -41,6 +49,11 @@ export const products = pgTable(
     summary: text('summary'),
 
     description: text('description'),
+
+    specifications: jsonb('specifications')
+      .$type<ProductSpecificationItem[]>()
+      .notNull()
+      .default([]),
 
     status: text('status').$type<ProductStatus>().notNull().default('DRAFT'),
 

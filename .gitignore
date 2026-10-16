@@ -49,3 +49,4 @@ packages/*/test/**/*.d.ts.map
 # Raw Figma exports pulled down while designing a screen. Useful locally,
 # 13k lines of machine output in a diff, and regenerable from the MCP server.
 logs/
+/*.sql

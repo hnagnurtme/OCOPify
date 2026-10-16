@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { broadcastLogout, useAuthStore } from '@/entities/session';
 import { AUTH_ENDPOINTS } from '@/features/auth';
+import { useCartCount } from '@/features/cart';
 import { useCategories, useRegions } from '@/features/home/api';
 import { apiClient } from '@/lib/http/client';
 import { cn } from '@/lib/utils';
@@ -20,12 +21,14 @@ export function StorefrontHeader() {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   const navigate = useNavigate();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isAuthenticated = useAuthStore((s) => s.status === 'authenticated');
   const user = useAuthStore((s) => s.user);
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
   const { data: categories = [] } = useCategories();
   const { data: regions = [] } = useRegions();
+  const { data: cartCount } = useCartCount();
+  const totalCartItems = cartCount?.totalDistinctItems ?? 0;
 
   const handleSearch = (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -145,7 +148,7 @@ export function StorefrontHeader() {
                     }}
                     className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-50"
                   >
-                    <span>🎖 OCOP 5 Sao Quốc Gia</span>
+                    <span>OCOP 5 Sao Quốc Gia</span>
                   </Link>
                   <Link
                     to="/catalog?star=4"
@@ -154,7 +157,7 @@ export function StorefrontHeader() {
                     }}
                     className="text-foreground hover:bg-primary-light hover:text-primary flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition-colors"
                   >
-                    <span>⭐ OCOP 4 Sao Cấp Tỉnh</span>
+                    <span>OCOP 4 Sao Cấp Tỉnh</span>
                   </Link>
                   <Link
                     to="/catalog?star=3"
@@ -163,7 +166,7 @@ export function StorefrontHeader() {
                     }}
                     className="text-foreground hover:bg-primary-light hover:text-primary flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors"
                   >
-                    <span>⭐ OCOP 3 Sao Địa Phương</span>
+                    <span>OCOP 3 Sao Địa Phương</span>
                   </Link>
                 </div>
               </div>
@@ -293,9 +296,11 @@ export function StorefrontHeader() {
             title={t('header.cart')}
           >
             <ShoppingCart className="h-5 w-5" />
-            <span className="bg-primary absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white">
-              0
-            </span>
+            {totalCartItems > 0 && (
+              <span className="bg-primary shadow-xs absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
+                {totalCartItems > 99 ? '99+' : totalCartItems}
+              </span>
+            )}
           </Link>
 
           {/* User Profile / Login & Register */}

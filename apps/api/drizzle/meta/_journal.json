@@ -106,6 +106,13 @@
       "when": 1792163373239,
       "tag": "0014_vendor_application_pickup_address",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792170078159,
+      "tag": "0015_handy_alex_power",
+      "breakpoints": true
     }
   ]
 }

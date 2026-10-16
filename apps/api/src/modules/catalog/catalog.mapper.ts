@@ -93,6 +93,7 @@ export function toRegionSummary(reg: RegionEntity): RegionSummary {
 
 export function toProvinceSummary(prov: ProvinceEntity, regionCode: string): ProvinceSummary {
   return {
+    id: prov.id,
     code: prov.code,
     name: prov.name,
     regionCode,

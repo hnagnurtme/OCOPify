@@ -1,7 +1,9 @@
 import { ShoppingCart, Star, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
+import { useAddToCart } from '@/features/cart';
 import { formatVnd } from '@/features/home';
 import type { ProductDetailItem, ProductVariantItem } from '@/features/products/types';
 import { useToast } from '@/shared/ui/use-toast';
@@ -17,6 +19,8 @@ export interface ProductPurchaseBoxProps {
 export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseBoxProps) {
   const { t } = useTranslation('product');
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const addToCartMutation = useAddToCart();
 
   const defaultVariant = product.variants.find((v) => v.isDefault) ??
     product.variants[0] ?? {
@@ -41,19 +45,49 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
   const isOutOfStock = stock <= 0;
 
   const handleAddToCart = () => {
-    if (isOutOfStock) return;
-    showToast({
-      type: 'success',
-      message: `${t('purchase.addedToCartSuccess')} (${selectedVariant.name} x${String(quantity)})`,
-    });
+    if (isOutOfStock || addToCartMutation.isPending) return;
+    addToCartMutation.mutate(
+      {
+        variantId: selectedVariant.id,
+        quantity,
+      },
+      {
+        onSuccess: () => {
+          showToast({
+            type: 'success',
+            message: `${t('purchase.addedToCartSuccess')} (${selectedVariant.name} x${String(quantity)})`,
+          });
+        },
+        onError: (err) => {
+          showToast({
+            type: 'error',
+            message: err.message || 'Không thể thêm sản phẩm vào giỏ hàng',
+          });
+        },
+      },
+    );
   };
 
   const handleBuyNow = () => {
-    if (isOutOfStock) return;
-    showToast({
-      type: 'success',
-      message: t('purchase.buyNowSuccess', { name: selectedVariant.name, qty: quantity }),
-    });
+    if (isOutOfStock || addToCartMutation.isPending) return;
+    addToCartMutation.mutate(
+      {
+        variantId: selectedVariant.id,
+        quantity,
+        buyNow: true,
+      },
+      {
+        onSuccess: () => {
+          void navigate('/cart');
+        },
+        onError: (err) => {
+          showToast({
+            type: 'error',
+            message: err.message || 'Không thể tiến hành mua ngay',
+          });
+        },
+      },
+    );
   };
 
   const ratingAvg = product.ratingAverage ? Number(product.ratingAverage).toFixed(1) : '5.0';

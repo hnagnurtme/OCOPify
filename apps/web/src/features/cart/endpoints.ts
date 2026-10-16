@@ -1,0 +1,15 @@
+export const CART_ENDPOINTS = {
+  CART: '/api/v1/cart',
+  COUNT: '/api/v1/cart/count',
+  ITEMS: '/api/v1/cart/items',
+  ITEM_BY_ID: '/api/v1/cart/items/{itemId}',
+  SELECTION: '/api/v1/cart/selection',
+  VENDOR_VOUCHER: '/api/v1/cart/vendors/{vendorId}/voucher',
+  VENDOR_VOUCHERS: '/api/v1/cart/vendors/{vendorId}/vouchers',
+  PLATFORM_VOUCHER: '/api/v1/cart/platform-voucher',
+  PLATFORM_VOUCHERS: '/api/v1/cart/platform-vouchers',
+  DELIVERY_ADDRESS: '/api/v1/cart/delivery-address',
+  USER_ADDRESSES: '/api/v1/user-addresses',
+  USER_ADDRESS_BY_ID: '/api/v1/user-addresses/{id}',
+  USER_ADDRESS_DEFAULT: '/api/v1/user-addresses/{id}/default',
+} as const;
