@@ -66,6 +66,17 @@ test:
 test-integration:
   pnpm --filter @repo/api test:integration
 
+# The five onboarding smoke scenarios. Builds the web app and stubs the API at
+# the network boundary, so it needs no database and no seeded hồ sơ
+# (docs/ai/decisions/0009-e2e-smoke-chan-api-o-tang-mang.md).
+e2e:
+  pnpm --filter @repo/web build
+  pnpm test:e2e
+
+e2e-ui:
+  pnpm --filter @repo/web build
+  pnpm test:e2e:ui
+
 # Update the lockfile after intentional dependency changes.
 install-update:
   pnpm install --no-frozen-lockfile
