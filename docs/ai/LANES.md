@@ -90,6 +90,23 @@ Câu 4 và câu 5 đã chốt ngày 2026-10-17 và đã thi công. Còn một c�
 | :-- | :------------------------------------------------------------------------------------------------------------ | :----------------- | :--------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 6   | ~~`vendor_collections` và `vendor_vouchers` có `vendor_id` nhưng **không có RLS**. Policy nào áp cho chúng?~~ | —                  | Đã chốt    | **Đã sửa** — [DR-0004](decisions/0004-rls-cho-ba-bang-vendor-content.md), migration `0017`. Gồm cả `vendor_collection_products`, bảng mà test không bắt được. §4f |
 
+Đợt ba, pha A (2026-10-17). Mười bảy câu, **đã chốt hết** bằng hai DR, theo thẩm quyền người chủ phiên giao
+("bạn tự quyết định code, merge") — thẩm quyền đó ghi trong mục Bối cảnh của từng DR.
+
+| #        | Câu hỏi                                                | Trạng thái | Chốt ở đâu                                                                                         |
+| :------- | :----------------------------------------------------- | :--------- | :------------------------------------------------------------------------------------------------- |
+| Q7       | Ai xuất bản sản phẩm: gian hàng hay sàn?               | Đã chốt    | [DR-0012](decisions/0012-quyen-tren-san-pham-cua-gian-hang.md) — gian hàng gửi duyệt, sàn xuất bản |
+| Q8       | Gian hàng bị khoá thì sản phẩm đang bán xử lý thế nào? | Đã chốt    | DR-0012 — không đổi `products.status`, khoá ở cấp gian hàng                                        |
+| Q9       | Sửa sản phẩm đang `PUBLISHED` được không?              | Đã chốt    | DR-0012 — hai nhóm trường, một nhóm phải gỡ bán và duyệt lại                                       |
+| Q10      | Gian hàng archive sản phẩm của mình được không?        | Đã chốt    | DR-0012 — được với `DRAFT`/`PENDING_REVIEW`, không với `PUBLISHED`                                 |
+| Q11      | Ai tạo bản ghi chứng nhận OCOP?                        | Đã chốt    | DR-0012 — gian hàng khai `PENDING`, sàn xác thực                                                   |
+| Q12      | Chặn gian hàng tự đổi `status` bằng gì?                | Đã chốt    | DR-0012 — trigger `trg_products_vendor_status_guard`, không bằng `WITH CHECK`                      |
+| Q13      | Bảy cột quy cách và kích thước có vào MVP không?       | Đã chốt    | DR-0012 — có, trên `product_variants`, migration `0019`                                            |
+| Q14      | Lưu lô tồn kho: n request hay batch?                   | Đã chốt    | DR-0012 — n request song song                                                                      |
+| Q15      | Ai sửa `lib/i18n/index.ts` để khai namespace?          | Đã chốt    | DR-0012 — lane dùng namespace tự khai, bốn dòng, ghi vào §4e                                       |
+| Q16      | Test frontend của lane đặt ở đâu?                      | Đã chốt    | DR-0012 — `src/modules/**/__tests__/` và `apps/web/test/<lane>*.test.tsx`                          |
+| Q-U1..U7 | Bảy câu của màn quản lý người dùng                     | Đã chốt    | [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md) — nửa đọc cộng ba hành động đảo được   |
+
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
 ---

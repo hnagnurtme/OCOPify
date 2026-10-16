@@ -134,6 +134,13 @@
       "when": 1792175797982,
       "tag": "0018_secret_darkhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792177641495,
+      "tag": "0019_slimy_clea",
+      "breakpoints": true
     }
   ]
 }
