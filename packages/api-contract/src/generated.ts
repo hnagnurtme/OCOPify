@@ -2500,8 +2500,7 @@ export interface components {
             brandName?: string;
             taxId: string;
             hotline: string;
-            /** @default false */
-            hotlineZaloEnabled: boolean;
+            hotlineZaloEnabled?: boolean;
             legalRepName: string;
             legalRepCccd: string;
             addressProvince: string;
@@ -2523,8 +2522,7 @@ export interface components {
             brandName?: string;
             taxId?: string;
             hotline?: string;
-            /** @default false */
-            hotlineZaloEnabled: boolean;
+            hotlineZaloEnabled?: boolean;
             legalRepName?: string;
             legalRepCccd?: string;
             addressProvince?: string;

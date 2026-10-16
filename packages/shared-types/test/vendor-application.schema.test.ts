@@ -66,9 +66,23 @@ describe('tax id', () => {
 });
 
 describe('contact and address', () => {
-  it('defaults the Zalo claim to false rather than leaving it undefined', () => {
+  /*
+   * `.optional()` without `.default()`, deliberately. A default makes the
+   * output type required, the contract generator reads that as a required
+   * request field, and the browser would have to post `false` for a box nobody
+   * ticked. The column is `notNull().default(false)`, so an omitted value is
+   * false in the database — which is the only place the default belongs.
+   */
+  it('leaves the Zalo claim absent when nobody ticked the box', () => {
     const parsed = createVendorApplicationSchema.parse(validApplication());
-    expect(parsed.hotlineZaloEnabled).toBe(false);
+    expect(parsed.hotlineZaloEnabled).toBeUndefined();
+  });
+
+  it('keeps the Zalo claim when it is given', () => {
+    const parsed = createVendorApplicationSchema.parse(
+      validApplication({ hotlineZaloEnabled: true }),
+    );
+    expect(parsed.hotlineZaloEnabled).toBe(true);
   });
 
   it('accepts a four-level pickup address', () => {

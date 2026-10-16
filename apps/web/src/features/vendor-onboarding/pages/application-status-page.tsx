@@ -1,0 +1,150 @@
+import { CheckCircle2, Clock, FileWarning } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+
+import {
+  destinationFor,
+  VENDOR_APPLY_PATH,
+  VENDOR_DASHBOARD_PATH,
+} from '@/entities/vendor-application';
+import { useMyApplication } from '@/features/vendor-onboarding/api';
+import { Alert, Button, buttonVariants, Card, DataList, ErrorState, PageLoader } from '@/shared/ui';
+
+/**
+ * What an applicant sees once the hồ sơ is out of their hands.
+ *
+ * It is also the result page for a rejection, because the two carry the same
+ * facts and differ only in the verdict — a second page would duplicate the
+ * identity block and then drift from it.
+ */
+export function ApplicationStatusPage() {
+  const { t, i18n } = useTranslation('vendorOnboarding');
+  const { data: application, isPending, isError, refetch } = useMyApplication();
+
+  if (isPending) return <PageLoader />;
+
+  if (isError || application === null) {
+    return (
+      <ErrorState
+        title={t('wizard.loadFailed')}
+        action={
+          <Button
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            {t('wizard.retry')}
+          </Button>
+        }
+      />
+    );
+  }
+
+  const isRejected = application.status === 'REJECTED';
+  const isAccepted = application.status === 'ACCEPTED';
+
+  /*
+   * A date and a weekday, not "within 24 hours". `reviewDueAt` is computed from
+   * working hours and skips the weekend, so an applicant who submits on Friday
+   * afternoon reading "24 hours" phones the hotline on Saturday morning.
+   */
+  const dueAt =
+    application.reviewDueAt === null || application.reviewDueAt === undefined
+      ? undefined
+      : new Intl.DateTimeFormat(i18n.language, {
+          weekday: 'long',
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(application.reviewDueAt));
+
+  return (
+    <Card className="max-w-dialog-lg mx-auto text-center">
+      <span className="text-primary mx-auto mb-4 block" aria-hidden="true">
+        {isAccepted ? (
+          <CheckCircle2 className="text-success mx-auto size-10" />
+        ) : isRejected ? (
+          <FileWarning className="text-destructive mx-auto size-10" />
+        ) : (
+          <Clock className="mx-auto size-10" />
+        )}
+      </span>
+
+      <h1 className="text-title text-foreground">
+        {isAccepted
+          ? t('pending.acceptedTitle')
+          : isRejected
+            ? t('pending.rejectedTitle')
+            : t('pending.title')}
+      </h1>
+
+      {isRejected ? null : (
+        <p className="text-body text-muted-foreground mx-auto mt-3 max-w-prose">
+          {t('pending.body')}
+        </p>
+      )}
+
+      {isRejected && application.rejectionReason !== null ? (
+        <Alert tone="danger" className="mt-4 text-left">
+          <strong className="block">{t('pending.rejectedReason')}</strong>
+          {application.rejectionReason}
+        </Alert>
+      ) : null}
+
+      {application.status === 'NEED_INFO' && application.needInfoMessage !== null ? (
+        <Alert tone="warning" className="mt-4 text-left">
+          <strong className="block">{t('wizard.needInfoTitle')}</strong>
+          {application.needInfoMessage}
+        </Alert>
+      ) : null}
+
+      <DataList
+        className="mt-6 text-left"
+        entries={[
+          { id: 'legalName', label: t('pending.legalName'), value: application.legalName },
+          ...(application.submittedAt === null || application.submittedAt === undefined
+            ? []
+            : [
+                {
+                  id: 'submittedAt',
+                  label: t('pending.submittedAt'),
+                  value: new Date(application.submittedAt).toLocaleString(i18n.language),
+                },
+              ]),
+          ...(dueAt === undefined
+            ? []
+            : [{ id: 'dueAt', label: t('pending.dueAtLabel'), value: dueAt }]),
+        ]}
+      />
+
+      <div className="mt-6 flex justify-center gap-2">
+        {application.status === 'NEED_INFO' ? (
+          <Link
+            className={buttonVariants()}
+            to={
+              destinationFor({
+                status: application.status,
+                requestedFields: application.requestedChanges?.fields,
+              }).path
+            }
+          >
+            {t('pending.supplement')}
+          </Link>
+        ) : null}
+
+        {isAccepted ? (
+          <Link className={buttonVariants()} to={VENDOR_DASHBOARD_PATH}>
+            {t('pending.openStore')}
+          </Link>
+        ) : null}
+
+        {isRejected ? (
+          <Link className={buttonVariants({ variant: 'outline' })} to={VENDOR_APPLY_PATH}>
+            {t('pending.backHome')}
+          </Link>
+        ) : null}
+      </div>
+    </Card>
+  );
+}

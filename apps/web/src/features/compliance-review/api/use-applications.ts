@@ -1,0 +1,41 @@
+import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+
+import type { ApplicationStatus } from '@repo/shared-types';
+
+import { ADMIN_APPLICATION_ENDPOINTS } from '@/features/vendor-onboarding';
+import type { AdminApplicationList } from '@/features/vendor-onboarding';
+import { apiClient, type ApiError } from '@/lib/http/client';
+
+import { complianceKeys } from './keys';
+
+export interface AdminApplicationQuery {
+  page: number;
+  limit: number;
+  status?: ApplicationStatus | undefined;
+  search?: string | undefined;
+}
+
+/**
+ * The reviewer's queue.
+ *
+ * `keepPreviousData` so paging and filtering do not blank the table: the six
+ * `DataTable` states include `reloading`, which keeps the toolbar and the rows
+ * in place, and that only works if the previous page is still there to show.
+ */
+export function useApplications(
+  query: AdminApplicationQuery,
+): UseQueryResult<AdminApplicationList, ApiError> {
+  return useQuery<AdminApplicationList, ApiError>({
+    queryKey: complianceKeys.list(query),
+    queryFn: () =>
+      apiClient.get(ADMIN_APPLICATION_ENDPOINTS.LIST, {
+        params: {
+          page: query.page,
+          limit: query.limit,
+          ...(query.status === undefined ? {} : { status: query.status }),
+          ...(query.search === undefined || query.search === '' ? {} : { search: query.search }),
+        },
+      }),
+    placeholderData: keepPreviousData,
+  });
+}

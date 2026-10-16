@@ -79,7 +79,14 @@ export const createVendorApplicationSchema = z
      * registered there. It is a claim by the applicant, not something the
      * platform can verify, so it is stored rather than trusted.
      */
-    hotlineZaloEnabled: z.boolean().optional().default(false),
+    /*
+     * `.optional()` without `.default()`, for the same reason as
+     * `certificateNumber` below: a default makes the output type required, the
+     * contract generator reads that as a required request field, and the
+     * browser would have to send `false` explicitly for a box nobody ticked.
+     * The column is `notNull().default(false)`, so an omitted value is false.
+     */
+    hotlineZaloEnabled: z.boolean().optional(),
     legalRepName: z
       .string()
       .trim()
