@@ -127,6 +127,42 @@ Lưu ý về MCP Figma: repo khai server `figma-developer-mcp` (bên thứ ba) t
 
 ---
 
+## 4c. Đếm dòng trong bảng có RLS: `psql` thường trả 0, và số 0 đó không có nghĩa là bảng rỗng
+
+Phiên điều phối 2026-10-17 đã kết luận sai một lần, nên ghi lại cách đo đúng.
+
+Chạy:
+
+```bash
+docker exec boilerplate-postgres psql "postgres://boilerplate_app:app@localhost:5432/boilerplate_dev" \
+  -c "select count(*) from provinces;"
+# 0
+```
+
+Số 0 đó là RLS fail-closed, không phải bảng rỗng. `app.access_mode` chưa được đặt, nên policy không khớp dòng nào (AGENTS.md §4). Bảng thật có **41 tỉnh thành và 7 vùng**.
+
+Hai cách đo đúng:
+
+```bash
+# 1. Trong một transaction có access_mode, giống đường mà API đi
+docker exec boilerplate-postgres psql "postgres://boilerplate_app:app@localhost:5432/boilerplate_dev" \
+  -c "begin; select set_config('app.access_mode','public',true); select count(*) from provinces; commit;"
+
+# 2. Bằng vai sở hữu, chỉ để chẩn đoán — vai này bỏ qua policy
+docker exec boilerplate-postgres psql "postgres://postgres:postgres@localhost:5432/boilerplate_dev" \
+  -c "select count(*) from provinces;"
+```
+
+Cùng một lệnh, ba kết quả khác nhau tuỳ vai và tuỳ `access_mode`. Trước khi báo "dữ liệu không có", đo bằng cách 1.
+
+## 4d. `db:seed-master` từng trỏ vào máy của người khác
+
+`apps/api/src/core/database/seed-master-data.ts` đặt đường dẫn dataset là một literal: `/Users/luongvanvo/Documents/DUT/KY 7/PBL6/crawler/data/output/ocop_master_dataset.json`. Script `throw` ngay khi file không tồn tại, và chỗ `throw` đứng **trước** phần nạp vùng miền và tỉnh thành — hai thứ khai bằng hằng số trong chính file đó và không cần dataset.
+
+Nay đường dẫn đọc từ `OCOP_MASTER_DATASET`, mặc định `apps/api/data/ocop_master_dataset.json`; không có file thì script nạp xong dữ liệu tham chiếu rồi dừng với exit 0 và in ra cách nạp tiếp. Dataset crawler (~360 sản phẩm kèm media) không nằm trong repo.
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày | Lane | Nhánh | Ghi chú   |

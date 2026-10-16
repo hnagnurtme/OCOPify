@@ -10,6 +10,9 @@ import { loadEnvFile, validateEnv } from '@/config/index.js';
 
 import * as schema from './schema/index.js';
 
+/** `apps/api`, three levels up from `src/core/database`. */
+const API_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+
 // ============================================================================
 // 1. TỪ ĐIỂN 6 VÙNG SINH THÁI & 34 TỈNH THÀNH PHỐ MỚI (NQ 202/2025/QH15)
 // ============================================================================
@@ -260,19 +263,18 @@ async function main() {
   const pool = new Pool({ connectionString: env.MIGRATION_DATABASE_URL, max: 2 });
   const db = drizzle(pool, { schema, casing: 'snake_case' });
 
+  /*
+   * The crawler dataset is not in the repository: it is ~360 products with
+   * media, produced by a separate scraper. The path was a literal pointing at
+   * one developer's home directory, so the recipe could not run anywhere else —
+   * and it threw before the regions and provinces below, which are declared in
+   * this file and need no dataset at all. Reference data is what the onboarding
+   * wizard reads, so it must not depend on a file only one machine has.
+   */
   const datasetPath = path.resolve(
-    '/Users/luongvanvo/Documents/DUT/KY 7/PBL6/crawler/data/output/ocop_master_dataset.json',
+    process.env['OCOP_MASTER_DATASET'] ?? path.join(API_ROOT, 'data/ocop_master_dataset.json'),
   );
-
-  if (!fs.existsSync(datasetPath)) {
-    throw new Error(`Tập tin dataset không tồn tại tại: ${datasetPath}`);
-  }
-
-  process.stdout.write(`Đang đọc dữ liệu từ ${datasetPath}...\n`);
-  const rawData = fs.readFileSync(datasetPath, 'utf-8');
-  const masterData = JSON.parse(rawData) as MasterDataset;
-
-  process.stdout.write(`Đã đọc thành công master dataset. Bắt đầu seed vào database...\n`);
+  const hasDataset = fs.existsSync(datasetPath);
 
   try {
     // ------------------------------------------------------------------------
@@ -347,6 +349,23 @@ async function main() {
         .returning();
       if (inserted) provinceIdMap.set(p.code, inserted.id);
     }
+
+    /*
+     * Everything from here on is built from the crawler dataset. Without it the
+     * run stops here, successfully: the reference data above is seeded, which is
+     * what /api/v1/provinces and the wizard's address step need.
+     */
+    if (!hasDataset) {
+      process.stdout.write(
+        `\nDataset không có tại ${datasetPath}, nên dừng sau phần dữ liệu tham chiếu.\n` +
+          `Đã nạp: 6 vùng sinh thái, ${String(provinceIdMap.size)} tỉnh thành.\n` +
+          `Nạp tiếp danh mục, HTX và sản phẩm: đặt OCOP_MASTER_DATASET trỏ tới ocop_master_dataset.json.\n`,
+      );
+      return;
+    }
+
+    process.stdout.write(`Đang đọc dữ liệu từ ${datasetPath}...\n`);
+    const masterData = JSON.parse(fs.readFileSync(datasetPath, 'utf-8')) as MasterDataset;
 
     // ------------------------------------------------------------------------
     // C. Seed Categories (Cây 2 cấp)
