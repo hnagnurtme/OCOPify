@@ -316,6 +316,15 @@
   --container-panel: 30rem;
   --container-panel-lg: 42rem;
 
+  /*
+   * A single form field's column. The profile forms are drawn at 380px per
+   * field, narrower than `form`, so a field does not stretch to the width of
+   * the card holding it.
+   */
+  --container-field: 23.75rem;
+  /* The avatar column beside the profile form, drawn at 280px. */
+  --container-aside: 17.5rem;
+
   --container-sidebar: 16rem;
   --container-rail: 4rem;
   /*

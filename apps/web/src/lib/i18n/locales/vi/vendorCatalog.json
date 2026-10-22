@@ -41,7 +41,7 @@
     "unknown": "Không xác định"
   },
   "ocop": {
-    "stars": "OCOP {{count}}★"
+    "stars": "OCOP {{count}}"
   },
   "actions": {
     "create": "Đăng sản phẩm mới",

@@ -41,7 +41,7 @@
     "unknown": "Unknown"
   },
   "ocop": {
-    "stars": "OCOP {{count}}★"
+    "stars": "OCOP {{count}}"
   },
   "actions": {
     "create": "Add a product",

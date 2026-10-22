@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Eye, ImageOff, Pencil } from 'lucide-react';
+import { Eye, ImageOff, Pencil, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import type { StockDraft } from '@/features/vendor-catalog/api/use-stock-mutations';
@@ -221,9 +221,10 @@ export function buildProductColumns({
         row.ocopStarRating === null ? (
           <EmptyCell />
         ) : (
-          /* The label already ends in a star, so the icon beside it said the
-             same thing twice and cost the column 30px it does not have. */
-          <Badge tone="warning">{t('ocop.stars', { count: row.ocopStarRating })}</Badge>
+          <Badge tone="warning">
+            <Star className="text-ocop-star size-4" aria-hidden="true" />
+            {t('ocop.stars', { count: row.ocopStarRating })}
+          </Badge>
         ),
     },
     {

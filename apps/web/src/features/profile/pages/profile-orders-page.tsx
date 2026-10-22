@@ -36,7 +36,7 @@ export function ProfileOrdersPage() {
   return (
     <div className="space-y-4">
       {/* 1. Status Tabs Header */}
-      <div className="flex border-b border-gray-200">
+      <div className="border-border flex border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -45,10 +45,10 @@ export function ProfileOrdersPage() {
               setActiveTab(tab.key);
             }}
             className={cn(
-              'flex-1 whitespace-nowrap border-b-2 py-3 text-center text-sm font-medium transition-colors',
+              'text-body flex-1 whitespace-nowrap border-b-2 py-3 text-center font-medium transition-colors',
               activeTab === tab.key
-                ? 'border-[#1E4D2B] text-[#1E4D2B]'
-                : 'border-transparent text-gray-600 hover:text-gray-900',
+                ? 'border-primary text-primary'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
             {tab.label}
@@ -57,7 +57,7 @@ export function ProfileOrdersPage() {
       </div>
 
       {/* 2. Search Bar in Gray Container matching Figma */}
-      <div className="bg-[#F5F5F5] p-3">
+      <div className="bg-muted p-3">
         <form onSubmit={handleSearchSubmit} className="relative">
           <input
             type="text"
@@ -66,7 +66,7 @@ export function ProfileOrdersPage() {
               setSearchInput(e.target.value);
             }}
             placeholder={t('orders.searchPlaceholder')}
-            className="w-full rounded-sm border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-gray-300"
+            className="rounded-inner border-border text-body text-foreground placeholder:text-foreground-disabled focus:border-border-strong w-full border bg-white px-4 py-2 outline-none"
           />
         </form>
       </div>
@@ -74,47 +74,47 @@ export function ProfileOrdersPage() {
       {/* 3. Orders List */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E4D2B] border-t-transparent" />
+          <div className="rounded-pill border-primary size-8 animate-spin border-2 border-t-transparent" />
         </div>
       ) : orders.length === 0 ? (
         <div className="py-16 text-center">
-          <Package className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-          <p className="text-sm text-gray-500">{t('orders.noOrders')}</p>
+          <Package className="text-foreground-disabled mx-auto mb-3 size-10" />
+          <p className="text-body text-muted-foreground">{t('orders.noOrders')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
-            <div key={order.id} className="rounded-sm border border-gray-200 bg-white">
+            <div key={order.id} className="rounded-inner border-border border bg-white">
               {/* Order Shop Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 p-4">
+              <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b p-4">
                 <div className="flex items-center gap-2.5">
-                  <Store className="h-4 w-4 text-gray-700" />
-                  <span className="text-sm font-bold text-gray-900">{order.vendorName}</span>
+                  <Store className="text-foreground-secondary size-4" />
+                  <span className="text-body text-foreground font-bold">{order.vendorName}</span>
                   <Link
                     to={`/vendors/${order.vendorSlug}`}
-                    className="rounded bg-[#1E4D2B] px-2 py-0.5 text-xs font-medium text-white hover:bg-[#166534]"
+                    className="bg-primary text-label text-primary-foreground hover:bg-primary-hover rounded px-2 py-0.5 font-medium"
                   >
                     {t('orders.viewShop')}
                   </Link>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-500">
+                  <span className="text-label text-muted-foreground font-semibold">
                     {order.shippingCarrier
                       ? `${order.shippingCarrier.toUpperCase()} | `
                       : 'OCOPIFY BƯU CHÍNH | '}
                   </span>
-                  <span className="text-xs font-bold uppercase tracking-wide text-[#1E4D2B]">
+                  <span className="text-label text-primary font-bold uppercase tracking-wide">
                     {order.statusLabel}
                   </span>
                 </div>
               </div>
 
               {/* Order Items */}
-              <div className="divide-y divide-gray-100 px-4">
+              <div className="divide-border divide-y px-4">
                 {order.items.map((item) => (
                   <div key={item.id} className="flex items-start gap-4 py-4">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-sm border border-gray-200 bg-slate-50">
+                    <div className="rounded-inner border-border bg-muted relative size-20 shrink-0 overflow-hidden border">
                       {item.thumbnailUrl ? (
                         <img
                           src={item.thumbnailUrl}
@@ -122,24 +122,26 @@ export function ProfileOrdersPage() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-gray-400">
-                          <Package className="h-6 w-6" />
+                        <div className="text-foreground-disabled flex h-full w-full items-center justify-center">
+                          <Package className="size-6" />
                         </div>
                       )}
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between self-stretch">
                       <div>
-                        <h4 className="line-clamp-1 text-sm font-medium text-gray-900">
+                        <h4 className="text-body text-foreground line-clamp-1 font-medium">
                           {item.name}
                         </h4>
-                        <p className="mt-0.5 text-xs text-gray-500">{item.variantName}</p>
-                        <p className="mt-1 text-xs text-gray-500">x{item.quantity}</p>
+                        <p className="text-label text-muted-foreground mt-0.5">
+                          {item.variantName}
+                        </p>
+                        <p className="text-label text-muted-foreground mt-1">x{item.quantity}</p>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-sm font-medium text-gray-900">
+                      <span className="text-body text-foreground font-medium">
                         {formatVnd(item.priceMinor)}
                       </span>
                     </div>
@@ -148,10 +150,12 @@ export function ProfileOrdersPage() {
               </div>
 
               {/* Order Footer */}
-              <div className="border-t border-gray-100 p-4">
+              <div className="border-border border-t p-4">
                 <div className="mb-4 text-right">
-                  <span className="mr-2 text-sm text-gray-500">{t('orders.totalAmount')}</span>
-                  <span className="text-lg font-bold text-[#1E4D2B]">
+                  <span className="text-body text-muted-foreground mr-2">
+                    {t('orders.totalAmount')}
+                  </span>
+                  <span className="text-heading text-primary font-bold">
                     {formatVnd(order.totalPayableMinor)}
                   </span>
                 </div>
@@ -165,7 +169,7 @@ export function ProfileOrdersPage() {
                         message: 'Đang mở cửa sổ chat với ' + order.vendorName,
                       });
                     }}
-                    className="rounded-sm border border-gray-300 bg-white px-4 py-2 text-sm font-normal text-gray-700 transition-colors hover:bg-gray-50"
+                    className="rounded-inner border-border-strong text-body text-foreground-secondary hover:bg-muted border bg-white px-4 py-2 font-normal transition-colors"
                   >
                     {t('orders.contactSeller')}
                   </button>
@@ -178,7 +182,7 @@ export function ProfileOrdersPage() {
                         message: 'Xác nhận đơn hàng thành công!',
                       });
                     }}
-                    className="rounded-sm bg-[#1E4D2B] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534]"
+                    className="rounded-inner bg-primary text-body text-primary-foreground hover:bg-primary-hover px-5 py-2 font-medium transition-colors"
                   >
                     {t('orders.receivedOrder')}
                   </button>
