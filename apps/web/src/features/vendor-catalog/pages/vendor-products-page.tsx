@@ -330,6 +330,16 @@ export function VendorProductsPage() {
                   isInline
                   title={t('empty.title')}
                   description={t('empty.description')}
+                  action={
+                    <Button
+                      onClick={() => {
+                        setOverlay('form', 'new');
+                      }}
+                    >
+                      <PackagePlus className="size-4" aria-hidden="true" />
+                      {t('actions.create')}
+                    </Button>
+                  }
                 />
               }
               noResultsState={

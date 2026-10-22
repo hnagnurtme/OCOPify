@@ -491,3 +491,13 @@ Sau merge `origin/main`, ba việc phải làm ngay vì nhánh đó mang nợ v�
 
 Trạng thái đo lúc chốt phiên: `just verify` exit `0` (gồm `lint-ui` 0 vi phạm), integration
 **21/21 file xanh với bộ master data đã nạp**, `just e2e` 6/6, unit 322 api + 189 web.
+
+Phiên 2026-10-22, nhánh `refactor/ui`, lane `vendor`: nối route `/vendor/apply` và chỉnh vỏ wizard
+theo Figma ([DR-0020](decisions/0020-vo-ngoai-wizard-dang-ky-htx.md)). Cùng phiên, `isVendor` ở
+header storefront và trang trạng thái được gom về selector `selectHasActiveVendor` — câu mà
+`RouteGuard` vốn đã hỏi. Đo lúc chốt: `pnpm typecheck` và `pnpm lint` 7/7, web 189/189 test.
+
+**`lint-ui` không còn 0.** Merge #32 (profile, modal tìm kiếm) mang vào **685 vi phạm**, gần hết ở
+`features/profile/**` và `storefront-search-modal.tsx`; vài dòng cũ trong `storefront-header.tsx` và
+`user-menu.tsx`. Phiên này giảm từ 688 xuống 685 và không thêm dòng mới. Dọn theo bản đồ của
+[DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md) là việc chưa có chủ.
