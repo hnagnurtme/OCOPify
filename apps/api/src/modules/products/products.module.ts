@@ -13,10 +13,17 @@ import { ReviewsRepository } from './reviews.repository.js';
 import { ReviewsService } from './reviews.service.js';
 import { VendorProductsController } from './vendor-products.controller.js';
 import { VendorProductsService } from './vendor-products.service.js';
+import { VendorReviewsController } from './vendor-reviews.controller.js';
+import { VendorReviewsService } from './vendor-reviews.service.js';
 
 @Module({
   imports: [MediaModule],
-  controllers: [ProductsController, AdminProductsController, VendorProductsController],
+  controllers: [
+    ProductsController,
+    AdminProductsController,
+    VendorProductsController,
+    VendorReviewsController,
+  ],
   providers: [
     ProductsRepository,
     ProductsPublicRepository,
@@ -26,6 +33,7 @@ import { VendorProductsService } from './vendor-products.service.js';
     ReviewsRepository,
     ReviewsService,
     VendorProductsService,
+    VendorReviewsService,
   ],
   exports: [ProductsService, ReviewsService],
 })

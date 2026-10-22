@@ -339,3 +339,34 @@ export const ProductReviewsResponseSchema = z.object({
 export type ProductReviewsResponse = z.infer<typeof ProductReviewsResponseSchema>;
 
 export class ProductReviewsResponseDto extends createZodDto(ProductReviewsResponseSchema) {}
+
+/**
+ * The same review seen from the shop's side: it needs to know which product
+ * the review is about, which the storefront already knows from its URL.
+ */
+export const VendorReviewItemSchema = ProductReviewItemSchema.extend({
+  productId: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+});
+
+export const VendorReviewsResponseSchema = z.object({
+  data: z.array(VendorReviewItemSchema),
+  meta: z.object({
+    page: z.number().int(),
+    limit: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+    /** The counter the "Đánh giá · N" tab shows beside the tab label. */
+    awaitingReplyCount: z.number().int(),
+  }),
+});
+
+export type VendorReviewItem = z.infer<typeof VendorReviewItemSchema>;
+export type VendorReviewsResponse = z.infer<typeof VendorReviewsResponseSchema>;
+
+export class VendorReviewsResponseDto extends createZodDto(VendorReviewsResponseSchema) {}
+
+export class VendorReviewResponseDto extends createZodDto(
+  z.object({ data: VendorReviewItemSchema }),
+) {}

@@ -4,6 +4,7 @@ export * from './create-product.dto.js';
 export * from './product-variant-packaging.js';
 export * from './query-products.dto.js';
 export * from './query-vendor-certifications.dto.js';
+export * from './query-vendor-reviews.dto.js';
 export * from './query-vendor-products.dto.js';
 export * from './update-product-certification.dto.js';
 export * from './update-product-images.dto.js';
