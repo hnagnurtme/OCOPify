@@ -39,6 +39,7 @@ const assetA = { id: randomUUID(), key: `vendor-certifications/${suffix}/a.pdf` 
 const assetB = { id: randomUUID(), key: `vendor-certifications/${suffix}/b.pdf` };
 const certificationA = randomUUID();
 const certificationB = randomUUID();
+const certificationDraftA = randomUUID();
 const ticketA = randomUUID();
 const ticketB = randomUUID();
 
@@ -96,8 +97,17 @@ beforeAll(async () => {
     `INSERT INTO vendor_certifications
        (id, vendor_id, certification_type, certificate_number, issuing_authority, issued_at, expires_at, document_asset_id, status, is_current)
      VALUES ($1, $2, 'FOOD_SAFETY', 'ATTP-A', 'Chi cục A', now() - interval '1 day', now() + interval '365 days', $3, 'VERIFIED', true),
-            ($4, $5, 'FOOD_SAFETY', 'ATTP-B', 'Chi cục B', now() - interval '1 day', now() + interval '365 days', $6, 'VERIFIED', true)`,
-    [certificationA, vendorA.id, assetA.id, certificationB, vendorB.id, assetB.id],
+            ($4, $5, 'FOOD_SAFETY', 'ATTP-B', 'Chi cục B', now() - interval '1 day', now() + interval '365 days', $6, 'VERIFIED', true),
+            ($7, $2, 'ORGANIC', 'ORG-A', 'Chi cục A', now() - interval '1 day', now() + interval '365 days', $3, 'DRAFT', false)`,
+    [
+      certificationA,
+      vendorA.id,
+      assetA.id,
+      certificationB,
+      vendorB.id,
+      assetB.id,
+      certificationDraftA,
+    ],
   );
   await ownerPool.query(
     `INSERT INTO support_tickets (id, vendor_id, customer_user_id, category, subject, description, status)
@@ -110,7 +120,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await ownerPool.query('DELETE FROM support_tickets WHERE id = ANY($1)', [[ticketA, ticketB]]);
   await ownerPool.query('DELETE FROM vendor_certifications WHERE id = ANY($1)', [
-    [certificationA, certificationB],
+    [certificationA, certificationB, certificationDraftA],
   ]);
   await ownerPool.query('DELETE FROM media_assets WHERE id = ANY($1)', [[assetA.id, assetB.id]]);
   await ownerPool.query('DELETE FROM users WHERE id = ANY($1)', [[customer.id, otherCustomer.id]]);
@@ -181,22 +191,38 @@ describe('wave four RLS', () => {
     });
   });
 
+  /*
+   * The draft row is the one that matters here: the guard compares NEW.status
+   * with OLD.status, so an UPDATE that sets an already-VERIFIED row to
+   * VERIFIED changes nothing and raises nothing. Aim the attempt at the
+   * transition a shop would actually want — DRAFT -> VERIFIED.
+   */
   it('refuses a vendor-mode attempt to verify its own certificate', async () => {
     await withContext({ accessMode: 'vendor', vendorId: vendorA.id }, async (client) => {
       await expect(
         client.query('UPDATE vendor_certifications SET status = $2 WHERE id = $1', [
-          certificationA,
+          certificationDraftA,
           'VERIFIED',
         ]),
-      ).rejects.toThrow();
+      ).rejects.toMatchObject({ code: '42501' });
     });
 
     // And the row is untouched, read back outside the aborted transaction.
     const after = await ownerPool.query<{ status: string }>(
       'SELECT status FROM vendor_certifications WHERE id = $1',
-      [certificationA],
+      [certificationDraftA],
     );
-    expect(after.rows[0]?.status).toBe('VERIFIED');
+    expect(after.rows[0]?.status).toBe('DRAFT');
+  });
+
+  it('allows a vendor to submit its own draft certificate for review', async () => {
+    await withContext({ accessMode: 'vendor', vendorId: vendorA.id }, async (client) => {
+      const result = await client.query(
+        'UPDATE vendor_certifications SET status = $2 WHERE id = $1',
+        [certificationDraftA, 'PENDING'],
+      );
+      expect(result.rowCount).toBe(1);
+    });
   });
 
   /*

@@ -39,7 +39,13 @@ let customerToken: string;
 beforeAll(async () => {
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(STORAGE_PROVIDER)
-    .useValue({ getPublicUrl: (key: string) => `https://images.example.test/${key}` })
+    .useValue({
+      getPublicUrl: (key: string) => `https://images.example.test/${key}`,
+      // The certificate document is PRIVATE, so the product reader signs it
+      // rather than building a public URL.
+      generateSignedDownloadUrl: (key: string) =>
+        Promise.resolve(`https://signed.example.test/${key}`),
+    })
     .compile();
   app = module.createNestApplication({ bufferLogs: true });
   setupGlobals(app);
