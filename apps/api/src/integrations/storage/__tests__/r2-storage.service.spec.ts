@@ -124,6 +124,58 @@ describe('R2StorageService', () => {
     await expect(service.deleteObject('to-delete.jpg')).resolves.toBeUndefined();
     expect(mockSend).toHaveBeenCalledTimes(1);
   });
+  describe('vendor application documents (DR-0023)', () => {
+    const key = 'vendor-applications/app-1/CCCD_FRONT-1.png';
+    const bucketOf = (call: unknown): unknown =>
+      (call as { input: { Bucket: string } }).input.Bucket;
+
+    it('signs the upload against the private bucket, not the shared one', async () => {
+      const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner');
+
+      await service.generatePresignedUploadUrl({
+        path: key,
+        mimeType: 'image/png',
+        maxSizeBytes: 1024,
+      });
+
+      expect(bucketOf(vi.mocked(getSignedUrl).mock.calls.at(-1)?.[1])).toBe('private-media');
+    });
+
+    it('reads, checks and deletes from the private bucket too', async () => {
+      const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner');
+      mockSend.mockResolvedValue({});
+
+      await service.generateSignedDownloadUrl(key, 600);
+      await service.checkObjectExists(key);
+      await service.deleteObject(key);
+
+      expect(bucketOf(vi.mocked(getSignedUrl).mock.calls.at(-1)?.[1])).toBe('private-media');
+      expect(mockSend.mock.calls.map(([command]) => bucketOf(command))).toEqual([
+        'private-media',
+        'private-media',
+      ]);
+    });
+
+    it('leaves every other key in the shared bucket', async () => {
+      mockSend.mockResolvedValue({});
+
+      await service.deleteObject('avatars/u-1.png');
+
+      expect(bucketOf(mockSend.mock.calls.at(-1)?.[0])).toBe('test-bucket');
+    });
+
+    it('refuses rather than falling back to the shared bucket when no private one is set', async () => {
+      const bareConfig: Partial<AppConfig> = {
+        storage: { ...mockConfig.storage!, mediaPrivateBucketName: undefined },
+      };
+      const bare = new R2StorageService(bareConfig as AppConfig);
+
+      await expect(
+        bare.generatePresignedUploadUrl({ path: key, mimeType: 'image/png', maxSizeBytes: 1024 }),
+      ).rejects.toThrow(/R2_MEDIA_PRIVATE_BUCKET_NAME/);
+    });
+  });
+
   it('publishes a decoded copy under a new key with actual dimensions', async () => {
     const png = await sharp({
       create: { width: 12, height: 8, channels: 3, background: '#ffffff' },

@@ -114,6 +114,31 @@ describe('RegisterForm', () => {
     expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
+  it('refuses a confirmation that does not match, and sends nothing', async () => {
+    renderWithProviders(<RegisterForm />);
+
+    fireEvent.change(screen.getByPlaceholderText('Nguyễn Văn A'), {
+      target: { value: 'Nguyễn Văn A' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('email@ocop.vn'), {
+      target: { value: 'test@ocop.vn' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Tạo mật khẩu'), {
+      target: { value: 'password123' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Nhập lại mật khẩu'), {
+      target: { value: 'password124' },
+    });
+    fireEvent.click(screen.getByRole('checkbox'));
+
+    fireEvent.click(screen.getByRole('button', { name: /Hoàn tất Đăng ký/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Mật khẩu xác nhận không khớp')).toBeInTheDocument();
+    });
+    expect(mockRegisterMutate).not.toHaveBeenCalled();
+  });
+
   it('shows validation errors when submitting empty form', async () => {
     renderWithProviders(<RegisterForm />);
 
@@ -149,6 +174,9 @@ describe('RegisterForm', () => {
       target: { value: 'test@ocop.vn' },
     });
     fireEvent.change(screen.getByPlaceholderText('Tạo mật khẩu'), {
+      target: { value: 'password123' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Nhập lại mật khẩu'), {
       target: { value: 'password123' },
     });
     fireEvent.click(screen.getByRole('checkbox'));
@@ -200,6 +228,9 @@ describe('RegisterForm', () => {
     fireEvent.change(screen.getByPlaceholderText('Tạo mật khẩu'), {
       target: { value: 'password123' },
     });
+    fireEvent.change(screen.getByPlaceholderText('Nhập lại mật khẩu'), {
+      target: { value: 'password123' },
+    });
     fireEvent.click(screen.getByRole('checkbox'));
 
     fireEvent.click(screen.getByRole('button', { name: /Hoàn tất Đăng ký/ }));
@@ -231,6 +262,9 @@ describe('RegisterForm', () => {
       target: { value: 'test@ocop.vn' },
     });
     fireEvent.change(screen.getByPlaceholderText('Tạo mật khẩu'), {
+      target: { value: 'password123' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Nhập lại mật khẩu'), {
       target: { value: 'password123' },
     });
     fireEvent.click(screen.getByRole('checkbox'));
@@ -273,6 +307,9 @@ describe('RegisterPage', () => {
       target: { value: 'newuser@ocop.vn' },
     });
     fireEvent.change(screen.getByPlaceholderText('Tạo mật khẩu'), {
+      target: { value: 'password123' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Nhập lại mật khẩu'), {
       target: { value: 'password123' },
     });
     fireEvent.click(screen.getByRole('checkbox'));

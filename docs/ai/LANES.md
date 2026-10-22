@@ -469,3 +469,35 @@ thiếu RLS không lọt qua merge.
 | 2026-10-17 | `contract` | `feat/lane-contract` | xem `git log` | DR-0010: bước 2 thu đủ mười trường, địa chỉ pháp lý về hai cấp, migration `0018` |
 
 Sau ba merge đầu, `just verify` trên `feat/vendor-admin` exit `0` — gồm cả bước `lint-ui` mới thêm. Đợt một của `docs/ai/00-orchestration.md` §7 Gate 1 xong.
+
+Đợt ba, cùng ngày:
+
+| Ngày       | Lane             | Nhánh                      | Commit merge | Ghi chú                                                                                                                  |
+| :--------- | :--------------- | :------------------------- | :----------- | :----------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-17 | `contract`       | `feat/lane-contract`       | `141f3f6`    | Migration `0019` + `0020`: RLS `vendor` cho bốn bảng sản phẩm, `PENDING_REVIEW`, bảy cột quy cách, trigger khoá xuất bản |
+| 2026-10-17 | `vendor-catalog` | `feat/lane-vendor-catalog` | `8b5ce17`    | 11 endpoint `vendor/*`, màn `/vendor/products`, màn `/admin/products`, vỏ app shell (DR-0014, DR-0016, DR-0017, DR-0018) |
+| 2026-10-17 | —                | `origin/main`              | `3b6f6f5`    | Cart engine, voucher, địa chỉ, trang giao hàng. Migration của main đổi số `0015` → `0021`                                |
+
+Sau merge `origin/main`, ba việc phải làm ngay vì nhánh đó mang nợ vào:
+
+1. **RLS thiếu cho ba bảng** — `carts`, `platform_vouchers`, `user_addresses`. Xem §4q và
+   [DR-0019](decisions/0019-rls-cho-gio-hang-va-so-dia-chi.md).
+2. **597 vi phạm `lint-ui`** trong `features/cart` và `features/home` — đã về 0 theo bản đồ của
+   [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md).
+3. **Ba fixture integration viện vào hằng số**, nên đỏ ngay khi DB có dữ liệu seed thật:
+   `ex_flash_sales_published_schedule` chỉ cho một chiến dịch `PUBLISHED` trên toàn bảng; `slug`
+   sản phẩm và `storage_key` của `media_assets` viết cứng. Đã sửa để dẫn xuất từ uuid và trả lại
+   trạng thái cũ ở `afterAll`.
+
+Trạng thái đo lúc chốt phiên: `just verify` exit `0` (gồm `lint-ui` 0 vi phạm), integration
+**21/21 file xanh với bộ master data đã nạp**, `just e2e` 6/6, unit 322 api + 189 web.
+
+Phiên 2026-10-22, nhánh `refactor/ui`, lane `vendor`: nối route `/vendor/apply` và chỉnh vỏ wizard
+theo Figma ([DR-0020](decisions/0020-vo-ngoai-wizard-dang-ky-htx.md)). Cùng phiên, `isVendor` ở
+header storefront và trang trạng thái được gom về selector `selectHasActiveVendor` — câu mà
+`RouteGuard` vốn đã hỏi. Đo lúc chốt: `pnpm typecheck` và `pnpm lint` 7/7, web 189/189 test.
+
+**`lint-ui` không còn 0.** Merge #32 (profile, modal tìm kiếm) mang vào **685 vi phạm**, gần hết ở
+`features/profile/**` và `storefront-search-modal.tsx`; vài dòng cũ trong `storefront-header.tsx` và
+`user-menu.tsx`. Phiên này giảm từ 688 xuống 685 và không thêm dòng mới. Dọn theo bản đồ của
+[DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md) là việc chưa có chủ.

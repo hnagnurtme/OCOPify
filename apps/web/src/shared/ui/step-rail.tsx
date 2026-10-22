@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useRef, type KeyboardEvent } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -28,17 +28,21 @@ export interface StepRailProps {
   className?: string | undefined;
 }
 
+/*
+ * Filled discs, not outlined rings (Figma 222:9355): a step not reached is a
+ * dark disc, a step reached is the brand green, and the number stays in both.
+ */
 const NODE_STYLES: Record<StepRailState, string> = {
-  pending: 'border-border bg-card text-muted-foreground',
+  pending: 'border-foreground-secondary bg-foreground-secondary text-background',
   current: 'border-primary bg-primary text-primary-foreground',
   waiting: 'border-warning-border bg-warning-light text-warning',
-  done: 'border-success-border bg-success-light text-success',
+  done: 'border-primary bg-primary text-primary-foreground',
   rejected: 'border-destructive-border bg-destructive-light text-destructive',
 };
 
 const LABEL_STYLES: Record<StepRailState, string> = {
   pending: 'text-muted-foreground',
-  current: 'text-foreground font-semibold',
+  current: 'text-foreground',
   waiting: 'text-foreground',
   done: 'text-foreground',
   rejected: 'text-destructive',
@@ -52,11 +56,9 @@ const LINE_STYLES: Record<StepRailState, string> = {
   pending: 'bg-border',
   current: 'bg-primary',
   waiting: 'bg-warning-border',
-  done: 'bg-success-border',
+  done: 'bg-primary',
   rejected: 'bg-destructive-border',
 };
-
-const PAD_TO = 2;
 
 /**
  * The run as one unbroken track, read left to right.
@@ -139,8 +141,10 @@ export function StepRail({ label, entries, onSelect, selectedId, className }: St
         const isDisabled = entry.isDisabled === true;
         /*
           The half-line on each side of a node, so two neighbours meet with no
-          seam. The outer half of the first and last step is blank: a track that
-          runs off the edge points at a step that is not there.
+          seam. The outer half of the first and last step keeps its width but no
+          colour: a track that runs off the edge points at a step that is not
+          there, and a half with no width pins the end node to the edge, which
+          spaced the four nodes unevenly (DR-0021).
         */
         const isFirst = index === 0;
         const isLast = index === entries.length - 1;
@@ -150,21 +154,11 @@ export function StepRail({ label, entries, onSelect, selectedId, className }: St
         const body = (
           <>
             <span className="flex w-full items-center">
-              {/*
-                The outer half of the first and last step has no width at all,
-                rather than a transparent line of the same length: with it the
-                track floated in the middle of the card, the first node sat a
-                hand's width from the edge its label was already pinned to, and
-                the two no longer lined up.
-              */}
-              <span
-                aria-hidden="true"
-                className={cn('h-0.5', isFirst ? 'w-0' : cn('flex-1', lineIn))}
-              />
+              <span aria-hidden="true" className={cn('h-1 flex-1', lineIn)} />
               <span
                 aria-hidden="true"
                 className={cn(
-                  'text-caption rounded-pill flex size-8 shrink-0 items-center justify-center border-2 tabular-nums transition-all',
+                  'text-body rounded-pill flex size-9 shrink-0 items-center justify-center border-2 tabular-nums transition-all',
                   NODE_STYLES[entry.state],
                   /*
                     `outline`, not `ring-offset`: the offset of a ring is painted
@@ -172,30 +166,16 @@ export function StepRail({ label, entries, onSelect, selectedId, className }: St
                     notch out of the line running through it. An outline's offset
                     is simply empty, and the track shows through.
                   */
-                  isSelected ? 'outline-primary scale-110 outline-2 outline-offset-2' : '',
+                  isSelected ? 'outline-primary outline-2 outline-offset-2' : '',
                 )}
               >
-                {entry.state === 'done' ? (
-                  <Check className="size-4" />
-                ) : entry.state === 'rejected' ? (
-                  <X className="size-4" />
-                ) : (
-                  String(index + 1).padStart(PAD_TO, '0')
-                )}
+                {entry.state === 'rejected' ? <X className="size-4" /> : String(index + 1)}
               </span>
-              <span
-                aria-hidden="true"
-                className={cn('h-0.5', isLast ? 'w-0' : cn('flex-1', lineOut))}
-              />
+              <span aria-hidden="true" className={cn('h-1 flex-1', lineOut)} />
             </span>
-            {/*
-              The end labels hug their own edge. Centred under a node that sits
-              on the card's border, half of "Tiếp nhận" hangs outside the card.
-            */}
             <span
               className={cn(
-                'text-caption max-w-full',
-                isFirst ? 'self-start text-left' : isLast ? 'self-end text-right' : 'text-center',
+                'text-label max-w-full text-center font-medium',
                 LABEL_STYLES[entry.state],
               )}
             >
@@ -210,7 +190,7 @@ export function StepRail({ label, entries, onSelect, selectedId, className }: St
           `min-w-24` keeps a long name from squeezing the track into a zigzag
           before the rail starts scrolling.
         */
-        const shell = 'flex min-w-24 shrink-0 grow basis-0 flex-col items-center gap-1.5';
+        const shell = 'flex min-w-24 shrink-0 grow basis-0 flex-col items-center gap-2';
 
         if (onSelect === undefined) {
           return (
@@ -237,7 +217,13 @@ export function StepRail({ label, entries, onSelect, selectedId, className }: St
               shell,
               'rounded-control pb-1',
               FOCUS_RING,
-              isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+              /*
+                A done step that cannot be reopened is still done: fading it
+                read as a step not reached yet. Only the cursor says it is shut.
+              */
+              isDisabled
+                ? cn('cursor-not-allowed', entry.state === 'done' ? '' : 'opacity-60')
+                : 'cursor-pointer',
             )}
             onClick={() => {
               if (isDisabled) return;

@@ -4,7 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import type { AppAbility } from '@repo/shared-types';
 
 import { guardFor } from '@/app/navigation/nav';
-import { useAuthStore, type PublicUser } from '@/entities/session';
+import { selectHasActiveVendor, useAuthStore, type PublicUser } from '@/entities/session';
 import { useAbility } from '@/lib/auth';
 import { PageLoader } from '@/shared/ui';
 
@@ -30,7 +30,7 @@ export function RouteGuard({
 }: RouteGuardProps): React.ReactNode {
   const status = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
-  const hasActiveVendor = useAuthStore((s) => s.sessionContext?.activeVendorId != null);
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
   const location = useLocation();
   const ability = useAbility();
 

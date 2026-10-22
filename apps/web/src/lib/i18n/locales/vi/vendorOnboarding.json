@@ -28,7 +28,8 @@
     "loadFailed": "Không tải được hồ sơ",
     "retry": "Thử lại",
     "close": "Đóng",
-    "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút."
+    "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút.",
+    "appBarTitle": "Đăng ký HTX"
   },
   "legal": {
     "title": "Khai báo Pháp lý & Đại diện",
@@ -67,7 +68,7 @@
     "addressDetailPlaceholder": "Số nhà, đường, thôn/xóm"
   },
   "certification": {
-    "title": "Chứng nhận OCOP",
+    "title": "Khai báo Chứng nhận OCOP",
     "subtitle": "Cung cấp quyết định công nhận sản phẩm đạt chuẩn OCOP.",
     "cardTitle": "Chứng nhận #{{index}}",
     "productName": "Tên sản phẩm được cấp",
@@ -82,7 +83,12 @@
     "emptyHint": "Cần ít nhất một sản phẩm đạt chuẩn OCOP từ 3 sao.",
     "productNameRequired": "Tên sản phẩm có ít nhất 2 ký tự",
     "dateRequired": "Chọn ngày",
-    "expiryAfterIssue": "Ngày hết hạn phải sau ngày cấp"
+    "expiryAfterIssue": "Ngày hết hạn phải sau ngày cấp",
+    "productNamePlaceholder": "VD: Cà phê bột nguyên chất...",
+    "documentRequired": "Cần bản chụp Quyết định OCOP của sản phẩm này",
+    "noDocument": "Chưa có bản chụp Quyết định OCOP",
+    "cancel": "Huỷ",
+    "save": "Lưu chứng nhận"
   },
   "storefront": {
     "title": "Thiết lập Vận hành & Thanh toán",
@@ -121,7 +127,7 @@
     "dueAt": "Dự kiến có kết quả trước {{when}}",
     "legalName": "Tên pháp nhân",
     "submittedAt": "Thời điểm nộp",
-    "backHome": "Về trang chủ",
+    "backHome": "Trở về trang chủ",
     "supplement": "Bổ sung thông tin",
     "rejectedTitle": "Hồ sơ không được chấp thuận",
     "rejectedReason": "Lý do",
@@ -134,7 +140,10 @@
       "review": "Đang thẩm định",
       "decision": "Kết quả",
       "store": "Mở gian hàng"
-    }
+    },
+    "thanks": "Cảm ơn bạn đã đăng ký trở thành nhà cung cấp. Hồ sơ của bạn đã được gửi thành công và đang trong quá trình xét duyệt.",
+    "commitmentLead": "Sàn OCOPify cam kết phản hồi trong vòng",
+    "commitmentWindow": "24 giờ làm việc"
   },
   "upload": {
     "retry": "Thử lại",
@@ -144,6 +153,9 @@
     "confirmFailed": "Đã tải lên nhưng chưa ghi nhận. Bấm thử lại để hoàn tất.",
     "choose": "Tải ảnh lên",
     "replace": "Đổi tệp",
-    "hint": "PNG, JPG, WEBP hoặc PDF, tối đa {{limit}}"
+    "hint": "PNG, JPG, WEBP hoặc PDF, tối đa {{limit}}",
+    "dropTitle": "Nhấn để tải lên hoặc kéo thả vào đây",
+    "pending": "Đã chọn, sẽ tải lên khi hồ sơ được lưu",
+    "previewAlt": "Xem trước {{label}}"
   }
 }

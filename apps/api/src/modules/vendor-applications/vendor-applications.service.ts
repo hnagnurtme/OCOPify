@@ -235,6 +235,24 @@ export class VendorApplicationsService {
     });
   }
 
+  /**
+   * A certificate may only point at an OCOP decision of its own hồ sơ. Without
+   * this, `documentFileId` accepted any document id the caller knew — another
+   * applicant's CCCD included (DR-0023).
+   */
+  private async assertCertificateDocument(
+    applicationId: string,
+    documentFileId: string | undefined,
+    tx: Parameters<VendorApplicationsRepository['findDocumentById']>[1],
+  ): Promise<void> {
+    if (documentFileId === undefined) return;
+
+    const doc = await this.repo.findDocumentById(documentFileId, tx);
+    if (doc?.applicationId !== applicationId || doc.documentType !== 'OCOP_CERTIFICATE') {
+      throw new InvalidVendorDocumentError('Bản chụp quyết định OCOP không thuộc hồ sơ này');
+    }
+  }
+
   /** Thêm sản phẩm OCOP sơ bộ */
   async addProduct(
     id: string,
@@ -245,6 +263,7 @@ export class VendorApplicationsService {
       const app = await this.repo.findById(id, tx);
       if (!app) throw new VendorApplicationNotFoundError(id);
       if (app.applicantUserId !== userId) throw new VendorApplicationAccessDeniedError();
+      await this.assertCertificateDocument(id, dto.documentFileId, tx);
 
       return this.repo.insertProduct(
         {
@@ -297,6 +316,8 @@ export class VendorApplicationsService {
        * to a timestamp here. A spread would carry the string types through and
        * an `undefined` would clear a date that was already set.
        */
+      await this.assertCertificateDocument(id, dto.documentFileId, tx);
+
       return this.repo.updateProduct(
         productId,
         {

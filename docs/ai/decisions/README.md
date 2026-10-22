@@ -32,5 +32,9 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả thêm `id`, để màn hình đặt được `originProvinceId` | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
 | [DR-0017](0017-vo-ngoai-sidebar-va-app-bar.md) | Sidebar có dải workspace, chân cố định; app bar mang breadcrumb, công tắc giao diện và ngôn ngữ | `ui-foundation` | Đã chốt | 2026-10-17 |
 | [DR-0019](0019-rls-cho-gio-hang-va-so-dia-chi.md) | `carts`, `platform_vouchers` và `user_addresses` được bật RLS | `contract` | Đã chốt | 2026-10-17 |
+| [DR-0020](0020-vo-ngoai-wizard-dang-ky-htx.md) | Wizard đăng ký HTX dùng khung thương hiệu đặt giữa, StepRail và một Card cho mỗi bước | `vendor` | Đã chốt, thay một phần bởi DR-0021 | 2026-10-20 |
+| [DR-0021](0021-sua-lech-giao-dien-luong-dang-ky-htx.md) | Wizard HTX đặt nút trong Card trên desktop, thanh nút cố định trên mobile; bước 1 luôn đã xong; logo có biến thể xếp dọc | `vendor` | Đã chốt | 2026-10-22 |
+| [DR-0022](0022-anh-tai-lieu-ho-so-va-xac-nhan-mat-khau.md) | Tài liệu hồ sơ HTX trả signedUrl sống 10 phút cho chủ hồ sơ; /register có ô xác nhận mật khẩu chỉ kiểm ở trình duyệt | `vendor` | Đã chốt | 2026-10-22 |
+| [DR-0023](0023-ban-chup-quyet-dinh-ocop-va-bucket-private.md) | Mỗi chứng nhận OCOP mang bản chụp quyết định; tài liệu hồ sơ HTX nằm trong bucket private | `vendor` | Đã chốt | 2026-10-22 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
