@@ -50,7 +50,7 @@ export function ProfileVouchersPage() {
         border: 'border-amber-200',
         lightBg: 'bg-amber-50',
         icon: <Store className="h-6 w-6 text-white" />,
-        tag: voucher.vendorName ?? 'HTX',
+        tag: voucher.vendorName ?? 'Cửa hàng',
       };
     }
     return {

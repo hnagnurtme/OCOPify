@@ -4,11 +4,13 @@ import { CoreModule } from './core/core.module.js';
 import { StorageModule } from './integrations/storage/storage.module.js';
 import { AuthModule } from './modules/auth/index.js';
 import { BrowsingSessionsModule } from './modules/browsing-sessions/index.js';
-import { CartModule } from './modules/cart/cart.module.js';
+import { CartModule } from './modules/cart/index.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CheckoutModule } from './modules/checkout/index.js';
 import { ContentModule } from './modules/contents/index.js';
 import { HealthModule } from './modules/health/index.js';
 import { MediaModule } from './modules/media/media.module.js';
+import { PaymentsModule } from './modules/payments/index.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
@@ -25,8 +27,10 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     AuthModule,
     CartModule,
     CatalogModule,
+    CheckoutModule,
     ContentModule,
     MediaModule,
+    PaymentsModule,
     ProductsModule,
     PromotionsModule,
     RecommendationsModule,

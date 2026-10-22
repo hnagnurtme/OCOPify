@@ -90,6 +90,10 @@ const DeliveryPage = lazy(() =>
   import('@/features/cart').then((module) => ({ default: module.DeliveryPage })),
 );
 
+const OrderTrackingPage = lazy(() =>
+  import('@/features/checkout').then((module) => ({ default: module.OrderTrackingPage })),
+);
+
 const UserProfileLayout = lazy(() =>
   import('@/features/profile').then((module) => ({ default: module.UserProfileLayout })),
 );
@@ -132,6 +136,14 @@ export function AppRouter() {
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<DeliveryPage />} />
           <Route path="/delivery" element={<DeliveryPage />} />
+          <Route
+            path="/orders/:orderCode"
+            element={
+              <RouteGuard>
+                <OrderTrackingPage />
+              </RouteGuard>
+            }
+          />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/vendors/:slug" element={<VendorDetailPage />} />
           <Route

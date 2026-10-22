@@ -9,13 +9,13 @@ import { AppConfig } from '@/config/index.js';
 import type {
   MailAttachment,
   NotificationMailPayload,
+  OrderPaidReceiptMailPayload,
+  OrderPlacedMailPayload,
   OtpEmailPayload,
   SendMailOptions,
 } from './mail.interfaces.js';
 
 const DEFAULT_OTP_TTL_MINUTES = 5;
-
-const LOGO_CID = 'ocopify-logo';
 
 /** Placeholders whose value is already HTML and must not be escaped again. */
 const RAW_PLACEHOLDERS = new Set([
@@ -25,6 +25,8 @@ const RAW_PLACEHOLDERS = new Set([
   'otpCells',
   /* Already-built HTML, with every value escaped before it was joined. */
   'factRows',
+  'brandColor',
+  'backgroundUrl',
 ]);
 
 /**
@@ -212,6 +214,87 @@ export class MailService {
   }
 
   /**
+   * Send order placed confirmation email (with 15-minute stock reservation)
+   */
+  async sendOrderPlacedMail(payload: OrderPlacedMailPayload): Promise<boolean> {
+    const ctaUrl = `${this.config.webOrigin}/orders/${payload.orderCode}`;
+    const subject = `[${this.config.appName}] Xác nhận đơn hàng #${payload.orderCode} (Giữ kho 15 phút)`;
+    const preheader = `Đơn hàng #${payload.orderCode} đang được giữ tồn kho riêng trong 15 phút.`;
+    const grandTotal = `${payload.grandTotalMinor.toLocaleString('vi-VN')} ₫`;
+    const expiresAt = new Date(payload.expiresAt).toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+
+    const html = this.renderWithLayout(
+      'order-placed.html',
+      {
+        recipientName: payload.recipientName,
+        orderCode: payload.orderCode,
+        subOrderCount: payload.subOrderCount.toString(),
+        paymentMethod: payload.paymentMethod,
+        expiresAt,
+        grandTotal,
+        ctaUrl,
+      },
+      { subject, preheader },
+    );
+
+    return this.sendMail({
+      to: payload.toEmail,
+      subject,
+      html,
+      text: `Xác nhận đơn hàng #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nĐơn hàng #${payload.orderCode} gồm ${String(payload.subOrderCount)} kiện hàng HTX đang được giữ tồn kho trong 15 phút (hết hạn lúc ${expiresAt}).\nTổng thanh toán: ${grandTotal}\n\nVui lòng hoàn tất thanh toán tại: ${ctaUrl}`,
+      attachments: this.logoAttachment(),
+    });
+  }
+
+  /**
+   * Send payment receipt email (funds held in Escrow protection)
+   */
+  async sendOrderPaidReceiptMail(payload: OrderPaidReceiptMailPayload): Promise<boolean> {
+    const ctaUrl = `${this.config.webOrigin}/orders/${payload.orderCode}`;
+    const subject = `[${this.config.appName}] Biên lai thanh toán thành công đơn hàng #${payload.orderCode}`;
+    const preheader = `Khoản thanh toán ${payload.amountMinor.toLocaleString('vi-VN')} ₫ đã vào Quỹ bảo vệ Escrow.`;
+    const amount = `${payload.amountMinor.toLocaleString('vi-VN')} ₫`;
+    const paidAt = payload.paidAt
+      ? new Date(payload.paidAt).toLocaleTimeString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })
+      : new Date().toLocaleTimeString('vi-VN');
+
+    const html = this.renderWithLayout(
+      'order-paid-receipt.html',
+      {
+        recipientName: payload.recipientName,
+        orderCode: payload.orderCode,
+        amount,
+        provider: payload.provider,
+        providerTxnId: payload.providerTxnId,
+        ledgerTransactionRef: payload.ledgerTransactionRef,
+        paidAt,
+        ctaUrl,
+      },
+      { subject, preheader },
+    );
+
+    return this.sendMail({
+      to: payload.toEmail,
+      subject,
+      html,
+      text: `Biên lai thanh toán thành công #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nKhoản thanh toán ${amount} của bạn qua ${payload.provider} (Mã GD: ${payload.providerTxnId}) đã được hạch toán vào Quỹ bảo vệ Escrow.\n\nTheo dõi lộ trình kiện hàng tại: ${ctaUrl}`,
+      attachments: this.logoAttachment(),
+    });
+  }
+
+  /**
    * The code is a credential. It goes to the log only when no SMTP transport
    * exists at all — which is local development, where the alternative is that
    * registration cannot be completed. Anywhere that really sends mail, printing
@@ -246,6 +329,8 @@ export class MailService {
       preheader: meta.preheader,
       appName: this.config.appName,
       year: new Date().getFullYear().toString(),
+      brandColor: '#ffffff',
+      backgroundUrl: '',
       logoBlock: renderLogoBlock(this.logoSrc(brand.logoUrl), this.config.appName),
       supportBlock: renderSupportBlock(brand.supportEmail),
     });
@@ -276,12 +361,12 @@ export class MailService {
   }
 
   /**
-   * A configured URL wins; otherwise the bundled asset travels with the mail as
-   * `cid:`, so the header renders on a machine that cannot reach the web app.
+   * A configured URL wins; otherwise default to the hosted CDN image so emails
+   * display the logo without attaching downloadable files in Gmail.
    */
   private logoSrc(configuredUrl: string | undefined): string | undefined {
     if (configuredUrl !== undefined) return configuredUrl;
-    return existsSync(this.logoPath()) ? `cid:${LOGO_CID}` : undefined;
+    return 'https://res.cloudinary.com/dks1edqey/image/upload/v1792158529/logo_OCOPify_2_r1su31.png';
   }
 
   private logoPath(): string {
@@ -289,14 +374,9 @@ export class MailService {
   }
 
   private logoAttachment(): MailAttachment[] | undefined {
-    // A configured URL means the artwork is fetched, so attaching it as well
-    // would put an unused file on every message.
-    if (this.config.mailBrand.logoUrl !== undefined) return undefined;
-
-    const logoPath = this.logoPath();
-    return existsSync(logoPath)
-      ? [{ filename: 'logo-ocopify.png', path: logoPath, cid: LOGO_CID }]
-      : undefined;
+    // When using a hosted CDN URL, we never attach a physical file to the message.
+    // This avoids Gmail showing an attachment card/clip at the bottom of the mail.
+    return undefined;
   }
 }
 
@@ -320,19 +400,11 @@ function renderOtpCells(otp: string): string {
 function renderLogoBlock(logoSrc: string | undefined, appName: string): string {
   const name = escapeHtml(appName);
 
-  // No artwork available: the name takes the whole band rather than leaving it
-  // blank.
   if (logoSrc === undefined) {
-    return `<span style="font-size: 24px; font-weight: 700; color: #006a43">${name}</span>`;
+    return `<span style="font-size: 22px; font-weight: 800; color: #1E4D2B; letter-spacing: -0.5px">🌿 ${name}</span>`;
   }
 
-  /*
-   * 56px tall, and the artwork carries the wordmark, so the band is the logo
-   * alone — repeating the name as text beside a lockup that already says it
-   * reads as a rendering fault. `height` as an attribute as well as a style:
-   * Outlook reads the attribute and ignores the CSS.
-   */
-  return `<img src="${escapeHtml(logoSrc)}" alt="${name}" height="56" style="height: 56px; width: auto; display: block; border: 0" />`;
+  return `<img src="${escapeHtml(logoSrc)}" alt="${name}" height="48" style="height: 48px; width: auto; display: block; border: 0;" />`;
 }
 
 function renderSupportBlock(supportEmail: string | undefined): string {

@@ -54,7 +54,7 @@ export function StorefrontHeader() {
   };
 
   return (
-    <header className="border-border sticky top-0 z-50 border-b bg-white/95 backdrop-blur-md">
+    <header className="border-border sticky top-0 z-40 border-b bg-white/95 backdrop-blur-md">
       <div className="h-18 max-w-storefront mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* 1. Left: Brand Logo matching Figma logo_OCOPify_3 */}
         <OcopifyLogo variant="full" size="md" className="shrink-0" />

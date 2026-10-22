@@ -701,6 +701,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đặt hàng nguyên tử (Atomic Transaction), tách đơn đa HTX, giữ kho 15 phút & tạo mã QR PayOS */
+        post: operations["CheckoutController_placeOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách đơn hàng của tôi */
+        get: operations["CheckoutController_listMyOrders_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy chi tiết đơn hàng tổng, danh sách kiện hàng HTX, mã QR & lịch sử trạng thái */
+        get: operations["CheckoutController_getOrderDetail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/verify-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đối soát chủ động trạng thái thanh toán với PayOS (Hỗ trợ quét QR thật ngay trên localhost không cần Ngrok) */
+        post: operations["CheckoutController_verifyPaymentActively_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/dev-confirm-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [Dev/Test] Xác nhận thanh toán nhanh thông qua gói tin Webhook ký chuẩn HMAC-SHA256 */
+        post: operations["CheckoutController_confirmTransferInDev_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/switch-payment-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đổi phương thức thanh toán khi đơn hàng đang trong thời gian giữ kho 15 phút */
+        post: operations["CheckoutController_switchPaymentMethod_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy đơn hàng đang chờ thanh toán & hoàn trả tồn kho ngay lập tức */
+        post: operations["CheckoutController_cancelOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/sub-orders/{subOrderId}/confirm-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khách hàng xác nhận đã nhận kiện hàng HTX -> Giải ngân quỹ Escrow & ghi bút toán kép Sổ cái */
+        post: operations["CheckoutController_confirmDeliveryAndReleaseEscrow_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trích xuất Sao kê Sổ cái bất biến (Append-Only Ledger) & Kiểm tra tính toàn vẹn chuỗi băm SHA-256 */
+        get: operations["CheckoutController_getStatementAndDisputeEvidence_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/payments/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Endpoint nhận Webhook IPN từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS) */
+        post: operations["PaymentWebhookController_receiveWebhook_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/banners": {
         parameters: {
             query?: never;
@@ -2565,6 +2735,234 @@ export interface components {
                 createdAt: string;
                 updatedAt: string;
             };
+        };
+        PlaceOrderDto: {
+            /** Format: uuid */
+            addressId?: string;
+            /**
+             * @default VIETQR
+             * @enum {string}
+             */
+            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            buyerNote?: string;
+            idempotencyKey: string;
+        };
+        OrderDetailResponseDto: {
+            /** Format: uuid */
+            id: string;
+            orderCode: string;
+            numericOrderCode: number;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            merchandiseSubtotalMinor: number;
+            shippingTotalMinor: number;
+            vendorDiscountTotalMinor: number;
+            platformDiscountTotalMinor: number;
+            shippingDiscountTotalMinor: number;
+            totalDiscountMinor: number;
+            grandTotalMinor: number;
+            currency: string;
+            appliedPlatformVoucherCodeSnapshot: string | null;
+            deliveryAddressSnapshot: {
+                /** Format: uuid */
+                addressId: string;
+                recipientName: string;
+                recipientPhone: string;
+                addressLine: string;
+                wardCode: string;
+                wardName: string;
+                districtName?: string | null;
+                provinceCode: string;
+                provinceName: string;
+                fullAddressText: string;
+            };
+            buyerNote: string | null;
+            expiresAt: string;
+            paidAt: string | null;
+            cancelledAt: string | null;
+            cancelReason: string | null;
+            completedAt: string | null;
+            createdAt: string;
+            activePayment: {
+                /** Format: uuid */
+                id: string;
+                numericPaymentCode: number;
+                /** @enum {string} */
+                method: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+                /** @enum {string} */
+                provider: "PAYOS" | "VNPAY" | "MOMO" | "ZALOPAY";
+                amountMinor: number;
+                currency: string;
+                /** @enum {string} */
+                status: "PENDING" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "CANCELLED";
+                providerTxnId: string | null;
+                expiresAt: string;
+                paidAt: string | null;
+                nextAction: ({
+                    /** @enum {string} */
+                    type: "QR_CODE";
+                    qrPayload: string;
+                    qrImageUrl: string;
+                    bankName: string;
+                    accountNumber: string;
+                    accountHolderName: string;
+                    transferContent: string;
+                    amountMinor: number;
+                    expiresAt: string;
+                    checkoutUrl: string | null;
+                } | {
+                    /** @enum {string} */
+                    type: "REDIRECT";
+                    redirectUrl: string;
+                    expiresAt: string;
+                }) | null;
+                statementCounterparty: {
+                    bankReferenceCode?: string;
+                    counterAccountBankId?: string;
+                    counterAccountBankName?: string;
+                    counterAccountNumberMasked?: string;
+                    counterAccountName?: string;
+                    virtualAccountNumber?: string;
+                    transferDescription?: string;
+                } | null;
+            } | null;
+            subOrders: {
+                /** Format: uuid */
+                id: string;
+                subOrderCode: string;
+                /** Format: uuid */
+                vendorId: string;
+                vendorName: string;
+                vendorSlug: string;
+                packageIndex: number;
+                /** @enum {string} */
+                status: "PENDING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "DISPUTED" | "RETURNED";
+                /** @enum {string} */
+                escrowStatus: "HOLDING" | "FROZEN" | "RELEASED" | "REFUNDED";
+                rawSubtotalMinor: number;
+                vendorVoucherCodeSnapshot: string | null;
+                vendorDiscountMinor: number;
+                subOrderValueMinor: number;
+                platformDiscountAllocatedMinor: number;
+                shippingFeeMinor: number;
+                shippingDiscountAllocatedMinor: number;
+                payableMinor: number;
+                commissionRateBps: number;
+                commissionAmountMinor: number;
+                vendorNetEarningMinor: number;
+                totalWeightGrams: number;
+                confirmByAt: string | null;
+                deliveredAt: string | null;
+                completedAt: string | null;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    productId: string;
+                    /** Format: uuid */
+                    variantId: string;
+                    productNameSnapshot: string;
+                    productSlugSnapshot: string;
+                    variantNameSnapshot: string;
+                    skuSnapshot: string;
+                    unitLabelSnapshot: string;
+                    thumbnailUrlSnapshot: string | null;
+                    ocopStarRatingSnapshot: number | null;
+                    ocopCertificateNoSnapshot: string | null;
+                    weightGramsSnapshot: number;
+                    unitPriceMinor: number;
+                    originalUnitPriceMinor: number;
+                    isFlashSaleApplied: boolean;
+                    quantity: number;
+                    lineTotalMinor: number;
+                }[];
+            }[];
+            stateHistory: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                entityType: "MASTER_ORDER" | "SUB_ORDER" | "PAYMENT" | "ESCROW";
+                /** Format: uuid */
+                subOrderId: string | null;
+                fromStatus: string | null;
+                toStatus: string;
+                /** @enum {string} */
+                actorType: "BUYER" | "VENDOR" | "ADMIN" | "SYSTEM_WEBHOOK" | "SYSTEM_CRON";
+                reason: string | null;
+                createdAt: string;
+            }[];
+        };
+        OrderListItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            orderCode: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            grandTotalMinor: number;
+            subOrderCount: number;
+            totalItemQuantity: number;
+            firstItemThumbnailUrl: string | null;
+            firstItemProductName: string | null;
+            expiresAt: string;
+            paidAt: string | null;
+            createdAt: string;
+        };
+        SwitchPaymentMethodDto: {
+            /** @enum {string} */
+            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+        };
+        CancelOrderDto: {
+            reason?: string;
+        };
+        OrderStatementDisputeResponseDto: {
+            orderCode: string;
+            orderStatus: string;
+            grandTotalMinor: number;
+            ledgerIntegrityVerified: boolean;
+            totalLedgerEntries: number;
+            ledgerEntries: {
+                /** Format: uuid */
+                id: string;
+                sequenceNo: number;
+                transactionRef: string;
+                /** @enum {string} */
+                entryType: "PAYMENT_IN_ESCROW" | "ESCROW_RELEASE_TO_VENDOR" | "PLATFORM_COMMISSION" | "VOUCHER_SUBSIDY" | "SHIPPING_CLEARING" | "REFUND_OUT" | "PAYOUT_OUT";
+                /** @enum {string} */
+                direction: "DEBIT" | "CREDIT";
+                /** @enum {string} */
+                accountBucket: "PLATFORM_ESCROW" | "VENDOR_PAYABLE" | "PLATFORM_REVENUE" | "PLATFORM_PROMOTION_EXPENSE" | "PLATFORM_SHIPPING_CLEARING" | "CUSTOMER_REFUND";
+                amountMinor: number;
+                balanceBeforeMinor: number;
+                balanceAfterMinor: number;
+                provider: string | null;
+                providerTxnId: string | null;
+                bankReferenceCode: string | null;
+                counterpartySnapshot: {
+                    [key: string]: unknown;
+                } | null;
+                description: string;
+                prevEntryHash: string;
+                entryHash: string;
+                createdAt: string;
+            }[];
+            stateTimeline: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                entityType: "MASTER_ORDER" | "SUB_ORDER" | "PAYMENT" | "ESCROW";
+                /** Format: uuid */
+                subOrderId: string | null;
+                fromStatus: string | null;
+                toStatus: string;
+                /** @enum {string} */
+                actorType: "BUYER" | "VENDOR" | "ADMIN" | "SYSTEM_WEBHOOK" | "SYSTEM_CRON";
+                reason: string | null;
+                createdAt: string;
+            }[];
         };
         PublicBannersResponseDto: {
             data: {
@@ -8420,6 +8818,206 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    CheckoutController_placeOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_listMyOrders_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderListItemResponseDto"][];
+                };
+            };
+        };
+    };
+    CheckoutController_getOrderDetail_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_verifyPaymentActively_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_confirmTransferInDev_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_switchPaymentMethod_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchPaymentMethodDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_cancelOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_confirmDeliveryAndReleaseEscrow_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_getStatementAndDisputeEvidence_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderStatementDisputeResponseDto"];
+                };
+            };
+        };
+    };
+    PaymentWebhookController_receiveWebhook_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

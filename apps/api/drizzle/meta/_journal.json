@@ -169,6 +169,13 @@
       "when": 1792187600000,
       "tag": "0024_user_profile_and_banks",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792334231955,
+      "tag": "0025_aromatic_warbird",
+      "breakpoints": true
     }
   ]
 }

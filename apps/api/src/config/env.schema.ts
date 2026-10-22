@@ -126,6 +126,35 @@ export const envSchema = z
       (value) => (value === '' ? undefined : value),
       z.string().url().optional(),
     ),
+    // PayOS Payment Gateway
+    PAYOS_CLIENT_ID: z.string().optional(),
+    PAYOS_API_KEY: z.string().optional(),
+    PAYOS_CHECKSUM_KEY: z.string().optional(),
+    PAYOS_API_BASE_URL: z.string().url().default('https://api-merchant.payos.vn'),
+    PAYOS_BANK_BIN: z.string().default('970422'),
+    PAYOS_BANK_NAME: z.string().default('MBBank'),
+    PAYOS_ACCOUNT_NUMBER: z.string().default('1234567890'),
+    PAYOS_ACCOUNT_HOLDER_NAME: z.string().default('OCOPIFY'),
+
+    // VNPay Payment Gateway
+    VNPAY_TMN_CODE: z.string().optional(),
+    VNPAY_HASH_SECRET: z.string().optional(),
+    VNPAY_PAYMENT_URL: z
+      .string()
+      .url()
+      .default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
+    VNPAY_API_URL: z
+      .string()
+      .url()
+      .default('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction'),
+
+    // MoMo Payment Gateway (Official Public Sandbox Credentials)
+    MOMO_PARTNER_CODE: z.string().default('MOMOBKUN20180529'),
+    MOMO_ACCESS_KEY: z.string().default('klm05TvNBzhg7h7j'),
+    MOMO_SECRET_KEY: z.string().default('at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa'),
+    MOMO_API_ENDPOINT: z.string().url().default('https://test-payment.momo.vn'),
+    MOMO_PARTNER_NAME: z.string().default('OCOPify'),
+    MOMO_STORE_ID: z.string().default('OCOPifyStore'),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

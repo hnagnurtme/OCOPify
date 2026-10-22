@@ -1,0 +1,77 @@
+<h1 style="margin: 0 0 16px; font-size: 20px; line-height: 28px; font-weight: 700; color: #1f2329">
+  Xác nhận đơn hàng #{{orderCode}}
+</h1>
+
+<p style="margin: 0 0 16px; font-size: 15px; line-height: 24px; color: #374151">
+  Xin chào <strong>{{recipientName}}</strong>, đơn hàng của bạn đã được tiếp nhận và đang được giữ tồn kho trong <strong>15 phút</strong> để thanh toán.
+</p>
+
+<!-- Bảng thông tin đơn hàng -->
+<table
+  role="presentation"
+  width="100%"
+  cellspacing="0"
+  cellpadding="0"
+  border="0"
+  style="
+    margin: 0 0 20px;
+    background-color: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+  "
+>
+  <tr>
+    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Mã đơn hàng:</td>
+    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 600; color: #111827">#{{orderCode}}</td>
+  </tr>
+  <tr>
+    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Số kiện hàng:</td>
+    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 600; color: #111827">{{subOrderCount}} kiện hàng</td>
+  </tr>
+  <tr>
+    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Phương thức:</td>
+    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 600; color: #111827">{{paymentMethod}}</td>
+  </tr>
+  <tr>
+    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Hạn chót thanh toán:</td>
+    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 700; color: #b45309">{{expiresAt}}</td>
+  </tr>
+  <tr>
+    <td style="padding: 12px 16px; font-weight: 700; font-size: 15px; color: #111827">Tổng thanh toán:</td>
+    <td align="right" style="padding: 12px 16px; font-weight: 800; font-size: 17px; color: #1E4D2B">{{grandTotal}}</td>
+  </tr>
+</table>
+
+<p style="margin: 0 0 24px; font-size: 13px; line-height: 20px; color: #b45309">
+  <em>* Lưu ý: Nếu quá 15 phút chưa hoàn tất thanh toán, đơn hàng sẽ tự động hủy và số lượng tồn kho sẽ được hoàn trả lại cho Hợp tác xã.</em>
+</p>
+
+<!-- Nút CTA -->
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px">
+  <tr>
+    <td align="center" bgcolor="#1E4D2B" style="border-radius: 8px">
+      <a
+        href="{{ctaUrl}}"
+        style="
+          display: inline-block;
+          padding: 13px 28px;
+          font-size: 15px;
+          font-weight: 600;
+          color: #ffffff;
+          text-decoration: none;
+          border-radius: 8px;
+        "
+      >
+        Thanh toán đơn hàng ngay &rarr;
+      </a>
+    </td>
+  </tr>
+</table>
+
+<p style="margin: 0 0 4px; font-size: 13px; line-height: 18px; color: #8f959e">
+  Nếu nút bấm không hoạt động, bạn có thể dán đường dẫn sau vào trình duyệt:
+</p>
+<p style="margin: 0; font-size: 13px; line-height: 18px; word-break: break-all">
+  <a href="{{ctaUrl}}" style="color: #1E4D2B">{{ctaUrl}}</a>
+</p>
