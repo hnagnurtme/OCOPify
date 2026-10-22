@@ -157,6 +157,18 @@ Hai nguyên nhân đã gặp trong phiên này:
 |   8 | ~~Nối `/vendor/apply` vào router và chỉnh vỏ wizard theo Figma~~                             | **Xong 2026-10-22 (nhánh `refactor/ui`).** Logo giữa trang, `StepRail`, một `Card` cho mỗi bước, lối vào từ header storefront và lối ra từ trang trạng thái. "Đã có gian hàng" nay trả lời bằng một selector `selectHasActiveVendor`. Chi tiết: [DR-0020](../docs/ai/decisions/0020-vo-ngoai-wizard-dang-ky-htx.md)                                                                                                                                                                                                                                                                                                              |
 |   9 | ~~Sửa lệch giao diện luồng đăng ký HTX (21 lỗi, 12 bước)~~                                   | **Xong 2026-10-22 (nhánh `refactor/ui`).** 11 bước của [`plan/05`](05-vendor-onboarding-ui-fix.md) đã làm, kèm sửa upload cho người nộp chưa có nháp và xem trước ảnh. Hai câu còn mở đã đóng ở [DR-0022](../docs/ai/decisions/0022-anh-tai-lieu-ho-so-va-xac-nhan-mat-khau.md). Bucket public đã xử lý ở [DR-0023](../docs/ai/decisions/0023-ban-chup-quyet-dinh-ocop-va-bucket-private.md): môi trường thật cần `R2_MEDIA_PRIVATE_BUCKET_NAME` trước khi deploy, rồi chạy `pnpm --filter @repo/api storage:move-vendor-docs --apply`. Quyết định: [DR-0021](../docs/ai/decisions/0021-sua-lech-giao-dien-luong-dang-ky-htx.md) |
 
+**Đợt bốn mở ngày 2026-10-22 — bề mặt tự phục vụ của gian hàng.** Hai file plan, một lane mới
+`vendor-ops`:
+
+| #   | Việc                                                                                                                        | Ghi chú                                                                                                      |
+| :-- | :-------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| 10  | [`plan/06-vendor-selfserve.md`](06-vendor-selfserve.md) — voucher, trả lời đánh giá, hồ sơ cửa hàng, vá Sản phẩm & Kho      | Không cần bảng mới. §4.1 và §4.3 chạy được ngay; §4.2 chờ một migration RLS + trigger cho `products_reviews` |
+| 11  | [`plan/07-vendor-compliance-aftersales.md`](07-vendor-compliance-aftersales.md) — media gian hàng, chứng nhận ATTP, hậu mãi | Ba migration của lane `contract`. §2 đóng luôn Q18 ("chờ lane `media`")                                      |
+
+Ba mục sidebar mà Figma `61:4211` vẽ — Tổng quan, Đơn hàng, Doanh số — **không** thuộc đợt bốn: cả
+ba đứng trên một domain chưa tồn tại (không bảng `orders`, không bảng payout, không module `orders`).
+Mười một câu hỏi mở Q21–Q31 ở `docs/ai/LANES.md` §3.
+
 ---
 
 ## 7. Mẹo vận hành cho phiên sau

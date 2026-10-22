@@ -2,7 +2,7 @@
 title: Bảng lane
 description: Bảng sống — ai giữ lane nào, trạng thái, cái đang chặn, câu hỏi mở
 status: living
-updated: 2026-10-16
+updated: 2026-10-22
 owner: Solution Architecture
 ---
 
@@ -77,6 +77,14 @@ owner: Solution Architecture
 | `admin-vendors`  | Opus 5      | `feat/lane-admin-vendors`  | Pha A xong, chờ pha B               | [`plan/03-admin-vendors.md`](../../plan/03-admin-vendors.md)   | Bảy câu hỏi chốt ở [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md); backend không phải sửa gì; `apiClient.patch` đã thêm                                                                                                                                           | —                                                                                                                                |
 | `admin-users`    | Opus 5      | `feat/lane-admin-users`    | Pha A xong, chờ pha B               | [`plan/04-admin-users.md`](../../plan/04-admin-users.md)       | Bảy câu hỏi chốt ở [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md); **không cần migration** — `users_access_policy` đã có nhánh `admin` ở cả `USING` và `WITH CHECK`                                                                                           | —                                                                                                                                |
 
+Đợt bốn — một lane mở ngày 2026-10-22, nhánh gốc nay là `feat/vendor-implement` (không còn `feat/vendor-admin`):
+
+| Lane         | Chủ (model) | Nhánh                  | Trạng thái                    | Plan                                                                                                                   | Việc tiếp theo                                                               | Chặn bởi                                                                                                                                                                                                                                             |
+| :----------- | :---------- | :--------------------- | :---------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-ops` | chưa giao   | `feat/lane-vendor-ops` | Plan xong, chưa ai nhận pha B | [`plan/06`](../../plan/06-vendor-selfserve.md) đợt 1, [`plan/07`](../../plan/07-vendor-compliance-aftersales.md) đợt 2 | Đợt 1 §4.1 voucher và §4.3 hồ sơ cửa hàng chạy được ngay, không phụ thuộc gì | **`contract`**: RLS + trigger cho `products_reviews` (chặn `plan/06` §4.2); `media_assets.vendor_id` + RLS, bảng `vendor_certifications`, bảng `support_tickets` (chặn cả `plan/07`). **`ui-foundation`**: 5 route + nhãn `nav.json` ở cả hai locale |
+
+Việc giao thêm cho `vendor-catalog` ở đợt bốn (`plan/06` §4.4): sáu ô quy cách vào form biến thể (cột đã có từ migration `0019`), bật/tắt bán theo lô bằng n request song song (DR-0012 Q14), tách `Lưu bản nháp` khỏi `Gửi duyệt`. Nút `Nhập file` **không** vào đợt này — xem §3 Q24.
+
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
 ---
@@ -121,6 +129,25 @@ Câu 4 và câu 5 đã chốt ngày 2026-10-17 và đã thi công. Còn một c�
 | Q18      | Gian hàng khai chứng nhận OCOP bằng tài liệu nào?                               | Chờ lane `media` | Đúng như khảo sát: `CreateProductCertificationSchema` buộc `documentAssetId`, `ProductCertificationService.createCertification` đòi asset `PRIVATE` + `VERIFIED`, mà `media_assets_access_policy` (`drizzle/0003_medical_micromax.sql:115-130`) chỉ có nhánh `admin` và `public` và `AdminMediaController` gác `manage all`. Endpoint 13 và endpoint 9 **giữ nguyên không bật**. Mở bề mặt vendor cho `media` là một lane riêng; hạ chốt kiểm asset để cho chạy thì không |
 | Q19      | `categories` và `provinces` có cần nhánh RLS `vendor`?                          | Đã chốt          | **Đã mở** bằng migration `0020`: `regions`, `provinces` và `categories` có nhánh đọc cho mode `vendor` (chỉ `USING`; `admin` vẫn là mode duy nhất ghi). `validateReferences` đã bật lại trên đường tạo và sửa sản phẩm của gian hàng, và chi tiết sản phẩm trả tên ngành hàng, tên tỉnh thật                                                                                                                                                                              |
 | Q20      | `ProvinceSummary` không trả `id`, nên không màn nào đặt được `originProvinceId` | Đã chốt          | **Đã mở**: `ProvinceSummarySchema` thêm `id`, `toProvinceSummary` trả `prov.id`, `just contract` đã chạy (`generated.ts:1803-1811`). Đề xuất và lý do: [DR-0015](decisions/0015-provincesummary-thieu-id.md). Form tạo sản phẩm của `vendor-catalog` nay có `Select` tỉnh thật                                                                                                                                                                                            |
+
+Đợt bốn, pha A (2026-10-22). Mười một câu, **đã chốt hết** bằng hai DR, theo thẩm quyền người chủ
+phiên giao ("11 câu bạn quyết") — thẩm quyền đó ghi trong mục Bối cảnh của từng DR.
+
+| #   | Câu hỏi                                                          | Trạng thái | Chốt ra sao                                                                                                                            |
+| :-- | :--------------------------------------------------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| Q21 | Vai nào được sửa voucher của gian hàng?                          | Đã chốt    | [DR-0024](decisions/0024-be-mat-tu-phuc-vu-cua-gian-hang.md) — `OWNER` + `ADMIN` qua `can('update', 'Vendor')`; không thêm subject     |
+| Q22 | Voucher có cần cột nguồn tài trợ không?                          | Đã chốt    | DR-0024 — không. `Tự tài trợ (HTX)` là chuỗi locale cố định                                                                            |
+| Q23 | Huy hiệu cạnh tên gian hàng lấy từ cột nào?                      | Đã chốt    | DR-0024 — `is_active AND operational_status = 'READY_FOR_SALE'`, nhãn **"Đang hoạt động"**; "Đã xác minh" để dành cho chứng nhận ATTP  |
+| Q24 | Nút `Nhập file`: phạm vi và hành vi khi có dòng sai?             | Đã chốt    | DR-0024 — không vào đợt bốn. Khi làm: CSV, khoá `sku`, chỉ sửa tồn kho và giá, tối đa 1.000 dòng, một dòng sai thì từ chối cả tệp      |
+| Q25 | Huy hiệu `☆ OCOP 5 Sao` ở cấp gian hàng lấy từ đâu?              | Đã chốt    | DR-0024 — truy vấn dẫn xuất `MAX(star_rating)` trên chứng nhận `VERIFIED` còn hạn của sản phẩm đang `PUBLISHED`; không phải cột        |
+| Q26 | Cô lập `media_assets` theo người tạo hay theo gian hàng?         | Đã chốt    | [DR-0025](decisions/0025-media-gian-hang-chung-nhan-attp-va-phieu-ho-tro.md) — cột `vendor_id` nullable, `ON DELETE RESTRICT`          |
+| Q27 | Logo gian hàng có qua duyệt của sàn không?                       | Đã chốt    | DR-0025 — không, logo và ảnh bìa vào thẳng `PUBLISHED`; tài liệu chứng nhận vào `PENDING` + bucket private. Bảng ánh xạ `purpose` ở DR |
+| Q28 | Ngưỡng "chứng nhận sắp hết hạn" là bao nhiêu ngày?               | Đã chốt    | DR-0025 — 30 ngày, hằng số đặt ở backend                                                                                               |
+| Q29 | Chứng nhận cơ sở có liên kết tới từng sản phẩm không?            | Đã chốt    | DR-0025 — không có bảng nối. Giấy ATTP phủ mọi sản phẩm của cơ sở                                                                      |
+| Q30 | Khách chưa đăng nhập có mở được phiếu hỗ trợ không?              | Đã chốt    | DR-0025 — không. `customer_user_id` là `NOT NULL`, chạy qua `runAsCustomer`                                                            |
+| Q31 | Phiếu `ESCALATED` thì gian hàng còn thấy và còn nhắn được không? | Đã chốt    | DR-0025 — còn cả hai. Thứ bị khoá là quyền chuyển phiếu ra khỏi `ESCALATED`                                                            |
+
+Q18 ("Gian hàng khai chứng nhận OCOP bằng tài liệu nào?", trạng thái cũ: chờ lane `media`) được `plan/07` §2 trả lời: bề mặt media cho gian hàng, giao cho lane `contract` vì nó đi kèm migration RLS. Q18 chuyển sang **chờ thi công**, không còn chờ một lane chưa tồn tại.
 
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
@@ -385,6 +412,12 @@ giao module đó cho lane `contract`. Ba món:
    (`vendors.response.ts:50`). Hệ quả: `openapi.json` trả `string`, nên frontend phải hẹp kiểu bằng
    `VENDOR_OPERATIONAL_STATUSES.find(...)`; dùng `as` ở đó là vi phạm rule 12 §I.3. Sửa nó **là** đổi
    hợp đồng API, nên lane `contract` phải viết DR riêng.
+
+**Đợt bốn chạm module này nhưng không nhận lại nó.** Lane `vendor-ops` (`plan/06`, `plan/07`) chỉ
+tạo file mới — `vendor-vouchers.*`, `vendor-profile.*`, `vendor-certifications.*`,
+`admin-vendor-certifications.controller.ts` — và **không** thêm truy vấn vào `vendors.repository.ts`.
+Sáu file hiện có vẫn của `contract` cho tới khi ba món trên trả xong. `vendors.module.ts` là file
+hội tụ của hai lane: `contract` merge trước, `vendor-ops` rebase rồi mới thêm provider.
 
 ---
 

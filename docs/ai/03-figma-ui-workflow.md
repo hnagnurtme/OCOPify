@@ -2,7 +2,7 @@
 title: Quy trình Figma → component
 description: Bảy bước từ một node Figma tới component đạt lint-ui, và bảng quy đổi token
 status: stable
-updated: 2026-10-16
+updated: 2026-10-22
 owner: Solution Architecture
 ---
 
@@ -47,6 +47,17 @@ Section `Vendor` — tìm thấy ở pha A của lane `vendor-catalog` (2026-10-
 | Tạo sản phẩm            | `497:41555` |
 | Quản lý chứng nhận OCOP | `497:42506` |
 | Mobile — Sản phẩm & Kho | `659:45398` |
+
+Đợt bốn (2026-10-22) khảo sát lại cùng section `61:4211` và tìm thấy thêm sáu màn mà bảng trên
+chưa có node riêng: Tổng quan, Đơn hàng, Doanh số, Thiết lập ưu đãi, Chăm sóc khách hàng, Hồ sơ sao
+& ATTP, cộng bản mobile của chúng. **Node id của sáu màn này chưa xác định**, và lý do đáng ghi lại
+để người sau không mất lượt gọi: `mcp__figma__get_figma_data` trên `61:4211` trả ~595 KB và đặt tên
+phần tử con bằng id tổng hợp dạng `EL-39018b3f`, **không** phải node id thật — chỉ khối `COMPONENTS`
+ở cuối mới mang id dạng `181:1355`. Muốn node id của từng màn thì gọi `get_metadata`, không gọi
+`get_figma_data`.
+
+Đến khi có node id, `plan/06` và `plan/07` neo vào Figma bằng chuỗi văn bản nguyên văn
+(`TRASUOI15`, `Vé hoàn & RTO`, `Nộp hồ sơ gia hạn`) thay vì node id — kém tiện hơn nhưng không sai.
 
 Hai màn của đợt ba **không có** trong file design: quản gian hàng trên bề mặt admin, và quản lý người dùng. Dựng từ primitive đã có, không bịa ra là Figma có (DR-0011, DR-0013).
 
