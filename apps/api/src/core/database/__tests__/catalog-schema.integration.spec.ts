@@ -501,17 +501,23 @@ describe('catalog context permissions', () => {
   });
 
   /*
-   * `vendor` is no longer among the denied actors for three of these tables.
+   * `vendor` is no longer among the denied actors for four of these tables.
    * Migration 0020 gave the administrative map — regions, provinces, categories
    * — a read-only `vendor` branch, because a cooperative filling in the
    * category of its own product has to be able to list the categories, and
    * `validateReferences` reported every one of them as missing without it.
    *
-   * The other three stay closed in vendor mode: media assets are an admin
-   * surface (DR-0012 keeps it that way), and wards and banks are read through
+   * Migration 0025 added the fourth: a shop reads its own assets by
+   * `vendor_id`, plus whatever the storefront already shows to anyone, so that
+   * a platform-uploaded logo stays visible on the shop's own settings screen.
+   * The fixture's eligible row is PUBLIC/PUBLISHED, so it falls in that second
+   * branch. Writing is still refused — the WITH CHECK branch only accepts a
+   * PENDING, PRIVATE row owned by the shop.
+   *
+   * The other two stay closed in vendor mode: wards and banks are read through
    * the public onboarding endpoints.
    */
-  const vendorReadableTables = ['regions', 'provinces', 'categories'] as const;
+  const vendorReadableTables = ['regions', 'provinces', 'categories', 'media_assets'] as const;
   const vendorContext: AccessContext = { accessMode: 'vendor', vendorId: randomUUID() };
 
   describe('vendor context', () => {

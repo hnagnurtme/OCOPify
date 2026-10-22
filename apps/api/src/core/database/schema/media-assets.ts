@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { users } from './users.js';
+import { vendors } from './vendors.js';
 
 export type MediaAssetVisibility = 'PUBLIC' | 'PRIVATE';
 
@@ -35,6 +36,17 @@ export const mediaAssets = pgTable(
     visibility: text('visibility').$type<MediaAssetVisibility>().notNull().default('PRIVATE'),
 
     status: text('status').$type<MediaAssetStatus>().notNull().default('PENDING'),
+    /*
+     * The shop that owns the asset, or NULL for an asset the platform created.
+     * Isolation follows the organisation, not the person who uploaded: a STAFF
+     * member who leaves must not take the cooperative's logo with them
+     * (DR-0025 Q26). The server sets it from `app.vendor_id`; no client sends
+     * it.
+     */
+    vendorId: uuid('vendor_id').references((): AnyPgColumn => vendors.id, {
+      onDelete: 'restrict',
+    }),
+
     createdByUserId: uuid('created_by_user_id')
       .notNull()
       .references((): AnyPgColumn => users.id, {
@@ -91,6 +103,10 @@ export const mediaAssets = pgTable(
     check('ck_media_assets_storage_key', sql`length(btrim(${table.storageKey})) > 0`),
 
     index('idx_media_assets_created_by_user_id').on(table.createdByUserId),
+
+    index('idx_media_assets_vendor_id')
+      .on(table.vendorId)
+      .where(sql`${table.vendorId} IS NOT NULL`),
 
     index('idx_media_assets_public')
       .on(table.visibility, table.status, table.id)

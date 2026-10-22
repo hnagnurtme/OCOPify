@@ -77,7 +77,7 @@ export function UserMenu() {
           <img
             src={user.avatarUrl}
             alt={user.fullName}
-            className="size-5 rounded-full object-cover"
+            className="rounded-pill size-5 object-cover"
           />
         ) : (
           <UserRound className="text-muted-foreground size-4" aria-hidden="true" />

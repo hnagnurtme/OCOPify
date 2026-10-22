@@ -19,6 +19,8 @@ export interface NumberFieldProps extends Omit<
   unit?: string | undefined;
   /** A target range or a measuring instruction, under the control. */
   hint?: string | undefined;
+  /** Draws the asterisk on the label and marks the control required. */
+  isRequired?: boolean;
   /**
    * Live per-field feedback — a lucide icon plus nothing else. The runner shows
    * it the moment a reading leaves the field, so a bad temperature is caught at
@@ -40,6 +42,7 @@ export function NumberField({
   size = 'md',
   unit,
   hint,
+  isRequired = false,
   status,
   className,
   ...props
@@ -59,13 +62,18 @@ export function NumberField({
 
   return (
     <div className="w-full space-y-1.5">
-      {label === undefined ? null : <Label htmlFor={fieldId}>{label}</Label>}
+      {label === undefined ? null : (
+        <Label htmlFor={fieldId} isRequired={isRequired}>
+          {label}
+        </Label>
+      )}
       <div className="relative">
         <input
           id={fieldId}
           type="number"
           inputMode="decimal"
           aria-invalid={hasError}
+          aria-required={isRequired}
           aria-describedby={describedBy}
           className={cn(
             FIELD_BASE,

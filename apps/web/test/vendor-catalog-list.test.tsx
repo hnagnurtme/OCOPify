@@ -121,7 +121,7 @@ describe('VendorProductsPage — six table states', () => {
     renderWithProviders(<VendorProductsPage />);
     await screen.findByText('Trà xanh Shan Tuyết cổ thụ');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Đang bán' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Đang bán/ }));
 
     // The whole point of `keepPreviousData`: the previous page stays readable
     // and is merely marked stale, instead of the table blanking.
@@ -158,6 +158,47 @@ describe('VendorProductsPage — six table states', () => {
 
     expect(await screen.findByText('Không tải được danh sách sản phẩm')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
+  });
+});
+
+describe('VendorProductsPage — the row as Figma draws it', () => {
+  beforeEach(() => {
+    resetHttpClientForTests();
+    signInAsVendorOwner();
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('shows the photo of a product that has one, and an empty square otherwise', async () => {
+    mockApi({
+      products: [
+        makeProduct({ primaryImageUrl: 'https://cdn.test/tra.jpg' }),
+        makeProduct({ id: 'product-2', name: 'Mật ong rừng', slug: 'mat-ong-rung' }),
+      ],
+    });
+    renderWithProviders(<VendorProductsPage />);
+
+    await screen.findByText('Trà xanh Shan Tuyết cổ thụ');
+
+    const images = screen.getAllByRole('presentation', { hidden: true });
+    expect(images.some((node) => node.getAttribute('src') === 'https://cdn.test/tra.jpg')).toBe(
+      true,
+    );
+    // The row without a photo keeps its square, so the column does not jump.
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+  });
+
+  it("sends the row's pencil to the full edit page, not to an overlay", async () => {
+    mockApi();
+    renderWithProviders(<VendorProductsPage />);
+
+    const edit = await screen.findByRole('link', {
+      name: 'Chỉnh sửa Trà xanh Shan Tuyết cổ thụ',
+    });
+    expect(edit).toHaveAttribute('href', '/vendor/products/product-1/edit');
   });
 });
 

@@ -20,12 +20,14 @@ export {
   IdentityCell,
   NumberCell,
   TextCell,
+  ThumbnailCell,
   type BadgeGroupCellProps,
   type BooleanCellProps,
   type DateTimeCellProps,
   type IdentityCellProps,
   type NumberCellProps,
   type TextCellProps,
+  type ThumbnailCellProps,
 } from './cells';
 export { ColumnVisibilityMenu, type ColumnVisibilityMenuProps } from './column-visibility-menu';
 export { DataTable, type DataTableProps, type DataTableState } from './data-table';

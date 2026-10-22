@@ -69,7 +69,7 @@ export function ProfileBanksPage() {
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+        <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
       </div>
     );
   }
@@ -82,41 +82,43 @@ export function ProfileBanksPage() {
       {/* 1. Credit / Debit Cards Section */}
       <section>
         <div className="flex items-center justify-between pb-3">
-          <h2 className="text-lg font-bold text-gray-900">{t('banks.creditCardSection')}</h2>
+          <h2 className="text-heading text-foreground font-bold">{t('banks.creditCardSection')}</h2>
           <button
             type="button"
             onClick={() => {
               setIsAddCardOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D2B] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534]"
+            className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover inline-flex items-center gap-1.5 px-4 py-2 font-medium transition-colors"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="size-4" />
             <span>{t('banks.addNewCard')}</span>
           </button>
         </div>
-        <div className="border-b border-gray-100" />
+        <div className="border-border border-b" />
 
         {cards.length === 0 ? (
-          <div className="py-10 text-center text-sm text-gray-500">{t('banks.noCards')}</div>
+          <div className="text-body text-muted-foreground py-10 text-center">
+            {t('banks.noCards')}
+          </div>
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {cards.map((card: UserPaymentCard) => (
               <div
                 key={card.id}
-                className="flex items-start justify-between rounded-md border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300"
+                className="rounded-control border-border hover:border-border-strong flex items-start justify-between border bg-white p-4 transition-colors"
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-                    <CreditCard className="h-5 w-5" />
+                  <div className="rounded-pill bg-primary-subtle text-primary flex size-10 shrink-0 items-center justify-center">
+                    <CreditCard className="size-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-gray-900">{card.cardBrand}</span>
-                      <span className="text-xs font-semibold text-gray-500">
+                      <span className="text-body text-foreground font-bold">{card.cardBrand}</span>
+                      <span className="text-label text-muted-foreground font-semibold">
                         {card.cardNumberMasked}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="text-label text-muted-foreground mt-1">
                       Hết hạn: {card.expiryDate} • {card.cardholderName}
                     </p>
                   </div>
@@ -132,7 +134,7 @@ export function ProfileBanksPage() {
                       last4: card.last4,
                     });
                   }}
-                  className="p-1 text-sm font-medium text-blue-600 transition-colors hover:text-blue-800"
+                  className="text-body text-info hover:text-info p-1 font-medium transition-colors"
                   title={t('banks.delete')}
                 >
                   {t('banks.delete')}
@@ -146,46 +148,52 @@ export function ProfileBanksPage() {
       {/* 2. Bank Accounts Section */}
       <section>
         <div className="flex items-center justify-between pb-3">
-          <h2 className="text-lg font-bold text-gray-900">{t('banks.bankAccountSection')}</h2>
+          <h2 className="text-heading text-foreground font-bold">
+            {t('banks.bankAccountSection')}
+          </h2>
           <button
             type="button"
             onClick={() => {
               setIsAddBankOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D2B] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534]"
+            className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover inline-flex items-center gap-1.5 px-4 py-2 font-medium transition-colors"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="size-4" />
             <span>{t('banks.addNewBank')}</span>
           </button>
         </div>
-        <div className="border-b border-gray-100" />
+        <div className="border-border border-b" />
 
         {bankAccounts.length === 0 ? (
-          <div className="py-10 text-center text-sm text-gray-500">{t('banks.noBanks')}</div>
+          <div className="text-body text-muted-foreground py-10 text-center">
+            {t('banks.noBanks')}
+          </div>
         ) : (
           <div className="mt-4 space-y-3">
             {bankAccounts.map((bank: UserBankAccount) => (
               <div
                 key={bank.id}
-                className="flex items-center justify-between rounded-md border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300"
+                className="rounded-control border-border hover:border-border-strong flex items-center justify-between border bg-white p-4 transition-colors"
               >
                 <div className="flex items-center gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-100 bg-red-50 text-xs font-bold text-red-600">
+                  <div className="rounded-pill border-destructive-border bg-destructive-light text-label text-destructive flex size-11 shrink-0 items-center justify-center border font-bold">
                     {bank.bankCode ? bank.bankCode.slice(0, 3) : 'NH'}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-gray-900">
+                      <span className="text-body text-foreground font-bold">
                         {bank.bankName || bank.bankCode}
                       </span>
                       {bank.isDefault && (
-                        <span className="rounded bg-[#1E4D2B] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="bg-primary text-caption text-primary-foreground rounded px-1.5 py-0.5 font-bold">
                           {t('banks.defaultBadge')}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs text-gray-500">{bank.accountHolderName}</p>
-                    <p className="mt-0.5 font-mono text-xs text-gray-500">
+                    <p className="text-label text-muted-foreground mt-0.5">
+                      {bank.accountHolderName}
+                    </p>
+                    <p className="text-label text-muted-foreground mt-0.5 font-mono">
                       {bank.accountNumberMasked}
                       {bank.branchName ? ` • ${bank.branchName}` : ''}
                     </p>
@@ -200,7 +208,7 @@ export function ProfileBanksPage() {
                         handleSetDefaultBank(bank);
                       }}
                       disabled={setDefaultBankMutation.isPending}
-                      className="rounded border border-gray-200 px-3 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                      className="border-border text-label text-foreground-secondary hover:bg-muted rounded border px-3 py-1 font-medium transition-colors"
                     >
                       {t('banks.setDefault')}
                     </button>
@@ -215,7 +223,7 @@ export function ProfileBanksPage() {
                         last4: bank.last4,
                       });
                     }}
-                    className="text-sm font-medium text-blue-600 transition-colors hover:text-blue-800"
+                    className="text-body text-info hover:text-info font-medium transition-colors"
                   >
                     {t('banks.delete')}
                   </button>

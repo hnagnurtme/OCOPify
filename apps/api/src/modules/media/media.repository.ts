@@ -21,6 +21,8 @@ export interface InsertMediaAssetParams {
   visibility: MediaAssetVisibility;
   status: MediaAssetStatus;
   createdByUserId: string;
+  /** The owning shop, or undefined for an asset the platform created. */
+  vendorId?: string | undefined;
 }
 
 @Injectable()
@@ -73,6 +75,7 @@ export class MediaRepository {
         visibility: params.visibility,
         status: params.status,
         createdByUserId: params.createdByUserId,
+        vendorId: params.vendorId ?? null,
       })
       .returning();
 

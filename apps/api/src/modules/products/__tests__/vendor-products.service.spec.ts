@@ -103,6 +103,7 @@ describe('VendorProductsService', () => {
       findVariantsByProductId: vi.fn().mockResolvedValue([]),
       findVariantsByProductIds: vi.fn().mockResolvedValue([]),
       findImagesByProductId: vi.fn().mockResolvedValue([]),
+      findPrimaryImagesByProductIds: vi.fn().mockResolvedValue([]),
       findCertificationsByProductId: vi.fn().mockResolvedValue([]),
       findAllForVendor: vi.fn().mockResolvedValue({ items: [], total: 0 }),
       countVendorCatalogStats: vi

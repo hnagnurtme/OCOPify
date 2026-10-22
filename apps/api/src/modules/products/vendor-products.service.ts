@@ -31,6 +31,7 @@ import {
 } from './errors/product.errors.js';
 import { readProductDetail } from './product-detail.reader.js';
 import {
+  buildPublicImage,
   toAdminProductVariant,
   toVendorProductCertification,
   toVendorProductSummary,
@@ -38,6 +39,7 @@ import {
   type AdminProductVariant,
   type ProductEntity,
   type ProductVariantEntity,
+  type PublicImage,
   type VendorCatalogStats,
   type VendorProductCertification,
   type VendorProductSummary,
@@ -116,10 +118,9 @@ export class VendorProductsService {
 
     return this.txManager.runInRequestContext(async (tx) => {
       const { items, total } = await this.repo.findAllForVendor(vendorId, dto, tx);
-      const variants = await this.repo.findVariantsByProductIds(
-        items.map((row) => row.product.id),
-        tx,
-      );
+      const productIds = items.map((row) => row.product.id);
+      const variants = await this.repo.findVariantsByProductIds(productIds, tx);
+      const images = await this.repo.findPrimaryImagesByProductIds(productIds, tx);
       const stats = await this.repo.countVendorCatalogStats(vendorId, tx);
 
       const byProduct = new Map<string, ProductVariantEntity[]>();
@@ -129,8 +130,29 @@ export class VendorProductsService {
         byProduct.set(variant.productId, bucket);
       }
 
+      /* One signed URL per product, built here and not in the mapper: the
+         mapper has no storage provider, and a row without an asset keeps
+         `null` rather than an empty string. */
+      const imageByProduct = new Map<string, PublicImage | null>();
+      for (const image of images) {
+        imageByProduct.set(
+          image.productId,
+          buildPublicImage(
+            image.asset,
+            image.asset ? this.storage.getPublicUrl(image.asset.storageKey) : undefined,
+            image.altText ?? '',
+          ),
+        );
+      }
+
       return {
-        items: items.map((row) => toVendorProductSummary(row, byProduct.get(row.product.id) ?? [])),
+        items: items.map((row) =>
+          toVendorProductSummary(
+            row,
+            byProduct.get(row.product.id) ?? [],
+            imageByProduct.get(row.product.id) ?? null,
+          ),
+        ),
         meta: {
           page: dto.page,
           limit: dto.limit,

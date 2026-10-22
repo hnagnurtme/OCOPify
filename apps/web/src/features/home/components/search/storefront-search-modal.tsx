@@ -4,12 +4,12 @@ import {
   Coffee,
   Flame,
   FlaskConical,
-  Gift,
   LayoutGrid,
   Lightbulb,
   QrCode,
   Search,
   Sparkles,
+  Star,
   Utensils,
   X,
 } from 'lucide-react';
@@ -31,28 +31,23 @@ export interface StorefrontSearchModalProps {
 const CATEGORY_PALETTES = [
   {
     icon: Coffee,
-    bgClass: 'bg-[#E8F5E9] border-[#C8E6C9] text-[#1E4D2B]',
-    iconBg: 'bg-white text-[#1E4D2B]',
+    bgClass: 'bg-primary-subtle border-primary-light text-primary',
+    iconBg: 'bg-card text-primary',
   },
   {
     icon: FlaskConical,
-    bgClass: 'bg-[#FFF8E1] border-[#FFECB3] text-[#B78103]',
-    iconBg: 'bg-white text-[#B78103]',
+    bgClass: 'bg-ocop-star-light border-ocop-star text-ocop-star-foreground',
+    iconBg: 'bg-card text-ocop-star-foreground',
   },
   {
     icon: Sparkles,
-    bgClass: 'bg-[#E0F2F1] border-[#B2DFDB] text-[#00695C]',
-    iconBg: 'bg-white text-[#00695C]',
+    bgClass: 'bg-info-light border-info-border text-info',
+    iconBg: 'bg-card text-info',
   },
   {
     icon: Utensils,
-    bgClass: 'bg-[#FFF3E0] border-[#FFE0B2] text-[#E65100]',
-    iconBg: 'bg-white text-[#E65100]',
-  },
-  {
-    icon: Gift,
-    bgClass: 'bg-[#FCE4EC] border-[#F8BBD0] text-[#C2185B]',
-    iconBg: 'bg-white text-[#C2185B]',
+    bgClass: 'bg-terracotta-light border-terracotta text-terracotta',
+    iconBg: 'bg-card text-terracotta',
   },
 ];
 
@@ -62,8 +57,8 @@ function getCategoryPalette(index: number) {
   return (
     match ?? {
       icon: Coffee,
-      bgClass: 'bg-[#E8F5E9] border-[#C8E6C9] text-[#1E4D2B]',
-      iconBg: 'bg-white text-[#1E4D2B]',
+      bgClass: 'bg-primary-subtle border-primary-light text-primary',
+      iconBg: 'bg-white text-primary',
     }
   );
 }
@@ -173,12 +168,12 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
       <div className="fixed inset-0 bg-transparent" onClick={onClose} aria-hidden="true" />
 
       {/* Main Search Modal Box */}
-      <div className="animate-in fade-in zoom-in-95 relative z-10 w-full max-w-4xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl duration-150">
+      <div className="animate-in fade-in zoom-in-95 rounded-overlay border-border shadow-overlay relative z-10 w-full max-w-4xl overflow-hidden border bg-white duration-150">
         {/* 1. Header Search Bar matching Figma Frame 424:22268 */}
-        <div className="border-b border-gray-100 p-4 sm:p-5">
+        <div className="border-border border-b p-4 sm:p-5">
           <form onSubmit={handleSubmit} className="flex items-center gap-3">
-            <div className="shadow-2xs flex flex-1 items-center rounded-xl border-2 border-[#1E4D2B] bg-white px-3.5 py-2.5 transition-all focus-within:ring-2 focus-within:ring-[#1E4D2B]/20">
-              <Search className="mr-3 h-5 w-5 shrink-0 text-gray-400" />
+            <div className="shadow-2xs rounded-overlay border-primary focus-within:ring-ring/20 flex flex-1 items-center border-2 bg-white px-3.5 py-2.5 transition-all focus-within:ring-2">
+              <Search className="text-foreground-disabled mr-3 size-5 shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
@@ -187,7 +182,7 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                   setQuery(e.target.value);
                 }}
                 placeholder={t('searchModal.placeholder')}
-                className="w-full text-xs text-gray-900 outline-none placeholder:text-gray-400 sm:text-sm"
+                className="text-label text-foreground placeholder:text-foreground-disabled sm:text-body w-full outline-none"
               />
               {query && (
                 <button
@@ -195,19 +190,19 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                   onClick={() => {
                     setQuery('');
                   }}
-                  className="mr-2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                  className="rounded-pill text-foreground-disabled hover:bg-muted hover:text-muted-foreground mr-2 p-1"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="size-4" />
                 </button>
               )}
               {/* Integrated OCOP QR Scanner button inside input */}
               <Link
                 to="/catalog?verify=qr"
                 onClick={onClose}
-                className="flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-700 transition-colors hover:border-[#1E4D2B] hover:text-[#1E4D2B]"
+                className="rounded-surface border-border bg-muted text-label text-foreground-secondary hover:border-primary hover:text-primary flex items-center gap-1 border px-2.5 py-1 font-semibold transition-colors"
                 title="Quét mã QR OCOP"
               >
-                <QrCode className="h-4 w-4" />
+                <QrCode className="size-4" />
                 <span className="hidden sm:inline">Quét QR</span>
               </Link>
             </div>
@@ -216,10 +211,10 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+              className="rounded-overlay text-foreground-disabled hover:bg-muted hover:text-foreground-secondary p-2 transition-colors"
               aria-label="Đóng tìm kiếm"
             >
-              <X className="h-6 w-6" />
+              <X className="size-6" />
             </button>
           </form>
         </div>
@@ -229,24 +224,26 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
           {query.trim().length > 0 ? (
             /* Live suggestions view */
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
+              <div className="border-border flex items-center justify-between border-b pb-2">
+                <span className="text-label text-foreground-secondary font-bold uppercase tracking-wider">
                   {t('searchModal.suggestionsTitle')}
                 </span>
-                <span className="text-xs text-gray-400">{searchResults.length} kết quả</span>
+                <span className="text-label text-foreground-disabled">
+                  {searchResults.length} kết quả
+                </span>
               </div>
 
               {isLoading ? (
                 <div className="flex h-36 items-center justify-center">
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#1E4D2B] border-t-transparent" />
+                  <div className="rounded-pill border-primary size-6 animate-spin border-2 border-t-transparent" />
                 </div>
               ) : searchResults.length === 0 ? (
                 <div className="py-10 text-center">
-                  <Search className="mx-auto mb-2 h-8 w-8 text-gray-300" />
-                  <p className="text-sm text-gray-500">{t('searchModal.noResults')}</p>
+                  <Search className="text-foreground-disabled mx-auto mb-2 size-8" />
+                  <p className="text-body text-muted-foreground">{t('searchModal.noResults')}</p>
                 </div>
               ) : (
-                <div className="divide-y divide-gray-100">
+                <div className="divide-border divide-y">
                   {searchResults.map((item) => {
                     const thumbObj =
                       item.thumbnail &&
@@ -269,10 +266,10 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                           addSearch(item.name);
                           onClose();
                         }}
-                        className="group flex items-center justify-between gap-4 py-3 transition-colors hover:bg-emerald-50/30"
+                        className="hover:bg-primary-subtle/30 group flex items-center justify-between gap-4 py-3 transition-colors"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md border border-gray-200 bg-slate-50">
+                          <div className="rounded-control border-border bg-muted relative size-12 shrink-0 overflow-hidden border">
                             {thumbObj?.url ? (
                               <img
                                 src={thumbObj.url}
@@ -280,18 +277,19 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                                 className="h-full w-full object-cover transition-transform group-hover:scale-105"
                               />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
+                              <div className="text-label text-foreground-disabled flex h-full w-full items-center justify-center">
                                 OCOP
                               </div>
                             )}
                           </div>
                           <div>
-                            <p className="line-clamp-1 text-sm font-semibold text-gray-900 group-hover:text-[#1E4D2B]">
+                            <p className="text-body text-foreground group-hover:text-primary line-clamp-1 font-semibold">
                               {item.name}
                             </p>
-                            <div className="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
-                              <span className="py-0.2 rounded border border-amber-200 bg-amber-50 px-1.5 text-[10px] font-bold text-amber-700">
-                                ★ {item.ocopStarRating} Sao
+                            <div className="text-label text-muted-foreground mt-0.5 flex items-center gap-2">
+                              <span className="py-0.2 border-ocop-star bg-ocop-star-light text-caption text-ocop-star-foreground inline-flex items-center gap-1 rounded border px-1.5 font-bold">
+                                <Star className="size-3" aria-hidden="true" />
+                                {item.ocopStarRating} Sao
                               </span>
                               <span>{item.vendor.displayName}</span>
                               {originObj?.provinceName && (
@@ -305,7 +303,7 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                         </div>
 
                         <div className="text-right">
-                          <p className="text-sm font-bold text-[#1E4D2B]">
+                          <p className="text-body text-primary font-bold">
                             {formatVnd(item.priceMinor)}
                           </p>
                         </div>
@@ -317,12 +315,12 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                     <button
                       type="button"
                       onClick={handleSubmit}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E4D2B] hover:underline"
+                      className="text-label text-primary inline-flex items-center gap-1.5 font-bold hover:underline"
                     >
                       <span>
                         {t('searchModal.viewAllResults')} &ldquo;{query}&rdquo;
                       </span>
-                      <ArrowUpRight className="h-4 w-4" />
+                      <ArrowUpRight className="size-4" />
                     </button>
                   </div>
                 </div>
@@ -336,15 +334,15 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                 <section>
                   <div className="flex items-center justify-between pb-3">
                     <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-gray-500" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                      <Clock className="text-muted-foreground size-4" />
+                      <h3 className="text-label text-foreground font-bold uppercase tracking-wider">
                         {t('searchModal.recentTitle')}
                       </h3>
                     </div>
                     <button
                       type="button"
                       onClick={clearSearches}
-                      className="text-xs font-medium text-gray-400 transition-colors hover:text-gray-700"
+                      className="text-label text-foreground-disabled hover:text-foreground-secondary font-medium transition-colors"
                     >
                       {t('searchModal.clearAll')}
                     </button>
@@ -354,14 +352,14 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                     {recentSearches.map((term) => (
                       <div
                         key={term}
-                        className="group inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 transition-all hover:border-gray-300 hover:bg-gray-50"
+                        className="rounded-pill border-border text-label text-foreground-secondary hover:border-border-strong hover:bg-muted group inline-flex items-center gap-1.5 border bg-white px-3 py-1.5 transition-all"
                       >
                         <button
                           type="button"
                           onClick={() => {
                             handleSelectKeyword(term);
                           }}
-                          className="font-medium hover:text-[#1E4D2B]"
+                          className="hover:text-primary font-medium"
                         >
                           {term}
                         </button>
@@ -371,10 +369,10 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                             e.stopPropagation();
                             removeSearch(term);
                           }}
-                          className="rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-600"
+                          className="rounded-pill text-foreground-disabled hover:bg-sunken hover:text-muted-foreground p-0.5 transition-colors"
                           aria-label={`Xóa ${term}`}
                         >
-                          <X className="h-3 w-3" />
+                          <X className="size-3" />
                         </button>
                       </div>
                     ))}
@@ -386,12 +384,12 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
               <section>
                 <div className="flex items-center justify-between pb-3">
                   <div className="flex items-center gap-2">
-                    <Flame className="h-4 w-4 text-orange-500" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                    <Flame className="text-terracotta size-4" />
+                    <h3 className="text-label text-foreground font-bold uppercase tracking-wider">
                       {t('searchModal.trendingTitle')}
                     </h3>
                   </div>
-                  <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                  <span className="rounded-pill border-primary-light bg-primary-subtle text-caption text-primary border px-2.5 py-0.5 font-medium">
                     {t('searchModal.updatedBadge')}
                   </span>
                 </div>
@@ -399,7 +397,7 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                 {isTrendingLoading ? (
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                     {SKELETON_TRENDING_KEYS.map((key) => (
-                      <div key={key} className="h-12 animate-pulse rounded-xl bg-gray-100" />
+                      <div key={key} className="rounded-overlay bg-muted h-12 animate-pulse" />
                     ))}
                   </div>
                 ) : (
@@ -413,30 +411,30 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                           onClick={() => {
                             handleSelectKeyword(item.keyword);
                           }}
-                          className="group flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 text-left transition-all hover:border-[#1E4D2B] hover:bg-emerald-50/20"
+                          className="rounded-overlay border-border hover:border-primary hover:bg-primary-subtle/20 group flex items-center justify-between border bg-white p-3 text-left transition-all"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             <span
                               className={cn(
-                                'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold',
+                                'rounded-control text-label flex size-6 shrink-0 items-center justify-center font-bold',
                                 isTop1
-                                  ? 'bg-orange-500 text-white'
-                                  : 'bg-gray-100 text-gray-700 group-hover:bg-[#1E4D2B] group-hover:text-white',
+                                  ? 'bg-terracotta text-white'
+                                  : 'bg-muted text-foreground-secondary group-hover:bg-primary group-hover:text-primary-foreground',
                               )}
                             >
                               {item.rank}
                             </span>
-                            <span className="truncate text-xs font-semibold text-gray-900 group-hover:text-[#1E4D2B]">
+                            <span className="text-label text-foreground group-hover:text-primary truncate font-semibold">
                               {item.keyword}
                             </span>
                           </div>
 
                           {item.growth ? (
-                            <span className="ml-2 shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            <span className="bg-primary-subtle text-caption text-primary ml-2 shrink-0 rounded px-1.5 py-0.5 font-bold">
                               {item.growth}
                             </span>
                           ) : (
-                            <ArrowUpRight className="ml-2 h-4 w-4 shrink-0 text-gray-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#1E4D2B]" />
+                            <ArrowUpRight className="text-foreground-disabled group-hover:text-primary ml-2 size-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                           )}
                         </button>
                       );
@@ -448,8 +446,8 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
               {/* Section 3: Khám phá theo danh mục OCOP từ DB matching Figma 424:22106 */}
               <section>
                 <div className="flex items-center gap-2 pb-3">
-                  <LayoutGrid className="h-4 w-4 text-[#1E4D2B]" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                  <LayoutGrid className="text-primary size-4" />
+                  <h3 className="text-label text-foreground font-bold uppercase tracking-wider">
                     {t('searchModal.categoriesTitle')}
                   </h3>
                 </div>
@@ -457,7 +455,7 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                 {isCategoriesLoading ? (
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
                     {SKELETON_CATEGORY_KEYS.map((key) => (
-                      <div key={key} className="h-24 animate-pulse rounded-xl bg-gray-100" />
+                      <div key={key} className="rounded-overlay bg-muted h-24 animate-pulse" />
                     ))}
                   </div>
                 ) : (
@@ -473,19 +471,19 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                             handleSelectCategory(cat.slug);
                           }}
                           className={cn(
-                            'group flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4 text-center transition-all hover:scale-[1.02] active:scale-[0.98]',
+                            'rounded-overlay group flex flex-col items-center justify-center gap-2.5 border p-4 text-center transition-all hover:scale-[1.02] active:scale-[0.98]',
                             palette.bgClass,
                           )}
                         >
                           <div
                             className={cn(
-                              'shadow-2xs flex h-10 w-10 items-center justify-center rounded-full transition-transform group-hover:scale-110',
+                              'shadow-2xs rounded-pill flex size-10 items-center justify-center transition-transform group-hover:scale-110',
                               palette.iconBg,
                             )}
                           >
-                            <IconComponent className="h-5 w-5" />
+                            <IconComponent className="size-5" />
                           </div>
-                          <span className="text-xs font-bold tracking-tight">{cat.name}</span>
+                          <span className="text-label font-bold tracking-tight">{cat.name}</span>
                         </button>
                       );
                     })}
@@ -497,23 +495,21 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
         </div>
 
         {/* 3. Footer matching Figma Frame 424:22249 */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 bg-gray-50/70 px-4 py-3 text-xs sm:px-6">
-          <div className="flex items-center gap-2 text-gray-600">
-            <Lightbulb className="h-4 w-4 shrink-0 text-[#1E4D2B]" />
-            <span className="text-[11px] sm:text-xs">
-              <strong className="font-semibold text-[#1E4D2B]">
-                {t('searchModal.tipPrefix')}{' '}
-              </strong>
+        <div className="border-border bg-muted/70 text-label flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
+          <div className="text-muted-foreground flex items-center gap-2">
+            <Lightbulb className="text-primary size-4 shrink-0" />
+            <span className="text-caption sm:text-label">
+              <strong className="text-primary font-semibold">{t('searchModal.tipPrefix')} </strong>
               {t('searchModal.tipContent')}
             </span>
           </div>
 
-          <div className="hidden items-center gap-2 text-[11px] text-gray-500 md:flex">
+          <div className="text-caption text-muted-foreground hidden items-center gap-2 md:flex">
             <span>{t('searchModal.hotkeyTab')}</span>
             <span>•</span>
             <span>{t('searchModal.hotkeyEnter')}</span>
             <span>•</span>
-            <kbd className="shadow-2xs rounded border border-gray-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-gray-700">
+            <kbd className="shadow-2xs border-border text-caption text-foreground-secondary rounded border bg-white px-1.5 py-0.5 font-mono">
               ESC
             </kbd>
             <span>{t('searchModal.hotkeyEsc')}</span>

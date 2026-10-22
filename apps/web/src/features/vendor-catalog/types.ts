@@ -37,10 +37,20 @@ export interface VendorProductImage extends Omit<RawImage, 'altText' | 'image'> 
 
 export interface VendorProductCertification extends Omit<
   RawCertification,
-  'verifiedByUserId' | 'verifiedAt'
+  'verifiedByUserId' | 'verifiedAt' | 'documentUrl'
 > {
   verifiedByUserId: string | null;
   verifiedAt: string | null;
+  /** The decision scan, signed for ten minutes; `null` when there is none. */
+  documentUrl: string | null;
+}
+
+/** The album's first picture, as the list endpoint returns it. */
+export interface VendorProductThumbnail {
+  url: string;
+  altText: string;
+  width: number | null;
+  height: number | null;
 }
 
 export interface VendorProductSummary extends Omit<
@@ -50,6 +60,7 @@ export interface VendorProductSummary extends Omit<
   | 'certificationExpiresAt'
   | 'minPriceMinor'
   | 'defaultVariant'
+  | 'primaryImage'
   | 'publishedAt'
 > {
   summary: string | null;
@@ -57,6 +68,7 @@ export interface VendorProductSummary extends Omit<
   certificationExpiresAt: string | null;
   minPriceMinor: number | null;
   defaultVariant: VendorProductVariant | null;
+  primaryImage: VendorProductThumbnail | null;
   publishedAt: string | null;
 }
 
