@@ -38,6 +38,12 @@ const ProductDetailPage = lazy(() =>
   import('@/features/products').then((module) => ({ default: module.ProductDetailPage })),
 );
 
+const VendorApplyPage = lazy(() =>
+  import('@/features/vendor-onboarding').then((module) => ({
+    default: module.VendorApplyPage,
+  })),
+);
+
 const ApplicationStatusPage = lazy(() =>
   import('@/features/vendor-onboarding').then((module) => ({
     default: module.ApplicationStatusPage,
@@ -173,6 +179,7 @@ export function AppRouter() {
               </RouteGuard>
             }
           >
+            <Route path="/vendor/apply" element={<VendorApplyPage />} />
             <Route path="/vendor/apply/status" element={<ApplicationStatusPage />} />
           </Route>
 

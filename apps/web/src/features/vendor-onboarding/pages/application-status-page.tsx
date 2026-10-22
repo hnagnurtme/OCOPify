@@ -1,13 +1,15 @@
 import { CheckCircle2, Clock, FileWarning } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 
+import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
 import {
   destinationFor,
   VENDOR_APPLY_PATH,
   VENDOR_DASHBOARD_PATH,
 } from '@/entities/vendor-application';
 import { useMyApplication } from '@/features/vendor-onboarding/api';
+import { cn } from '@/lib/utils';
 import {
   Alert,
   Button,
@@ -65,11 +67,12 @@ function timelineFor(status: string, t: (key: string) => string): readonly StepC
 
 export function ApplicationStatusPage() {
   const { t, i18n } = useTranslation('vendorOnboarding');
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
   const { data: application, isPending, isError, refetch } = useMyApplication();
 
   if (isPending) return <PageLoader />;
 
-  if (isError || application === null) {
+  if (isError) {
     return (
       <ErrorState
         title={t('wizard.loadFailed')}
@@ -84,6 +87,13 @@ export function ApplicationStatusPage() {
         }
       />
     );
+  }
+
+  if (application === null) {
+    if (hasActiveVendor) {
+      return <Navigate to={VENDOR_DASHBOARD_PATH} replace />;
+    }
+    return <Navigate to={VENDOR_APPLY_PATH} replace />;
   }
 
   const isRejected = application.status === 'REJECTED';
@@ -107,13 +117,24 @@ export function ApplicationStatusPage() {
 
   return (
     <Card className="max-w-dialog-lg mx-auto text-center">
-      <span className="text-primary mx-auto mb-4 block" aria-hidden="true">
+      {/*
+        The mark sits in a filled disc (Figma 222:11136): a bare outline icon on
+        a white card read as decoration, and the verdict is the first thing the
+        page has to say.
+      */}
+      <span
+        className={cn(
+          'rounded-pill mx-auto mb-4 flex size-20 items-center justify-center',
+          isAccepted ? 'bg-success' : isRejected ? 'bg-destructive' : 'bg-primary',
+        )}
+        aria-hidden="true"
+      >
         {isAccepted ? (
-          <CheckCircle2 className="text-success mx-auto size-10" />
+          <CheckCircle2 className="text-primary-foreground size-10" />
         ) : isRejected ? (
-          <FileWarning className="text-destructive mx-auto size-10" />
+          <FileWarning className="text-primary-foreground size-10" />
         ) : (
-          <Clock className="mx-auto size-10" />
+          <Clock className="text-primary-foreground size-10" />
         )}
       </span>
 
@@ -191,11 +212,16 @@ export function ApplicationStatusPage() {
           </Link>
         ) : null}
 
-        {isRejected ? (
-          <Link className={buttonVariants({ variant: 'outline' })} to={VENDOR_APPLY_PATH}>
+        {/*
+          A hồ sơ in the queue is a page with nothing to press. Without a way
+          back to the storefront the applicant's only exit was the browser's
+          back button, which lands them in the wizard they just left.
+        */}
+        {isAccepted ? null : (
+          <Link className={buttonVariants({ variant: 'outline' })} to="/">
             {t('pending.backHome')}
           </Link>
-        ) : null}
+        )}
       </div>
     </Card>
   );

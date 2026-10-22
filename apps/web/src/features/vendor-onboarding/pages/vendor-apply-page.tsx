@@ -23,11 +23,13 @@ import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import {
   Alert,
   Button,
+  Card,
   Dialog,
   ErrorState,
   MissingList,
   PageLoader,
-  StepChain,
+  stepPanelId,
+  StepRail,
   StickyFormBar,
   UploadProgress,
 } from '@/shared/ui';
@@ -130,7 +132,7 @@ export function VendorApplyPage() {
 
   return (
     <div className="pb-24">
-      <StepChain
+      <StepRail
         label={t('wizard.steps.account')}
         className="mb-8"
         selectedId={String(step)}
@@ -193,51 +195,58 @@ export function VendorApplyPage() {
         />
       ) : null}
 
-      {step === 2 ? (
-        <LegalStep
-          values={form.legal}
-          provinces={form.provinces}
-          isLoadingProvinces={form.isLoadingProvinces}
-          wards={form.legalWards}
-          errors={form.legalErrors}
-          isReadOnly={isReadOnly}
-          flaggedFields={flaggedFields}
-          application={application}
-          onChange={form.setLegalField}
-          onUpload={handleUpload}
-        />
-      ) : null}
+      {/*
+        One surface per step (Figma 222:8986). Fields laid straight on the page
+        background left the step with no edge, so a long form read as the whole
+        page rather than as the one thing being filled in.
+      */}
+      <Card id={stepPanelId(String(step))} role="tabpanel" className="sm:p-8">
+        {step === 2 ? (
+          <LegalStep
+            values={form.legal}
+            provinces={form.provinces}
+            isLoadingProvinces={form.isLoadingProvinces}
+            wards={form.legalWards}
+            errors={form.legalErrors}
+            isReadOnly={isReadOnly}
+            flaggedFields={flaggedFields}
+            application={application}
+            onChange={form.setLegalField}
+            onUpload={handleUpload}
+          />
+        ) : null}
 
-      {step === 3 ? (
-        <CertificationStep
-          products={application?.products ?? []}
-          draft={form.certificateDraft}
-          draftErrors={form.certificateErrors}
-          isReadOnly={isReadOnly}
-          isSaving={form.isSavingCertificate}
-          onDraftChange={form.setCertificateField}
-          onStartDraft={form.startCertificate}
-          onSaveDraft={form.saveCertificate}
-          onCancelDraft={form.cancelCertificate}
-          onRemove={form.removeCertificate}
-        />
-      ) : null}
+        {step === 3 ? (
+          <CertificationStep
+            products={application?.products ?? []}
+            draft={form.certificateDraft}
+            draftErrors={form.certificateErrors}
+            isReadOnly={isReadOnly}
+            isSaving={form.isSavingCertificate}
+            onDraftChange={form.setCertificateField}
+            onStartDraft={form.startCertificate}
+            onSaveDraft={form.saveCertificate}
+            onCancelDraft={form.cancelCertificate}
+            onRemove={form.removeCertificate}
+          />
+        ) : null}
 
-      {step === 4 ? (
-        <StorefrontStep
-          values={form.storefront}
-          errors={form.storefrontErrors}
-          isReadOnly={isReadOnly}
-          application={application}
-          provinces={form.provinces}
-          isLoadingProvinces={form.isLoadingProvinces}
-          wards={form.wards}
-          banks={form.banks}
-          hasHolderMismatch={form.hasHolderMismatch}
-          onChange={form.setStorefrontField}
-          onUpload={handleUpload}
-        />
-      ) : null}
+        {step === 4 ? (
+          <StorefrontStep
+            values={form.storefront}
+            errors={form.storefrontErrors}
+            isReadOnly={isReadOnly}
+            application={application}
+            provinces={form.provinces}
+            isLoadingProvinces={form.isLoadingProvinces}
+            wards={form.wards}
+            banks={form.banks}
+            hasHolderMismatch={form.hasHolderMismatch}
+            onChange={form.setStorefrontField}
+            onUpload={handleUpload}
+          />
+        ) : null}
+      </Card>
 
       {isReadOnly ? null : (
         <StickyFormBar>
