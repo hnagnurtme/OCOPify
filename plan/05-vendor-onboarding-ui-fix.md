@@ -128,3 +128,10 @@ Mỗi bước một commit, kiểm `just lint-ui && just lint && just typecheck`
   - `Xác nhận mật khẩu` ở `/register` (chạm schema đăng ký).
   - API chưa điền `signedUrl` cho tài liệu trong `GET /vendor-applications/me` (contract đã khai
     báo). Thiếu nó, ảnh đã tải lên ở phiên trước chỉ hiện tên tệp, không có ảnh xem trước.
+
+## 6. Hai câu còn mở đã đóng (2026-10-22, [DR-0022](../docs/ai/decisions/0022-anh-tai-lieu-ho-so-va-xac-nhan-mat-khau.md))
+
+- `signedUrl`: API trả đúng tên contract (trước đó là `downloadUrl`, nên cả trang admin cũng không mở
+  được tài liệu), 600 giây cho chủ hồ sơ, 3.600 giây cho admin. Ô tải lấy bản mới nhất của mỗi loại.
+- `Xác nhận mật khẩu`: thêm vào `/register`, chỉ kiểm ở trình duyệt; `RegisterDto` không đổi.
+- Còn mở: tài liệu hồ sơ đang nằm trong bucket đọc công khai. Xem DR-0022 "Ngoài phạm vi".

@@ -104,13 +104,12 @@ với logo ngang bên phải, ẩn tagline và `StorefrontFooter`, như Figma mo
 Lệch còn giữ sau khi sửa. Các lệch đã chốt ở DR khác không lặp lại ở đây (địa chỉ hai cấp DR-0002,
 đủ trường bước 2 DR-0010, font Inter, nút Lưu nháp DR-0020).
 
-| Figma                                                               | Dùng thay                                                        | Vì sao                                                                                                      |
-| :------------------------------------------------------------------ | :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| Bước 1 là form tài khoản + OTP trong wizard                         | Bước 1 luôn `done`, tài khoản tạo ở `/register`                  | Một đường đăng ký duy nhất; `RouteGuard` đảm bảo người vào wizard đã có tài khoản                           |
-| Ô upload ghi "PNG, JPG tối đa 5MB"                                  | "PNG, JPG, WEBP hoặc PDF, tối đa 10 MB"                          | Giới hạn chốt ở DR-0001; chữ trên màn phải khớp giới hạn server                                             |
-| Mobile không có nút `Lưu nháp`                                      | `Lưu nháp` trong app bar mobile                                  | Lưu nháp là hành vi đã chốt (DR-0020); thanh đáy chỉ đủ chỗ cho hai nút 44px                                |
-| Màn chờ duyệt chỉ ghi "cam kết phản hồi trong vòng 24 giờ làm việc" | Thêm dòng "Dự kiến có kết quả trước {ngày giờ}" từ `reviewDueAt` | Giờ làm việc bỏ qua cuối tuần; người nộp chiều thứ Sáu đọc "24 giờ" sẽ gọi hotline sáng thứ Bảy             |
-| `/register` có trường `Xác nhận mật khẩu`                           | Chưa thêm                                                        | Thêm trường vào schema đăng ký là quyết định riêng; mở câu hỏi ở plan 05 §2, không gộp vào DR hình thức này |
+| Figma                                                               | Dùng thay                                                        | Vì sao                                                                                          |
+| :------------------------------------------------------------------ | :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Bước 1 là form tài khoản + OTP trong wizard                         | Bước 1 luôn `done`, tài khoản tạo ở `/register`                  | Một đường đăng ký duy nhất; `RouteGuard` đảm bảo người vào wizard đã có tài khoản               |
+| Ô upload ghi "PNG, JPG tối đa 5MB"                                  | "PNG, JPG, WEBP hoặc PDF, tối đa 10 MB"                          | Giới hạn chốt ở DR-0001; chữ trên màn phải khớp giới hạn server                                 |
+| Mobile không có nút `Lưu nháp`                                      | `Lưu nháp` trong app bar mobile                                  | Lưu nháp là hành vi đã chốt (DR-0020); thanh đáy chỉ đủ chỗ cho hai nút 44px                    |
+| Màn chờ duyệt chỉ ghi "cam kết phản hồi trong vòng 24 giờ làm việc" | Thêm dòng "Dự kiến có kết quả trước {ngày giờ}" từ `reviewDueAt` | Giờ làm việc bỏ qua cuối tuần; người nộp chiều thứ Sáu đọc "24 giờ" sẽ gọi hotline sáng thứ Bảy |
 
 ## Docs đã cập nhật kèm
 
