@@ -62,6 +62,12 @@ const VendorProductsPage = lazy(() =>
   })),
 );
 
+const VendorProductDetailPage = lazy(() =>
+  import('@/features/vendor-catalog').then((module) => ({
+    default: module.VendorProductDetailPage,
+  })),
+);
+
 const VendorProductFormPage = lazy(() =>
   import('@/features/vendor-catalog').then((module) => ({
     default: module.VendorProductFormPage,
@@ -245,6 +251,11 @@ export function AppRouter() {
                 are a destination, not an overlay (DR-0030). */}
             <Route path="/vendor/products/new" element={<VendorProductFormPage />} />
             <Route path="/vendor/products/:productId/edit" element={<VendorProductFormPage />} />
+            {/* "Xem chi tiết" is a page, not a side panel: the variants, the
+                certificates and the album never fit a 480px column, and the
+                row keeps the same shape as the edit screen (DR-0031). The
+                `:productId` route sits after `/new` so the literal wins. */}
+            <Route path="/vendor/products/:productId" element={<VendorProductDetailPage />} />
             {/* The row has been in the sidebar since wave three with no route
                 behind it, so the catch-all below sent anybody who clicked it
                 back to the storefront — the same hole DR-0007 closed once
