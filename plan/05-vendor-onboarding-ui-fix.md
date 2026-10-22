@@ -1,7 +1,7 @@
 ---
 title: Sửa lệch giao diện luồng đăng ký HTX — từ /register tới màn chờ duyệt
 description: Đối chiếu Figma với app đang chạy, liệt kê lỗi theo mức độ, và thứ tự sửa
-status: approved
+status: done
 updated: 2026-10-22
 owner: Lane vendor
 ---
@@ -111,3 +111,20 @@ Mỗi bước một commit, kiểm `just lint-ui && just lint && just typecheck`
 - Chụp lại 1280px và 390px cho bước 1–4, màn chờ duyệt và `/register`, đặt cạnh ảnh Figma.
 - Không cuộn ngang ở 390px; control cao 44px; đi hết wizard bằng bàn phím.
 - E2E smoke 5 kịch bản vẫn xanh.
+
+## 5. Kết quả (2026-10-22)
+
+- Bước 1–11 đã làm, mỗi bước một commit trên `refactor/ui`. Kiểm: 192 test web, 7 e2e smoke
+  xanh, lint-ui sạch ở các file của luồng.
+- Phát sinh trong lúc kiểm, đã sửa:
+  - Người nộp chưa có hồ sơ nháp không tải được tệp: `upload()` thoát im lặng. Nay tệp được giữ ở
+    trình duyệt và tự tải lên khi hồ sơ được lưu.
+  - `persist()` thất bại khi bước 4 còn trống (`brandName: ''`), nên bước 2 của người mới không
+    lưu được gì. Nay trường rỗng của bước 4 được bỏ qua.
+  - Thêm xem trước ảnh, ngang hàng với tên tệp, không crop.
+  - 3 e2e trong `wizard-step-url.spec.ts` đỏ từ commit `ffeb9d3`: `toHaveText` đọc cả số
+    `aria-hidden` trong nút. Đổi sang `toHaveAccessibleName`.
+- Còn mở:
+  - `Xác nhận mật khẩu` ở `/register` (chạm schema đăng ký).
+  - API chưa điền `signedUrl` cho tài liệu trong `GET /vendor-applications/me` (contract đã khai
+    báo). Thiếu nó, ảnh đã tải lên ở phiên trước chỉ hiện tên tệp, không có ảnh xem trước.

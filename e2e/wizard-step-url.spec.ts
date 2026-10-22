@@ -47,6 +47,22 @@ test.describe('the step in the URL', () => {
     await wizard.goto(9);
 
     // Step 2 is the fallback: it is the first step an applicant fills in.
-    await expect(wizard.currentTab()).toHaveText('Khai báo pháp lý');
+    await expect(wizard.currentTab()).toHaveAccessibleName('Khai báo pháp lý');
+  });
+
+  test('step 1 opens step 2, because the account is made on /register (DR-0021)', async ({
+    page,
+  }) => {
+    const wizard = new WizardPage(page);
+
+    await wizard.goto(1);
+
+    // It used to open an empty card: step 1 has no panel.
+    await expect(wizard.currentTab()).toHaveAccessibleName('Khai báo pháp lý');
+    await expect(wizard.heading()).toHaveText('Khai báo Pháp lý & Đại diện');
+    await expect(page.getByRole('tab', { name: 'Đăng ký' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 });
