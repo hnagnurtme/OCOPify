@@ -43,8 +43,14 @@ export function WizardLayout() {
         what names the thing being applied for.
       */}
       <header className="hidden shrink-0 flex-col items-center gap-3 px-4 pb-6 pt-10 sm:flex">
-        <OcopifyLogo size="lg" />
-        <p className="text-body text-muted-foreground text-center">{t('wizard.tagline')}</p>
+        <OcopifyLogo size="lg" layout="stacked" />
+        {/* The rule between the mark and the strap line is Figma's (222:8983). */}
+        {/* Same width and padding as `main`, so the rule ends where the card does. */}
+        <div className="max-w-wizard w-full sm:px-8">
+          <p className="text-body text-muted-foreground border-border border-t pt-3 text-center">
+            {t('wizard.tagline')}
+          </p>
+        </div>
       </header>
 
       {/* `max-w-wizard` is the 768px the Figma onboarding frames are drawn at,
