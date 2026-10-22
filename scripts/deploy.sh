@@ -2,7 +2,7 @@
 # Runs ON the production VM. Copied there by .github/workflows/cd.yml.
 # Usage: TAG=sha-abc1234 IMAGE_REPO=owner/repo ./deploy.sh
 # Requires: docker, doppler CLI with a service token configured (DOPPLER_TOKEN env
-# or `doppler configure set token`) scoped to the prd config.
+# or `doppler configure set token`) scoped to the `prod` config of the `ocopify` project.
 set -euo pipefail
 
 cd "$(dirname "$0")"

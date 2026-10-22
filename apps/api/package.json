@@ -18,7 +18,8 @@
     "db:seed-cart": "tsx src/core/database/seed-cart.ts",
     "upload:r2": "tsx src/core/database/upload-images-to-r2.ts",
     "db:studio": "drizzle-kit studio",
-    "clean": "rm -rf dist .turbo coverage"
+    "clean": "rm -rf dist .turbo coverage",
+    "storage:move-vendor-docs": "tsx src/integrations/storage/move-vendor-documents-private.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1144.0",
