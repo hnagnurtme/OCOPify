@@ -18,6 +18,7 @@ import {
 import { CertificationStep } from '@/features/vendor-onboarding/components/certification-step';
 import { LegalStep } from '@/features/vendor-onboarding/components/legal-step';
 import { StorefrontStep } from '@/features/vendor-onboarding/components/storefront-step';
+import { WizardProgress } from '@/features/vendor-onboarding/components/wizard-progress';
 import { useWizardStep } from '@/features/vendor-onboarding/hooks/use-wizard-step';
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import {
@@ -132,9 +133,11 @@ export function VendorApplyPage() {
 
   return (
     <div className="pb-24">
+      <WizardProgress step={step} className="mb-6 sm:hidden" />
+
       <StepRail
         label={t('wizard.steps.account')}
-        className="mb-8"
+        className="mb-8 hidden sm:flex"
         selectedId={String(step)}
         entries={VENDOR_APPLICATION_STEPS.map((entry) => ({
           id: String(entry.step),
