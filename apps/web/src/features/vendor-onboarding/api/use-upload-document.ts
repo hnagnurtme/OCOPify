@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import type { DocumentType } from '@repo/shared-types';
 
@@ -28,7 +28,12 @@ const IDLE: UploadState = { status: 'idle', percent: 0 };
  */
 export interface UseUploadDocumentResult {
   state: UploadState;
-  upload: (file: File, documentType: DocumentType) => Promise<void>;
+  /**
+   * `applicationId` overrides the hook's own, for the first upload of an
+   * applicant who had no draft: the page creates one, and the id it gets back
+   * is not in this hook's closure until the next render.
+   */
+  upload: (file: File, documentType: DocumentType, applicationId?: string) => Promise<void>;
   /** Repeats hop 3 with the same `storageKey`; never re-uploads the bytes. */
   retry: () => Promise<void>;
   reset: () => void;
@@ -37,15 +42,15 @@ export interface UseUploadDocumentResult {
 export function useUploadDocument(applicationId: string | undefined): UseUploadDocumentResult {
   const queryClient = useQueryClient();
   const [state, setState] = useState<UploadState>(IDLE);
+  // The id the last upload went to, so `retry` confirms against the same row.
+  const lastIdRef = useRef<string | undefined>(applicationId);
 
   const runConfirm = useCallback(
-    async (prepared: PreparedUpload) => {
-      if (applicationId === undefined) return;
-
+    async (prepared: PreparedUpload, id: string) => {
       setState({ status: 'confirming', percent: 100, prepared });
 
       try {
-        await confirmUpload(applicationId, prepared);
+        await confirmUpload(id, prepared);
         setState({ status: 'done', percent: 100 });
         // The application carries its documents, so the list refreshes itself.
         await queryClient.invalidateQueries({ queryKey: vendorApplicationKeys.mine() });
@@ -63,19 +68,26 @@ export function useUploadDocument(applicationId: string | undefined): UseUploadD
         });
       }
     },
-    [applicationId, queryClient],
+    [queryClient],
   );
 
   const upload = useCallback(
-    async (file: File, documentType: DocumentType) => {
-      if (applicationId === undefined) return;
+    async (file: File, documentType: DocumentType, override?: string) => {
+      const id = override ?? applicationId;
+      // The page creates a draft before calling with no id; reaching here
+      // without one is a bug, and saying so beats a click that does nothing.
+      if (id === undefined) {
+        setState({ status: 'error', percent: 0, error: 'no-application' });
+        return;
+      }
+      lastIdRef.current = id;
 
       setState({ status: 'uploading', percent: 0 });
 
       let prepared: PreparedUpload;
       try {
         prepared = await putDocument({
-          applicationId,
+          applicationId: id,
           documentType,
           file,
           onProgress: (percent) => {
@@ -91,16 +103,17 @@ export function useUploadDocument(applicationId: string | undefined): UseUploadD
         return;
       }
 
-      await runConfirm(prepared);
+      await runConfirm(prepared, id);
     },
     [applicationId, runConfirm],
   );
 
   const retry = useCallback(async () => {
-    if (state.prepared !== undefined) {
-      await runConfirm(state.prepared);
+    const id = lastIdRef.current ?? applicationId;
+    if (state.prepared !== undefined && id !== undefined) {
+      await runConfirm(state.prepared, id);
     }
-  }, [runConfirm, state.prepared]);
+  }, [applicationId, runConfirm, state.prepared]);
 
   const reset = useCallback(() => {
     setState(IDLE);

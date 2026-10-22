@@ -65,6 +65,27 @@ function withoutUndefined<T extends Record<string, unknown>>(values: T): Partial
   ) as Partial<Defined<T>>;
 }
 
+/**
+ * Drops the fields left empty. Step 4 is optional until submit, but its schema
+ * still refuses `''` for a name or an account number — so an applicant who had
+ * not reached step 4 could not save step 2 at all: the partial parse failed on
+ * the blank storefront and `persist` quietly did nothing.
+ */
+function withoutBlank<T extends object>(values: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== ''),
+  ) as Partial<T>;
+}
+
+export interface PersistOptions {
+  /**
+   * Save if the form allows it, without marking fields red. A file picked
+   * before the draft exists tries a save in the background; a form full of
+   * errors the applicant never asked for is the wrong answer to picking a file.
+   */
+  isQuiet?: boolean | undefined;
+}
+
 /** Compared without diacritics or case: bank statements abbreviate and shout. */
 function normalizeName(value: string): string {
   return value
@@ -105,7 +126,11 @@ export interface ApplyForm {
   cancelCertificate: () => void;
   setCertificateField: (field: keyof CertificateDraft, value: string) => void;
   removeCertificate: (productId: string) => void;
-  persist: () => Promise<void>;
+  /**
+   * Saves what the form holds. Resolves to the application's id, or `null`
+   * when a step failed validation (its errors are then on screen).
+   */
+  persist: (options?: PersistOptions) => Promise<string | null>;
   missingEntries: () => MissingEntry[];
   focusMissing: (id: string) => void;
   hasHolderMismatch: boolean;
@@ -245,56 +270,63 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
   );
 
   /** Runs the shared schema for whichever step owns these fields. */
-  const persist = useCallback(async () => {
-    const legalResult = legalStepSchema.safeParse(legal);
-    const storefrontResult = storefrontStepSchema.partial().safeParse(storefront);
+  const persist = useCallback(
+    async ({ isQuiet = false }: PersistOptions = {}) => {
+      const legalResult = legalStepSchema.safeParse(legal);
+      const storefrontResult = storefrontStepSchema.partial().safeParse(withoutBlank(storefront));
 
-    if (!legalResult.success) {
-      const next: Partial<Record<keyof LegalStepValues, string>> = {};
-      for (const issue of legalResult.error.issues) {
-        const field = issue.path[0];
-        if (typeof field === 'string') next[field as keyof LegalStepValues] = issue.message;
+      if (!legalResult.success) {
+        const next: Partial<Record<keyof LegalStepValues, string>> = {};
+        for (const issue of legalResult.error.issues) {
+          const field = issue.path[0];
+          if (typeof field === 'string') next[field as keyof LegalStepValues] = issue.message;
+        }
+        if (!isQuiet) setLegalErrors(next);
+        return null;
       }
-      setLegalErrors(next);
-      return;
-    }
 
-    if (!storefrontResult.success) {
-      const next: Partial<Record<keyof StorefrontStepValues, string>> = {};
-      for (const issue of storefrontResult.error.issues) {
-        const field = issue.path[0];
-        if (typeof field === 'string') next[field as keyof StorefrontStepValues] = issue.message;
+      if (!storefrontResult.success) {
+        const next: Partial<Record<keyof StorefrontStepValues, string>> = {};
+        for (const issue of storefrontResult.error.issues) {
+          const field = issue.path[0];
+          if (typeof field === 'string') next[field as keyof StorefrontStepValues] = issue.message;
+        }
+        if (!isQuiet) setStorefrontErrors(next);
+        return null;
       }
-      setStorefrontErrors(next);
-      return;
-    }
 
-    const body = {
-      ...withoutUndefined(legalResult.data),
-      ...withoutUndefined(storefrontResult.data),
-    };
+      const body = {
+        ...withoutUndefined(legalResult.data),
+        ...withoutUndefined(storefrontResult.data),
+      };
 
-    if (application === null) {
-      /*
-       * Two calls, not one. `POST` is `getOrCreateDraft` and takes exactly the
-       * NOT NULL columns, which is exactly what step 2 collects — so the create
-       * body is `legalResult.data` untouched, with no partial merged in and no
-       * cast to make the shapes meet. Whatever step 4 has so far follows as a
-       * patch on the row that call just created.
-       */
-      const created = await save.mutateAsync({ kind: 'create', input: legalResult.data });
+      if (application === null) {
+        /*
+         * Two calls, not one. `POST` is `getOrCreateDraft` and takes exactly the
+         * NOT NULL columns, which is exactly what step 2 collects — so the create
+         * body is `legalResult.data` untouched, with no partial merged in and no
+         * cast to make the shapes meet. Whatever step 4 has so far follows as a
+         * patch on the row that call just created.
+         */
+        const created = await save.mutateAsync({ kind: 'create', input: legalResult.data });
 
-      const extras = withoutUndefined(storefrontResult.data);
-      if (Object.keys(extras).length > 0) {
-        await save.mutateAsync({ kind: 'update', id: created.id, input: extras });
+        const extras = withoutUndefined(storefrontResult.data);
+        if (Object.keys(extras).length > 0) {
+          await save.mutateAsync({ kind: 'update', id: created.id, input: extras });
+        }
+
+        draftStore.clear();
+        return created.id;
       }
-    } else {
+
       await save.mutateAsync({ kind: 'update', id: application.id, input: body });
-    }
 
-    // The server has the values now, so a local copy can only go stale.
-    draftStore.clear();
-  }, [application, draftStore, legal, save, storefront]);
+      // The server has the values now, so a local copy can only go stale.
+      draftStore.clear();
+      return application.id;
+    },
+    [application, draftStore, legal, save, storefront],
+  );
 
   const startCertificate = useCallback(() => {
     setCertificateDraft({

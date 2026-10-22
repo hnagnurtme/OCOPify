@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +17,7 @@ import {
   useUploadDocument,
 } from '@/features/vendor-onboarding/api';
 import { CertificationStep } from '@/features/vendor-onboarding/components/certification-step';
+import type { LocalFiles } from '@/features/vendor-onboarding/components/document-slot';
 import { LegalStep } from '@/features/vendor-onboarding/components/legal-step';
 import { StorefrontStep } from '@/features/vendor-onboarding/components/storefront-step';
 import { WizardProgress } from '@/features/vendor-onboarding/components/wizard-progress';
@@ -45,6 +46,8 @@ import { useApplyForm } from './use-apply-form';
  * state alone: the row carries the status, and the status decides whether this
  * is a form, a read-only view, or a redirect somewhere else entirely.
  */
+type PendingUploads = Partial<Record<DocumentType, File>>;
+
 export function VendorApplyPage() {
   const { t } = useTranslation('vendorOnboarding');
   const navigate = useNavigate();
@@ -57,6 +60,47 @@ export function VendorApplyPage() {
 
   const form = useApplyForm(application ?? null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
+  /*
+   * Files picked before the applicant has a draft. A document hangs off an
+   * application row, so it cannot go to the server yet — but picking a file
+   * must not depend on having filled the form: the slot shows it as chosen,
+   * and it goes up the moment a draft exists.
+   */
+  const [pendingUploads, setPendingUploads] = useState<PendingUploads>({});
+  // What each slot shows for a file picked here: its name, a preview, and
+  // whether it is still waiting for a draft.
+  const [localFiles, setLocalFiles] = useState<LocalFiles>({});
+  const previewUrls = useRef(new Set<string>());
+
+  // Object URLs hold the file in memory until revoked.
+  useEffect(() => {
+    const urls = previewUrls.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, []);
+  const applicationId = application?.id;
+  const isUploadBusy = upload.state.status === 'uploading' || upload.state.status === 'confirming';
+
+  // One at a time: the progress bar and the retry both follow a single upload.
+  useEffect(() => {
+    if (applicationId === undefined || isUploadBusy) return;
+    const next = Object.entries(pendingUploads)[0];
+    if (next === undefined) return;
+
+    const [documentType, file] = next as [DocumentType, File];
+    setPendingUploads((current) =>
+      Object.fromEntries(Object.entries(current).filter(([type]) => type !== documentType)),
+    );
+    form.setLastUploadName(file.name);
+    setLocalFiles((current) => {
+      const entry = current[documentType];
+      return entry === undefined
+        ? current
+        : { ...current, [documentType]: { ...entry, isPending: false } };
+    });
+    void upload.upload(file, documentType, applicationId);
+  }, [applicationId, form, isUploadBusy, pendingUploads, upload]);
   const appBarSlot = useWizardAppBarSlot();
 
   /*
@@ -115,8 +159,35 @@ export function VendorApplyPage() {
 
   const isReadOnly = application !== null && !isEditable(application.status);
 
+  /*
+   * With a draft, the file goes straight up. Without one it waits in
+   * `pendingUploads`, and a quiet save is tried: if step 2 already has what a
+   * draft needs, the draft is made and the effect above sends the file. If not,
+   * nothing turns red — the file waits for the next save.
+   */
   const handleUpload = (file: File, documentType: DocumentType) => {
-    void upload.upload(file, documentType);
+    const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+    if (previewUrl !== undefined) previewUrls.current.add(previewUrl);
+    setLocalFiles((current) => {
+      const replaced = current[documentType]?.previewUrl;
+      if (replaced !== undefined) {
+        URL.revokeObjectURL(replaced);
+        previewUrls.current.delete(replaced);
+      }
+      return {
+        ...current,
+        [documentType]: { name: file.name, previewUrl, isPending: applicationId === undefined },
+      };
+    });
+
+    if (applicationId !== undefined) {
+      form.setLastUploadName(file.name);
+      void upload.upload(file, documentType, applicationId);
+      return;
+    }
+
+    setPendingUploads((current) => ({ ...current, [documentType]: file }));
+    void form.persist({ isQuiet: true });
   };
 
   const handleSubmit = () => {
@@ -262,6 +333,7 @@ export function VendorApplyPage() {
             flaggedFields={flaggedFields}
             application={application}
             onChange={form.setLegalField}
+            localFiles={localFiles}
             onUpload={handleUpload}
           />
         ) : null}
@@ -293,6 +365,7 @@ export function VendorApplyPage() {
             banks={form.banks}
             hasHolderMismatch={form.hasHolderMismatch}
             onChange={form.setStorefrontField}
+            localFiles={localFiles}
             onUpload={handleUpload}
           />
         ) : null}

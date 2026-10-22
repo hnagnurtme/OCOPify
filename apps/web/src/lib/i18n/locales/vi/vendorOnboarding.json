@@ -149,6 +149,8 @@
     "choose": "Tải ảnh lên",
     "replace": "Đổi tệp",
     "hint": "PNG, JPG, WEBP hoặc PDF, tối đa {{limit}}",
-    "dropTitle": "Nhấn để tải lên hoặc kéo thả vào đây"
+    "dropTitle": "Nhấn để tải lên hoặc kéo thả vào đây",
+    "pending": "Đã chọn, sẽ tải lên khi hồ sơ được lưu",
+    "previewAlt": "Xem trước {{label}}"
   }
 }

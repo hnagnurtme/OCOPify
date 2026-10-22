@@ -1,4 +1,4 @@
-import { CloudUpload, Paperclip } from 'lucide-react';
+import { CloudUpload, Paperclip, RefreshCw } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +8,18 @@ import { ACCEPT_ATTRIBUTE, MAX_DOCUMENT_SIZE_BYTES } from '@/features/vendor-onb
 import type { ApplicationDocument } from '@/features/vendor-onboarding/types';
 import { formatFileSize } from '@/lib/i18n/format';
 import { cn } from '@/lib/utils';
-import { Button, FileInput, FOCUS_RING, Label } from '@/shared/ui';
+import { Button, FileInput, FOCUS_RING, IconButton, Label } from '@/shared/ui';
+
+/** A file picked in this browser session. */
+export interface LocalFile {
+  name: string;
+  /** An object URL for an image; absent for a PDF. */
+  previewUrl?: string | undefined;
+  /** True while it waits for a draft to attach to. */
+  isPending: boolean;
+}
+
+export type LocalFiles = Partial<Record<DocumentType, LocalFile>>;
 
 export interface DocumentSlotProps {
   label: string;
@@ -20,6 +31,8 @@ export interface DocumentSlotProps {
    */
   shape?: 'zone' | 'tile' | 'round' | undefined;
   documents: readonly ApplicationDocument[];
+  /** The file picked here this session, if any; it supplies the preview. */
+  localFile?: LocalFile | undefined;
   isReadOnly: boolean;
   onUpload: (file: File, documentType: DocumentType) => void;
 }
@@ -45,6 +58,7 @@ export function DocumentSlot({
   documentType,
   shape = 'zone',
   documents,
+  localFile,
   isReadOnly,
   onUpload,
 }: DocumentSlotProps) {
@@ -53,6 +67,12 @@ export function DocumentSlot({
   const [isDragging, setDragging] = useState(false);
 
   const existing = documents.find((document) => document.documentType === documentType);
+  const fileName = localFile?.name ?? existing?.fileName ?? '';
+  const previewUrl =
+    localFile?.previewUrl ??
+    (existing?.mimeType?.startsWith('image/') === true
+      ? (existing.signedUrl ?? undefined)
+      : undefined);
 
   const pick = () => {
     inputRef.current?.click();
@@ -62,7 +82,7 @@ export function DocumentSlot({
     <div className="space-y-1.5">
       <Label>{label}</Label>
 
-      {existing === undefined ? (
+      {existing === undefined && localFile === undefined ? (
         /*
          * The whole zone is the button, and it takes a dropped file (Figma
          * 222:9345 says "kéo thả"). A dropped file goes through the same
@@ -115,12 +135,51 @@ export function DocumentSlot({
           ) : null}
         </button>
       ) : (
-        <div className="border-border bg-card rounded-surface flex items-center gap-2 border p-3">
-          <Paperclip className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-          <span className="text-body min-w-0 flex-1 truncate">{existing.fileName}</span>
-          <Button variant="ghost" size="sm" disabled={isReadOnly} onClick={pick}>
-            {t('upload.replace')}
-          </Button>
+        /*
+         * A picked file is shown, not just named: a blurred CCCD or the wrong
+         * side of it is caught here, not by a reviewer a day later. The local
+         * object URL comes first — it is the file just chosen — then the
+         * server's signed URL for a document from an earlier session.
+         */
+        <div className="border-border bg-card rounded-surface flex items-center gap-3 border p-2">
+          {/* Thumbnail beside the name, whole (`object-contain`): a cropped
+              CCCD hides the edge a reviewer rejects it for. */}
+          <span
+            className={cn(
+              'bg-muted flex size-12 shrink-0 items-center justify-center overflow-hidden',
+              shape === 'round' ? 'rounded-pill' : 'rounded-control',
+            )}
+          >
+            {previewUrl === undefined ? (
+              <Paperclip className="text-muted-foreground size-5" aria-hidden="true" />
+            ) : (
+              <img
+                src={previewUrl}
+                alt={t('upload.previewAlt', { label })}
+                className="size-full object-contain"
+              />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="text-body block truncate">{fileName}</span>
+            {localFile?.isPending === true ? (
+              <span className="text-label text-muted-foreground block">{t('upload.pending')}</span>
+            ) : null}
+          </span>
+          {/* An icon in a narrow slot: two CCCD sides share a 390px row, and a
+              worded button left the file name two letters wide. */}
+          {shape === 'zone' ? (
+            <Button variant="ghost" size="sm" disabled={isReadOnly} onClick={pick}>
+              {t('upload.replace')}
+            </Button>
+          ) : (
+            <IconButton
+              label={t('upload.replace')}
+              icon={<RefreshCw className="size-4" />}
+              disabled={isReadOnly}
+              onClick={pick}
+            />
+          )}
         </div>
       )}
 

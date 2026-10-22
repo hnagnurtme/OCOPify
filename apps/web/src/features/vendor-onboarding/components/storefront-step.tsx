@@ -5,7 +5,7 @@ import type { DocumentType } from '@repo/shared-types';
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import { Alert, CheckboxField, Input, Select, Stack, type SelectOption } from '@/shared/ui';
 
-import { DocumentSlot } from './document-slot';
+import { DocumentSlot, type LocalFiles } from './document-slot';
 import { StepSection } from './step-section';
 
 export interface StorefrontStepValues {
@@ -37,6 +37,8 @@ export interface StorefrontStepProps {
     field: K,
     value: StorefrontStepValues[K],
   ) => void;
+  /** Files picked in this session, by document type: preview and pending state. */
+  localFiles?: LocalFiles | undefined;
   onUpload: (file: File, documentType: DocumentType) => void;
 }
 
@@ -59,6 +61,7 @@ export function StorefrontStep({
   banks,
   hasHolderMismatch,
   onChange,
+  localFiles,
   onUpload,
 }: StorefrontStepProps) {
   const { t } = useTranslation('vendorOnboarding');
@@ -78,6 +81,7 @@ export function StorefrontStep({
           <DocumentSlot
             label={t('storefront.logo')}
             documentType="STORE_LOGO"
+            localFile={localFiles?.STORE_LOGO}
             shape="round"
             documents={application?.documents ?? []}
             isReadOnly={isReadOnly}
@@ -98,6 +102,7 @@ export function StorefrontStep({
             <DocumentSlot
               label={t('storefront.cover')}
               documentType="STORE_COVER"
+              localFile={localFiles?.STORE_COVER}
               shape="tile"
               documents={application?.documents ?? []}
               isReadOnly={isReadOnly}

@@ -5,7 +5,7 @@ import { ENTITY_TYPES, type DocumentType } from '@repo/shared-types';
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import { Input, Select, Stack, TaxIdField, type SelectOption } from '@/shared/ui';
 
-import { DocumentSlot } from './document-slot';
+import { DocumentSlot, type LocalFiles } from './document-slot';
 import { StepSection } from './step-section';
 
 export interface LegalStepValues {
@@ -41,6 +41,8 @@ export interface LegalStepProps {
   flaggedFields: readonly string[];
   application: VendorApplication | null;
   onChange: <K extends keyof LegalStepValues>(field: K, value: LegalStepValues[K]) => void;
+  /** Files picked in this session, by document type: preview and pending state. */
+  localFiles?: LocalFiles | undefined;
   onUpload: (file: File, documentType: DocumentType) => void;
 }
 
@@ -61,6 +63,7 @@ export function LegalStep({
   flaggedFields,
   application,
   onChange,
+  localFiles,
   onUpload,
 }: LegalStepProps) {
   const { t } = useTranslation('vendorOnboarding');
@@ -124,6 +127,7 @@ export function LegalStep({
         <DocumentSlot
           label={t('legal.businessLicense')}
           documentType="BUSINESS_LICENSE"
+          localFile={localFiles?.BUSINESS_LICENSE}
           documents={application?.documents ?? []}
           isReadOnly={isReadOnly}
           onUpload={onUpload}
@@ -244,6 +248,7 @@ export function LegalStep({
           <DocumentSlot
             label={t('legal.cccdFront')}
             documentType="CCCD_FRONT"
+            localFile={localFiles?.CCCD_FRONT}
             shape="tile"
             documents={application?.documents ?? []}
             isReadOnly={isReadOnly}
@@ -252,6 +257,7 @@ export function LegalStep({
           <DocumentSlot
             label={t('legal.cccdBack')}
             documentType="CCCD_BACK"
+            localFile={localFiles?.CCCD_BACK}
             shape="tile"
             documents={application?.documents ?? []}
             isReadOnly={isReadOnly}

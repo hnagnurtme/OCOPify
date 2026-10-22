@@ -149,6 +149,8 @@
     "choose": "Upload a file",
     "replace": "Replace file",
     "hint": "PNG, JPG, WEBP or PDF, up to {{limit}}",
-    "dropTitle": "Click to upload, or drag and drop here"
+    "dropTitle": "Click to upload, or drag and drop here",
+    "pending": "Chosen, uploads when the application is saved",
+    "previewAlt": "Preview of {{label}}"
   }
 }
