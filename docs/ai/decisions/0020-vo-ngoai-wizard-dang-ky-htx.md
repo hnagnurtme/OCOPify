@@ -8,6 +8,9 @@ author: Trung Anh
 scope: apps/web/src/app/layouts/wizard-layout.tsx, apps/web/src/app/router.tsx, apps/web/src/features/vendor-onboarding/pages/vendor-apply-page.tsx, apps/web/src/features/vendor-onboarding/pages/application-status-page.tsx, apps/web/src/features/home/components/layout/storefront-header.tsx, apps/web/src/app/navigation/user-menu.tsx, apps/web/src/features/vendor-catalog/pages/vendor-products-page.tsx, apps/web/src/entities/session/store.ts
 ---
 
+> **Thay một phần bởi [DR-0021](0021-sua-lech-giao-dien-luong-dang-ky-htx.md) (2026-10-22).** Thanh nút
+> trên desktop, hình thức `StepRail` và bố cục logo theo DR-0021. Phần còn lại của DR này giữ nguyên.
+
 ## Bối cảnh
 
 Route `/vendor/apply` vừa được nối vào `router.tsx`. Đối chiếu section Figma `222:8979` (frame `222:8980`, `222:9345`, `222:11134`) với giao diện đang chạy cho thấy ba chỗ lệch về bố cục:
