@@ -135,7 +135,7 @@ export function ProfileInfoPage() {
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+        <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
       </div>
     );
   }
@@ -148,9 +148,9 @@ export function ProfileInfoPage() {
   return (
     <div>
       {/* 1. Page Header */}
-      <div className="border-b border-gray-100 pb-4">
-        <h1 className="text-xl font-bold text-gray-900">{t('info.title')}</h1>
-        <p className="mt-1 text-sm text-gray-500">{t('info.subtitle')}</p>
+      <div className="border-border border-b pb-4">
+        <h1 className="text-heading text-foreground font-bold">{t('info.title')}</h1>
+        <p className="text-body text-muted-foreground mt-1">{t('info.subtitle')}</p>
       </div>
 
       {/* 2. Main Content Split: Form on Left, Avatar on Right */}
@@ -159,11 +159,11 @@ export function ProfileInfoPage() {
         <form onSubmit={handleSave} className="flex-1 space-y-6">
           {/* Tên đăng nhập */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="w-32 shrink-0 text-sm text-gray-500 sm:text-right">
+            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
               {t('info.username')}
             </span>
             <div className="sm:pl-6">
-              <span className="text-sm font-medium text-gray-900">
+              <span className="text-body text-foreground font-medium">
                 {profile?.username ?? 'user'}
               </span>
             </div>
@@ -173,7 +173,7 @@ export function ProfileInfoPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="fullNameInput"
-              className="w-32 shrink-0 text-sm text-gray-500 sm:text-right"
+              className="text-body text-muted-foreground w-32 shrink-0 sm:text-right"
             >
               {t('info.name')}
             </label>
@@ -187,18 +187,18 @@ export function ProfileInfoPage() {
                   setFullName(e.target.value);
                 }}
                 placeholder={t('info.namePlaceholder')}
-                className="w-full max-w-[380px] rounded-md border border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+                className="max-w-field rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
           {/* Email */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="w-32 shrink-0 text-sm text-gray-500 sm:text-right">
+            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
               {t('info.email')}
             </span>
             <div className="sm:pl-6">
-              <span className="text-sm font-medium text-gray-900">
+              <span className="text-body text-foreground font-medium">
                 {profile?.maskedEmail ?? profile?.email}
               </span>
             </div>
@@ -208,7 +208,7 @@ export function ProfileInfoPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="phoneNumberInput"
-              className="w-32 shrink-0 text-sm text-gray-500 sm:text-right"
+              className="text-body text-muted-foreground w-32 shrink-0 sm:text-right"
             >
               {t('info.phone')}
             </label>
@@ -221,18 +221,18 @@ export function ProfileInfoPage() {
                   setPhoneNumber(e.target.value);
                 }}
                 placeholder="VD: 0987654321"
-                className="w-full max-w-[380px] rounded-md border border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+                className="max-w-field rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
           {/* Giới tính (Radio) */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="w-32 shrink-0 text-sm text-gray-500 sm:text-right">
+            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
               {t('info.gender')}
             </span>
             <div className="flex items-center gap-6 sm:pl-6">
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+              <label className="text-body text-foreground-secondary flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name="gender"
@@ -241,11 +241,11 @@ export function ProfileInfoPage() {
                   onChange={() => {
                     setGender('MALE');
                   }}
-                  className="accent-[#1E4D2B]"
+                  className="accent-primary"
                 />
                 <span>{t('info.male')}</span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+              <label className="text-body text-foreground-secondary flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name="gender"
@@ -254,11 +254,11 @@ export function ProfileInfoPage() {
                   onChange={() => {
                     setGender('FEMALE');
                   }}
-                  className="accent-[#1E4D2B]"
+                  className="accent-primary"
                 />
                 <span>{t('info.female')}</span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+              <label className="text-body text-foreground-secondary flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name="gender"
@@ -267,7 +267,7 @@ export function ProfileInfoPage() {
                   onChange={() => {
                     setGender('OTHER');
                   }}
-                  className="accent-[#1E4D2B]"
+                  className="accent-primary"
                 />
                 <span>{t('info.other')}</span>
               </label>
@@ -276,7 +276,7 @@ export function ProfileInfoPage() {
 
           {/* Ngày sinh (3 Selects) */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="w-32 shrink-0 text-sm text-gray-500 sm:text-right">
+            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
               {t('info.dob')}
             </span>
             <div className="flex items-center gap-3 sm:pl-6">
@@ -286,7 +286,7 @@ export function ProfileInfoPage() {
                 onChange={(e) => {
                   setDay(e.target.value);
                 }}
-                className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition-colors focus:border-[#1E4D2B]"
+                className="rounded-control border-border text-body text-foreground focus:border-primary border bg-white px-3 py-2 outline-none transition-colors"
               >
                 {days.map((d) => (
                   <option key={d} value={d}>
@@ -301,7 +301,7 @@ export function ProfileInfoPage() {
                 onChange={(e) => {
                   setMonth(e.target.value);
                 }}
-                className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition-colors focus:border-[#1E4D2B]"
+                className="rounded-control border-border text-body text-foreground focus:border-primary border bg-white px-3 py-2 outline-none transition-colors"
               >
                 {months.map((m) => (
                   <option key={m} value={m}>
@@ -316,7 +316,7 @@ export function ProfileInfoPage() {
                 onChange={(e) => {
                   setYear(e.target.value);
                 }}
-                className="rounded-md border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800 outline-none transition-colors focus:border-[#1E4D2B]"
+                className="rounded-control border-border text-body text-foreground focus:border-primary border bg-white px-3 py-2 outline-none transition-colors"
               >
                 {years.map((y) => (
                   <option key={y} value={y}>
@@ -332,7 +332,7 @@ export function ProfileInfoPage() {
             <button
               type="submit"
               disabled={updateProfileMutation.isPending || uploadAvatarMutation.isPending}
-              className="rounded-md bg-[#1E4D2B] px-8 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534] disabled:opacity-50"
+              className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover px-8 py-2 font-medium transition-colors disabled:opacity-50"
             >
               {updateProfileMutation.isPending ? t('info.saving') : t('info.save')}
             </button>
@@ -340,8 +340,8 @@ export function ProfileInfoPage() {
         </form>
 
         {/* Right: Avatar Preview & Upload */}
-        <div className="flex flex-col items-center justify-center border-t pt-8 lg:min-w-[280px] lg:border-l lg:border-t-0 lg:border-gray-100 lg:pl-12 lg:pt-0">
-          <div className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-slate-100">
+        <div className="lg:min-w-aside lg:border-border flex flex-col items-center justify-center border-t pt-8 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
+          <div className="rounded-pill border-border bg-muted relative flex size-32 items-center justify-center overflow-hidden border">
             {avatarPreview ? (
               <img
                 src={avatarPreview}
@@ -349,15 +349,15 @@ export function ProfileInfoPage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-3xl font-bold text-emerald-800">
+              <span className="text-display text-primary font-bold">
                 {fullName ? fullName.charAt(0).toUpperCase() : 'U'}
               </span>
             )}
 
             {uploadAvatarMutation.isPending && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 text-white">
-                <Loader2 className="h-6 w-6 animate-spin text-white" />
-                <span className="mt-1 text-xs font-semibold">{uploadProgress}%</span>
+                <Loader2 className="size-6 animate-spin text-white" />
+                <span className="text-label mt-1 font-semibold">{uploadProgress}%</span>
               </div>
             )}
           </div>
@@ -374,12 +374,12 @@ export function ProfileInfoPage() {
             type="button"
             disabled={uploadAvatarMutation.isPending}
             onClick={() => fileInputRef.current?.click()}
-            className="shadow-2xs mt-4 rounded-md border border-gray-300 bg-white px-5 py-1.5 text-sm font-normal text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+            className="shadow-2xs rounded-control border-border-strong text-body text-foreground-secondary hover:bg-muted mt-4 border bg-white px-5 py-1.5 font-normal transition-colors disabled:opacity-50"
           >
             {uploadAvatarMutation.isPending ? t('info.avatarUploading') : t('info.selectImage')}
           </button>
 
-          <p className="mt-3 whitespace-pre-line text-center text-xs leading-relaxed text-gray-400">
+          <p className="text-label text-foreground-disabled mt-3 whitespace-pre-line text-center leading-relaxed">
             {t('info.imageConstraint')}
           </p>
         </div>

@@ -123,3 +123,12 @@ export class ProductVariantDefaultLockedError extends AppError {
     );
   }
 }
+
+export class ProductReviewNotFoundError extends AppError {
+  readonly code = ERROR_CODES.PRODUCT_REVIEW_NOT_FOUND;
+  readonly status = HttpStatus.NOT_FOUND;
+
+  constructor(id: string) {
+    super(`Không tìm thấy đánh giá "${id}" trên sản phẩm của gian hàng`, { id });
+  }
+}

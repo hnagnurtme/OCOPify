@@ -7,7 +7,16 @@ import { type ReactNode } from 'react';
  * page re-deciding, and re-deciding differently.
  */
 export type ColumnKind =
-  'text' | 'identity' | 'code' | 'number' | 'datetime' | 'boolean' | 'status' | 'badge' | 'actions';
+  | 'text'
+  | 'identity'
+  | 'code'
+  | 'number'
+  | 'datetime'
+  | 'boolean'
+  | 'status'
+  | 'badge'
+  | 'image'
+  | 'actions';
 
 export type ColumnAlign = 'start' | 'center' | 'end';
 

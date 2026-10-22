@@ -13,6 +13,15 @@ const WIDTH = {
 
 export interface PageShellProps {
   children: ReactNode;
+  /**
+   * The page's own title block, drawn as a band across the top: card
+   * background, one hairline below it, and it stays put while the page scrolls.
+   *
+   * Outside the content padding on purpose — the band runs edge to edge, and a
+   * `PageHeader` placed among the children would sit inside the gutter and
+   * scroll away with the first section (Figma `Page header`, DR-0028).
+   */
+  header?: ReactNode;
   width?: keyof typeof WIDTH;
   /** Centre the content vertically — for a loader, an error or an auth screen. */
   isCentered?: boolean;
@@ -39,16 +48,19 @@ export interface PageShellProps {
  */
 export function PageShell({
   children,
+  header,
   width = 'page',
   isCentered = false,
   isFullHeight = false,
   className,
 }: PageShellProps) {
-  return (
+  const body = (
     <div
       className={cn(
-        'bg-background p-6',
-        isFullHeight ? 'h-full overflow-hidden' : 'min-h-full',
+        'bg-background min-w-0 p-6',
+        isFullHeight ? 'h-full overflow-hidden' : '',
+        isFullHeight || header !== undefined ? '' : 'min-h-full',
+        header === undefined ? '' : 'min-h-0 flex-1',
         isCentered ? 'flex flex-col items-center justify-center' : '',
         className,
       )}
@@ -61,13 +73,39 @@ export function PageShell({
       */}
       <div
         className={cn(
-          'mx-auto w-full',
-          isFullHeight ? 'flex h-full min-h-0 flex-col gap-4' : 'space-y-4',
+          /* `min-w-0`: a flex or grid child is `min-width: auto` by default, so
+             a wide table inside would stretch this column past the viewport and
+             put a scrollbar on the whole page instead of on the table's own
+             wrapper. */
+          'mx-auto w-full min-w-0',
+          isFullHeight ? 'flex h-full min-h-0 flex-col gap-4' : '',
+          /* 20px between sections, the step the vendor screens are drawn on. */
+          !isFullHeight && header !== undefined ? 'flex flex-col gap-5' : '',
+          !isFullHeight && header === undefined ? 'space-y-4' : '',
           WIDTH[width],
         )}
       >
         {children}
       </div>
+    </div>
+  );
+
+  if (header === undefined) return body;
+
+  return (
+    /* `min-w-0` here too: the page is a grid item of the app shell's `<main>`,
+       and a grid item is `min-width: auto` by default — a wide table inside
+       would push the whole frame past the viewport. */
+    <div className="bg-background flex min-h-full min-w-0 flex-col">
+      {/*
+        `sticky`, not `fixed`: the band belongs to the page, so it stops at the
+        page's own edges and needs no width of its own. The app bar above it is
+        sticky for the same reason.
+      */}
+      <div className="border-border bg-card sticky top-0 z-20 shrink-0 border-b px-6 py-3.5">
+        <div className={cn('mx-auto w-full min-w-0', WIDTH[width])}>{header}</div>
+      </div>
+      {body}
     </div>
   );
 }

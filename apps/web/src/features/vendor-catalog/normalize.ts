@@ -5,6 +5,7 @@ import type {
   VendorProductDetail,
   VendorProductImage,
   VendorProductSummary,
+  VendorProductThumbnail,
   VendorProductVariant,
 } from './types';
 
@@ -89,11 +90,27 @@ function toCertification(raw: RawDetail['certifications'][number]): VendorProduc
     issuedAt: raw.issuedAt,
     expiresAt: raw.expiresAt,
     documentAssetId: raw.documentAssetId,
+    documentUrl: text(raw.documentUrl),
     status: raw.status,
     isCurrent: raw.isCurrent,
     verifiedByUserId: text(raw.verifiedByUserId),
     verifiedAt: text(raw.verifiedAt),
     createdAt: raw.createdAt,
+  };
+}
+
+/** `null` whenever the product has no picture, or the payload carries no url. */
+function toThumbnail(value: unknown): VendorProductThumbnail | null {
+  if (!isRecord(value)) return null;
+
+  const url = text(value['url']);
+  if (url === null) return null;
+
+  return {
+    url,
+    altText: text(value['altText']) ?? '',
+    width: count(value['width']),
+    height: count(value['height']),
   };
 }
 
@@ -115,6 +132,7 @@ export function toVendorProductSummary(raw: RawSummary): VendorProductSummary {
     minPriceMinor: count(raw.minPriceMinor),
     publishedAt: text(raw.publishedAt),
     defaultVariant: toVariant(raw.defaultVariant),
+    primaryImage: toThumbnail(raw.primaryImage),
   };
 }
 

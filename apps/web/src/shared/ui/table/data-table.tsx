@@ -154,7 +154,7 @@ export function DataTable<T>({
                       key={column.id}
                       data-label={column.header}
                       className={cn(
-                        'px-4 py-2',
+                        'px-3 py-2',
                         COLUMN_ALIGN_CLASS[columnAlign(column)],
                         COLUMN_WIDTH_CLASS[column.width ?? 'fill'],
                         columnPriorityClass(column),

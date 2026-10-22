@@ -2,7 +2,7 @@
 title: Phân lane và vận hành nhiều agent
 description: Sáu lane, đồ thị phụ thuộc, worktree, thứ tự merge và phase gate cho tính năng vendor + admin
 status: stable
-updated: 2026-10-16
+updated: 2026-10-22
 owner: Solution Architecture
 ---
 
@@ -32,9 +32,23 @@ Hệ quả: `shared/ui`, `globals.css`, `router.tsx`, `nav.ts`, `shared-types`, 
 | `vendor-catalog` | `/vendor/products` — backend vendor-scope + frontend quản sản phẩm của chính gian hàng      | `apps/api/src/modules/products/**`, `apps/web/src/features/vendor-catalog/**`, locale `vendorCatalog.json`                                                                | Opus viết plan → Sonnet |
 | `admin-vendors`  | `/admin/vendors` — frontend quản gian hàng trên bề mặt admin                                | `apps/web/src/features/admin-vendors/**`, locale `adminVendors.json`                                                                                                      | Opus viết plan → Sonnet |
 | `admin-users`    | `/admin/users` — module backend mới + frontend quản người dùng                              | `apps/api/src/modules/users/**`, `apps/web/src/features/admin-users/**`, locale `adminUsers.json`                                                                         | Opus viết plan → Sonnet |
+| `vendor-ops`     | Ưu đãi, trả lời đánh giá, hồ sơ cửa hàng tự quản, chứng nhận ATTP, hậu mãi                  | **file mới** trong `apps/api/src/modules/vendors/**` (xem ghi chú dưới), `apps/web/src/features/vendor-ops/**`, locale `vendorOps.json`                                   | Opus viết plan → Sonnet |
 | `qa`             | Test wizard, test admin, 5 kịch bản E2E smoke                                               | `apps/web/test/**`, `apps/api/test/**`, `e2e/**`                                                                                                                          | Sonnet, review Opus     |
 
+**Ghi chú về `modules/vendors/**` — đây là ngoại lệ duy nhất của nguyên tắc "một file một lane".** [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md) đã giao module này cho lane `contract`, vì ba món nợ ghi ở `LANES.md` §4n (mapper bỏ hai con số, `runAsAdmin` sai chữ ký ở năm chỗ, `operationalStatus` khai `z.string()`). Lane `vendor-ops` **không nhận lại module**; nó chỉ được tạo file mới và chỉ ghi vào file do chính nó tạo:
+
+- `vendor-ops` tạo và sở hữu: `vendor-vouchers.*`, `vendor-profile.*`, `vendor-certifications.*`, `admin-vendor-certifications.controller.ts`, cùng `dto/` và `__tests__/` của chúng.
+- `contract` giữ: `vendors.service.ts`, `vendors.repository.ts`, `vendor.mapper.ts`, `vendors.response.ts`, `vendors.controller.ts`, `admin-vendors.controller.ts`.
+- `vendors.module.ts` là file hội tụ của hai lane: `contract` merge trước, `vendor-ops` rebase rồi mới thêm provider của mình.
+
+Hệ quả bắt buộc: lane `vendor-ops` **không** thêm truy vấn vào `vendors.repository.ts`; mỗi bề mặt mới mang repository riêng. Trùng một chút code đọc là giá rẻ hơn hai agent cùng ghi một file.
+
 Lane nào cần một file ngoài cột `Sở hữu`: ghi vào `LANES.md` cột `Chặn bởi`, không sửa (rule 12 §E1).
+
+**Hai vùng vẫn chưa thuộc lane nào**, và cả hai đã chặn việc thật ít nhất một lần:
+
+- `apps/api/src/modules/media/**` — `plan/02-vendor-catalog.md` §2.4 bỏ upload ảnh sản phẩm vì vùng này không có chủ; `LANES.md` §3 Q18 vẫn ghi "chờ lane `media`". `plan/07-vendor-compliance-aftersales.md` §2 dựng bề mặt media cho gian hàng và **giao việc đó cho lane `contract`**, vì nó đi kèm một migration RLS. Đây là một ngoại lệ có chủ ý cho một lần, không phải lời tuyên bố rằng `media` thuộc `contract`.
+- `apps/api/src/modules/promotions/**` — flash sale, hiện chỉ có bề mặt admin. Voucher của gian hàng **không** đặt ở đây mà ở `modules/vendors/**` (lane `vendor-ops`), vì bảng `vendor_vouchers` mang `vendor_id` và cô lập theo gian hàng, khác hẳn mô hình của flash sale cấp sàn.
 
 ---
 
@@ -62,6 +76,18 @@ auth-polish ── độc lập, chạy được bất cứ lúc nào
 vendor-catalog ─┐
 admin-vendors  ─┼─ đợt ba: cần ui-foundation đã merge, không cần vendor/admin
 admin-users    ─┘
+
+đợt bốn — bề mặt tự phục vụ của gian hàng:
+
+  vendor-ops  §4.1 voucher ─────┐  không phụ thuộc gì, chạy ngay
+  vendor-ops  §4.3 hồ sơ ───────┤
+  vendor-catalog §4.4a/c/d ─────┘
+
+  contract: RLS + trigger products_reviews ──→ vendor-ops §4.2 trả lời đánh giá
+
+  contract: media_assets.vendor_id + RLS ─┬─→ vendor-ops: chứng nhận ATTP
+  contract: bảng vendor_certifications ───┤
+  contract: bảng support_tickets ─────────┴─→ vendor-ops: hậu mãi, logo
 ```
 
 **Chạy song song được ngay từ đầu:** `contract`, `ui-foundation`, `auth-polish` — ba lane, ba vùng file rời nhau.
@@ -69,6 +95,8 @@ admin-users    ─┘
 **Chạy song song ở đợt hai:** `vendor` và `admin` — sau khi `ui-foundation` đã merge primitive mà cả hai cần, và `contract` đã merge reference data.
 
 **Đợt ba — ba lane chưa có plan:** `vendor-catalog`, `admin-vendors`, `admin-users`. Ba lane này phủ ba entry sidebar hiện chưa có route (§9). Chúng **chưa có file plan**, nên mỗi lane bắt đầu bằng pha khảo sát của Opus — xem §10. Chúng không phụ thuộc `vendor` hay `admin`, nên chạy song song được ngay sau `ui-foundation`.
+
+**Đợt bốn — một lane mới, hai file plan:** `vendor-ops`, theo [`plan/06-vendor-selfserve.md`](../../plan/06-vendor-selfserve.md) (bốn tính năng không cần bảng mới) rồi [`plan/07-vendor-compliance-aftersales.md`](../../plan/07-vendor-compliance-aftersales.md) (ba tính năng cần migration). Đợt này phủ bốn trong bảy mục sidebar mà Figma `61:4211` vẽ cho gian hàng. **Ba mục còn lại — Tổng quan, Đơn hàng, Doanh số — không thuộc đợt bốn**, vì cả ba đứng trên một domain chưa tồn tại: không có bảng `orders`, không có bảng payout, không có module `orders` trong `apps/api/src/modules/`. `apps/web/src/app/navigation/nav.ts:112-126` đã ghi đúng điều đó bằng `inSidebar: false` kèm lý do.
 
 **`qa` chạy cuối**, nhưng test của từng lane do chính lane đó viết (rule 12 §I.1 và plan §12 mục 11). Lane `qa` chỉ lo E2E xuyên lane.
 
@@ -108,7 +136,8 @@ Merge theo thứ tự này, mỗi lần merge xong thì các lane còn lại reb
 4. `vendor` rồi `admin` — hoặc đổi chỗ, hai lane này không phụ thuộc nhau.
 5. `vendor-catalog`, `admin-users` — hai lane backend, merge cách nhau, mỗi lần merge xong thì lane còn lại rebase và chạy lại `just contract`.
 6. `admin-vendors` — frontend thuần, merge lúc nào cũng được.
-7. `qa`.
+7. `vendor-ops` — đợt bốn. Merge sau `contract` của cùng đợt (migration RLS `products_reviews`, `media_assets.vendor_id`, hai bảng mới), và sau `vendor-catalog` nếu hai lane cùng mở, vì `plan/06` §4.4 giao bốn việc nhỏ cho `vendor-catalog` trên `modules/products/**`.
+8. `qa`.
 
 **Sau mỗi merge, các lane đang mở phải:** `git rebase origin/feat/vendor-admin` → `pnpm --filter @repo/shared-types build` → `just typecheck`. Bỏ bước build `shared-types` thì typecheck không thấy schema mới (HANDOFF §2).
 
@@ -116,18 +145,19 @@ Merge theo thứ tự này, mỗi lần merge xong thì các lane còn lại reb
 
 ## 6. Điểm conflict đã biết
 
-| File                                             | Vì sao dễ conflict                        | Cách tránh                                                                                                                                  |
-| :----------------------------------------------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web/src/app/router.tsx`                    | mọi lane đều muốn thêm route              | `ui-foundation` khai **sẵn** cả 6 route của plan §3 ngay đợt một, trỏ vào page rỗng; lane tính năng chỉ điền ruột page                      |
-| `apps/web/src/app/navigation/nav.ts`             | mỗi lane một entry menu                   | như trên — khai sẵn toàn bộ registry                                                                                                        |
-| `globals.css` `@theme`                           | hai lane thêm token cùng lúc              | chỉ `ui-foundation` thêm token; lane khác xin qua `LANES.md`                                                                                |
-| `packages/shared-types/src/domain/*.schema.ts`   | vendor và admin cùng cần field mới        | chỉ `contract` sửa                                                                                                                          |
-| `apps/web/src/lib/i18n/locales/{vi,en}/*.json`   | nhiều lane thêm key                       | một namespace một lane; không ai sửa namespace của lane khác                                                                                |
-| `apps/api/src/modules/<tên>/**`                  | nhiều lane backend                        | lane sở hữu đúng module của mình. `contract` sở hữu `vendor-applications`; `vendor-catalog` sở hữu `products`; `admin-users` sở hữu `users` |
-| `apps/api/src/core/**`, `apps/api/src/common/**` | tầng dùng chung của API                   | chỉ `contract`. Lane khác gửi yêu cầu qua `LANES.md`                                                                                        |
-| `packages/api-contract/**` (file sinh)           | mỗi lane backend đều chạy `just contract` | không ai sửa tay. Conflict trên `generated.ts` và `openapi.json`: rebase rồi **chạy lại** `just contract`, không merge tay                  |
-| `apps/api/drizzle/**`                            | hai migration cùng số thứ tự              | chỉ `contract` chạy `just db-generate`                                                                                                      |
-| `plan/HANDOFF.md`                                | mọi lane đều cập nhật trạng thái          | lane ghi vào `docs/ai/LANES.md` (một dòng một lane); `HANDOFF.md` chỉ do agent điều phối tổng hợp                                           |
+| File                                             | Vì sao dễ conflict                                | Cách tránh                                                                                                                                  |
+| :----------------------------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web/src/app/router.tsx`                    | mọi lane đều muốn thêm route                      | `ui-foundation` khai **sẵn** cả 6 route của plan §3 ngay đợt một, trỏ vào page rỗng; lane tính năng chỉ điền ruột page                      |
+| `apps/web/src/app/navigation/nav.ts`             | mỗi lane một entry menu                           | như trên — khai sẵn toàn bộ registry                                                                                                        |
+| `globals.css` `@theme`                           | hai lane thêm token cùng lúc                      | chỉ `ui-foundation` thêm token; lane khác xin qua `LANES.md`                                                                                |
+| `packages/shared-types/src/domain/*.schema.ts`   | vendor và admin cùng cần field mới                | chỉ `contract` sửa                                                                                                                          |
+| `apps/web/src/lib/i18n/locales/{vi,en}/*.json`   | nhiều lane thêm key                               | một namespace một lane; không ai sửa namespace của lane khác                                                                                |
+| `apps/api/src/modules/<tên>/**`                  | nhiều lane backend                                | lane sở hữu đúng module của mình. `contract` sở hữu `vendor-applications`; `vendor-catalog` sở hữu `products`; `admin-users` sở hữu `users` |
+| `apps/api/src/core/**`, `apps/api/src/common/**` | tầng dùng chung của API                           | chỉ `contract`. Lane khác gửi yêu cầu qua `LANES.md`                                                                                        |
+| `packages/api-contract/**` (file sinh)           | mỗi lane backend đều chạy `just contract`         | không ai sửa tay. Conflict trên `generated.ts` và `openapi.json`: rebase rồi **chạy lại** `just contract`, không merge tay                  |
+| `apps/api/drizzle/**`                            | hai migration cùng số thứ tự                      | chỉ `contract` chạy `just db-generate`                                                                                                      |
+| `plan/HANDOFF.md`                                | mọi lane đều cập nhật trạng thái                  | lane ghi vào `docs/ai/LANES.md` (một dòng một lane); `HANDOFF.md` chỉ do agent điều phối tổng hợp                                           |
+| `apps/api/src/modules/vendors/vendors.module.ts` | `contract` trả nợ §4n, `vendor-ops` thêm provider | ngoại lệ có chủ ý: `contract` merge trước, `vendor-ops` rebase rồi mới thêm dòng của mình. Hai lane không ghi cùng lúc                      |
 
 ---
 
@@ -206,6 +236,21 @@ Ba entry đầu: giữ `inSidebar: true`, vì lane của chúng mở trong cùng
 - `/vendor/orders` nay `inSidebar: false`. Entry vẫn trong registry nên `guardFor` còn trả lời cho đường đó.
 - Ba đường còn lại giữ `inSidebar: true` và **đã có route thật** trong `router.tsx`, trỏ vào `app/components/under-construction.tsx` — trang in tên mục lấy từ `labelKey` của chính entry, cộng câu `nav.comingSoon`. Lane đợt ba chỉ thay `element` của route mình, không ai thêm route mới vào file hội tụ.
 - `apps/web/test/nav-registry.test.tsx` khẳng định mọi entry `inSidebar: true` đều có route đăng ký, nên lần tới ai thêm entry mà quên route là test đỏ, không phải một lần bấm vào mới biết.
+
+**Năm entry mới của đợt bốn (2026-10-22).** `plan/06` §6 và `plan/07` §6 đặc tả chúng; lane
+`ui-foundation` là nơi thi công, lane `vendor-ops` ghi phụ thuộc vào `LANES.md` cột `Chặn bởi`:
+
+| Route                          | `labelKey`             | Nhãn vi              | `can`              | Nhóm     |
+| :----------------------------- | :--------------------- | :------------------- | :----------------- | :------- |
+| `/vendor/promotions`           | `vendorPromotions`     | Ưu đãi               | `update` `Vendor`  | `vendor` |
+| `/vendor/reviews`              | `vendorReviews`        | Chăm sóc khách hàng  | `manage` `Product` | `vendor` |
+| `/vendor/settings`             | `vendorSettings`       | Thông tin cửa hàng   | `read` `Vendor`    | `vendor` |
+| `/vendor/certifications`       | `vendorCertifications` | Hồ sơ sao & ATTP     | `update` `Vendor`  | `vendor` |
+| `/admin/vendor-certifications` | `adminCertifications`  | Thẩm định chứng nhận | `manage` `all`     | `admin`  |
+
+Bốn entry `vendor` đặt `requiresActiveVendor: true`. Nhãn phải vào `nav.json` của **cả hai** locale
+trong cùng commit, nếu không là gãy kiểm tra parity i18n. `/vendor/orders` vẫn `inSidebar: false`:
+đợt bốn không đụng tới nó, vì `orders` vẫn chưa tồn tại.
 
 ---
 

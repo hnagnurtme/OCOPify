@@ -26,6 +26,10 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   options: readonly SelectOption[];
   /** Rendered as a disabled-looking first entry with an empty value. */
   placeholder?: string | undefined;
+  /** One quiet line under the control. */
+  hint?: string | undefined;
+  /** Draws the asterisk on the label and marks the control required. */
+  isRequired?: boolean;
 }
 
 export function Select({
@@ -35,6 +39,8 @@ export function Select({
   size = 'md',
   options,
   placeholder,
+  hint,
+  isRequired = false,
   className,
   ...props
 }: SelectProps) {
@@ -46,6 +52,10 @@ export function Select({
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const hasError = error !== undefined && error !== '';
+  const hintId = hint === undefined ? undefined : `${fieldId}-hint`;
+  const describedBy =
+    [fieldErrorId(fieldId, hasError), hintId].filter((value) => value !== undefined).join(' ') ||
+    undefined;
 
   return (
     /*
@@ -54,7 +64,11 @@ export function Select({
      * on the inner element alone would leave the icon floating beside nothing.
      */
     <div className={cn('w-full space-y-1.5', className)}>
-      {label === undefined ? null : <Label htmlFor={fieldId}>{label}</Label>}
+      {label === undefined ? null : (
+        <Label htmlFor={fieldId} isRequired={isRequired}>
+          {label}
+        </Label>
+      )}
       {/*
         The native arrow is drawn by the platform: a different glyph per OS, in a
         colour the theme cannot reach, hard against the right edge. `appearance-none`
@@ -65,7 +79,8 @@ export function Select({
         <select
           id={fieldId}
           aria-invalid={hasError}
-          aria-describedby={fieldErrorId(fieldId, hasError)}
+          aria-required={isRequired}
+          aria-describedby={describedBy}
           className={cn(
             FIELD_BASE,
             fieldBorder(hasError),
@@ -88,6 +103,11 @@ export function Select({
           className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 my-auto size-4"
         />
       </div>
+      {hint === undefined ? null : (
+        <p id={hintId} className="text-label text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {hasError ? <FieldError id={fieldErrorId(fieldId, true)}>{error}</FieldError> : null}
     </div>
   );

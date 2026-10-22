@@ -25,12 +25,12 @@ export function ProfileNotificationsPage() {
   const getCategoryIcon = (category: UserNotificationItem['category']) => {
     switch (category) {
       case 'ORDER':
-        return <Truck className="h-5 w-5 text-blue-600" />;
+        return <Truck className="text-info size-5" />;
       case 'PROMOTION':
-        return <Gift className="h-5 w-5 text-emerald-600" />;
+        return <Gift className="text-primary size-5" />;
       case 'SYSTEM':
       default:
-        return <Bell className="h-5 w-5 text-indigo-600" />;
+        return <Bell className="text-info size-5" />;
     }
   };
 
@@ -50,12 +50,12 @@ export function ProfileNotificationsPage() {
     <div>
       {/* 1. Header */}
       <div className="pb-3">
-        <h1 className="text-xl font-bold text-gray-900">{t('notifications.title')}</h1>
+        <h1 className="text-heading text-foreground font-bold">{t('notifications.title')}</h1>
       </div>
-      <div className="border-b border-gray-100" />
+      <div className="border-border border-b" />
 
       {/* 2. Tabs */}
-      <div className="flex border-b border-gray-200">
+      <div className="border-border flex border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -64,10 +64,10 @@ export function ProfileNotificationsPage() {
               setActiveTab(tab.key);
             }}
             className={cn(
-              'mr-8 border-b-2 py-3 text-sm font-medium transition-colors',
+              'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
-                ? 'border-[#1E4D2B] text-[#1E4D2B]'
-                : 'border-transparent text-gray-600 hover:text-gray-900',
+                ? 'border-primary text-primary'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
             {tab.label}
@@ -78,39 +78,37 @@ export function ProfileNotificationsPage() {
       {/* 3. Notification List */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E4D2B] border-t-transparent" />
+          <div className="rounded-pill border-primary size-8 animate-spin border-2 border-t-transparent" />
         </div>
       ) : notifications.length === 0 ? (
-        <div className="py-16 text-center text-sm text-gray-500">
+        <div className="text-body text-muted-foreground py-16 text-center">
           {t('notifications.noNotifications')}
         </div>
       ) : (
-        <div className="divide-y divide-gray-100">
+        <div className="divide-border divide-y">
           {notifications.map((item) => (
             <div
               key={item.id}
               className="flex flex-col justify-between gap-4 py-5 transition-colors sm:flex-row sm:items-center"
             >
               <div className="flex items-start gap-4">
-                <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100">
+                <div className="rounded-pill bg-muted mt-0.5 flex size-11 shrink-0 items-center justify-center">
                   {getCategoryIcon(item.category)}
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-gray-900">{item.title}</h3>
-                    {!item.isRead && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#1E4D2B]" />
-                    )}
+                    <h3 className="text-body text-foreground font-medium">{item.title}</h3>
+                    {!item.isRead && <span className="rounded-pill bg-primary size-2 shrink-0" />}
                   </div>
-                  <p className="text-xs leading-relaxed text-gray-500">{item.content}</p>
-                  <p className="text-[11px] text-gray-400">{item.createdAt}</p>
+                  <p className="text-label text-muted-foreground leading-relaxed">{item.content}</p>
+                  <p className="text-caption text-foreground-disabled">{item.createdAt}</p>
                 </div>
               </div>
 
               <div className="pl-15 shrink-0 sm:pl-0">
                 <Link
                   to={item.actionLink}
-                  className="inline-block rounded-sm border border-gray-200 bg-white px-4 py-1.5 text-xs font-normal text-gray-700 transition-colors hover:bg-gray-50"
+                  className="rounded-inner border-border text-label text-foreground-secondary hover:bg-muted inline-block border bg-white px-4 py-1.5 font-normal transition-colors"
                 >
                   {getActionLabel(item.actionType)}
                 </Link>

@@ -34,6 +34,9 @@ export const buttonVariants = cva(
           'bg-primary text-primary-foreground shadow-raised hover:bg-primary-hover active:bg-primary-active',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         outline: 'border-border bg-card text-foreground hover:bg-muted border',
+        /* Figma's `Edit-Action`: a filled square with no border, quieter than
+           `outline` without being invisible like `ghost` on a white row. */
+        subtle: 'bg-muted text-foreground hover:bg-muted/70',
         ghost: 'text-foreground hover:bg-muted',
         destructive:
           'border-destructive-stroke bg-destructive text-destructive-foreground hover:bg-destructive-hover border',
@@ -53,11 +56,21 @@ export const buttonVariants = cva(
         true: 'w-full',
         false: '',
       },
+      /*
+       * A square whose whole label is its icon. `IconButton` is the same shape
+       * for a real `<button>`; this variant exists because a `<Link>` cannot be
+       * one, and a row action that navigates has to stay an anchor.
+       */
+      isIcon: {
+        true: 'aspect-square px-0',
+        false: '',
+      },
     },
     defaultVariants: {
       variant: 'primary',
       size: 'md',
       isFullWidth: false,
+      isIcon: false,
     },
   },
 );
@@ -76,6 +89,7 @@ export function Button({
   variant,
   size,
   isFullWidth,
+  isIcon,
   isLoading = false,
   className,
   children,
@@ -92,7 +106,7 @@ export function Button({
       disabled={isDisabled}
       aria-busy={isLoading}
       aria-disabled={isDisabled}
-      className={cn(buttonVariants({ variant, size, isFullWidth }), className)}
+      className={cn(buttonVariants({ variant, size, isFullWidth, isIcon }), className)}
       {...props}
     >
       {isLoading ? <Spinner size="sm" /> : null}

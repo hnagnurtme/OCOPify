@@ -266,11 +266,11 @@ export function StorefrontHeader() {
             onClick={() => {
               setIsSearchOpen(true);
             }}
-            className="text-foreground flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
+            className="text-foreground rounded-overlay hover:bg-muted flex size-10 items-center justify-center transition-colors"
             title={t('header.searchPlaceholder')}
             aria-label={t('header.searchPlaceholder')}
           >
-            <Search className="h-5 w-5" />
+            <Search className="size-5" />
           </button>
 
           {/* QR Code Scanner (OCOP Traceability) */}
@@ -293,7 +293,7 @@ export function StorefrontHeader() {
                 are the token ones, because the raw Tailwind size, radius and
                 type-step utilities are three lint-ui violations in one line. */}
             {totalCartItems > 0 ? (
-              <span className="bg-primary rounded-pill text-caption absolute right-1.5 top-1.5 flex size-4 min-w-4 items-center justify-center px-1 font-bold text-white">
+              <span className="bg-primary rounded-pill text-caption text-primary-foreground absolute right-1.5 top-1.5 flex size-4 min-w-4 items-center justify-center px-1 font-bold">
                 {totalCartItems > 99 ? '99+' : totalCartItems}
               </span>
             ) : null}
@@ -319,7 +319,7 @@ export function StorefrontHeader() {
                 }}
                 className="text-foreground rounded-overlay hover:bg-muted flex cursor-pointer items-center gap-2 p-1.5 transition-colors"
               >
-                <div className="shadow-2xs flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-8 items-center justify-center overflow-hidden border font-bold">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -347,8 +347,8 @@ export function StorefrontHeader() {
                     setIsUserMenuOpen(false);
                   }}
                 >
-                  <div className="border-border/60 flex items-center gap-3 border-b px-3 py-2 text-xs">
-                    <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                  <div className="border-border/60 text-label flex items-center gap-3 border-b px-3 py-2">
+                    <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-10 shrink-0 items-center justify-center overflow-hidden border font-bold">
                       {avatarUrl ? (
                         <img
                           src={avatarUrl}

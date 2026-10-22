@@ -42,6 +42,14 @@ function isAwsNotFoundError(error: unknown): boolean {
 /** Keys under this prefix are vendor application documents (DR-0023). */
 export const PRIVATE_DOCUMENT_PREFIX = 'vendor-applications/';
 
+/**
+ * Scans of food-safety and OCOP certificates a cooperative uploads. Same
+ * reasoning as `vendor-applications/`: these are an organisation's legal
+ * papers, so they live in the private bucket and are only ever read through a
+ * signed URL (DR-0023, DR-0025 Q27).
+ */
+export const VENDOR_CERTIFICATION_PREFIX = 'vendor-certifications/';
+
 @Injectable()
 export class R2StorageService implements StorageProvider {
   private readonly logger = new Logger(R2StorageService.name);
@@ -114,6 +122,7 @@ export class R2StorageService implements StorageProvider {
   private bucketFor(storageKey: string): string {
     if (storageKey.startsWith('media/private/')) return this.mediaBuckets().privateBucket;
     if (storageKey.startsWith(PRIVATE_DOCUMENT_PREFIX)) return this.privateDocumentBucket();
+    if (storageKey.startsWith(VENDOR_CERTIFICATION_PREFIX)) return this.privateDocumentBucket();
     return this.bucketName;
   }
 

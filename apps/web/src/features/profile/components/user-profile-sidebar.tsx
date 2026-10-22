@@ -57,7 +57,7 @@ export function UserProfileSidebar() {
     <aside className="w-full shrink-0 md:w-56">
       {/* 1. Header user summary */}
       <div className="flex items-center gap-3 pb-5">
-        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-slate-100">
+        <div className="rounded-pill border-border bg-muted relative flex size-12 shrink-0 items-center justify-center overflow-hidden border">
           {profile?.avatarUrl ? (
             <img
               src={profile.avatarUrl}
@@ -65,20 +65,20 @@ export function UserProfileSidebar() {
               className="h-full w-full object-cover"
             />
           ) : (
-            <span className="text-base font-bold text-emerald-800">
+            <span className="text-body text-primary font-bold">
               {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
             </span>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-gray-900">
+          <p className="text-body text-foreground truncate font-bold">
             {user?.fullName ?? 'Người dùng OCOP'}
           </p>
           <Link
             to="/profile"
-            className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 transition-colors hover:text-[#1E4D2B]"
+            className="text-label text-muted-foreground hover:text-primary mt-0.5 flex items-center gap-1 transition-colors"
           >
-            <Edit2 className="h-3 w-3" />
+            <Edit2 className="size-3" />
             <span>{t('sidebar.editProfile')}</span>
           </Link>
         </div>
@@ -94,15 +94,15 @@ export function UserProfileSidebar() {
               setIsAccountOpen(!isAccountOpen);
             }}
             className={cn(
-              'flex w-full cursor-pointer items-center justify-between rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
-              isAccountActive ? 'bg-[#E8F5E9] text-[#1E4D2B]' : 'text-gray-800 hover:bg-slate-50',
+              'rounded-surface text-body flex w-full cursor-pointer items-center justify-between px-3.5 py-2 font-semibold transition-colors',
+              isAccountActive ? 'bg-primary-subtle text-primary' : 'text-foreground hover:bg-muted',
             )}
           >
             <span>{t('sidebar.myAccount')}</span>
             {isAccountOpen ? (
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              <ChevronDown className="size-4 opacity-70" />
             ) : (
-              <ChevronRight className="h-4 w-4 opacity-70" />
+              <ChevronRight className="size-4 opacity-70" />
             )}
           </button>
 
@@ -111,10 +111,10 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile'
-                    ? 'bg-[#E8F5E9] font-medium text-[#1E4D2B]'
-                    : 'text-gray-600 hover:bg-slate-50 hover:text-gray-900',
+                    ? 'bg-primary-subtle text-primary font-medium'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 {t('sidebar.profile')}
@@ -122,10 +122,10 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile/banks"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile/banks'
-                    ? 'bg-[#E8F5E9] font-medium text-[#1E4D2B]'
-                    : 'text-gray-600 hover:bg-slate-50 hover:text-gray-900',
+                    ? 'bg-primary-subtle text-primary font-medium'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 {t('sidebar.banks')}
@@ -133,10 +133,10 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile/addresses"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile/addresses'
-                    ? 'bg-[#E8F5E9] font-medium text-[#1E4D2B]'
-                    : 'text-gray-600 hover:bg-slate-50 hover:text-gray-900',
+                    ? 'bg-primary-subtle text-primary font-medium'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 {t('sidebar.addresses')}
@@ -144,10 +144,10 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile/password"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile/password'
-                    ? 'bg-[#E8F5E9] font-medium text-[#1E4D2B]'
-                    : 'text-gray-600 hover:bg-slate-50 hover:text-gray-900',
+                    ? 'bg-primary-subtle text-primary font-medium'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 {t('sidebar.changePassword')}
@@ -162,8 +162,8 @@ export function UserProfileSidebar() {
             key={item.path}
             to={item.path}
             className={cn(
-              'block rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
-              item.isActive ? 'bg-[#E8F5E9] text-[#1E4D2B]' : 'text-gray-800 hover:bg-slate-50',
+              'rounded-surface text-body block px-3.5 py-2 font-semibold transition-colors',
+              item.isActive ? 'bg-primary-subtle text-primary' : 'text-foreground hover:bg-muted',
             )}
           >
             {item.label}
@@ -176,10 +176,10 @@ export function UserProfileSidebar() {
         <button
           type="button"
           onClick={handleBecomeVendor}
-          className="w-full cursor-pointer rounded-xl bg-[#1E4D2B] p-3.5 text-center text-white shadow-md transition-all hover:bg-[#166534] active:scale-[0.99]"
+          className="rounded-overlay bg-primary text-primary-foreground shadow-floating hover:bg-primary-hover w-full cursor-pointer p-3.5 text-center transition-all active:scale-[0.99]"
         >
-          <p className="text-sm font-bold tracking-tight">{t('sidebar.becomeVendorTitle')}</p>
-          <p className="mt-0.5 text-[11px] text-white/80">{t('sidebar.becomeVendorSubtitle')}</p>
+          <p className="text-body font-bold tracking-tight">{t('sidebar.becomeVendorTitle')}</p>
+          <p className="text-caption mt-0.5 text-white/80">{t('sidebar.becomeVendorSubtitle')}</p>
         </button>
       </div>
     </aside>
