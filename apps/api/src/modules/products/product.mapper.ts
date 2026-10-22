@@ -257,6 +257,8 @@ export function toAdminProductDetail(
     url?: string | undefined;
   }[],
   certifications: ProductCertificationEntity[],
+  /** The decision scan's link, by certification id; missing means `null`. */
+  certificationUrls: ReadonlyMap<string, string> = new Map(),
 ): AdminProductDetail {
   return {
     id: product.id,
@@ -302,6 +304,7 @@ export function toAdminProductDetail(
       issuedAt: c.issuedAt.toISOString(),
       expiresAt: c.expiresAt.toISOString(),
       documentAssetId: c.documentAssetId,
+      documentUrl: certificationUrls.get(c.id) ?? null,
       status: c.status,
       isCurrent: c.isCurrent,
       verifiedByUserId: c.verifiedByUserId,
@@ -356,6 +359,7 @@ function representativeVariant(variants: ProductVariantEntity[]): ProductVariant
 export function toVendorProductSummary(
   row: VendorProductRow,
   variants: ProductVariantEntity[],
+  primaryImage: PublicImage | null = null,
 ): VendorProductSummary {
   const variant = representativeVariant(variants);
   const starRating = row.currentStarRating;
@@ -374,6 +378,7 @@ export function toVendorProductSummary(
     minPriceMinor: row.minPriceMinor === null ? null : Number(row.minPriceMinor),
     variantCount: Number(row.variantCount),
     defaultVariant: variant ? toAdminProductVariant(variant) : null,
+    primaryImage,
     publishedAt: row.product.publishedAt?.toISOString() ?? null,
     createdAt: row.product.createdAt.toISOString(),
     updatedAt: row.product.updatedAt.toISOString(),

@@ -71388,6 +71388,14 @@
                     "documentAssetId": {
                       "type": "string"
                     },
+                    "documentUrl": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {}
+                      ]
+                    },
                     "status": {
                       "type": "string"
                     },
@@ -71422,6 +71430,7 @@
                     "issuedAt",
                     "expiresAt",
                     "documentAssetId",
+                    "documentUrl",
                     "status",
                     "isCurrent",
                     "verifiedByUserId",
@@ -72007,6 +72016,44 @@
                     {}
                   ]
                 },
+                "primaryImage": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "altText": {
+                          "type": "string"
+                        },
+                        "width": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        },
+                        "height": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {}
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "altText",
+                        "width",
+                        "height"
+                      ]
+                    },
+                    {}
+                  ]
+                },
                 "publishedAt": {
                   "oneOf": [
                     {
@@ -72036,6 +72083,7 @@
                 "minPriceMinor",
                 "variantCount",
                 "defaultVariant",
+                "primaryImage",
                 "publishedAt",
                 "createdAt",
                 "updatedAt"

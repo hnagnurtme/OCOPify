@@ -12,10 +12,7 @@ import {
 } from '@/features/vendor-catalog/api/use-stock-mutations';
 import { useVendorCertifications } from '@/features/vendor-catalog/api/use-vendor-certifications';
 import { useVendorProducts } from '@/features/vendor-catalog/api/use-vendor-products';
-import { CatalogStatsBar } from '@/features/vendor-catalog/components/catalog-stats-bar';
 import { CertificationAlert } from '@/features/vendor-catalog/components/certification-alert';
-import { ProductDetailPanel } from '@/features/vendor-catalog/components/product-detail-panel';
-import { ProductFormPanel } from '@/features/vendor-catalog/components/product-form-panel';
 import { buildProductColumns } from '@/features/vendor-catalog/components/product-table-columns';
 import {
   CERTIFICATION_STATES,
@@ -102,8 +99,6 @@ export function VendorProductsPage() {
   const certificationState: CertificationState | undefined = CERTIFICATION_STATES.find(
     (candidate) => candidate === params.get('cert'),
   );
-  const openProductId = params.get('product') ?? undefined;
-  const formParam = params.get('form');
 
   const sortBy: VendorProductSortField =
     sort !== null && isSortField(sort.field) ? sort.field : 'createdAt';
@@ -157,18 +152,6 @@ export function VendorProductsPage() {
     // empty table that results reads as "no products" rather than "no page".
     if (key !== 'page') next.delete('page');
     setParams(next);
-  }
-
-  /**
-   * Opening and closing a panel replaces the history entry instead of pushing
-   * one. Pushing would turn the browser's back button into "reopen the panel I
-   * just closed" (`plan` §9).
-   */
-  function setOverlay(key: 'product' | 'form', value: string | undefined) {
-    const next = new URLSearchParams(params);
-    if (value === undefined) next.delete(key);
-    else next.set(key, value);
-    setParams(next, { replace: true });
   }
 
   function onDraftChange(variantId: string, next: StockDraft) {
@@ -232,15 +215,6 @@ export function VendorProductsPage() {
     setRowErrors(new Map());
   }
 
-  const linkTo = (patch: Record<string, string | undefined>): string => {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) next.delete(key);
-      else next.set(key, value);
-    }
-    return `?${next.toString()}`;
-  };
-
   function toggleSelected(productId: string, isSelected: boolean): void {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -294,7 +268,6 @@ export function VendorProductsPage() {
     drafts,
     rowErrors,
     onDraftChange,
-    linkTo,
     selectedIds,
     onToggleSelected: toggleSelected,
     selectLabel: t('batch.select'),
@@ -340,8 +313,6 @@ export function VendorProductsPage() {
         />
       }
     >
-      <CatalogStatsBar stats={stats} isPending={products.isPending} />
-
       <CertificationAlert rows={certifications.data?.items ?? []} />
 
       <Tabs
@@ -580,34 +551,6 @@ export function VendorProductsPage() {
             {t('stock.save', { count: drafts.size })}
           </Button>
         </StickyFormBar>
-      )}
-
-      {openProductId === undefined ? null : (
-        <ProductDetailPanel
-          productId={openProductId}
-          onClose={() => {
-            setOverlay('product', undefined);
-          }}
-          onEdit={() => {
-            const next = new URLSearchParams(params);
-            next.delete('product');
-            next.set('form', openProductId);
-            setParams(next, { replace: true });
-          }}
-        />
-      )}
-
-      {formParam === null ? null : (
-        <ProductFormPanel
-          productId={formParam === 'new' ? undefined : formParam}
-          onClose={() => {
-            setOverlay('form', undefined);
-          }}
-          onSaved={(message) => {
-            setOverlay('form', undefined);
-            showToast({ type: 'success', message });
-          }}
-        />
       )}
     </PageShell>
   );

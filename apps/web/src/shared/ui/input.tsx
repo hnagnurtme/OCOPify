@@ -15,6 +15,10 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   startIcon?: ReactNode;
   /** A trailing control such as clear or reveal. Pass an `IconButton`. */
   endAction?: ReactNode;
+  /** One quiet line under the control: a format, an example, a limit. */
+  hint?: string | undefined;
+  /** Draws the asterisk on the label and marks the control required. */
+  isRequired?: boolean;
 }
 
 /**
@@ -29,6 +33,8 @@ export function Input({
   size = 'md',
   startIcon,
   endAction,
+  hint,
+  isRequired = false,
   className,
   ...props
 }: InputProps) {
@@ -40,10 +46,18 @@ export function Input({
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const hasError = error !== undefined && error !== '';
+  const hintId = hint === undefined ? undefined : `${fieldId}-hint`;
+  const describedBy =
+    [fieldErrorId(fieldId, hasError), hintId].filter((value) => value !== undefined).join(' ') ||
+    undefined;
 
   return (
     <div className="w-full space-y-1.5">
-      {label === undefined ? null : <Label htmlFor={fieldId}>{label}</Label>}
+      {label === undefined ? null : (
+        <Label htmlFor={fieldId} isRequired={isRequired}>
+          {label}
+        </Label>
+      )}
       <div className="relative">
         {startIcon === undefined ? null : (
           <span
@@ -56,7 +70,8 @@ export function Input({
         <input
           id={fieldId}
           aria-invalid={hasError}
-          aria-describedby={fieldErrorId(fieldId, hasError)}
+          aria-required={isRequired}
+          aria-describedby={describedBy}
           className={cn(
             FIELD_BASE,
             fieldBorder(hasError),
@@ -73,6 +88,11 @@ export function Input({
           <span className="absolute inset-y-0 right-0 flex items-center pr-1">{endAction}</span>
         )}
       </div>
+      {hint === undefined ? null : (
+        <p id={hintId} className="text-label text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {hasError ? <FieldError id={fieldErrorId(fieldId, true)}>{error}</FieldError> : null}
     </div>
   );

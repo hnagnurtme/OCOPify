@@ -112,6 +112,10 @@ export const AdminProductCertificationSchema = z.object({
   issuedAt: z.string(),
   expiresAt: z.string(),
   documentAssetId: z.string(),
+  /* A link to the decision scan: public when the asset is, a ten-minute signed
+     link when it lives in the private bucket (DR-0023). `null` when the asset
+     is gone. */
+  documentUrl: z.union([z.string(), z.null()]),
   status: z.string(),
   isCurrent: z.boolean(),
   verifiedByUserId: z.union([z.string(), z.null()]),
@@ -235,6 +239,9 @@ export const VendorProductSummarySchema = z.object({
   minPriceMinor: z.union([z.number().int(), z.null()]),
   variantCount: z.number().int(),
   defaultVariant: z.union([AdminProductVariantSchema, z.null()]),
+  /* Figma's `Ảnh` column: the album's first image, or `null` for a product
+     whose photos are not uploaded yet. */
+  primaryImage: z.union([PublicImageSchema, z.null()]),
   publishedAt: z.union([z.string(), z.null()]),
   createdAt: z.string(),
   updatedAt: z.string(),

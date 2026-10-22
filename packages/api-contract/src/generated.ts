@@ -3555,6 +3555,7 @@ export interface components {
                     issuedAt: string;
                     expiresAt: string;
                     documentAssetId: string;
+                    documentUrl: string | unknown;
                     status: string;
                     isCurrent: boolean;
                     verifiedByUserId: string | unknown;
@@ -3677,6 +3678,12 @@ export interface components {
                     packagingSpec: string | unknown;
                     createdAt: string;
                     updatedAt: string;
+                } | unknown;
+                primaryImage: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
                 } | unknown;
                 publishedAt: string | unknown;
                 createdAt: string;

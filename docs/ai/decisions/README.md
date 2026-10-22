@@ -47,4 +47,10 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0029](0029-man-san-pham-gian-hang-theo-figma.md) | `/vendor/products` về ba khối Figma: tab pill có số đếm cùng hàng nút tạo, hộp bộ lọc riêng, thêm cột Quy cách | `vendor-catalog` | Đã chốt | 2026-10-22 |
 | [DR-0030](0030-bon-man-vendor-con-lai-theo-figma.md) | Bốn màn vendor còn lại theo Figma: thiết lập cửa hàng hai cột, dải số liệu chứng nhận, hộp cơ chế voucher, trang đăng sản phẩm | `vendor-ops` + `vendor-catalog` | Đã chốt | 2026-10-22 |
 
+| [DR-0031](0031-anh-dai-dien-trong-danh-sach-san-pham-gian-hang.md) | `VendorProductSummary` mang thêm `primaryImage`, lấy bằng một truy vấn gom theo `productIds` | `contract` + `vendor-catalog` | Đã chốt | 2026-10-22 |
+| [DR-0032](0032-bang-san-pham-gian-hang-va-mot-man-sua-duy-nhat.md) | Bảng `/vendor/products` còn chín cột Figma, bỏ dải KPI; mọi lối sửa đi tới `/vendor/products/:id/edit`, panel sửa nhanh bị xoá | `vendor-catalog` | Đã chốt | 2026-10-22 |
+
+| [DR-0033](0033-man-dang-va-sua-san-pham-theo-figma.md) | Màn đăng/sửa sản phẩm theo sáu nhóm Figma; ô bắt buộc mang dấu `*`, mô tả có bộ đếm, khoá khi đã phát hành nói thành câu | `vendor-catalog` | Đã chốt | 2026-10-23 |
+| [DR-0034](0034-ban-chup-chung-nhan-trong-chi-tiet-san-pham.md) | Chi tiết sản phẩm trả `certifications[].documentUrl`, link ký sống 10 phút cho tệp private | `contract` + `vendor-catalog` | Đã chốt | 2026-10-23 |
+
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

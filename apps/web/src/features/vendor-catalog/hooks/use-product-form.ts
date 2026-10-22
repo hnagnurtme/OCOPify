@@ -11,7 +11,11 @@ import {
 } from '@/features/vendor-catalog/api/use-product-mutations';
 import { useVendorProductDetail } from '@/features/vendor-catalog/api/use-vendor-products';
 import { toProductStatus } from '@/features/vendor-catalog/types';
-import type { CreateVariantBody, UpdateVariantBody } from '@/features/vendor-catalog/types';
+import type {
+  CreateVariantBody,
+  UpdateVariantBody,
+  VendorProductDetail,
+} from '@/features/vendor-catalog/types';
 
 /** Same expression as `CreateProductSchema` and `ck_products_slug`. */
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -75,6 +79,8 @@ function optionalText(value: string): string | undefined {
 
 export interface ProductFormController {
   form: UseFormReturn<ProductFormValues>;
+  /** The product being edited, once it arrives; `undefined` while creating. */
+  product: VendorProductDetail | undefined;
   /** `undefined` while creating; the product being edited once it arrives. */
   isEditing: boolean;
   /** An edit form whose product has not arrived yet must not accept a submit. */
@@ -269,6 +275,7 @@ export function useProductForm({
 
   return {
     form,
+    product,
     isEditing,
     isLoadingDetail: isEditing && detail.isPending,
     isPublished,

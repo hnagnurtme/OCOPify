@@ -1,4 +1,6 @@
-import { ArrowLeft, Check, Circle, Lightbulb } from 'lucide-react';
+import { subject } from '@casl/ability';
+import { ArrowLeft, Check, Circle, Eye, Lightbulb, Pencil, Save, Send } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
@@ -6,36 +8,56 @@ import {
   useCategoryOptions,
   useProvinceOptions,
 } from '@/features/vendor-catalog/api/use-catalog-reference';
+import {
+  useSubmitForReview,
+  useWithdrawFromSale,
+} from '@/features/vendor-catalog/api/use-product-mutations';
+import { certificationExpiry } from '@/features/vendor-catalog/certification';
 import { buildProductFormSections } from '@/features/vendor-catalog/components/product-form-sections';
 import { useProductForm } from '@/features/vendor-catalog/hooks/use-product-form';
 import {
   Alert,
   Badge,
   Button,
+  CanAction,
   Card,
+  ConfirmDialog,
   PageHeader,
   PageLoader,
   PageShell,
   ProgressBar,
   Stack,
+  buttonVariants,
   useToast,
 } from '@/shared/ui';
 
 const PERCENT = 100;
 
+export interface VendorProductFormPageProps {
+  /**
+   * Read mode: the same screen, every control disabled and the save buttons
+   * replaced by the two transitions plus a link into the editable copy. One
+   * layout for "xem chi tiết" and "chỉnh sửa" means a shop learns the page
+   * once (DR-0031).
+   */
+  isReadOnly?: boolean;
+}
+
 /**
- * "Đăng sản phẩm mới" — Figma `737:29934`, as a page rather than as a panel.
+ * "Đăng sản phẩm mới" and "Chỉnh sửa sản phẩm" — Figma `737:29934`, one page
+ * for both intents (DR-0030, DR-0032).
  *
- * The page exists because the design asks for one: a back link, its own title
- * strip, a two-column body and an action card at the foot are a destination,
- * not an overlay over a table (DR-0030). The fields, the publish lock and the
- * two save intents are the panel's, through `useProductForm`.
+ * The page is a destination rather than an overlay because the design asks for
+ * one: a back link, an intro row with the state of the file, a two-column body
+ * and an action card at the foot. The fields, the publish lock and the two save
+ * intents are `useProductForm`'s.
  */
-export function VendorProductFormPage() {
+export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormPageProps = {}) {
   const { t } = useTranslation('vendorCatalog');
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { productId } = useParams<{ productId: string }>();
+  const [isWithdrawOpen, setWithdrawOpen] = useState(false);
 
   const categories = useCategoryOptions();
   const provinces = useProvinceOptions();
@@ -47,36 +69,64 @@ export function VendorProductFormPage() {
       void navigate('/vendor/products');
     },
   });
-  const { form, isEditing, isPublished, isDraft, isSaving } = controller;
+  const { form, product, isEditing, isPublished, isDraft, isSaving } = controller;
+
+  const submitForReview = useSubmitForReview(productId ?? '');
+  const withdraw = useWithdrawFromSale(productId ?? '');
+
+  const productSubject =
+    product === undefined
+      ? undefined
+      : subject('Product', { id: product.id, vendorId: product.vendorId, isPublished });
 
   const sections = buildProductFormSections({
     t,
     form,
     isPublished,
+    isReadOnly,
     categories: categories.options,
     provinces: provinces.options,
+    product,
   });
 
   /* The checklist reads what is in the inputs right now, not what was last
      saved: a bar that only moves on save tells the shop nothing while it
-     types (DR-0030). */
+     types (DR-0030). The two entries it cannot read from the form — the cover
+     picture and the certificate — come from the product itself, which is why
+     both are unticked while a product is being created. */
   const values = form.watch();
+  const currentCertification =
+    product?.certifications.find((entry) => entry.isCurrent) ?? product?.certifications[0];
+
   const checklist = [
-    { id: 'name', label: t('formPage.checklist.name'), isDone: values.name.trim() !== '' },
     {
-      id: 'classification',
-      label: t('formPage.checklist.classification'),
-      isDone: values.categoryId !== '' && values.originProvinceId !== '',
+      id: 'details',
+      label: t('formPage.checklist.details'),
+      isDone:
+        values.name.trim() !== '' &&
+        values.categoryId !== '' &&
+        values.originProvinceId !== '' &&
+        values.sku.trim() !== '' &&
+        values.variantName.trim() !== '',
     },
     {
-      id: 'variant',
-      label: t('formPage.checklist.variant'),
-      isDone: values.sku.trim() !== '' && values.variantName.trim() !== '',
+      id: 'cover',
+      label: t('formPage.checklist.cover'),
+      isDone: (product?.images.length ?? 0) > 0,
+    },
+    {
+      id: 'certification',
+      label: t('formPage.checklist.certification'),
+      isDone:
+        currentCertification !== undefined &&
+        certificationExpiry(currentCertification.expiresAt).state !== 'EXPIRED',
     },
     {
       id: 'price',
       label: t('formPage.checklist.price'),
-      isDone: Number.parseInt(values.priceMinor, 10) > 0,
+      isDone:
+        Number.parseInt(values.priceMinor, 10) > 0 &&
+        Number.parseInt(values.stockQuantity, 10) >= 0,
     },
     {
       id: 'story',
@@ -100,13 +150,10 @@ export function VendorProductFormPage() {
   return (
     <PageShell
       width="full"
-      header={
-        <PageHeader
-          title={isEditing ? t('form.editTitle') : t('form.createTitle')}
-          subtitle={isEditing ? t('form.editDescription') : t('form.createDescription')}
-          titleAdornment={<Badge tone="neutral">{statusLabel}</Badge>}
-        />
-      }
+      /* The band keeps the section's own breadcrumb and title, exactly as
+         Figma `737:29938` draws it; the name of *this* form belongs to the
+         intro row below, next to the state of the file. */
+      header={<PageHeader title={t('title')} subtitle={t('subtitle')} />}
     >
       <Link
         to="/vendor/products"
@@ -116,7 +163,47 @@ export function VendorProductFormPage() {
         {t('formPage.back')}
       </Link>
 
-      <Alert tone="info">{t('formPage.requiredNotice')}</Alert>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-foreground text-title font-bold">
+              {isReadOnly
+                ? (product?.name ?? t('panel.title'))
+                : isEditing
+                  ? t('form.editTitle')
+                  : t('form.createTitle')}
+            </h2>
+            <Badge tone="neutral">{statusLabel}</Badge>
+          </div>
+          <p className="text-muted-foreground text-body">
+            {isReadOnly
+              ? t('panel.description')
+              : isEditing
+                ? t('form.editDescription')
+                : t('form.createDescription')}
+          </p>
+        </div>
+
+        {/* "Xem trước" opens the public page, so it exists only once there is
+            one: a draft has no published URL, and a button that leads to a 404
+            is worse than no button (DR-0033). */}
+        {isEditing && isPublished && product !== undefined ? (
+          <a
+            className={buttonVariants({ variant: 'outline' })}
+            href={`/products/${product.slug}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Eye className="size-4" aria-hidden="true" />
+            {t('formPage.preview')}
+          </a>
+        ) : null}
+      </div>
+
+      {/* The asterisk notice belongs to a form being filled in; in read mode
+          there is nothing to fill in and the line would be instructions for a
+          screen the shop is not on. */}
+      {isReadOnly ? null : <Alert tone="success">{t('formPage.requiredNotice')}</Alert>}
 
       <form noValidate onSubmit={controller.submit}>
         <Stack gap="loose">
@@ -133,9 +220,9 @@ export function VendorProductFormPage() {
                 <Card key={section.id}>
                   <Stack gap="normal">
                     <div>
-                      <h2 className="text-foreground text-heading font-semibold">
+                      <h3 className="text-foreground text-heading font-semibold">
                         {section.title}
-                      </h2>
+                      </h3>
                       <p className="text-muted-foreground text-label">{section.hint}</p>
                     </div>
                     {section.fields}
@@ -147,15 +234,18 @@ export function VendorProductFormPage() {
             <Stack gap="loose">
               <Card>
                 <Stack gap="snug">
-                  <h2 className="text-foreground text-heading font-semibold">
+                  <h3 className="text-foreground text-heading font-semibold">
                     {t('formPage.publishing.title')}
-                  </h2>
+                  </h3>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-muted-foreground text-label">
                       {t('formPage.publishing.statusLabel')}
                     </span>
                     <Badge tone="neutral">{statusLabel}</Badge>
                   </div>
+                  <p className="text-muted-foreground text-label">
+                    {t('formPage.publishing.afterApproval')}
+                  </p>
                   <p className="text-muted-foreground text-label">
                     {t('formPage.publishing.hint')}
                   </p>
@@ -164,9 +254,9 @@ export function VendorProductFormPage() {
 
               <Card>
                 <Stack gap="normal">
-                  <h2 className="text-foreground text-heading font-semibold">
+                  <h3 className="text-foreground text-heading font-semibold">
                     {t('formPage.checklist.title')}
-                  </h2>
+                  </h3>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-muted-foreground text-label">
                       {t('formPage.checklist.progress', {
@@ -174,7 +264,7 @@ export function VendorProductFormPage() {
                         total: checklist.length,
                       })}
                     </span>
-                    <span className="text-foreground text-label font-semibold">
+                    <span className="text-primary text-label font-semibold">
                       {t('formPage.checklist.percent', { percent: donePercent })}
                     </span>
                   </div>
@@ -205,9 +295,9 @@ export function VendorProductFormPage() {
                 <Stack gap="snug">
                   <div className="flex items-center gap-2">
                     <Lightbulb className="text-primary size-4" aria-hidden="true" />
-                    <h2 className="text-foreground text-heading font-semibold">
+                    <h3 className="text-foreground text-heading font-semibold">
                       {t('formPage.tips.title')}
-                    </h2>
+                    </h3>
                   </div>
                   <p className="text-muted-foreground text-label">{t('formPage.tips.body')}</p>
                 </Stack>
@@ -223,48 +313,129 @@ export function VendorProductFormPage() {
                 </p>
                 <p className="text-muted-foreground text-label">{t('formPage.readiness.hint')}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    void navigate('/vendor/products');
-                  }}
-                >
-                  {t('actions.cancel')}
-                </Button>
-                <Button
-                  type="submit"
-                  variant={isDraft || !isEditing ? 'outline' : 'primary'}
-                  isLoading={isSaving}
-                  onClick={() => {
-                    controller.setIntent('save');
-                  }}
-                >
-                  {isEditing
-                    ? isDraft
-                      ? t('form.saveDraft')
-                      : t('form.submitEdit')
-                    : t('form.saveDraft')}
-                </Button>
-                {/* Submitting needs an id, so a product being created saves
-                    first and is sent for review from the list or this page
-                    reopened on it. */}
-                {isEditing && isDraft ? (
+              {isReadOnly ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link className={buttonVariants({ variant: 'outline' })} to="/vendor/products">
+                    {t('formPage.back')}
+                  </Link>
+
+                  <Link
+                    className={buttonVariants({ variant: 'outline' })}
+                    to={`/vendor/products/${productId ?? ''}/edit`}
+                  >
+                    <Pencil className="size-4" aria-hidden="true" />
+                    {t('actions.edit')}
+                  </Link>
+
+                  {/* Each transition is legal in exactly one state, so the one
+                      that is not offered is hidden rather than greyed out:
+                      `PENDING_REVIEW → PENDING_REVIEW` is not a transition the
+                      trigger allows (DR-0012 Q7, Q17). */}
+                  {isDraft ? (
+                    <CanAction
+                      I="update"
+                      {...(productSubject === undefined ? {} : { this: productSubject })}
+                      mode="disable"
+                      reason={t('panel.submitOnlyDraft')}
+                    >
+                      <Button
+                        isLoading={submitForReview.isPending}
+                        onClick={() => {
+                          submitForReview.mutate(undefined, {
+                            onSuccess: () => {
+                              showToast({ type: 'success', message: t('toast.submitted') });
+                            },
+                          });
+                        }}
+                      >
+                        <Send className="size-4" aria-hidden="true" />
+                        {t('actions.submit')}
+                      </Button>
+                    </CanAction>
+                  ) : null}
+
+                  {isPublished ? (
+                    <CanAction
+                      I="update"
+                      {...(productSubject === undefined ? {} : { this: productSubject })}
+                      mode="disable"
+                      reason={t('panel.withdrawOnlyPublished')}
+                    >
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setWithdrawOpen(true);
+                        }}
+                      >
+                        {t('actions.withdraw')}
+                      </Button>
+                    </CanAction>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
                   <Button
-                    type="submit"
-                    isLoading={isSaving || controller.isSubmittingForReview}
+                    variant="outline"
                     onClick={() => {
-                      controller.setIntent('submit');
+                      void navigate('/vendor/products');
                     }}
                   >
-                    {t('form.submitForReview')}
+                    {t('actions.cancel')}
                   </Button>
-                ) : null}
-              </div>
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    isLoading={isSaving}
+                    onClick={() => {
+                      controller.setIntent('save');
+                    }}
+                  >
+                    <Save className="size-4" aria-hidden="true" />
+                    {isEditing && !isDraft ? t('form.submitEdit') : t('form.saveDraft')}
+                  </Button>
+                  {/* Submitting needs an id, so a product being created saves
+                      first and is sent for review from the list or this page
+                      reopened on it. */}
+                  {isEditing && isDraft ? (
+                    <Button
+                      type="submit"
+                      isLoading={isSaving || controller.isSubmittingForReview}
+                      onClick={() => {
+                        controller.setIntent('submit');
+                      }}
+                    >
+                      <Send className="size-4" aria-hidden="true" />
+                      {t('form.submitForReview')}
+                    </Button>
+                  ) : null}
+                </div>
+              )}
             </div>
           </Card>
         </Stack>
       </form>
+
+      {isWithdrawOpen ? (
+        <ConfirmDialog
+          title={t('panel.withdrawTitle')}
+          message={t('panel.withdrawMessage')}
+          confirmLabel={t('panel.withdrawConfirm')}
+          cancelLabel={t('actions.cancel')}
+          closeLabel={t('actions.close')}
+          isPending={withdraw.isPending}
+          onCancel={() => {
+            setWithdrawOpen(false);
+          }}
+          onConfirm={() => {
+            withdraw.mutate(undefined, {
+              onSuccess: () => {
+                setWithdrawOpen(false);
+                showToast({ type: 'success', message: t('toast.withdrawn') });
+              },
+            });
+          }}
+        />
+      ) : null}
     </PageShell>
   );
 }

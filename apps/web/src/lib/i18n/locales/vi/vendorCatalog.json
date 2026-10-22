@@ -19,14 +19,19 @@
   "columns": {
     "product": "Sản phẩm",
     "sku": "SKU",
-    "ocop": "Hạng sao OCOP",
-    "stock": "Tồn có thể bán",
-    "price": "Giá",
+    "ocop": "Chứng nhận",
+    "stock": "Tồn kho",
+    "price": "Giá bán",
     "outOfStock": "Tạm hết hàng",
     "status": "Trạng thái",
     "updated": "Cập nhật",
     "actions": "Hành động",
-    "packaging": "Quy cách"
+    "packaging": "Quy cách",
+    "image": "Ảnh"
+  },
+  "packaging": {
+    "netWeight": "Khối lượng tịnh {{grams}} g",
+    "shelfLife": "Hạn dùng {{days}} ngày"
   },
   "status": {
     "DRAFT": "Tạm ẩn",
@@ -36,7 +41,7 @@
     "unknown": "Không xác định"
   },
   "ocop": {
-    "stars": "OCOP {{count}} sao"
+    "stars": "OCOP {{count}}★"
   },
   "actions": {
     "create": "Đăng sản phẩm mới",
@@ -126,7 +131,11 @@
     "readOnly": "Khai chứng nhận mới chưa mở trên bề mặt gian hàng vì hồ sơ phải kèm tệp quyết định đã được sàn xác thực. Liên hệ quản trị sàn để bổ sung.",
     "number": "Số quyết định",
     "authority": "Cơ quan cấp",
-    "validity": "Hiệu lực đến"
+    "validity": "Hiệu lực đến",
+    "documentOpen": "Xem giấy chứng nhận",
+    "documentFile": "Tệp chứng nhận",
+    "documentMissing": "Chưa có bản chụp",
+    "documentAlt": "Bản chụp quyết định {{number}}"
   },
   "panel": {
     "title": "Chi tiết sản phẩm",
@@ -167,11 +176,11 @@
     "createDescription": "Sản phẩm mới lưu ở dạng bản nháp. Gửi duyệt khi hồ sơ đã đủ.",
     "editTitle": "Chỉnh sửa sản phẩm",
     "editDescription": "Thông tin hiển thị trên trang sản phẩm và hoá đơn.",
-    "sectionBasic": "1. Thông tin cơ bản",
+    "sectionBasic": "Thông tin cơ bản",
     "sectionBasicHint": "Thông tin hiển thị trên trang sản phẩm và hoá đơn.",
-    "sectionCertification": "2. Chứng nhận OCOP",
+    "sectionCertification": "Chứng nhận OCOP & an toàn thực phẩm",
     "sectionCertificationHint": "Chứng nhận phải còn hiệu lực và đúng chủ thể sản xuất.",
-    "sectionPackaging": "4. Quy cách & vận chuyển",
+    "sectionPackaging": "Thông tin vận chuyển",
     "sectionPackagingHint": "Bưu cục tính cước theo khối lượng quy đổi, nên kích thước sau đóng hộp phải đúng.",
     "name": "Tên sản phẩm",
     "namePlaceholder": "Trà xanh Shan Tuyết cổ thụ",
@@ -222,10 +231,22 @@
     "provincePlaceholder": "Chọn tỉnh xuất xứ",
     "saveDraft": "Lưu bản nháp",
     "submitForReview": "Gửi duyệt",
-    "sectionPricing": "3. Giá bán & tồn kho",
+    "sectionPricing": "Giá bán & tồn kho",
     "sectionPricingHint": "Giá và tồn kho vẫn sửa được sau khi sản phẩm đã phát hành.",
-    "sectionDescription": "5. Mô tả sản phẩm",
-    "sectionDescriptionHint": "Kể nguồn gốc, cách dùng và câu chuyện làng nghề để khách tin tưởng."
+    "sectionDescription": "Mô tả sản phẩm",
+    "sectionDescriptionHint": "Kể nguồn gốc, cách dùng và câu chuyện làng nghề để khách tin tưởng.",
+    "nameHint": "Tên đầy đủ gồm loại sản phẩm và vùng sản xuất giúp khách dễ tìm hơn.",
+    "summaryHint": "Một câu xuất hiện dưới tên sản phẩm trong danh sách và kết quả tìm kiếm.",
+    "sectionImages": "Hình ảnh sản phẩm",
+    "sectionImagesHint": "Ảnh đầu tiên là ảnh bìa, hiển thị trong danh sách và trang sản phẩm.",
+    "imagesEmpty": "Sản phẩm này chưa có ảnh nào.",
+    "imagesCover": "Ảnh bìa",
+    "imagesReadOnly": "Tải ảnh sản phẩm chưa mở trên bề mặt gian hàng. Gửi ảnh cho quản trị sàn để bổ sung vào album.",
+    "ocopRating": "Xếp hạng OCOP",
+    "certIssuedAt": "Ngày cấp",
+    "certExpiresAt": "Ngày hết hiệu lực",
+    "descriptionPlaceholder": "Kể câu chuyện sản phẩm, thành phần và cách dùng.",
+    "descriptionCount": "{{count}}/{{max}} ký tự"
   },
   "toast": {
     "stockSaved": "Đã lưu {{count}} thay đổi tồn kho",
@@ -257,17 +278,18 @@
     "publishing": {
       "title": "Thông tin đăng bán",
       "statusLabel": "Trạng thái",
-      "hint": "Bạn có thể lưu nháp để hoàn thiện sau. Chỉ sản phẩm được duyệt mới hiển thị với khách hàng."
+      "hint": "Bạn có thể lưu nháp để hoàn thiện sau. Chỉ sản phẩm được duyệt mới hiển thị với khách hàng.",
+      "afterApproval": "Sau khi được duyệt, sản phẩm hiển thị và mở bán ngay trên gian hàng."
     },
     "checklist": {
       "title": "Kiểm tra trước khi đăng",
       "progress": "{{done}}/{{total}} mục đã xong",
       "percent": "{{percent}}%",
-      "name": "Đã đặt tên sản phẩm",
-      "classification": "Đã chọn ngành hàng và tỉnh sản xuất",
-      "variant": "Đã khai mã SKU và tên quy cách",
-      "price": "Đã đặt giá bán lớn hơn 0",
-      "story": "Đã viết mô tả hoặc tóm tắt"
+      "price": "Giá bán và tồn kho hợp lệ",
+      "story": "Đã bổ sung mô tả sản phẩm",
+      "details": "Thông tin sản phẩm đầy đủ",
+      "cover": "Đã thêm ảnh bìa sản phẩm",
+      "certification": "Chứng nhận OCOP còn hiệu lực"
     },
     "tips": {
       "title": "Mẹo đăng bán",
@@ -276,6 +298,7 @@
     "readiness": {
       "title": "Sẵn sàng đưa sản phẩm lên OCOPify?",
       "hint": "Thời gian kiểm duyệt dự kiến: 1–2 ngày làm việc."
-    }
+    },
+    "preview": "Xem trước"
   }
 }

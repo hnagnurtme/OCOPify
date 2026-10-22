@@ -19,14 +19,19 @@
   "columns": {
     "product": "Product",
     "sku": "SKU",
-    "ocop": "OCOP rating",
-    "stock": "Sellable stock",
+    "ocop": "Certification",
+    "stock": "Stock",
     "price": "Price",
     "outOfStock": "Out of stock",
     "status": "State",
     "updated": "Updated",
     "actions": "Actions",
-    "packaging": "Packaging"
+    "packaging": "Packaging",
+    "image": "Photo"
+  },
+  "packaging": {
+    "netWeight": "Net weight {{grams}} g",
+    "shelfLife": "Shelf life {{days}} days"
   },
   "status": {
     "DRAFT": "Hidden",
@@ -36,7 +41,7 @@
     "unknown": "Unknown"
   },
   "ocop": {
-    "stars": "OCOP {{count}} stars"
+    "stars": "OCOP {{count}}★"
   },
   "actions": {
     "create": "Add a product",
@@ -126,7 +131,11 @@
     "readOnly": "Declaring a new certificate is not open to shops yet, because the filing must carry a decision document the platform has verified. Ask the platform team to add one.",
     "number": "Certificate number",
     "authority": "Issuing authority",
-    "validity": "Valid until"
+    "validity": "Valid until",
+    "documentOpen": "Open the certificate",
+    "documentFile": "Certificate file",
+    "documentMissing": "No scan yet",
+    "documentAlt": "Scan of decision {{number}}"
   },
   "panel": {
     "title": "Product details",
@@ -167,11 +176,11 @@
     "createDescription": "A new product is saved as a draft. Submit it for review once the filing is complete.",
     "editTitle": "Edit product",
     "editDescription": "What buyers see on the product page and on the invoice.",
-    "sectionBasic": "1. Basics",
+    "sectionBasic": "Basic details",
     "sectionBasicHint": "What buyers see on the product page and on the invoice.",
-    "sectionCertification": "2. OCOP certificate",
+    "sectionCertification": "OCOP & food-safety certification",
     "sectionCertificationHint": "The certificate must be valid and belong to this producer.",
-    "sectionPackaging": "4. Packaging & shipping",
+    "sectionPackaging": "Shipping details",
     "sectionPackagingHint": "Couriers quote freight from volumetric weight, so the boxed dimensions have to be right.",
     "name": "Product name",
     "namePlaceholder": "Shan Tuyet ancient-tree green tea",
@@ -222,10 +231,22 @@
     "provincePlaceholder": "Choose a province",
     "saveDraft": "Save draft",
     "submitForReview": "Submit for review",
-    "sectionPricing": "3. Price & stock",
+    "sectionPricing": "Price & stock",
     "sectionPricingHint": "Price and stock stay editable after the product is published.",
-    "sectionDescription": "5. Product description",
-    "sectionDescriptionHint": "Describe the origin, the use and the craft behind it; that is what earns trust."
+    "sectionDescription": "Product description",
+    "sectionDescriptionHint": "Describe the origin, the use and the craft behind it; that is what earns trust.",
+    "nameHint": "A full name with the product type and the region is easier for buyers to find.",
+    "summaryHint": "One line, shown under the product name in lists and search results.",
+    "sectionImages": "Product photos",
+    "sectionImagesHint": "The first photo is the cover, shown in lists and on the product page.",
+    "imagesEmpty": "This product has no photos yet.",
+    "imagesCover": "Cover",
+    "imagesReadOnly": "Uploading product photos is not open on the shop surface yet. Send the photos to the platform team to add them to the album.",
+    "ocopRating": "OCOP rating",
+    "certIssuedAt": "Issued",
+    "certExpiresAt": "Expires",
+    "descriptionPlaceholder": "Tell the product's story, its ingredients and how to use it.",
+    "descriptionCount": "{{count}}/{{max}} characters"
   },
   "toast": {
     "stockSaved": "Saved {{count}} stock changes",
@@ -257,17 +278,18 @@
     "publishing": {
       "title": "Publishing",
       "statusLabel": "Status",
-      "hint": "Save a draft and finish later. Only an approved product is shown to buyers."
+      "hint": "Save a draft and finish later. Only an approved product is shown to buyers.",
+      "afterApproval": "Once approved, the product goes on sale on the shop straight away."
     },
     "checklist": {
       "title": "Before you publish",
       "progress": "{{done}}/{{total}} done",
       "percent": "{{percent}}%",
-      "name": "Product name set",
-      "classification": "Category and origin province chosen",
-      "variant": "SKU and pack name filled in",
-      "price": "Price above zero",
-      "story": "Summary or description written"
+      "price": "Price and stock are valid",
+      "story": "Description written",
+      "details": "Product details complete",
+      "cover": "Cover photo added",
+      "certification": "OCOP certificate still valid"
     },
     "tips": {
       "title": "Listing tips",
@@ -276,6 +298,7 @@
     "readiness": {
       "title": "Ready to list this product?",
       "hint": "Review usually takes 1–2 working days."
-    }
+    },
+    "preview": "Preview"
   }
 }
