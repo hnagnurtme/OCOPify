@@ -66,7 +66,9 @@ export function DocumentSlot({
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setDragging] = useState(false);
 
-  const existing = documents.find((document) => document.documentType === documentType);
+  // The last of its type: "Đổi tệp" adds a row rather than replacing one, and
+  // the API lists them oldest first.
+  const existing = documents.filter((document) => document.documentType === documentType).at(-1);
   const fileName = localFile?.name ?? existing?.fileName ?? '';
   const previewUrl =
     localFile?.previewUrl ??

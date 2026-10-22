@@ -93,6 +93,18 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
           error={errors.password?.message}
         />
 
+        <Input
+          id="register-confirmPassword"
+          {...register('confirmPassword')}
+          label={t('register.confirmPasswordLabel', 'Xác nhận mật khẩu')}
+          size="lg"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          placeholder={t('register.confirmPasswordPlaceholder', 'Nhập lại mật khẩu')}
+          startIcon={<Lock className="size-4" />}
+          error={errors.confirmPassword?.message}
+        />
+
         {/* Checkbox agreeTerms */}
         <CheckboxField
           id="register-agree-terms"
