@@ -48,6 +48,15 @@ describe('useWizardStep', () => {
     expect(result.current.isFirst).toBe(true);
   });
 
+  it('sends step 1 to step 2, because the account is made on /register', () => {
+    const { result } = renderHook(() => useWizardStep(), {
+      wrapper: withRouter('/vendor/apply?step=1'),
+    });
+
+    expect(result.current.step).toBe(2);
+    expect(result.current.isFirst).toBe(true);
+  });
+
   it('moves forward and back without running off either end', () => {
     const { result } = renderHook(() => useWizardStep(), {
       wrapper: withRouter('/vendor/apply?step=4'),

@@ -6,9 +6,16 @@ import { VENDOR_APPLICATION_STEPS, type VendorApplicationStep } from '@repo/shar
 const FIRST_STEP = 2;
 const LAST_STEP = VENDOR_APPLICATION_STEPS.length;
 
+/*
+ * Step 1 is the account, made on /register before `RouteGuard` lets anybody in
+ * here. It stays on the rail as done, but it has no panel: opening it rendered
+ * an empty card (DR-0021).
+ */
 function parseStep(raw: string | null): VendorApplicationStep {
   const parsed = Number(raw);
-  const found = VENDOR_APPLICATION_STEPS.find((entry) => entry.step === parsed);
+  const found = VENDOR_APPLICATION_STEPS.find(
+    (entry) => entry.step === parsed && entry.step >= FIRST_STEP,
+  );
   return found?.step ?? FIRST_STEP;
 }
 

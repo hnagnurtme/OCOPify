@@ -140,6 +140,8 @@ export function VendorApplyPage() {
           id: String(entry.step),
           label: t(`wizard.steps.${entry.key}`),
           state: entry.step < step ? 'done' : entry.step === step ? 'current' : 'pending',
+          // The account step is done before the wizard opens and has no panel.
+          isDisabled: entry.step === 1,
         }))}
         onSelect={(id) => {
           // Backwards only: jumping ahead would skip the save that creates the
