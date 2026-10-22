@@ -218,7 +218,9 @@
       "positiveInteger": "Enter a positive whole number.",
       "provinceRequired": "Choose a province of origin."
     },
-    "provincePlaceholder": "Choose a province"
+    "provincePlaceholder": "Choose a province",
+    "saveDraft": "Save draft",
+    "submitForReview": "Submit for review"
   },
   "toast": {
     "stockSaved": "Saved {{count}} stock changes",
@@ -226,7 +228,17 @@
     "stockFailed": "The stock changes could not be saved",
     "created": "The product draft was created",
     "updated": "The changes were saved",
-    "submitted": "The product was submitted for review. It appears once it is approved.",
+    "submitted": "Product submitted for review",
     "withdrawn": "The product was taken off sale"
+  },
+  "batch": {
+    "select": "Select",
+    "selected": "{{count}} products selected",
+    "clear": "Clear selection",
+    "submit": "Submit {{count}}",
+    "withdraw": "Hide {{count}}",
+    "done": "{{count}} products updated",
+    "partial": "{{saved}} updated, {{failed}} failed",
+    "failed": "No product could be updated"
   }
 }

@@ -7,6 +7,7 @@ import { formatDate, formatPrice } from '@/features/vendor-catalog/format';
 import { toProductStatus, type VendorProductSummary } from '@/features/vendor-catalog/types';
 import {
   Badge,
+  CheckboxField,
   CodeCell,
   DateTimeCell,
   EmptyCell,
@@ -41,6 +42,10 @@ export interface ProductColumnsOptions {
   onDraftChange: (variantId: string, next: StockDraft) => void;
   /** Builds `?product=<id>` / `?form=<id>` while keeping the current filters. */
   linkTo: (patch: Record<string, string | undefined>) => string;
+  /** Rows picked for a lot action; `undefined` hides the select column. */
+  selectedIds?: ReadonlySet<string> | undefined;
+  onToggleSelected?: ((productId: string, isSelected: boolean) => void) | undefined;
+  selectLabel?: string | undefined;
 }
 
 /**
@@ -62,8 +67,40 @@ export function buildProductColumns({
   rowErrors,
   onDraftChange,
   linkTo,
+  selectedIds,
+  onToggleSelected,
+  selectLabel,
 }: ProductColumnsOptions): readonly DataTableColumn<VendorProductSummary>[] {
+  /*
+   * The select column exists only when the page offers a lot action, so a
+   * screen that has none does not grow a column of checkboxes nobody can use.
+   */
+  const selectColumn: DataTableColumn<VendorProductSummary>[] =
+    selectedIds === undefined || onToggleSelected === undefined
+      ? []
+      : [
+          {
+            id: 'select',
+            header: selectLabel ?? '',
+            width: 'xs',
+            hideable: false,
+            cell: (row) => (
+              <CheckboxField
+                id={`select-${row.id}`}
+                /* The name is for a screen reader only: a visible label in
+                   every row would repeat the product name twice per line. */
+                label={<span className="sr-only">{`${selectLabel ?? ''} ${row.name}`.trim()}</span>}
+                checked={selectedIds.has(row.id)}
+                onChange={(event) => {
+                  onToggleSelected(row.id, event.target.checked);
+                }}
+              />
+            ),
+          },
+        ];
+
   return [
+    ...selectColumn,
     {
       id: 'name',
       header: t('columns.product'),

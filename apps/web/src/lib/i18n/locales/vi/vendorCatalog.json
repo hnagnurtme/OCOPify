@@ -218,7 +218,9 @@
       "positiveInteger": "Nhập một số nguyên dương.",
       "provinceRequired": "Chọn tỉnh xuất xứ."
     },
-    "provincePlaceholder": "Chọn tỉnh xuất xứ"
+    "provincePlaceholder": "Chọn tỉnh xuất xứ",
+    "saveDraft": "Lưu bản nháp",
+    "submitForReview": "Gửi duyệt"
   },
   "toast": {
     "stockSaved": "Đã lưu {{count}} thay đổi tồn kho",
@@ -226,7 +228,17 @@
     "stockFailed": "Không lưu được thay đổi tồn kho",
     "created": "Đã tạo bản nháp sản phẩm",
     "updated": "Đã lưu thay đổi",
-    "submitted": "Đã gửi sản phẩm đi duyệt. Sản phẩm hiển thị sau khi được phê duyệt.",
+    "submitted": "Đã gửi sản phẩm cho sàn duyệt",
     "withdrawn": "Đã tạm ẩn sản phẩm khỏi gian hàng"
+  },
+  "batch": {
+    "select": "Chọn",
+    "selected": "Đã chọn {{count}} sản phẩm",
+    "clear": "Bỏ chọn",
+    "submit": "Gửi duyệt {{count}}",
+    "withdraw": "Tạm ẩn {{count}}",
+    "done": "Đã cập nhật {{count}} sản phẩm",
+    "partial": "Cập nhật được {{saved}}, lỗi {{failed}}",
+    "failed": "Không cập nhật được sản phẩm nào"
   }
 }

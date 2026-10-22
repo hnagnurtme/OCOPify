@@ -1,0 +1,352 @@
+{
+  "promotions": {
+    "title": "Promotions",
+    "subtitle": "Discount codes the cooperative issues to its own customers.",
+    "tableCaption": "Vendor promotion list",
+    "fundingSource": "Self-funded (co-op)",
+    "tabsLabel": "Filter by promotion status",
+    "tabs": {
+      "all": "All",
+      "RUNNING": "Running",
+      "SCHEDULED": "Scheduled",
+      "PAUSED": "Paused",
+      "EXPIRED": "Expired"
+    },
+    "columns": {
+      "code": "Code",
+      "type": "Type",
+      "value": "Value",
+      "minOrder": "Minimum order",
+      "expiresAt": "Expires",
+      "used": "Used / Total",
+      "fundingSource": "Funding",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "discountType": {
+      "PERCENTAGE": "Percentage off",
+      "FIXED_AMOUNT": "Fixed amount off"
+    },
+    "value": {
+      "percentage": "{{value}}%",
+      "percentageCapped": "{{value}}% (max {{cap}})"
+    },
+    "status": {
+      "RUNNING": "Running",
+      "SCHEDULED": "Scheduled",
+      "PAUSED": "Paused",
+      "EXHAUSTED": "Fully redeemed",
+      "EXPIRED": "Expired"
+    },
+    "usage": "{{used}} / {{limit}} uses",
+    "usageUnlimited": "{{used}} uses",
+    "actions": {
+      "create": "New promotion",
+      "edit": "Edit",
+      "pause": "Pause",
+      "activate": "Resume",
+      "delete": "Delete"
+    },
+    "empty": {
+      "title": "No promotions yet",
+      "description": "Create your first discount code to encourage larger orders.",
+      "noResults": "No promotion matches the filter."
+    },
+    "form": {
+      "createTitle": "New promotion",
+      "editTitle": "Edit promotion",
+      "code": "Promotion code",
+      "codePlaceholder": "TRASUOI15",
+      "codeHint": "Capital letters, digits, hyphen or underscore.",
+      "name": "Display name",
+      "namePlaceholder": "15% off Suoi Giang tea",
+      "description": "Description",
+      "discountType": "Discount type",
+      "discountValue": "Discount value",
+      "maxDiscount": "Maximum discount",
+      "minOrder": "Minimum order",
+      "usageLimit": "Usage limit",
+      "usageLimitHint": "Leave empty for no limit.",
+      "startsAt": "Starts",
+      "expiresAt": "Ends",
+      "isActive": "Start running once saved",
+      "lockedByUsage": "This promotion has been redeemed, so this field is locked.",
+      "unitPercent": "%",
+      "unitCurrency": "₫",
+      "unitTimes": "uses",
+      "submit": "Save promotion",
+      "cancel": "Discard changes",
+      "close": "Close",
+      "errors": {
+        "codeRequired": "Enter a promotion code",
+        "codeFormat": "Use capital letters, digits, hyphen or underscore only",
+        "nameRequired": "Enter a display name",
+        "valueRequired": "Enter a discount value",
+        "percentageRange": "A percentage discount must be between 1 and 100",
+        "datesRequired": "Pick a start and an end date",
+        "dateOrder": "The end date must be after the start date"
+      }
+    },
+    "confirmDelete": {
+      "title": "Delete this promotion?",
+      "description": "The code stops working immediately. Orders already placed keep the price they were given.",
+      "confirm": "Delete promotion",
+      "cancel": "Keep it"
+    },
+    "toast": {
+      "created": "Promotion created",
+      "updated": "Promotion saved",
+      "deleted": "Promotion deleted",
+      "activated": "Promotion is running",
+      "paused": "Promotion paused",
+      "failed": "Could not save the promotion"
+    }
+  },
+  "reviews": {
+    "title": "Customer care",
+    "subtitle": "Product reviews, complaints and return tickets for this shop.",
+    "tabsLabel": "Pick the queue to work on",
+    "tabs": {
+      "reviews": "Reviews",
+      "complaints": "Complaints",
+      "returns": "Returns & RTO"
+    },
+    "stats": {
+      "reviews": "Product reviews",
+      "complaints": "Support complaints",
+      "returns": "Returns & RTO"
+    },
+    "verifiedPurchase": "Verified purchase",
+    "awaitingReply": "{{count}} reviews still waiting for a reply",
+    "filters": {
+      "all": "All",
+      "unanswered": "Unanswered",
+      "answered": "Answered"
+    },
+    "reply": {
+      "label": "Shop reply",
+      "placeholder": "Thank you for buying from our cooperative…",
+      "submit": "Send reply",
+      "update": "Update reply",
+      "remove": "Remove reply",
+      "cancel": "Cancel",
+      "open": "Reply"
+    },
+    "empty": {
+      "reviews": "No review has been left on this shop's products yet.",
+      "tickets": "Nothing in this queue yet."
+    },
+    "ticket": {
+      "orderRef": "Order",
+      "noOrderRef": "No order attached",
+      "status": "Status",
+      "openedAt": "Opened",
+      "conversation": "Conversation",
+      "messagePlaceholder": "Reply to the customer…",
+      "send": "Send",
+      "changeStatus": "Change status",
+      "resolutionNote": "Resolution note",
+      "escalatedHint": "The platform is arbitrating. The shop can still write, but cannot close the ticket.",
+      "authorSide": {
+        "CUSTOMER": "Customer",
+        "VENDOR": "Shop",
+        "PLATFORM": "Platform"
+      }
+    },
+    "ticketStatus": {
+      "OPEN": "Open",
+      "IN_PROGRESS": "In progress",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed",
+      "ESCALATED": "Escalated"
+    },
+    "ticketCategory": {
+      "COMPLAINT": "Complaint",
+      "RETURN": "Return",
+      "RTO": "Return to origin",
+      "INQUIRY": "Question"
+    },
+    "toast": {
+      "replySaved": "Reply sent",
+      "replyRemoved": "Reply removed",
+      "messageSent": "Message sent",
+      "statusChanged": "Ticket status changed",
+      "failed": "Could not complete that action"
+    }
+  },
+  "settings": {
+    "title": "Shop profile",
+    "subtitle": "What shoppers see on the shop front.",
+    "badges": {
+      "operating": "Operating",
+      "ocopStar": "OCOP {{count}} stars"
+    },
+    "sections": {
+      "identity": "Identity",
+      "contact": "Contact",
+      "address": "Warehouse address",
+      "legal": "Legal file"
+    },
+    "fields": {
+      "displayName": "Display name",
+      "description": "About the shop",
+      "hotline": "Hotline",
+      "addressProvince": "Province / City",
+      "addressWard": "Ward / Commune",
+      "addressDistrict": "District",
+      "addressDetail": "Street address",
+      "legalName": "Legal name",
+      "taxId": "Tax code",
+      "entityType": "Entity type",
+      "legalRepresentative": "Legal representative",
+      "slug": "Shop URL"
+    },
+    "legalHint": "Legal details come from the reviewed application. Ask the platform to change them.",
+    "logo": {
+      "label": "Shop logo",
+      "change": "Change logo",
+      "cover": "Cover image",
+      "changeCover": "Change cover",
+      "hint": "JPEG, PNG or WebP, up to 10MB. A new image appears on the shop front right away.",
+      "uploading": "Uploading image…",
+      "failed": "Could not upload the image"
+    },
+    "actions": {
+      "save": "Verify & update",
+      "reset": "Discard changes"
+    },
+    "toast": {
+      "saved": "Shop profile updated",
+      "failed": "Could not save the shop profile"
+    }
+  },
+  "certifications": {
+    "title": "OCOP stars & food safety",
+    "subtitle": "Certificates issued to the cooperative's production site.",
+    "expiringBanner": "{{count}} certificates expire within the next 30 days.",
+    "linkedProducts": "View linked products",
+    "fields": {
+      "authority": "Issuing authority",
+      "issuedAt": "Issued",
+      "expiresAt": "Valid until",
+      "number": "Certificate number",
+      "type": "Certificate type",
+      "document": "Scanned certificate"
+    },
+    "type": {
+      "FOOD_SAFETY": "Food safety",
+      "ORGANIC": "Organic",
+      "VIETGAP": "VietGAP",
+      "HACCP": "HACCP",
+      "ISO": "ISO",
+      "OTHER": "Other"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PENDING": "Under review",
+      "VERIFIED": "Verified",
+      "REJECTED": "Sent back",
+      "REVOKED": "Revoked"
+    },
+    "validity": {
+      "VALID": "Valid",
+      "EXPIRING_SOON": "Expiring soon",
+      "EXPIRED": "Expired"
+    },
+    "rejectionReason": "Sent back because: {{reason}}",
+    "actions": {
+      "create": "New certificate",
+      "edit": "Edit certificate",
+      "saveDraft": "Save draft",
+      "submit": "Submit for review",
+      "delete": "Delete draft",
+      "viewDocument": "View scan",
+      "close": "Close",
+      "cancel": "Cancel"
+    },
+    "empty": {
+      "title": "No certificate yet",
+      "description": "Register a food-safety certificate to earn the verified badge on the shop front."
+    },
+    "upload": {
+      "label": "Upload scan",
+      "hint": "JPEG, PNG, WebP or PDF, up to 10MB.",
+      "uploading": "Uploading document…",
+      "done": "Uploaded",
+      "tooLarge": "The file is larger than 10MB",
+      "wrongType": "Only JPEG, PNG, WebP or PDF are accepted",
+      "failed": "Could not upload the document"
+    },
+    "toast": {
+      "created": "Draft certificate saved",
+      "updated": "Certificate saved",
+      "submitted": "Certificate submitted for review",
+      "deleted": "Draft deleted",
+      "failed": "Could not save the certificate"
+    },
+    "errors": {
+      "typeRequired": "Pick a certificate type",
+      "numberRequired": "Enter the certificate number",
+      "authorityRequired": "Enter the issuing authority",
+      "datesRequired": "Pick the issue and expiry dates",
+      "dateOrder": "The expiry date must be after the issue date",
+      "documentRequired": "Upload the scanned certificate"
+    }
+  },
+  "adminCertifications": {
+    "title": "Certificate review",
+    "subtitle": "Certificates submitted by cooperatives.",
+    "tableCaption": "Certificates waiting for review",
+    "tabsLabel": "Filter by certificate status",
+    "tabs": {
+      "PENDING": "Under review",
+      "VERIFIED": "Approved",
+      "REJECTED": "Sent back",
+      "REVOKED": "Revoked"
+    },
+    "columns": {
+      "vendor": "Shop",
+      "type": "Type",
+      "number": "Certificate number",
+      "authority": "Issuing authority",
+      "expiresAt": "Valid until",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "review": "Open file",
+      "approve": "Approve",
+      "reject": "Send back",
+      "revoke": "Revoke",
+      "close": "Close"
+    },
+    "rejectDialog": {
+      "title": "Send this certificate back",
+      "revokeTitle": "Revoke this certificate",
+      "reason": "Reason",
+      "reasonPlaceholder": "Say exactly what is missing so the cooperative fixes the right thing.",
+      "confirm": "Send reason",
+      "cancel": "Cancel",
+      "reasonRequired": "Enter a reason"
+    },
+    "empty": "Nothing in this queue.",
+    "toast": {
+      "approved": "Certificate approved",
+      "rejected": "Certificate sent back",
+      "revoked": "Certificate revoked",
+      "failed": "Could not complete that action"
+    }
+  },
+  "common": {
+    "loading": "Loading…",
+    "loadFailed": "Could not load the data",
+    "retry": "Retry",
+    "notProvided": "Not provided",
+    "pageSummary": "{{total}} rows in total",
+    "previous": "Previous page",
+    "next": "Next page",
+    "close": "Close",
+    "uploading": "Uploading",
+    "remove": "Remove"
+  }
+}

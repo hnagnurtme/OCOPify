@@ -1,0 +1,352 @@
+{
+  "promotions": {
+    "title": "Thiết lập ưu đãi",
+    "subtitle": "Mã giảm giá do gian hàng tự phát hành cho khách của mình.",
+    "tableCaption": "Danh sách ưu đãi của gian hàng",
+    "fundingSource": "Tự tài trợ (HTX)",
+    "tabsLabel": "Lọc theo trạng thái ưu đãi",
+    "tabs": {
+      "all": "Tất cả",
+      "RUNNING": "Đang chạy",
+      "SCHEDULED": "Sắp chạy",
+      "PAUSED": "Đang tắt",
+      "EXPIRED": "Hết hạn"
+    },
+    "columns": {
+      "code": "Mã ưu đãi",
+      "type": "Loại",
+      "value": "Giá trị",
+      "minOrder": "Đơn tối thiểu",
+      "expiresAt": "Hạn dùng",
+      "used": "Đã dùng / Tổng",
+      "fundingSource": "Nguồn",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "discountType": {
+      "PERCENTAGE": "Giảm theo %",
+      "FIXED_AMOUNT": "Giảm số tiền"
+    },
+    "value": {
+      "percentage": "{{value}}%",
+      "percentageCapped": "{{value}}% (Tối đa {{cap}})"
+    },
+    "status": {
+      "RUNNING": "Đang chạy",
+      "SCHEDULED": "Sắp chạy",
+      "PAUSED": "Đang tắt",
+      "EXHAUSTED": "Hết lượt",
+      "EXPIRED": "Hết hạn"
+    },
+    "usage": "{{used}} / {{limit}} lượt",
+    "usageUnlimited": "{{used}} lượt",
+    "actions": {
+      "create": "Tạo ưu đãi",
+      "edit": "Sửa",
+      "pause": "Tạm dừng",
+      "activate": "Bật lại",
+      "delete": "Xóa"
+    },
+    "empty": {
+      "title": "Chưa có ưu đãi nào",
+      "description": "Tạo mã giảm giá đầu tiên để khuyến khích khách đặt đơn lớn hơn.",
+      "noResults": "Không có ưu đãi nào khớp bộ lọc."
+    },
+    "form": {
+      "createTitle": "Tạo ưu đãi",
+      "editTitle": "Sửa ưu đãi",
+      "code": "Mã ưu đãi",
+      "codePlaceholder": "TRASUOI15",
+      "codeHint": "Chữ in hoa, chữ số, dấu gạch ngang hoặc gạch dưới.",
+      "name": "Tên hiển thị",
+      "namePlaceholder": "Giảm 15% trà Suối Giàng",
+      "description": "Mô tả",
+      "discountType": "Loại giảm giá",
+      "discountValue": "Giá trị giảm",
+      "maxDiscount": "Giảm tối đa",
+      "minOrder": "Đơn tối thiểu",
+      "usageLimit": "Giới hạn lượt dùng",
+      "usageLimitHint": "Để trống nghĩa là không giới hạn.",
+      "startsAt": "Bắt đầu",
+      "expiresAt": "Kết thúc",
+      "isActive": "Bật ngay sau khi lưu",
+      "lockedByUsage": "Ưu đãi đã có người dùng nên không sửa được trường này.",
+      "unitPercent": "%",
+      "unitCurrency": "đ",
+      "unitTimes": "lượt",
+      "submit": "Lưu ưu đãi",
+      "cancel": "Hủy thay đổi",
+      "close": "Đóng",
+      "errors": {
+        "codeRequired": "Nhập mã ưu đãi",
+        "codeFormat": "Mã chỉ gồm chữ in hoa, chữ số, dấu gạch ngang hoặc gạch dưới",
+        "nameRequired": "Nhập tên hiển thị",
+        "valueRequired": "Nhập giá trị giảm",
+        "percentageRange": "Giảm theo phần trăm phải từ 1 đến 100",
+        "datesRequired": "Chọn ngày bắt đầu và ngày kết thúc",
+        "dateOrder": "Ngày kết thúc phải sau ngày bắt đầu"
+      }
+    },
+    "confirmDelete": {
+      "title": "Xóa ưu đãi này?",
+      "description": "Mã sẽ ngừng áp dụng ngay. Đơn đã dùng mã vẫn giữ nguyên giá đã tính.",
+      "confirm": "Xóa ưu đãi",
+      "cancel": "Giữ lại"
+    },
+    "toast": {
+      "created": "Đã tạo ưu đãi",
+      "updated": "Đã lưu ưu đãi",
+      "deleted": "Đã xóa ưu đãi",
+      "activated": "Ưu đãi đang chạy",
+      "paused": "Đã tạm dừng ưu đãi",
+      "failed": "Không lưu được ưu đãi"
+    }
+  },
+  "reviews": {
+    "title": "Chăm sóc khách hàng",
+    "subtitle": "Đánh giá sản phẩm, khiếu nại và vé hoàn hàng của gian hàng.",
+    "tabsLabel": "Chọn nhóm việc cần xử lý",
+    "tabs": {
+      "reviews": "Đánh giá",
+      "complaints": "Khiếu nại",
+      "returns": "Vé hoàn & RTO"
+    },
+    "stats": {
+      "reviews": "Đánh giá sản phẩm",
+      "complaints": "Khiếu nại hỗ trợ",
+      "returns": "Vé hoàn & RTO"
+    },
+    "verifiedPurchase": "Đã mua hàng",
+    "awaitingReply": "{{count}} đánh giá chưa trả lời",
+    "filters": {
+      "all": "Tất cả",
+      "unanswered": "Chưa trả lời",
+      "answered": "Đã trả lời"
+    },
+    "reply": {
+      "label": "Phản hồi của gian hàng",
+      "placeholder": "Cảm ơn anh/chị đã tin dùng sản phẩm của HTX…",
+      "submit": "Gửi phản hồi",
+      "update": "Cập nhật phản hồi",
+      "remove": "Gỡ phản hồi",
+      "cancel": "Hủy",
+      "open": "Trả lời"
+    },
+    "empty": {
+      "reviews": "Chưa có đánh giá nào cho sản phẩm của gian hàng.",
+      "tickets": "Chưa có phiếu nào trong mục này."
+    },
+    "ticket": {
+      "orderRef": "Mã đơn",
+      "noOrderRef": "Không gắn đơn",
+      "status": "Trạng thái",
+      "openedAt": "Mở lúc",
+      "conversation": "Hội thoại",
+      "messagePlaceholder": "Trả lời khách…",
+      "send": "Gửi",
+      "changeStatus": "Chuyển trạng thái",
+      "resolutionNote": "Ghi chú xử lý",
+      "escalatedHint": "Phiếu đang chờ sàn phân xử. Gian hàng vẫn nhắn được nhưng không tự đóng phiếu.",
+      "authorSide": {
+        "CUSTOMER": "Khách hàng",
+        "VENDOR": "Gian hàng",
+        "PLATFORM": "Quản trị sàn"
+      }
+    },
+    "ticketStatus": {
+      "OPEN": "Mới mở",
+      "IN_PROGRESS": "Đang xử lý",
+      "RESOLVED": "Đã xử lý",
+      "CLOSED": "Đã đóng",
+      "ESCALATED": "Đã leo thang"
+    },
+    "ticketCategory": {
+      "COMPLAINT": "Khiếu nại",
+      "RETURN": "Hoàn hàng",
+      "RTO": "Trả về kho",
+      "INQUIRY": "Hỏi đáp"
+    },
+    "toast": {
+      "replySaved": "Đã gửi phản hồi",
+      "replyRemoved": "Đã gỡ phản hồi",
+      "messageSent": "Đã gửi tin nhắn",
+      "statusChanged": "Đã chuyển trạng thái phiếu",
+      "failed": "Không thực hiện được thao tác"
+    }
+  },
+  "settings": {
+    "title": "Thông tin cửa hàng",
+    "subtitle": "Những gì khách nhìn thấy trên mặt tiền gian hàng.",
+    "badges": {
+      "operating": "Đang hoạt động",
+      "ocopStar": "OCOP {{count}} Sao"
+    },
+    "sections": {
+      "identity": "Nhận diện",
+      "contact": "Liên hệ",
+      "address": "Địa chỉ kho hàng",
+      "legal": "Hồ sơ pháp lý"
+    },
+    "fields": {
+      "displayName": "Tên hiển thị",
+      "description": "Giới thiệu gian hàng",
+      "hotline": "Hotline",
+      "addressProvince": "Tỉnh / Thành phố",
+      "addressWard": "Phường / Xã",
+      "addressDistrict": "Quận / Huyện",
+      "addressDetail": "Địa chỉ chi tiết",
+      "legalName": "Tên pháp lý",
+      "taxId": "Mã số thuế",
+      "entityType": "Loại hình",
+      "legalRepresentative": "Người đại diện",
+      "slug": "Đường dẫn gian hàng"
+    },
+    "legalHint": "Thông tin pháp lý lấy từ hồ sơ đã thẩm định. Cần sửa thì gửi yêu cầu tới quản trị sàn.",
+    "logo": {
+      "label": "Logo gian hàng",
+      "change": "Thay logo",
+      "cover": "Ảnh bìa",
+      "changeCover": "Thay ảnh bìa",
+      "hint": "JPEG, PNG hoặc WebP, tối đa 10MB. Ảnh mới hiện ngay trên mặt tiền.",
+      "uploading": "Đang tải ảnh lên…",
+      "failed": "Không tải được ảnh lên"
+    },
+    "actions": {
+      "save": "Xác thực & cập nhật",
+      "reset": "Hủy thay đổi"
+    },
+    "toast": {
+      "saved": "Đã cập nhật thông tin cửa hàng",
+      "failed": "Không lưu được thông tin cửa hàng"
+    }
+  },
+  "certifications": {
+    "title": "Hồ sơ sao & ATTP",
+    "subtitle": "Giấy chứng nhận cấp cho cơ sở sản xuất của hợp tác xã.",
+    "expiringBanner": "{{count}} chứng nhận sắp hết hạn trong 30 ngày tới.",
+    "linkedProducts": "Xem sản phẩm liên kết",
+    "fields": {
+      "authority": "Cơ quan cấp",
+      "issuedAt": "Ngày cấp",
+      "expiresAt": "Hạn sử dụng",
+      "number": "Số chứng nhận",
+      "type": "Loại chứng nhận",
+      "document": "Bản chụp chứng nhận"
+    },
+    "type": {
+      "FOOD_SAFETY": "An toàn thực phẩm",
+      "ORGANIC": "Hữu cơ",
+      "VIETGAP": "VietGAP",
+      "HACCP": "HACCP",
+      "ISO": "ISO",
+      "OTHER": "Khác"
+    },
+    "status": {
+      "DRAFT": "Bản nháp",
+      "PENDING": "Chờ thẩm định",
+      "VERIFIED": "Đã thẩm định",
+      "REJECTED": "Bị trả lại",
+      "REVOKED": "Đã thu hồi"
+    },
+    "validity": {
+      "VALID": "Còn hiệu lực",
+      "EXPIRING_SOON": "Sắp hết hạn",
+      "EXPIRED": "Hết hiệu lực"
+    },
+    "rejectionReason": "Lý do trả lại: {{reason}}",
+    "actions": {
+      "create": "Khai hồ sơ mới",
+      "edit": "Sửa hồ sơ",
+      "saveDraft": "Lưu nháp",
+      "submit": "Nộp hồ sơ gia hạn",
+      "delete": "Xóa bản nháp",
+      "viewDocument": "Xem bản chụp",
+      "close": "Đóng",
+      "cancel": "Hủy"
+    },
+    "empty": {
+      "title": "Chưa có hồ sơ chứng nhận nào",
+      "description": "Khai giấy chứng nhận ATTP để gắn huy hiệu đã xác minh lên mặt tiền."
+    },
+    "upload": {
+      "label": "Tải bản chụp",
+      "hint": "JPEG, PNG, WebP hoặc PDF, tối đa 10MB.",
+      "uploading": "Đang tải tài liệu lên…",
+      "done": "Đã tải lên",
+      "tooLarge": "Tệp vượt quá 10MB",
+      "wrongType": "Chỉ nhận JPEG, PNG, WebP hoặc PDF",
+      "failed": "Không tải được tài liệu lên"
+    },
+    "toast": {
+      "created": "Đã lưu bản nháp hồ sơ",
+      "updated": "Đã lưu hồ sơ",
+      "submitted": "Đã nộp hồ sơ cho sàn thẩm định",
+      "deleted": "Đã xóa bản nháp",
+      "failed": "Không lưu được hồ sơ"
+    },
+    "errors": {
+      "typeRequired": "Chọn loại chứng nhận",
+      "numberRequired": "Nhập số chứng nhận",
+      "authorityRequired": "Nhập cơ quan cấp",
+      "datesRequired": "Chọn ngày cấp và hạn sử dụng",
+      "dateOrder": "Hạn sử dụng phải sau ngày cấp",
+      "documentRequired": "Tải lên bản chụp chứng nhận"
+    }
+  },
+  "adminCertifications": {
+    "title": "Thẩm định chứng nhận",
+    "subtitle": "Hồ sơ chứng nhận các hợp tác xã gửi lên.",
+    "tableCaption": "Danh sách hồ sơ chứng nhận chờ thẩm định",
+    "tabsLabel": "Lọc theo trạng thái hồ sơ",
+    "tabs": {
+      "PENDING": "Chờ thẩm định",
+      "VERIFIED": "Đã duyệt",
+      "REJECTED": "Đã trả lại",
+      "REVOKED": "Đã thu hồi"
+    },
+    "columns": {
+      "vendor": "Gian hàng",
+      "type": "Loại",
+      "number": "Số chứng nhận",
+      "authority": "Cơ quan cấp",
+      "expiresAt": "Hạn sử dụng",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "actions": {
+      "review": "Xem hồ sơ",
+      "approve": "Duyệt",
+      "reject": "Trả lại",
+      "revoke": "Thu hồi",
+      "close": "Đóng"
+    },
+    "rejectDialog": {
+      "title": "Trả lại hồ sơ chứng nhận",
+      "revokeTitle": "Thu hồi chứng nhận",
+      "reason": "Lý do",
+      "reasonPlaceholder": "Nêu rõ điểm cần bổ sung để hợp tác xã sửa đúng chỗ.",
+      "confirm": "Gửi lý do",
+      "cancel": "Hủy",
+      "reasonRequired": "Nhập lý do"
+    },
+    "empty": "Không có hồ sơ nào trong mục này.",
+    "toast": {
+      "approved": "Đã duyệt chứng nhận",
+      "rejected": "Đã trả lại hồ sơ",
+      "revoked": "Đã thu hồi chứng nhận",
+      "failed": "Không thực hiện được thao tác"
+    }
+  },
+  "common": {
+    "loading": "Đang tải…",
+    "loadFailed": "Không tải được dữ liệu",
+    "retry": "Thử lại",
+    "notProvided": "Chưa có",
+    "pageSummary": "Tổng {{total}} dòng",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "close": "Đóng",
+    "uploading": "Đang tải lên",
+    "remove": "Gỡ bỏ"
+  }
+}

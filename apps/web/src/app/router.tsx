@@ -62,6 +62,36 @@ const VendorProductsPage = lazy(() =>
   })),
 );
 
+const VendorPromotionsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorPromotionsPage,
+  })),
+);
+
+const VendorReviewsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorReviewsPage,
+  })),
+);
+
+const VendorSettingsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorSettingsPage,
+  })),
+);
+
+const VendorCertificationsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorCertificationsPage,
+  })),
+);
+
+const AdminVendorCertificationsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.AdminVendorCertificationsPage,
+  })),
+);
+
 const AdminProductsPage = lazy(() =>
   import('@/features/admin-products').then((module) => ({
     default: module.AdminProductsPage,
@@ -204,6 +234,15 @@ export function AppRouter() {
               in this file (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
             */}
             <Route path="/vendor/products" element={<VendorProductsPage />} />
+            {/* Wave four: the shop's self-serve surface (plan/06, plan/07). */}
+            <Route path="/vendor/promotions" element={<VendorPromotionsPage />} />
+            <Route path="/vendor/reviews" element={<VendorReviewsPage />} />
+            <Route path="/vendor/certifications" element={<VendorCertificationsPage />} />
+            <Route path="/vendor/settings" element={<VendorSettingsPage />} />
+            <Route
+              path="/admin/vendor-certifications"
+              element={<AdminVendorCertificationsPage />}
+            />
             {/* The platform's half of the catalogue: a different surface, a
                 different set of endpoints and a different rule about who may
                 publish (DR-0016). */}

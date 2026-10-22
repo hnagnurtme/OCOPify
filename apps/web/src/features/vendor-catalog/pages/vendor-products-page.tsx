@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import { usePublicationBatch } from '@/features/vendor-catalog/api/use-publication-batch';
 import {
   useSaveStockBatch,
   type StockDraft,
@@ -17,6 +18,7 @@ import { buildProductColumns } from '@/features/vendor-catalog/components/produc
 import {
   CERTIFICATION_STATES,
   VENDOR_PRODUCT_SORT_FIELDS,
+  toProductStatus,
   type CertificationState,
   type VendorProductQuery,
   type VendorProductSortField,
@@ -114,9 +116,16 @@ export function VendorProductsPage() {
   const products = useVendorProducts(query);
   const certifications = useVendorCertifications();
   const saveStock = useSaveStockBatch();
+  const publicationBatch = usePublicationBatch();
 
   const [drafts, setDrafts] = useState<ReadonlyMap<string, StockDraft>>(new Map());
   const [rowErrors, setRowErrors] = useState<ReadonlyMap<string, string>>(new Map());
+  /*
+   * Picked rows for a lot action. Not on the URL, unlike every filter: a link
+   * that restores a selection would restore an intention, and the next person
+   * to open it would be one click from hiding six products they never picked.
+   */
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
 
   const rows = useMemo(() => products.data?.items ?? [], [products.data]);
 
@@ -225,6 +234,53 @@ export function VendorProductsPage() {
     return `?${next.toString()}`;
   };
 
+  function toggleSelected(productId: string, isSelected: boolean): void {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (isSelected) next.add(productId);
+      else next.delete(productId);
+      return next;
+    });
+  }
+
+  const selectedRows = rows.filter((row) => selectedIds.has(row.id));
+  const withdrawable = selectedRows.filter((row) => toProductStatus(row.status) === 'PUBLISHED');
+  const submittable = selectedRows.filter((row) => toProductStatus(row.status) === 'DRAFT');
+
+  /**
+   * One gesture, n requests (DR-0012 Q14). Each product answers for itself, so
+   * one row in the wrong state does not take the others down with it.
+   */
+  function runBatch(action: 'withdraw' | 'submit', ids: string[]): void {
+    publicationBatch.mutate(
+      { action, productIds: ids },
+      {
+        onSuccess: (outcomes) => {
+          const failed = outcomes.filter((outcome) => outcome.error !== null);
+          setSelectedIds(new Set());
+
+          if (failed.length === 0) {
+            showToast({
+              type: 'success',
+              message: t('batch.done', { count: outcomes.length }),
+            });
+          } else {
+            showToast({
+              type: 'error',
+              message: t('batch.partial', {
+                saved: outcomes.length - failed.length,
+                failed: failed.length,
+              }),
+            });
+          }
+        },
+        onError: () => {
+          showToast({ type: 'error', message: t('batch.failed') });
+        },
+      },
+    );
+  }
+
   const columns = buildProductColumns({
     t,
     language: i18n.language,
@@ -232,6 +288,9 @@ export function VendorProductsPage() {
     rowErrors,
     onDraftChange,
     linkTo,
+    selectedIds,
+    onToggleSelected: toggleSelected,
+    selectLabel: t('batch.select'),
   });
   const columnVisibility = useColumnVisibility('vendor-products', columns);
 
@@ -440,6 +499,52 @@ export function VendorProductsPage() {
           not occupy the bottom of every page view. The count is announced
           politely: a shop editing a sixth row should hear the total change
           without the focus leaving the cell (`plan` §9). */}
+      {/* The lot bar and the stock bar never show at once: a shop either edits
+          numbers in place or picks rows for an action, and two sticky bars
+          stacked at the bottom of a phone screen hide the table. */}
+      {drafts.size === 0 && selectedIds.size > 0 ? (
+        <StickyFormBar
+          status={
+            <span aria-live="polite">{t('batch.selected', { count: selectedIds.size })}</span>
+          }
+        >
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSelectedIds(new Set());
+            }}
+            disabled={publicationBatch.isPending}
+          >
+            {t('batch.clear')}
+          </Button>
+          <Button
+            variant="outline"
+            isLoading={publicationBatch.isPending}
+            disabled={submittable.length === 0}
+            onClick={() => {
+              runBatch(
+                'submit',
+                submittable.map((row) => row.id),
+              );
+            }}
+          >
+            {t('batch.submit', { count: submittable.length })}
+          </Button>
+          <Button
+            isLoading={publicationBatch.isPending}
+            disabled={withdrawable.length === 0}
+            onClick={() => {
+              runBatch(
+                'withdraw',
+                withdrawable.map((row) => row.id),
+              );
+            }}
+          >
+            {t('batch.withdraw', { count: withdrawable.length })}
+          </Button>
+        </StickyFormBar>
+      ) : null}
+
       {drafts.size === 0 ? null : (
         <StickyFormBar
           status={<span aria-live="polite">{t('stock.pending', { count: drafts.size })}</span>}

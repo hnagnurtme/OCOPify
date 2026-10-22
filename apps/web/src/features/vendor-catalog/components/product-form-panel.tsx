@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -8,6 +9,7 @@ import {
 import {
   useCreateProduct,
   useCreateVariant,
+  useSubmitForReview,
   useUpdateProduct,
   useUpdateVariant,
 } from '@/features/vendor-catalog/api/use-product-mutations';
@@ -130,11 +132,24 @@ export function ProductFormPanel({ productId, onClose, onSaved }: ProductFormPan
   const defaultVariant = product?.variants.find((variant) => variant.isDefault) ?? null;
   const isPublished =
     product === undefined ? false : toProductStatus(product.status) === 'PUBLISHED';
+  const isDraft = product !== undefined && toProductStatus(product.status) === 'DRAFT';
 
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct(productId);
   const createVariant = useCreateVariant();
   const updateVariant = useUpdateVariant(defaultVariant?.id);
+  const submitForReview = useSubmitForReview(productId);
+
+  /*
+   * "Lưu bản nháp" and "Gửi duyệt" are two acts, not one button that guesses
+   * (plan/06 §4.4d). A cooperative fixing a price at 11pm saves; it submits
+   * when the file is complete, and submitting is irreversible from its side —
+   * `PENDING_REVIEW` is the platform's queue.
+   *
+   * Which one a click meant is held in a ref rather than in state: setting
+   * state inside the click would re-render before `handleSubmit` reads it.
+   */
+  const intentRef = useRef<'save' | 'submit'>('save');
 
   const {
     register,
@@ -231,6 +246,12 @@ export function ProductFormPanel({ productId, onClose, onSaved }: ProductFormPan
               }),
         };
         await updateVariant.mutateAsync(variantPatch);
+      }
+
+      if (intentRef.current === 'submit') {
+        await submitForReview.mutateAsync();
+        onSaved(t('toast.submitted'));
+        return;
       }
 
       onSaved(t('toast.updated'));
@@ -504,9 +525,32 @@ export function ProductFormPanel({ productId, onClose, onSaved }: ProductFormPan
           <Button variant="outline" onClick={onClose}>
             {t('actions.cancel')}
           </Button>
-          <Button type="submit" isLoading={isSaving}>
-            {isEditing ? t('form.submitEdit') : t('form.submit')}
+          <Button
+            type="submit"
+            variant={isDraft ? 'outline' : 'primary'}
+            isLoading={isSaving}
+            onClick={() => {
+              intentRef.current = 'save';
+            }}
+          >
+            {/* A published product is not a draft, so saving it is "Lưu thay
+                đổi"; a draft says what it is. */}
+            {isEditing ? (isDraft ? t('form.saveDraft') : t('form.submitEdit')) : t('form.submit')}
           </Button>
+          {/* Only a draft can be submitted, and only an existing one: a product
+              being created has no id to send yet, and the platform queue is
+              not where a half-filled form belongs. */}
+          {isEditing && isDraft ? (
+            <Button
+              type="submit"
+              isLoading={isSaving || submitForReview.isPending}
+              onClick={() => {
+                intentRef.current = 'submit';
+              }}
+            >
+              {t('form.submitForReview')}
+            </Button>
+          ) : null}
         </StickyFormBar>
       </form>
     </SidePanel>
