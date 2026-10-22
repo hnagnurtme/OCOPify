@@ -184,10 +184,11 @@
     "subtitle": "What shoppers see on the shop front.",
     "badges": {
       "operating": "Operating",
-      "ocopStar": "OCOP {{count}} stars"
+      "ocopStar": "OCOP {{count}} stars",
+      "verified": "Verified"
     },
     "sections": {
-      "identity": "Identity",
+      "identity": "Shop identity",
       "contact": "Contact",
       "address": "Warehouse address",
       "legal": "Legal file",
@@ -207,7 +208,8 @@
       "taxId": "Tax code",
       "entityType": "Entity type",
       "legalRepresentative": "Legal representative",
-      "slug": "Shop URL"
+      "slug": "Shop URL",
+      "shopCode": "Shop code"
     },
     "legalHint": "Legal details come from the reviewed application. Ask the platform to change them.",
     "logo": {
@@ -245,11 +247,20 @@
         "description": "Shop introduction",
         "pickup": "Pickup warehouse",
         "hotline": "Hotline"
-      }
+      },
+      "summaryHint": "Fill in the remaining groups to reach 100%."
     },
     "security": {
       "title": "Security note",
       "body": "OCOPify never asks for an OTP by phone, Zalo or email. Only ever type the code into the platform itself."
+    },
+    "readOnlyNote": "Verified · Contact support to change it.",
+    "addressSelect": {
+      "provincePlaceholder": "Select a province / city",
+      "provinceLoading": "Loading provinces…",
+      "wardPlaceholder": "Select a ward / commune",
+      "wardLoading": "Loading wards…",
+      "wardNeedsProvince": "Choose a province / city first"
     }
   },
   "certifications": {

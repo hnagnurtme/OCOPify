@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { useProvinceOptions, useWardOptions } from '@/features/vendor-ops/api/use-geography';
 import {
   useUpdateVendorProfile,
   useVendorProfile,
@@ -16,11 +17,12 @@ import {
   Button,
   Card,
   DataList,
+  Divider,
   Input,
   PageHeader,
+  Select,
   PageShell,
   PageLoader,
-  ProgressBar,
   Stack,
   StickyFormBar,
   Textarea,
@@ -76,11 +78,40 @@ function completionOf(profile: VendorSelfProfile) {
   ];
 }
 
-function SectionHeading({ title, hint }: { title: string; hint: string }) {
+function SectionHeading({ title, hint }: { title: string; hint?: string }) {
   return (
     <div>
       <h2 className="text-foreground text-heading font-bold">{title}</h2>
-      <p className="text-muted-foreground text-label">{hint}</p>
+      {hint === undefined ? null : <p className="text-muted-foreground text-label">{hint}</p>}
+    </div>
+  );
+}
+
+/**
+ * A verified fact of the file, drawn as the filled box Figma `497:42357` draws.
+ *
+ * It is text rather than a disabled `Input`: a disabled control invites a
+ * click, a stated value does not, and the server refuses the field either way
+ * because `UpdateVendorSelfProfileSchema` never names it (plan/06 §4.3).
+ */
+function ReadOnlyField({
+  label,
+  value,
+  note,
+  fallback,
+}: {
+  label: string;
+  value: string | null;
+  note?: string;
+  fallback: string;
+}) {
+  return (
+    <div className="w-full space-y-1.5">
+      <p className="text-foreground text-label font-semibold">{label}</p>
+      <p className="border-border bg-sunken text-muted-foreground rounded-control text-body border px-3 py-2.5">
+        {value === null || value.trim() === '' ? fallback : value}
+      </p>
+      {note === undefined ? null : <p className="text-muted-foreground text-label">{note}</p>}
     </div>
   );
 }
@@ -114,8 +145,28 @@ export function VendorSettingsPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isDirty },
   } = useForm<FormValues>({ defaultValues: BLANK });
+
+  /*
+   * The two administrative fields are chosen from the catalogue, not typed:
+   * `GET /api/v1/provinces` and `GET /api/v1/wards?provinceCode=` are the only
+   * source that matches what the courier's label needs, and a typo in a free
+   * text box is what makes a pickup fail (DR-0030).
+   */
+  const provinceName = watch('addressProvince');
+  const provinces = useProvinceOptions();
+  /*
+   * The profile may hold a province the catalogue spells differently, or one
+   * NQ 202/2025/QH15 dissolved. Resolving it here keeps the control showing
+   * what the shop has instead of an empty box, and keeps the ward request on
+   * the catalogue's own spelling.
+   */
+  const selectedProvince = provinces.canonicalNameOf(provinceName);
+  const isProvinceOffCatalogue = provinceName !== '' && selectedProvince === '';
+  const wards = useWardOptions(selectedProvince, provinces.codeByName);
 
   const data = profile.data;
 
@@ -243,11 +294,23 @@ export function VendorSettingsPage() {
                   hint={t('settings.sections.identityHint')}
                 />
 
+                {/* Figma `497:42333`: the 80px logo, the shop's name with its
+                    verified pill, the format line, then the button. */}
                 <BrandingImageField
                   label={t('settings.logo.label')}
                   buttonLabel={t('settings.logo.change')}
                   purpose="STORE_LOGO"
                   current={data.logo}
+                  heading={
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-foreground text-heading font-bold">
+                        {data.displayName ?? data.name}
+                      </p>
+                      {data.isOperating ? (
+                        <Badge tone="success">{t('settings.badges.verified')}</Badge>
+                      ) : null}
+                    </div>
+                  }
                   onUploaded={(assetId) => {
                     setLogoAssetId(assetId);
                   }}
@@ -263,6 +326,8 @@ export function VendorSettingsPage() {
                   }}
                 />
 
+                <Divider />
+
                 <Input
                   label={t('settings.fields.displayName')}
                   error={errors.displayName?.message}
@@ -274,6 +339,22 @@ export function VendorSettingsPage() {
                   rows={4}
                   {...register('description', { maxLength: 2000 })}
                 />
+
+                {/* Figma `497:42354` puts the two verified codes side by side,
+                    inside the identity card rather than in a file of their own. */}
+                <div className="grid gap-3 md:grid-cols-2">
+                  <ReadOnlyField
+                    label={t('settings.fields.taxId')}
+                    value={data.taxId}
+                    note={t('settings.readOnlyNote')}
+                    fallback={t('common.notProvided')}
+                  />
+                  <ReadOnlyField
+                    label={t('settings.fields.shopCode')}
+                    value={data.slug}
+                    fallback={t('common.notProvided')}
+                  />
+                </div>
               </Stack>
             </Card>
 
@@ -301,11 +382,53 @@ export function VendorSettingsPage() {
                   </div>
                 )}
 
-                <Input
-                  label={t('settings.fields.addressProvince')}
-                  {...register('addressProvince')}
-                />
-                <Input label={t('settings.fields.addressWard')} {...register('addressWard')} />
+                {/* Figma `497:42386` pairs the two short fields in one row and
+                    gives the long one the whole width. */}
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Select
+                    label={t('settings.fields.addressProvince')}
+                    value={selectedProvince === '' ? provinceName : selectedProvince}
+                    options={
+                      isProvinceOffCatalogue
+                        ? [
+                            // Shown but not choosable, so a shop whose stored
+                            // province no longer exists still sees what is on
+                            // file rather than a blank control.
+                            { value: provinceName, label: provinceName, disabled: true },
+                            ...provinces.options,
+                          ]
+                        : [...provinces.options]
+                    }
+                    disabled={provinces.isPending}
+                    placeholder={
+                      provinces.isPending
+                        ? t('settings.addressSelect.provinceLoading')
+                        : t('settings.addressSelect.provincePlaceholder')
+                    }
+                    onChange={(event) => {
+                      setValue('addressProvince', event.target.value, { shouldDirty: true });
+                      // A ward belongs to one province; keeping the old one
+                      // would post a pair that does not exist.
+                      setValue('addressWard', '', { shouldDirty: true });
+                    }}
+                  />
+                  <Select
+                    label={t('settings.fields.addressWard')}
+                    value={watch('addressWard')}
+                    options={[...wards.options]}
+                    disabled={!wards.isEnabled || wards.isPending}
+                    placeholder={
+                      wards.isEnabled
+                        ? wards.isPending
+                          ? t('settings.addressSelect.wardLoading')
+                          : t('settings.addressSelect.wardPlaceholder')
+                        : t('settings.addressSelect.wardNeedsProvince')
+                    }
+                    onChange={(event) => {
+                      setValue('addressWard', event.target.value, { shouldDirty: true });
+                    }}
+                  />
+                </div>
                 <Input label={t('settings.fields.addressDetail')} {...register('addressDetail')} />
               </Stack>
             </Card>
@@ -316,7 +439,11 @@ export function VendorSettingsPage() {
                   title={t('settings.sections.contact')}
                   hint={t('settings.sections.contactHint')}
                 />
-                <Input label={t('settings.fields.hotline')} {...register('hotline')} />
+                {/* Half width, as Figma `497:42400` draws it; the other half
+                    carries the Zalo link, which has no field behind it. */}
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Input label={t('settings.fields.hotline')} {...register('hotline')} />
+                </div>
               </Stack>
             </Card>
 
@@ -329,7 +456,6 @@ export function VendorSettingsPage() {
                 <DataList
                   entries={[
                     { id: 'legalName', label: t('settings.fields.legalName'), value: data.name },
-                    { id: 'taxId', label: t('settings.fields.taxId'), value: data.taxId },
                     {
                       id: 'entityType',
                       label: t('settings.fields.entityType'),
@@ -340,7 +466,6 @@ export function VendorSettingsPage() {
                       label: t('settings.fields.legalRepresentative'),
                       value: data.legalRepresentativeName,
                     },
-                    { id: 'slug', label: t('settings.fields.slug'), value: data.slug },
                   ]}
                   fallback={t('common.notProvided')}
                 />
@@ -354,24 +479,42 @@ export function VendorSettingsPage() {
                 <h2 className="text-foreground text-heading font-bold">
                   {t('settings.completion.title')}
                 </h2>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground text-label">
-                    {t('settings.completion.progress', {
-                      done: doneCount,
-                      total: completion.length,
-                    })}
-                  </span>
-                  {/* Figma draws a 64px ring; one use is not enough to add a
-                      primitive, so the same number rides a bar (DR-0030). */}
-                  <span className="text-foreground text-label font-semibold">
-                    {t('settings.completion.percent', { percent: donePercent })}
-                  </span>
+
+                {/* Figma `497:42474`: a 64px ring carrying the percentage, with
+                    the count and the next step beside it. The sweep is the one
+                    genuinely dynamic length here, so it is a style rather than
+                    a class — the same reason `ProgressBar` gives. */}
+                <div className="flex items-center gap-3">
+                  <div
+                    role="progressbar"
+                    aria-label={t('settings.completion.title')}
+                    aria-valuemin={0}
+                    aria-valuemax={completion.length}
+                    aria-valuenow={doneCount}
+                    style={{
+                      background: `conic-gradient(var(--color-primary) ${String(donePercent)}%, var(--color-primary-light) 0)`,
+                    }}
+                    className="rounded-pill flex size-16 shrink-0 items-center justify-center"
+                  >
+                    <span className="bg-card rounded-pill text-primary text-heading flex size-12 items-center justify-center font-bold">
+                      {t('settings.completion.percent', { percent: donePercent })}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-foreground text-label font-semibold">
+                      {t('settings.completion.progress', {
+                        done: doneCount,
+                        total: completion.length,
+                      })}
+                    </p>
+                    <p className="text-muted-foreground text-label">
+                      {t('settings.completion.summaryHint')}
+                    </p>
+                  </div>
                 </div>
-                <ProgressBar
-                  value={doneCount}
-                  total={completion.length}
-                  label={t('settings.completion.title')}
-                />
+
+                <Divider />
+
                 <ul className="space-y-2">
                   {completion.map((entry) => (
                     <li key={entry.id} className="flex items-center gap-2">

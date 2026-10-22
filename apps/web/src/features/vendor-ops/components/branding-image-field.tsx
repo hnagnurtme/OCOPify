@@ -1,5 +1,5 @@
 import { ImagePlus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -13,6 +13,13 @@ import { Alert, Button, Stack, UploadProgress } from '@/shared/ui';
 interface BrandingImageFieldProps {
   label: string;
   buttonLabel: string;
+  /**
+   * The shop's name and its verified pill, which Figma `497:42335` puts where
+   * the field label would otherwise sit. With a heading the label becomes the
+   * accessible name of the file input and nothing more, so the block does not
+   * print two titles over one image.
+   */
+  heading?: ReactNode;
   purpose: Extract<VendorMediaPurpose, 'STORE_LOGO' | 'STORE_COVER'>;
   current: VendorProfileImage | null;
   /** The new asset id, handed back so the form sends it with the rest. */
@@ -34,6 +41,7 @@ interface BrandingImageFieldProps {
 export function BrandingImageField({
   label,
   buttonLabel,
+  heading,
   purpose,
   current,
   onUploaded,
@@ -76,22 +84,26 @@ export function BrandingImageField({
 
   return (
     <Stack gap="tight">
-      <p className="text-foreground text-label font-semibold">{label}</p>
+      {heading === undefined ? (
+        <p className="text-foreground text-label font-semibold">{label}</p>
+      ) : null}
 
       <div className="flex items-center gap-4">
         {shownUrl === null ? (
-          <div className="bg-muted text-muted-foreground rounded-surface flex size-16 items-center justify-center">
+          <div className="bg-muted text-muted-foreground rounded-surface flex size-20 shrink-0 items-center justify-center">
             <ImagePlus className="size-6" aria-hidden="true" />
           </div>
         ) : (
           <img
             src={shownUrl}
             alt={current?.altText ?? label}
-            className="rounded-surface size-16 object-cover"
+            className="rounded-surface border-border size-20 shrink-0 border object-cover"
           />
         )}
 
         <div className="space-y-1.5">
+          {heading}
+          <p className="text-muted-foreground text-label">{t('settings.logo.hint')}</p>
           <Button
             variant="outline"
             size="sm"
@@ -102,7 +114,6 @@ export function BrandingImageField({
           >
             {buttonLabel}
           </Button>
-          <p className="text-muted-foreground text-label">{t('settings.logo.hint')}</p>
         </div>
       </div>
 

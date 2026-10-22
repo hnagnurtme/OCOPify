@@ -42,8 +42,15 @@ Nhóm: nhận diện (tên hiển thị + logo), mô tả, địa chỉ kho (t�
 hotline. Figma có nhóm thứ tư `Tài khoản ngân hàng` ở trạng thái `clock-3`; không có endpoint
 nào đọc hay ghi tài khoản ngân hàng sau khi hồ sơ được duyệt, nên nhóm đó bị bỏ.
 
-**4. Vòng tròn tiến độ 64px của `497:42474` dựng bằng `ProgressBar` ngang.** Không thêm
-primitive vòng tròn cho một chỗ dùng duy nhất; số phần trăm vẫn in nguyên văn bên cạnh.
+**4. Vòng tròn tiến độ 64px của `497:42474` vẽ tại chỗ bằng `conic-gradient`.** Hình thức theo
+đúng node, nhưng không thêm primitive vòng tròn vào `shared/ui` cho một chỗ dùng duy nhất; phần
+trăm in trong lòng vòng tròn, số nhóm đã xong in bên cạnh.
+
+**4b. Thẻ `Nhận diện cửa hàng` theo đúng `497:42333`:** logo 80px nằm cạnh tên cửa hàng kèm
+nhãn `Đã xác minh`, dòng quy cách ảnh rồi nút `Thay logo`; dưới đường kẻ là `Tên hiển thị`,
+`Mô tả cửa hàng`, rồi hàng hai cột `Mã số thuế` + `Mã cửa hàng` ở dạng ô chỉ đọc (`497:42354`).
+Hai mã đó rời khỏi thẻ `Hồ sơ pháp lý` để không in hai lần. Các hàng hai cột của `497:42386` và
+`497:42400` cũng dựng theo node: tỉnh + phường một hàng, hotline rộng nửa hàng.
 
 **5. Màn `Quản lý chứng nhận OCOP` (`497:42506`) **không** nhận route riêng.** Nó và
 `Hồ sơ pháp lý, OCOP & ATTP` (`200:15169`) là hai bản vẽ của **một** bề mặt: sidebar chỉ có một
@@ -86,21 +93,21 @@ nên nó nằm đúng một chỗ.
 
 ## Lệch Figma
 
-| Figma                                                                                    | Code                                                              | Vì sao                                                                                            |
-| :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `497:42313` dải bốn tab thiết lập                                                        | Không dựng                                                        | Ba tab không có trường nào trong hợp đồng                                                         |
-| `497:42421` card `Thay đổi tài khoản ngân hàng` + `497:42444` khối OTP                   | Không dựng                                                        | Không endpoint đọc/ghi tài khoản ngân hàng sau duyệt                                              |
-| `497:42368` dải địa chỉ đã xác minh có ghim bản đồ                                       | Dải thông tin không có ghim bản đồ, hiện khi đủ ba trường địa chỉ | Không có toạ độ trong hợp đồng                                                                    |
-| `497:42405` trạng thái Zalo + `497:42414` công tắc quyền nhắn tin                        | Không dựng                                                        | Không có trường Zalo, không có bảng quyền nhắn tin                                                |
-| `497:42474` vòng tròn tiến độ 64px                                                       | `ProgressBar` ngang + phần trăm                                   | Một chỗ dùng không đủ để thêm primitive                                                           |
-| `497:42568` + `497:42580` ô `Đang hiệu lực` và `Đã hết hạn`                              | Không dựng; thay bằng ô `Hồ sơ chứng nhận` đọc `meta.total`       | Chỉ đếm được trên trang hiện tại, sai ở mọi trang trừ trang cuối                                  |
-| `497:42586` ô số liệu `Sản phẩm bị ẩn`                                                   | Không dựng                                                        | Không có số sản phẩm bị ẩn theo chứng nhận                                                        |
-| `497:42598` bảng chứng nhận, `497:42643` khối nộp gia hạn, `497:42701` cột lịch cảnh báo | Không dựng; giữ lưới thẻ + vùng tải lên + lịch sử của DR-0028     | Một bề mặt, một cách liệt kê (quyết định 5)                                                       |
-| `737:30005` card `Hình ảnh sản phẩm`                                                     | Không dựng                                                        | `PUT /admin/products/{id}/images` là endpoint của admin; gian hàng chưa có đường gắn ảnh sản phẩm |
-| `737:30122` trình soạn thảo có thanh định dạng                                           | `Textarea`                                                        | Chưa có primitive rich text; HTML do gian hàng nhập chưa có đường làm sạch                        |
-| `737:29963` nút `Xem trước`                                                              | Không dựng                                                        | Chưa có màn xem trước sản phẩm nháp                                                               |
-| `737:30190` liên kết `Hướng dẫn đăng sản phẩm ↗`                                         | Không dựng                                                        | Chưa có trang hướng dẫn để trỏ tới                                                                |
-| `221:7698` bảng voucher tám cột vẽ `Nguồn kinh phí` là dữ liệu dòng                      | Một chuỗi cố định (giữ nguyên từ DR-0024 Q22)                     | Không có cột nguồn kinh phí trong schema                                                          |
+| Figma                                                                                    | Code                                                                  | Vì sao                                                                                            |
+| :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `497:42313` dải bốn tab thiết lập                                                        | Không dựng                                                            | Ba tab không có trường nào trong hợp đồng                                                         |
+| `497:42421` card `Thay đổi tài khoản ngân hàng` + `497:42444` khối OTP                   | Không dựng                                                            | Không endpoint đọc/ghi tài khoản ngân hàng sau duyệt                                              |
+| `497:42368` dải địa chỉ đã xác minh có ghim bản đồ                                       | Dải thông tin không có ghim bản đồ, hiện khi đủ ba trường địa chỉ     | Không có toạ độ trong hợp đồng                                                                    |
+| `497:42405` trạng thái Zalo + `497:42414` công tắc quyền nhắn tin                        | Không dựng                                                            | Không có trường Zalo, không có bảng quyền nhắn tin                                                |
+| `497:42474` vòng tròn tiến độ 64px                                                       | Vòng tròn 64px vẽ tại chỗ bằng `conic-gradient`, không thêm primitive | Hình thức theo đúng node; một chỗ dùng vẫn không đủ để thêm primitive vào `shared/ui`             |
+| `497:42568` + `497:42580` ô `Đang hiệu lực` và `Đã hết hạn`                              | Không dựng; thay bằng ô `Hồ sơ chứng nhận` đọc `meta.total`           | Chỉ đếm được trên trang hiện tại, sai ở mọi trang trừ trang cuối                                  |
+| `497:42586` ô số liệu `Sản phẩm bị ẩn`                                                   | Không dựng                                                            | Không có số sản phẩm bị ẩn theo chứng nhận                                                        |
+| `497:42598` bảng chứng nhận, `497:42643` khối nộp gia hạn, `497:42701` cột lịch cảnh báo | Không dựng; giữ lưới thẻ + vùng tải lên + lịch sử của DR-0028         | Một bề mặt, một cách liệt kê (quyết định 5)                                                       |
+| `737:30005` card `Hình ảnh sản phẩm`                                                     | Không dựng                                                            | `PUT /admin/products/{id}/images` là endpoint của admin; gian hàng chưa có đường gắn ảnh sản phẩm |
+| `737:30122` trình soạn thảo có thanh định dạng                                           | `Textarea`                                                            | Chưa có primitive rich text; HTML do gian hàng nhập chưa có đường làm sạch                        |
+| `737:29963` nút `Xem trước`                                                              | Không dựng                                                            | Chưa có màn xem trước sản phẩm nháp                                                               |
+| `737:30190` liên kết `Hướng dẫn đăng sản phẩm ↗`                                         | Không dựng                                                            | Chưa có trang hướng dẫn để trỏ tới                                                                |
+| `221:7698` bảng voucher tám cột vẽ `Nguồn kinh phí` là dữ liệu dòng                      | Một chuỗi cố định (giữ nguyên từ DR-0024 Q22)                         | Không có cột nguồn kinh phí trong schema                                                          |
 
 ## Hệ quả
 

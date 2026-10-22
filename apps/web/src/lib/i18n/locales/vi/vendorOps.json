@@ -184,10 +184,11 @@
     "subtitle": "Những gì khách nhìn thấy trên mặt tiền gian hàng.",
     "badges": {
       "operating": "Đang hoạt động",
-      "ocopStar": "OCOP {{count}} Sao"
+      "ocopStar": "OCOP {{count}} Sao",
+      "verified": "Đã xác minh"
     },
     "sections": {
-      "identity": "Nhận diện",
+      "identity": "Nhận diện cửa hàng",
       "contact": "Liên hệ",
       "address": "Địa chỉ kho hàng",
       "legal": "Hồ sơ pháp lý",
@@ -207,7 +208,8 @@
       "taxId": "Mã số thuế",
       "entityType": "Loại hình",
       "legalRepresentative": "Người đại diện",
-      "slug": "Đường dẫn gian hàng"
+      "slug": "Đường dẫn gian hàng",
+      "shopCode": "Mã cửa hàng"
     },
     "legalHint": "Thông tin pháp lý lấy từ hồ sơ đã thẩm định. Cần sửa thì gửi yêu cầu tới quản trị sàn.",
     "logo": {
@@ -245,11 +247,20 @@
         "description": "Giới thiệu gian hàng",
         "pickup": "Kho lấy hàng",
         "hotline": "Hotline"
-      }
+      },
+      "summaryHint": "Điền nốt các nhóm còn lại để đạt 100%."
     },
     "security": {
       "title": "Lưu ý bảo mật",
       "body": "OCOPify không bao giờ yêu cầu cung cấp OTP qua điện thoại, Zalo hoặc email. Chỉ nhập mã trên giao diện của sàn."
+    },
+    "readOnlyNote": "Đã xác minh · Liên hệ hỗ trợ để thay đổi.",
+    "addressSelect": {
+      "provincePlaceholder": "Chọn tỉnh / thành phố",
+      "provinceLoading": "Đang tải danh sách tỉnh…",
+      "wardPlaceholder": "Chọn phường / xã",
+      "wardLoading": "Đang tải danh sách phường / xã…",
+      "wardNeedsProvince": "Chọn tỉnh / thành phố trước"
     }
   },
   "certifications": {
