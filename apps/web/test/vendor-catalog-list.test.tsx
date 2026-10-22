@@ -121,7 +121,7 @@ describe('VendorProductsPage — six table states', () => {
     renderWithProviders(<VendorProductsPage />);
     await screen.findByText('Trà xanh Shan Tuyết cổ thụ');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Đang bán' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Đang bán/ }));
 
     // The whole point of `keepPreviousData`: the previous page stays readable
     // and is merely marked stale, instead of the table blanking.

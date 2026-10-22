@@ -164,10 +164,15 @@ export function problemJson(status: number, detail: string): Response {
   );
 }
 
-/** Prints the current search string, so a test can read the URL it wrote. */
+/** Prints the current location, so a test can read the URL it wrote. */
 export function LocationProbe(): ReactElement {
   const location = useLocation();
-  return <output data-testid="search">{location.search}</output>;
+  return (
+    <>
+      <output data-testid="search">{location.search}</output>
+      <output data-testid="pathname">{location.pathname}</output>
+    </>
+  );
 }
 
 export function signInAsVendorOwner(): void {

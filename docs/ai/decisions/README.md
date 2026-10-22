@@ -40,4 +40,11 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0025](0025-media-gian-hang-chung-nhan-attp-va-phieu-ho-tro.md) | `media_assets` mang `vendor_id`; logo không qua duyệt còn tài liệu chứng nhận thì có; phiếu hỗ trợ đòi đăng nhập | `vendor-ops` | Đã chốt | 2026-10-22 |
 | [DR-0026](0026-be-mat-thi-cong-dot-bon.md) | Tiền tố key ảnh giữ theo R2; một endpoint cho cả trả lại lẫn thu hồi chứng nhận; thao tác theo lô chạy bằng n request | `vendor-ops` | Đã chốt | 2026-10-22 |
 
+| [DR-0027](0027-node-id-vendor-va-nguyen-nhan-lech-figma.md) | Mọi màn section `Vendor` đều có node id thật; bề mặt vendor lệch Figma vì dựng từ plan thay vì từ node | `vendor-ops` | Đã chốt | 2026-10-22 |
+
+| [DR-0028](0028-vo-trang-vendor-va-man-ho-so-theo-figma.md) | Vỏ trang vendor dùng dải tiêu đề cố định của `PageShell`; màn Hồ sơ sao & ATTP về đúng ba khối Figma | `vendor-ops` | Đã chốt | 2026-10-22 |
+
+| [DR-0029](0029-man-san-pham-gian-hang-theo-figma.md) | `/vendor/products` về ba khối Figma: tab pill có số đếm cùng hàng nút tạo, hộp bộ lọc riêng, thêm cột Quy cách | `vendor-catalog` | Đã chốt | 2026-10-22 |
+| [DR-0030](0030-bon-man-vendor-con-lai-theo-figma.md) | Bốn màn vendor còn lại theo Figma: thiết lập cửa hàng hai cột, dải số liệu chứng nhận, hộp cơ chế voucher, trang đăng sản phẩm | `vendor-ops` + `vendor-catalog` | Đã chốt | 2026-10-22 |
+
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

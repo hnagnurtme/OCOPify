@@ -46,5 +46,7 @@
     "switchTo": "Chuyển sang {{language}}",
     "vi": "Tiếng Việt",
     "en": "Tiếng Anh"
-  }
+  },
+  "shopActive": "Cửa hàng Hoạt động",
+  "shopInactive": "Cửa hàng Tạm dừng"
 }

@@ -18,10 +18,40 @@ export interface TabsProps {
   options: readonly TabOption[];
   value: string;
   onValueChange: (value: string) => void;
+  /**
+   * `underline` is the default: tabs that divide one page.
+   *
+   * `pill` is for a strip that is itself a row of the layout — a filter rail
+   * with an action beside it — where an underline would draw a rule across the
+   * page under the button too.
+   */
+  variant?: 'underline' | 'pill';
+  /** Buttons that belong to the strip's row, aligned to its far end. */
+  actions?: ReactNode;
   /** The panel for the selected tab. Only the selected one is rendered. */
   children: ReactNode;
   className?: string | undefined;
 }
+
+const STRIP = {
+  underline: 'border-border flex gap-1 border-b',
+  pill: 'flex flex-wrap gap-3',
+} as const;
+
+const TAB = {
+  underline: '-mb-px border-b-2',
+  pill: 'rounded-pill border',
+} as const;
+
+const TAB_SELECTED = {
+  underline: 'border-primary text-primary',
+  pill: 'border-primary bg-primary-subtle text-primary',
+} as const;
+
+const TAB_IDLE = {
+  underline: 'text-muted-foreground hover:text-foreground border-transparent',
+  pill: 'border-border bg-card text-muted-foreground hover:text-foreground',
+} as const;
 
 /**
  * One list at a time, with a real `tablist`: two stacked tables made the lower
@@ -37,7 +67,16 @@ export interface TabsProps {
  * Activation follows focus (the APG's automatic activation): the panels here are
  * already-fetched lists, so there is nothing to make an arrow key expensive.
  */
-export function Tabs({ label, options, value, onValueChange, children, className }: TabsProps) {
+export function Tabs({
+  label,
+  options,
+  value,
+  onValueChange,
+  variant = 'underline',
+  actions,
+  children,
+  className,
+}: TabsProps) {
   const strip = useRef<HTMLDivElement>(null);
   const selected = options.findIndex((option) => option.value === value);
 
@@ -77,55 +116,55 @@ export function Tabs({ label, options, value, onValueChange, children, className
   return (
     <div className={cn('space-y-4', className)}>
       <div
-        ref={strip}
-        role="tablist"
-        aria-label={label}
-        className="border-border flex gap-1 border-b"
+        className={actions === undefined ? '' : 'flex flex-wrap items-center justify-between gap-3'}
       >
-        {options.map((option, index) => {
-          const isSelected = option.value === value;
+        <div ref={strip} role="tablist" aria-label={label} className={STRIP[variant]}>
+          {options.map((option, index) => {
+            const isSelected = option.value === value;
 
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="tab"
-              id={tabId(option.value)}
-              aria-selected={isSelected}
-              aria-controls={panelId(option.value)}
-              // One stop in the tab order for the whole strip, per the APG: the
-              // arrow keys move between the tabs, Tab leaves for the panel.
-              tabIndex={isSelected || (selected === -1 && index === 0) ? 0 : -1}
-              onClick={() => {
-                onValueChange(option.value);
-              }}
-              onKeyDown={move}
-              className={cn(
-                'text-label -mb-px flex cursor-pointer items-center gap-2 border-b-2 font-semibold transition-colors',
-                CONTROL_HEIGHT.md,
-                CONTROL_PADDING.md,
-                FOCUS_RING_INSET,
-                isSelected
-                  ? 'border-primary text-primary'
-                  : 'text-muted-foreground hover:text-foreground border-transparent',
-              )}
-            >
-              {option.label}
-              {option.count === undefined ? null : (
-                <span
-                  className={cn(
-                    'rounded-pill text-caption px-1.5 py-0.5 tabular-nums',
-                    isSelected
-                      ? 'bg-primary-subtle text-primary'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  {option.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                id={tabId(option.value)}
+                aria-selected={isSelected}
+                aria-controls={panelId(option.value)}
+                // One stop in the tab order for the whole strip, per the APG: the
+                // arrow keys move between the tabs, Tab leaves for the panel.
+                tabIndex={isSelected || (selected === -1 && index === 0) ? 0 : -1}
+                onClick={() => {
+                  onValueChange(option.value);
+                }}
+                onKeyDown={move}
+                className={cn(
+                  'text-label flex cursor-pointer items-center gap-2 font-semibold transition-colors',
+                  TAB[variant],
+                  CONTROL_HEIGHT.md,
+                  CONTROL_PADDING.md,
+                  FOCUS_RING_INSET,
+                  isSelected ? TAB_SELECTED[variant] : TAB_IDLE[variant],
+                )}
+              >
+                {option.label}
+                {option.count === undefined ? null : (
+                  <span
+                    className={cn(
+                      'rounded-pill text-caption px-1.5 py-0.5 tabular-nums',
+                      isSelected
+                        ? 'bg-primary-subtle text-primary'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {option.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {actions}
       </div>
 
       {/*

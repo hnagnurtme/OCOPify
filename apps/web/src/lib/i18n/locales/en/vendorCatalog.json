@@ -25,7 +25,8 @@
     "outOfStock": "Out of stock",
     "status": "State",
     "updated": "Updated",
-    "actions": "Actions"
+    "actions": "Actions",
+    "packaging": "Packaging"
   },
   "status": {
     "DRAFT": "Hidden",
@@ -170,7 +171,7 @@
     "sectionBasicHint": "What buyers see on the product page and on the invoice.",
     "sectionCertification": "2. OCOP certificate",
     "sectionCertificationHint": "The certificate must be valid and belong to this producer.",
-    "sectionPackaging": "3. Packaging & weight",
+    "sectionPackaging": "4. Packaging & shipping",
     "sectionPackagingHint": "Couriers quote freight from volumetric weight, so the boxed dimensions have to be right.",
     "name": "Product name",
     "namePlaceholder": "Shan Tuyet ancient-tree green tea",
@@ -220,7 +221,11 @@
     },
     "provincePlaceholder": "Choose a province",
     "saveDraft": "Save draft",
-    "submitForReview": "Submit for review"
+    "submitForReview": "Submit for review",
+    "sectionPricing": "3. Price & stock",
+    "sectionPricingHint": "Price and stock stay editable after the product is published.",
+    "sectionDescription": "5. Product description",
+    "sectionDescriptionHint": "Describe the origin, the use and the craft behind it; that is what earns trust."
   },
   "toast": {
     "stockSaved": "Saved {{count}} stock changes",
@@ -240,5 +245,37 @@
     "done": "{{count}} products updated",
     "partial": "{{saved}} updated, {{failed}} failed",
     "failed": "No product could be updated"
+  },
+  "formPage": {
+    "back": "Product list",
+    "requiredNotice": "Fields marked * are required. Every product is reviewed before it appears on OCOPify.",
+    "status": {
+      "draft": "Draft",
+      "inReview": "In review",
+      "published": "On sale"
+    },
+    "publishing": {
+      "title": "Publishing",
+      "statusLabel": "Status",
+      "hint": "Save a draft and finish later. Only an approved product is shown to buyers."
+    },
+    "checklist": {
+      "title": "Before you publish",
+      "progress": "{{done}}/{{total}} done",
+      "percent": "{{percent}}%",
+      "name": "Product name set",
+      "classification": "Category and origin province chosen",
+      "variant": "SKU and pack name filled in",
+      "price": "Price above zero",
+      "story": "Summary or description written"
+    },
+    "tips": {
+      "title": "Listing tips",
+      "body": "Use sharp photos on a light background that show the whole pack. Tell the origin and the craft story to earn the buyer’s trust."
+    },
+    "readiness": {
+      "title": "Ready to list this product?",
+      "hint": "Review usually takes 1–2 working days."
+    }
   }
 }

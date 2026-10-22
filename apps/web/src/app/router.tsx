@@ -62,6 +62,12 @@ const VendorProductsPage = lazy(() =>
   })),
 );
 
+const VendorProductFormPage = lazy(() =>
+  import('@/features/vendor-catalog').then((module) => ({
+    default: module.VendorProductFormPage,
+  })),
+);
+
 const VendorPromotionsPage = lazy(() =>
   import('@/features/vendor-ops').then((module) => ({
     default: module.VendorPromotionsPage,
@@ -234,6 +240,16 @@ export function AppRouter() {
               in this file (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
             */}
             <Route path="/vendor/products" element={<VendorProductsPage />} />
+            {/* "Đăng sản phẩm mới" is a page of its own, Figma `737:29934`:
+                a back link, its own title strip and an action card at the foot
+                are a destination, not an overlay (DR-0030). */}
+            <Route path="/vendor/products/new" element={<VendorProductFormPage />} />
+            <Route path="/vendor/products/:productId/edit" element={<VendorProductFormPage />} />
+            {/* The row has been in the sidebar since wave three with no route
+                behind it, so the catch-all below sent anybody who clicked it
+                back to the storefront — the same hole DR-0007 closed once
+                already. The screen itself is Figma `200:13594` (DR-0028). */}
+            <Route path="/vendor/orders" element={<UnderConstruction />} />
             {/* Wave four: the shop's self-serve surface (plan/06, plan/07). */}
             <Route path="/vendor/promotions" element={<VendorPromotionsPage />} />
             <Route path="/vendor/reviews" element={<VendorReviewsPage />} />

@@ -100,6 +100,11 @@
       "activated": "Ưu đãi đang chạy",
       "paused": "Đã tạm dừng ưu đãi",
       "failed": "Không lưu được ưu đãi"
+    },
+    "rules": {
+      "title": "Cơ chế hoạt động của voucher",
+      "vendorFunded": "<strong>Voucher HTX:</strong> chi phí giảm giá do hợp tác xã tự tài trợ và khấu trừ vào kỳ đối soát.",
+      "platformFunded": "<strong>Voucher sàn:</strong> do OCOPify tài trợ; hợp tác xã nhận đủ 100% giá trị sản phẩm."
     }
   },
   "reviews": {
@@ -185,7 +190,10 @@
       "identity": "Nhận diện",
       "contact": "Liên hệ",
       "address": "Địa chỉ kho hàng",
-      "legal": "Hồ sơ pháp lý"
+      "legal": "Hồ sơ pháp lý",
+      "identityHint": "Thông tin khách hàng nhìn thấy trên OCOPify.",
+      "contactHint": "Số này được dùng cho khách hàng và đơn vị vận chuyển liên hệ.",
+      "addressHint": "Đơn vị vận chuyển sẽ đến địa chỉ này để nhận kiện."
     },
     "fields": {
       "displayName": "Tên hiển thị",
@@ -218,6 +226,30 @@
     "toast": {
       "saved": "Đã cập nhật thông tin cửa hàng",
       "failed": "Không lưu được thông tin cửa hàng"
+    },
+    "notice": {
+      "completeTitle": "Cửa hàng đã hoàn tất thiết lập bắt buộc",
+      "completeBody": "Thông tin định danh và địa chỉ lấy hàng đã đầy đủ. Khách hàng và đơn vị vận chuyển đều liên hệ được.",
+      "incompleteTitle": "Còn {{count}} nhóm thông tin chưa hoàn tất",
+      "incompleteBody": "Điền nốt các nhóm trong cột Mức độ hoàn thiện để cửa hàng hiển thị đầy đủ với khách."
+    },
+    "pickup": {
+      "currentLabel": "Địa chỉ lấy hàng hiện tại"
+    },
+    "completion": {
+      "title": "Mức độ hoàn thiện",
+      "progress": "{{done}}/{{total}} nhóm đã xong",
+      "percent": "{{percent}}%",
+      "items": {
+        "identity": "Nhận diện cửa hàng",
+        "description": "Giới thiệu gian hàng",
+        "pickup": "Kho lấy hàng",
+        "hotline": "Hotline"
+      }
+    },
+    "security": {
+      "title": "Lưu ý bảo mật",
+      "body": "OCOPify không bao giờ yêu cầu cung cấp OTP qua điện thoại, Zalo hoặc email. Chỉ nhập mã trên giao diện của sàn."
     }
   },
   "certifications": {
@@ -291,6 +323,22 @@
       "datesRequired": "Chọn ngày cấp và hạn sử dụng",
       "dateOrder": "Hạn sử dụng phải sau ngày cấp",
       "documentRequired": "Tải lên bản chụp chứng nhận"
+    },
+    "uploadZone": {
+      "title": "Tải lên chứng nhận",
+      "hint": "Khai số hiệu và cơ quan cấp, rồi đính kèm bản chụp PDF, PNG hoặc JPG tối đa 10MB.",
+      "action": "Chọn tệp"
+    },
+    "history": {
+      "title": "Lịch sử thẩm định & Tái đánh giá",
+      "empty": "Chưa có mốc thẩm định nào.",
+      "issued": "Cấp {{name}}",
+      "verified": "Sàn thẩm định {{name}}",
+      "expires": "Hạn {{name}}"
+    },
+    "metrics": {
+      "total": "Hồ sơ chứng nhận",
+      "expiringSoon": "Cần gia hạn"
     }
   },
   "adminCertifications": {

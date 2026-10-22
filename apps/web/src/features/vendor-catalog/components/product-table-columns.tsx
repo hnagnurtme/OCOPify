@@ -108,11 +108,7 @@ export function buildProductColumns({
       sortable: true,
       hideable: false,
       cell: (row) => (
-        <IdentityCell
-          to={linkTo({ product: row.id })}
-          primary={row.name}
-          secondary={row.defaultVariant?.packagingSpec ?? row.summary}
-        />
+        <IdentityCell to={linkTo({ product: row.id })} primary={row.name} secondary={row.summary} />
       ),
     },
     {
@@ -120,6 +116,19 @@ export function buildProductColumns({
       header: t('columns.sku'),
       kind: 'code',
       cell: (row) => <CodeCell value={row.defaultVariant?.sku ?? null} />,
+    },
+    {
+      /* Figma gives `Quy cách` a column of its own; the name cell keeps the
+         product's own sentence instead of repeating the packaging (DR-0029). */
+      id: 'packaging',
+      header: t('columns.packaging'),
+      priority: 2,
+      cell: (row) =>
+        row.defaultVariant?.packagingSpec == null ? (
+          <EmptyCell />
+        ) : (
+          <span>{row.defaultVariant.packagingSpec}</span>
+        ),
     },
     {
       id: 'ocopStarRating',

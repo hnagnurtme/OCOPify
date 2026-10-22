@@ -100,6 +100,11 @@
       "activated": "Promotion is running",
       "paused": "Promotion paused",
       "failed": "Could not save the promotion"
+    },
+    "rules": {
+      "title": "How vouchers are funded",
+      "vendorFunded": "<strong>Co-op voucher:</strong> the discount is funded by the co-op and deducted at settlement.",
+      "platformFunded": "<strong>Platform voucher:</strong> funded by OCOPify; the co-op receives 100% of the product value."
     }
   },
   "reviews": {
@@ -185,7 +190,10 @@
       "identity": "Identity",
       "contact": "Contact",
       "address": "Warehouse address",
-      "legal": "Legal file"
+      "legal": "Legal file",
+      "identityHint": "What buyers see on OCOPify.",
+      "contactHint": "Buyers and couriers both call this number.",
+      "addressHint": "The courier collects parcels from this address."
     },
     "fields": {
       "displayName": "Display name",
@@ -218,6 +226,30 @@
     "toast": {
       "saved": "Shop profile updated",
       "failed": "Could not save the shop profile"
+    },
+    "notice": {
+      "completeTitle": "Required setup is complete",
+      "completeBody": "Identity and pickup address are filled in. Buyers and couriers can both reach the shop.",
+      "incompleteTitle": "{{count}} group(s) still incomplete",
+      "incompleteBody": "Fill in the groups listed under Profile completeness so the shop shows in full."
+    },
+    "pickup": {
+      "currentLabel": "Current pickup address"
+    },
+    "completion": {
+      "title": "Profile completeness",
+      "progress": "{{done}}/{{total}} groups done",
+      "percent": "{{percent}}%",
+      "items": {
+        "identity": "Shop identity",
+        "description": "Shop introduction",
+        "pickup": "Pickup warehouse",
+        "hotline": "Hotline"
+      }
+    },
+    "security": {
+      "title": "Security note",
+      "body": "OCOPify never asks for an OTP by phone, Zalo or email. Only ever type the code into the platform itself."
     }
   },
   "certifications": {
@@ -291,6 +323,22 @@
       "datesRequired": "Pick the issue and expiry dates",
       "dateOrder": "The expiry date must be after the issue date",
       "documentRequired": "Upload the scanned certificate"
+    },
+    "uploadZone": {
+      "title": "Upload a certificate",
+      "hint": "Fill in the number and issuing authority, then attach a PDF, PNG or JPG scan up to 10MB.",
+      "action": "Choose file"
+    },
+    "history": {
+      "title": "Inspection and renewal history",
+      "empty": "No inspection milestones yet.",
+      "issued": "{{name}} issued",
+      "verified": "{{name}} verified by the platform",
+      "expires": "{{name}} expires"
+    },
+    "metrics": {
+      "total": "Certificates on file",
+      "expiringSoon": "Renewal needed"
     }
   },
   "adminCertifications": {

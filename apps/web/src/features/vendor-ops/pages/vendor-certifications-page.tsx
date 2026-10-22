@@ -1,54 +1,42 @@
-import { FilePlus2, ExternalLink } from 'lucide-react';
+import { FilePlus2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
+import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
+import { ShopStatusChip } from '@/entities/vendor';
 import {
   useDeleteCertification,
   useSubmitCertification,
   useVendorCertifications,
 } from '@/features/vendor-ops/api/use-certifications';
+import { CertificateCard } from '@/features/vendor-ops/components/certificate-card';
 import { CertificationFormPanel } from '@/features/vendor-ops/components/certification-form-panel';
-import { formatDate } from '@/features/vendor-ops/format';
-import type { CertificationValidityState, VendorCertification } from '@/features/vendor-ops/types';
+import { CertificationHistory } from '@/features/vendor-ops/components/certification-history';
+import { CertificationMetrics } from '@/features/vendor-ops/components/certification-metrics';
+import { CertificationUploadZone } from '@/features/vendor-ops/components/certification-upload-zone';
 import {
   Alert,
-  Badge,
   Button,
-  Card,
-  DataList,
   EmptyState,
   PageHeader,
   PageLoader,
-  Stack,
-  buttonVariants,
+  PageShell,
   useToast,
-  type BadgeTone,
 } from '@/shared/ui';
 
 /**
- * Three states, three words, three tones — never one chip that says "valid"
- * for a paper expiring tomorrow. The state itself is derived on the server so
- * the 30-day threshold lives in one place (DR-0025 Q28).
+ * "Hồ sơ sao & ATTP": the cooperative's certificates.
+ *
+ * Four blocks: the renewal warning and the counter strip, then the grid of
+ * certificates, then the upload zone beside the inspection history. The first
+ * three come from Figma `221:8460`, the counters from `497:42567` — two
+ * drawings of one surface (DR-0028, DR-0030).
  */
-const VALIDITY_TONE: Record<CertificationValidityState, BadgeTone> = {
-  VALID: 'success',
-  EXPIRING_SOON: 'warning',
-  EXPIRED: 'danger',
-};
-
-const STATUS_TONE: Record<VendorCertification['status'], BadgeTone> = {
-  DRAFT: 'neutral',
-  PENDING: 'info',
-  VERIFIED: 'success',
-  REJECTED: 'danger',
-  REVOKED: 'danger',
-};
-
-/** "Hồ sơ sao & ATTP": the cooperative's certificates, as cards. */
 export function VendorCertificationsPage() {
-  const { t, i18n } = useTranslation('vendorOps');
+  const { t } = useTranslation('vendorOps');
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
 
   const page = Math.max(1, Number(params.get('page') ?? '1'));
   const openId = params.get('certification') ?? undefined;
@@ -95,11 +83,13 @@ export function VendorCertificationsPage() {
   const expiringSoon = certifications.data?.meta.expiringSoonCount ?? 0;
 
   return (
-    <div className="p-4 sm:p-6">
-      <Stack gap="loose">
+    <PageShell
+      width="full"
+      header={
         <PageHeader
           title={t('certifications.title')}
           subtitle={t('certifications.subtitle')}
+          titleAdornment={<ShopStatusChip isActive={hasActiveVendor} />}
           actions={
             <Button
               onClick={() => {
@@ -111,146 +101,70 @@ export function VendorCertificationsPage() {
             </Button>
           }
         />
+      }
+    >
+      {certifications.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
 
-        {certifications.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
+      {expiringSoon === 0 ? null : (
+        <Alert tone="warning">{t('certifications.expiringBanner', { count: expiringSoon })}</Alert>
+      )}
 
-        {expiringSoon === 0 ? null : (
-          <Alert tone="warning">
-            {t('certifications.expiringBanner', { count: expiringSoon })}
-          </Alert>
-        )}
+      {/* Figma `497:42567`, the counter strip of the certificate management
+          screen. The two screens are one surface, so the strip joins the one
+          route the sidebar offers (DR-0030). */}
+      <CertificationMetrics
+        total={certifications.data?.meta.total ?? 0}
+        expiringSoon={expiringSoon}
+      />
 
-        {rows.length === 0 && !certifications.isError ? (
-          <EmptyState
-            title={t('certifications.empty.title')}
-            description={t('certifications.empty.description')}
-            action={
-              <Button
-                onClick={() => {
-                  setPanel('new');
-                }}
-              >
-                {t('certifications.actions.create')}
-              </Button>
-            }
-          />
-        ) : null}
+      {rows.length === 0 && !certifications.isError ? (
+        <EmptyState
+          title={t('certifications.empty.title')}
+          description={t('certifications.empty.description')}
+          action={
+            <Button
+              onClick={() => {
+                setPanel('new');
+              }}
+            >
+              {t('certifications.actions.create')}
+            </Button>
+          }
+        />
+      ) : (
+        /* One column on a phone, two from `md`, three from `xl`: Figma draws
+           three cards of 337px, but a width fixed at the call site is what
+           rule 11 §B3 forbids, and three columns on a tablet leave no room
+           for an authority's full name. */
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.map((row) => (
+            <CertificateCard
+              key={row.id}
+              certification={row}
+              isSubmitting={submitCertification.isPending}
+              isDeleting={deleteCertification.isPending}
+              onEdit={() => {
+                setPanel(row.id);
+              }}
+              onSubmit={() => {
+                onSubmitCertification(row.id);
+              }}
+              onDelete={() => {
+                onDelete(row.id);
+              }}
+            />
+          ))}
+        </div>
+      )}
 
-        {rows.map((row) => (
-          <Card key={row.id}>
-            <Stack gap="normal">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Stack direction="row" gap="snug">
-                  <h2 className="text-foreground text-heading">
-                    {t(`certifications.type.${row.certificationType}`)}
-                  </h2>
-                  <Badge tone={STATUS_TONE[row.status]}>
-                    {t(`certifications.status.${row.status}`)}
-                  </Badge>
-                  {/* The validity chip only means something once the platform
-                      has verified the paper; on a draft it would describe a
-                      date nobody has checked. */}
-                  {row.status === 'VERIFIED' ? (
-                    <Badge tone={VALIDITY_TONE[row.validityState]}>
-                      {t(`certifications.validity.${row.validityState}`)}
-                    </Badge>
-                  ) : null}
-                </Stack>
-
-                <Link
-                  to="/vendor/products"
-                  className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                >
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                  {t('certifications.linkedProducts')}
-                </Link>
-              </div>
-
-              {row.rejectionReason === null ? null : (
-                <Alert tone="danger">
-                  {t('certifications.rejectionReason', { reason: row.rejectionReason })}
-                </Alert>
-              )}
-
-              <DataList
-                entries={[
-                  {
-                    id: 'number',
-                    label: t('certifications.fields.number'),
-                    value: row.certificateNumber,
-                  },
-                  {
-                    id: 'authority',
-                    label: t('certifications.fields.authority'),
-                    value: row.issuingAuthority,
-                  },
-                  {
-                    id: 'issuedAt',
-                    label: t('certifications.fields.issuedAt'),
-                    value: formatDate(i18n.language, row.issuedAt),
-                  },
-                  {
-                    id: 'expiresAt',
-                    label: t('certifications.fields.expiresAt'),
-                    value: formatDate(i18n.language, row.expiresAt),
-                  },
-                ]}
-                fallback={t('common.notProvided')}
-              />
-
-              <Stack direction="row" gap="snug" isWrapping>
-                {/* The scan is in the private bucket; this link is a signed URL
-                    that expires, never a public object (DR-0023). */}
-                {row.documentUrl === null ? null : (
-                  <a
-                    href={row.documentUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                  >
-                    {t('certifications.actions.viewDocument')}
-                  </a>
-                )}
-
-                {row.status === 'DRAFT' || row.status === 'REJECTED' ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setPanel(row.id);
-                    }}
-                  >
-                    {t('certifications.actions.edit')}
-                  </Button>
-                ) : null}
-
-                {row.status === 'DRAFT' ? (
-                  <>
-                    <Button
-                      size="sm"
-                      isLoading={submitCertification.isPending}
-                      onClick={() => {
-                        onSubmitCertification(row.id);
-                      }}
-                    >
-                      {t('certifications.actions.submit')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        onDelete(row.id);
-                      }}
-                    >
-                      {t('certifications.actions.delete')}
-                    </Button>
-                  </>
-                ) : null}
-              </Stack>
-            </Stack>
-          </Card>
-        ))}
-      </Stack>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <CertificationUploadZone
+          onStart={() => {
+            setPanel('new');
+          }}
+        />
+        <CertificationHistory certifications={rows} />
+      </div>
 
       {isCreating || editing !== undefined ? (
         <CertificationFormPanel
@@ -264,6 +178,6 @@ export function VendorCertificationsPage() {
           }}
         />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

@@ -1,8 +1,10 @@
 import { PackagePlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
+import { ShopStatusChip } from '@/entities/vendor';
 import { usePublicationBatch } from '@/features/vendor-catalog/api/use-publication-batch';
 import {
   useSaveStockBatch,
@@ -25,12 +27,14 @@ import {
 } from '@/features/vendor-catalog/types';
 import {
   Button,
+  Card,
   ColumnVisibilityMenu,
   DataTable,
   EmptyState,
   ErrorState,
   FilterChips,
   PageHeader,
+  PageShell,
   Pagination,
   Select,
   Stack,
@@ -88,6 +92,8 @@ export function VendorProductsPage() {
   const { t, i18n } = useTranslation('vendorCatalog');
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
+  const navigate = useNavigate();
 
   const tab: TabValue = TABS.find((candidate) => candidate === params.get('tab')) ?? 'all';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
@@ -114,6 +120,7 @@ export function VendorProductsPage() {
   };
 
   const products = useVendorProducts(query);
+  const stats = products.data?.meta.stats;
   const certifications = useVendorCertifications();
   const saveStock = useSaveStockBatch();
   const publicationBatch = usePublicationBatch();
@@ -323,177 +330,194 @@ export function VendorProductsPage() {
         ];
 
   return (
-    <div className="p-4 sm:p-6">
-      <Stack gap="loose">
+    <PageShell
+      width="full"
+      header={
         <PageHeader
           title={t('title')}
           subtitle={t('subtitle')}
-          actions={
-            <Button
-              onClick={() => {
-                setOverlay('form', 'new');
-              }}
-            >
-              <PackagePlus className="size-4" aria-hidden="true" />
-              {t('actions.create')}
-            </Button>
-          }
+          titleAdornment={<ShopStatusChip isActive={hasActiveVendor} />}
         />
+      }
+    >
+      <CatalogStatsBar stats={stats} isPending={products.isPending} />
 
-        <CatalogStatsBar stats={products.data?.meta.stats} isPending={products.isPending} />
+      <CertificationAlert rows={certifications.data?.items ?? []} />
 
-        <CertificationAlert rows={certifications.data?.items ?? []} />
-
-        <Tabs
-          label={t('tabsLabel')}
-          value={tab}
-          options={TABS.map((candidate) => ({
-            value: candidate,
-            label: t(`tabs.${candidate}`),
-          }))}
-          onValueChange={(value) => {
-            setFilter('tab', value === 'all' ? undefined : value);
-          }}
-        >
-          <Stack gap="normal">
-            <FilterChips
-              chips={chips}
-              clearAllLabel={t('filters.clearAll')}
-              onClearAll={() => {
-                setParams(new URLSearchParams());
-              }}
-            />
-
-            <DataTable
-              caption={t('tableCaption')}
-              columns={columnVisibility.visibleColumns}
-              rows={rows}
-              rowKey={(row) => row.id}
-              state={state}
-              pageSize={PAGE_SIZE}
-              sort={sort}
-              sortLabel={t('table.sortBy')}
-              onSortChange={(next) => {
-                setFilter('sort', next === null ? undefined : serializeSort(next));
-              }}
-              /* A row with unsaved edits is tinted *and* carries the word
-                 "Chưa lưu" in its stock cell: colour alone excludes roughly one
-                 reader in twelve (rule 11 §G2). */
-              rowClassName={(row) =>
-                row.defaultVariant !== null && drafts.has(row.defaultVariant.id)
-                  ? 'bg-warning-light'
-                  : undefined
-              }
-              emptyState={
-                <EmptyState
-                  isInline
-                  title={t('empty.title')}
-                  description={t('empty.description')}
-                  action={
-                    <Button
-                      onClick={() => {
-                        setOverlay('form', 'new');
-                      }}
-                    >
-                      <PackagePlus className="size-4" aria-hidden="true" />
-                      {t('actions.create')}
-                    </Button>
-                  }
-                />
-              }
-              noResultsState={
-                <EmptyState
-                  isInline
-                  title={t('noResults.title')}
-                  description={t('noResults.description')}
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setParams(new URLSearchParams());
-                      }}
-                    >
-                      {t('noResults.clear')}
-                    </Button>
-                  }
-                />
-              }
-              errorState={
-                <ErrorState
-                  isInline
-                  title={t('error.title')}
-                  description={t('error.description')}
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void products.refetch();
-                      }}
-                    >
-                      {t('actions.retry')}
-                    </Button>
-                  }
-                />
-              }
-              toolbar={
-                <TableToolbar
-                  searchValue={search}
-                  searchLabel={t('search.label')}
-                  searchPlaceholder={t('search.placeholder')}
-                  clearSearchLabel={t('search.clear')}
-                  onSearchChange={(value) => {
-                    setFilter('q', value);
-                  }}
-                  onReload={() => {
-                    void products.refetch();
-                  }}
-                  reloadLabel={t('actions.reload')}
-                  isReloading={products.isFetching}
-                  columnsControl={
-                    <ColumnVisibilityMenu
-                      label={t('table.columns')}
-                      resetLabel={t('table.columnsReset')}
-                      hideableColumns={columnVisibility.hideableColumns}
-                      hiddenIds={columnVisibility.hiddenIds}
-                      toggle={columnVisibility.toggle}
-                      reset={columnVisibility.reset}
-                    />
-                  }
-                  filters={
-                    <Select
-                      size="sm"
-                      aria-label={t('filters.certification')}
-                      value={certificationState ?? ''}
-                      placeholder={t('filters.certificationAll')}
-                      options={CERTIFICATION_STATES.map((candidate) => ({
-                        value: candidate,
-                        label: t(`filters.certificationState.${candidate}`),
-                      }))}
-                      onChange={(event) => {
-                        setFilter('cert', event.target.value);
-                      }}
-                    />
-                  }
-                />
-              }
-              footer={
-                products.data === undefined ? null : (
-                  <Pagination
-                    page={products.data.meta.page}
-                    totalPages={products.data.meta.totalPages}
-                    summary={t('table.pageSummary', { total: products.data.meta.total })}
-                    previousLabel={t('table.previous')}
-                    nextLabel={t('table.next')}
-                    onPageChange={(next) => {
-                      setFilter('page', String(next));
+      <Tabs
+        label={t('tabsLabel')}
+        variant="pill"
+        value={tab}
+        options={TABS.map((candidate) => ({
+          value: candidate,
+          label: t(`tabs.${candidate}`),
+          /* Only the two counts the server already computes over the whole
+               shop. `Chờ duyệt` and `Tạm ẩn` would need a count per status,
+               and a number taken from the twenty rows on screen is wrong on
+               every page but the last (DR-0029). */
+          ...(candidate === 'selling' && stats !== undefined
+            ? { count: stats.sellingSkuCount }
+            : {}),
+          ...(candidate === 'outOfStock' && stats !== undefined
+            ? { count: stats.outOfStockCount }
+            : {}),
+        }))}
+        actions={
+          <Button
+            onClick={() => {
+              void navigate('/vendor/products/new');
+            }}
+          >
+            <PackagePlus className="size-4" aria-hidden="true" />
+            {t('actions.create')}
+          </Button>
+        }
+        onValueChange={(value) => {
+          setFilter('tab', value === 'all' ? undefined : value);
+        }}
+      >
+        <Stack gap="normal">
+          {/* Figma `Filters-Box`: search and the certification filter are a
+                card of their own above the table, not a strip inside it. */}
+          <Card>
+            <Stack gap="normal">
+              <TableToolbar
+                searchValue={search}
+                searchLabel={t('search.label')}
+                searchPlaceholder={t('search.placeholder')}
+                clearSearchLabel={t('search.clear')}
+                onSearchChange={(value) => {
+                  setFilter('q', value);
+                }}
+                onReload={() => {
+                  void products.refetch();
+                }}
+                reloadLabel={t('actions.reload')}
+                isReloading={products.isFetching}
+                columnsControl={
+                  <ColumnVisibilityMenu
+                    label={t('table.columns')}
+                    resetLabel={t('table.columnsReset')}
+                    hideableColumns={columnVisibility.hideableColumns}
+                    hiddenIds={columnVisibility.hiddenIds}
+                    toggle={columnVisibility.toggle}
+                    reset={columnVisibility.reset}
+                  />
+                }
+                filters={
+                  <Select
+                    size="sm"
+                    aria-label={t('filters.certification')}
+                    value={certificationState ?? ''}
+                    placeholder={t('filters.certificationAll')}
+                    options={CERTIFICATION_STATES.map((candidate) => ({
+                      value: candidate,
+                      label: t(`filters.certificationState.${candidate}`),
+                    }))}
+                    onChange={(event) => {
+                      setFilter('cert', event.target.value);
                     }}
                   />
-                )
-              }
-            />
-          </Stack>
-        </Tabs>
-      </Stack>
+                }
+              />
+              <FilterChips
+                chips={chips}
+                clearAllLabel={t('filters.clearAll')}
+                onClearAll={() => {
+                  setParams(new URLSearchParams());
+                }}
+              />
+            </Stack>
+          </Card>
+
+          <DataTable
+            caption={t('tableCaption')}
+            columns={columnVisibility.visibleColumns}
+            rows={rows}
+            rowKey={(row) => row.id}
+            state={state}
+            pageSize={PAGE_SIZE}
+            sort={sort}
+            sortLabel={t('table.sortBy')}
+            onSortChange={(next) => {
+              setFilter('sort', next === null ? undefined : serializeSort(next));
+            }}
+            /* A row with unsaved edits is tinted *and* carries the word
+                 "Chưa lưu" in its stock cell: colour alone excludes roughly one
+                 reader in twelve (rule 11 §G2). */
+            rowClassName={(row) =>
+              row.defaultVariant !== null && drafts.has(row.defaultVariant.id)
+                ? 'bg-warning-light'
+                : undefined
+            }
+            emptyState={
+              <EmptyState
+                isInline
+                title={t('empty.title')}
+                description={t('empty.description')}
+                action={
+                  <Button
+                    onClick={() => {
+                      void navigate('/vendor/products/new');
+                    }}
+                  >
+                    <PackagePlus className="size-4" aria-hidden="true" />
+                    {t('actions.create')}
+                  </Button>
+                }
+              />
+            }
+            noResultsState={
+              <EmptyState
+                isInline
+                title={t('noResults.title')}
+                description={t('noResults.description')}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setParams(new URLSearchParams());
+                    }}
+                  >
+                    {t('noResults.clear')}
+                  </Button>
+                }
+              />
+            }
+            errorState={
+              <ErrorState
+                isInline
+                title={t('error.title')}
+                description={t('error.description')}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void products.refetch();
+                    }}
+                  >
+                    {t('actions.retry')}
+                  </Button>
+                }
+              />
+            }
+            footer={
+              products.data === undefined ? null : (
+                <Pagination
+                  page={products.data.meta.page}
+                  totalPages={products.data.meta.totalPages}
+                  summary={t('table.pageSummary', { total: products.data.meta.total })}
+                  previousLabel={t('table.previous')}
+                  nextLabel={t('table.next')}
+                  onPageChange={(next) => {
+                    setFilter('page', String(next));
+                  }}
+                />
+              )
+            }
+          />
+        </Stack>
+      </Tabs>
 
       {/* The batch bar appears only when there is something to save, so it does
           not occupy the bottom of every page view. The count is announced
@@ -585,6 +609,6 @@ export function VendorProductsPage() {
           }}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

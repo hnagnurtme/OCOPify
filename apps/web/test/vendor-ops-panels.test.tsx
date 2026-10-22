@@ -186,6 +186,26 @@ describe('VendorSettingsPage — the save bar', () => {
     });
     expect(screen.getByText('OCOP 5 Sao')).toBeInTheDocument();
   });
+
+  /*
+   * The summary rail of Figma `497:42469`. It counts the four groups that have
+   * a field behind them, and the profile here has no logo, so it must say
+   * three of four rather than congratulate a file that is not finished
+   * (DR-0030).
+   */
+  it('counts the finished groups in the completeness rail', async () => {
+    renderWithProviders(<VendorSettingsPage />, '/vendor/settings');
+
+    await waitFor(() => {
+      expect(screen.getByText('Mức độ hoàn thiện')).toBeInTheDocument();
+    });
+    expect(screen.getByText('3/4 nhóm đã xong')).toBeInTheDocument();
+    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('Còn 1 nhóm thông tin chưa hoàn tất')).toBeInTheDocument();
+    expect(screen.queryByText('Cửa hàng đã hoàn tất thiết lập bắt buộc')).not.toBeInTheDocument();
+    // The OTP warning is copy, not a form: no OTP field is offered anywhere.
+    expect(screen.getByText('Lưu ý bảo mật')).toBeInTheDocument();
+  });
 });
 
 function makeCertification(
@@ -256,5 +276,47 @@ describe('VendorCertificationsPage — the three validity labels', () => {
     expect(screen.getByText('Hết hiệu lực')).toBeInTheDocument();
     // The band at the top counts only the ones in the warning window.
     expect(screen.getByText('1 chứng nhận sắp hết hạn trong 30 ngày tới.')).toBeInTheDocument();
+    // The counter strip of Figma `497:42567`: both numbers are the server's,
+    // over the whole shop, not over the rows on screen (DR-0030).
+    expect(screen.getByText('Hồ sơ chứng nhận')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('Cần gia hạn')).toBeInTheDocument();
+  });
+
+  /*
+   * The screen is three blocks, in Figma's order (`221:8460`, DR-0028). The
+   * history is the one worth asserting: it is derived from the records' own
+   * dates, so a record with no `verifiedAt` must not print a verification that
+   * never happened.
+   */
+  it('builds the history from the certificates own dates', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          json({
+            data: [
+              {
+                ...makeCertification('c1', 'VALID', '2027-06-01T00:00:00.000Z'),
+                status: 'DRAFT',
+                verifiedAt: null,
+              },
+            ],
+            meta: { page: 1, limit: 20, total: 1, totalPages: 1, expiringSoonCount: 0 },
+          }),
+        ),
+      ),
+    );
+
+    renderWithProviders(<VendorCertificationsPage />, '/vendor/certifications');
+
+    await waitFor(() => {
+      expect(screen.getByText('Lịch sử thẩm định & Tái đánh giá')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Cấp An toàn thực phẩm')).toBeInTheDocument();
+    expect(screen.getByText('Hạn An toàn thực phẩm')).toBeInTheDocument();
+    expect(screen.queryByText('Sàn thẩm định An toàn thực phẩm')).not.toBeInTheDocument();
+    // The upload zone is the other half of that row.
+    expect(screen.getByText('Tải lên chứng nhận')).toBeInTheDocument();
   });
 });

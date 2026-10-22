@@ -25,7 +25,8 @@
     "outOfStock": "Tạm hết hàng",
     "status": "Trạng thái",
     "updated": "Cập nhật",
-    "actions": "Hành động"
+    "actions": "Hành động",
+    "packaging": "Quy cách"
   },
   "status": {
     "DRAFT": "Tạm ẩn",
@@ -170,7 +171,7 @@
     "sectionBasicHint": "Thông tin hiển thị trên trang sản phẩm và hoá đơn.",
     "sectionCertification": "2. Chứng nhận OCOP",
     "sectionCertificationHint": "Chứng nhận phải còn hiệu lực và đúng chủ thể sản xuất.",
-    "sectionPackaging": "3. Quy cách & khối lượng",
+    "sectionPackaging": "4. Quy cách & vận chuyển",
     "sectionPackagingHint": "Bưu cục tính cước theo khối lượng quy đổi, nên kích thước sau đóng hộp phải đúng.",
     "name": "Tên sản phẩm",
     "namePlaceholder": "Trà xanh Shan Tuyết cổ thụ",
@@ -220,7 +221,11 @@
     },
     "provincePlaceholder": "Chọn tỉnh xuất xứ",
     "saveDraft": "Lưu bản nháp",
-    "submitForReview": "Gửi duyệt"
+    "submitForReview": "Gửi duyệt",
+    "sectionPricing": "3. Giá bán & tồn kho",
+    "sectionPricingHint": "Giá và tồn kho vẫn sửa được sau khi sản phẩm đã phát hành.",
+    "sectionDescription": "5. Mô tả sản phẩm",
+    "sectionDescriptionHint": "Kể nguồn gốc, cách dùng và câu chuyện làng nghề để khách tin tưởng."
   },
   "toast": {
     "stockSaved": "Đã lưu {{count}} thay đổi tồn kho",
@@ -240,5 +245,37 @@
     "done": "Đã cập nhật {{count}} sản phẩm",
     "partial": "Cập nhật được {{saved}}, lỗi {{failed}}",
     "failed": "Không cập nhật được sản phẩm nào"
+  },
+  "formPage": {
+    "back": "Danh sách sản phẩm",
+    "requiredNotice": "Các trường có dấu * là bắt buộc. Sản phẩm được kiểm duyệt trước khi hiển thị trên OCOPify.",
+    "status": {
+      "draft": "Bản nháp",
+      "inReview": "Chờ duyệt",
+      "published": "Đang bán"
+    },
+    "publishing": {
+      "title": "Thông tin đăng bán",
+      "statusLabel": "Trạng thái",
+      "hint": "Bạn có thể lưu nháp để hoàn thiện sau. Chỉ sản phẩm được duyệt mới hiển thị với khách hàng."
+    },
+    "checklist": {
+      "title": "Kiểm tra trước khi đăng",
+      "progress": "{{done}}/{{total}} mục đã xong",
+      "percent": "{{percent}}%",
+      "name": "Đã đặt tên sản phẩm",
+      "classification": "Đã chọn ngành hàng và tỉnh sản xuất",
+      "variant": "Đã khai mã SKU và tên quy cách",
+      "price": "Đã đặt giá bán lớn hơn 0",
+      "story": "Đã viết mô tả hoặc tóm tắt"
+    },
+    "tips": {
+      "title": "Mẹo đăng bán",
+      "body": "Dùng ảnh rõ nét, nền sáng và thể hiện đầy đủ bao bì. Chia sẻ nguồn gốc, câu chuyện làng nghề để tăng niềm tin của khách hàng."
+    },
+    "readiness": {
+      "title": "Sẵn sàng đưa sản phẩm lên OCOPify?",
+      "hint": "Thời gian kiểm duyệt dự kiến: 1–2 ngày làm việc."
+    }
   }
 }

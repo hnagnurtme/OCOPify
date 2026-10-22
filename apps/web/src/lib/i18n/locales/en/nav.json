@@ -46,5 +46,7 @@
     "switchTo": "Switch to {{language}}",
     "vi": "Vietnamese",
     "en": "English"
-  }
+  },
+  "shopActive": "Shop active",
+  "shopInactive": "Shop paused"
 }

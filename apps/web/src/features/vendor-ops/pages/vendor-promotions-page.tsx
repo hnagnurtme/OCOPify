@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
+import { ShopStatusChip } from '@/entities/vendor';
 import {
   useDeleteVoucher,
   useSetVoucherActivation,
   useVendorVouchers,
 } from '@/features/vendor-ops/api/use-vouchers';
 import { VoucherFormPanel } from '@/features/vendor-ops/components/voucher-form-panel';
+import { VoucherRulesNote } from '@/features/vendor-ops/components/voucher-rules-note';
 import { buildVoucherColumns } from '@/features/vendor-ops/components/voucher-table-columns';
 import { VOUCHER_STATUSES, type VendorVoucherQuery } from '@/features/vendor-ops/types';
 import {
@@ -18,8 +21,8 @@ import {
   EmptyState,
   ErrorState,
   PageHeader,
+  PageShell,
   Pagination,
-  Stack,
   Tabs,
   useToast,
   type DataTableState,
@@ -51,6 +54,7 @@ export function VendorPromotionsPage() {
   const { t, i18n } = useTranslation('vendorOps');
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const tab: TabValue = TABS.find((candidate) => candidate === params.get('tab')) ?? 'all';
@@ -151,11 +155,13 @@ export function VendorPromotionsPage() {
   const meta = vouchers.data?.meta;
 
   return (
-    <div className="p-4 sm:p-6">
-      <Stack gap="loose">
+    <PageShell
+      width="full"
+      header={
         <PageHeader
           title={t('promotions.title')}
           subtitle={t('promotions.subtitle')}
+          titleAdornment={<ShopStatusChip isActive={hasActiveVendor} />}
           actions={
             <Button
               onClick={() => {
@@ -167,66 +173,68 @@ export function VendorPromotionsPage() {
             </Button>
           }
         />
+      }
+    >
+      <VoucherRulesNote />
 
-        <Tabs
-          label={t('promotions.tabsLabel')}
-          value={tab}
-          options={TABS.map((candidate) => ({
-            value: candidate,
-            label: t(`promotions.tabs.${candidate}`),
-          }))}
-          onValueChange={(value) => {
-            setParam('tab', value === 'all' ? undefined : value);
-          }}
-        >
-          <DataTable
-            caption={t('promotions.tableCaption')}
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            state={state}
-            pageSize={PAGE_SIZE}
-            emptyState={
-              <EmptyState
-                isInline
-                title={t('promotions.empty.title')}
-                description={t('promotions.empty.description')}
-              />
-            }
-            noResultsState={<EmptyState isInline title={t('promotions.empty.noResults')} />}
-            errorState={
-              <ErrorState
-                isInline
-                title={t('common.loadFailed')}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void vouchers.refetch();
-                    }}
-                  >
-                    {t('common.retry')}
-                  </Button>
-                }
-              />
-            }
-            footer={
-              meta === undefined || meta.totalPages <= 1 ? null : (
-                <Pagination
-                  page={meta.page}
-                  totalPages={meta.totalPages}
-                  summary={t('common.pageSummary', { total: meta.total })}
-                  previousLabel={t('common.previous')}
-                  nextLabel={t('common.next')}
-                  onPageChange={(next) => {
-                    setParam('page', String(next));
+      <Tabs
+        label={t('promotions.tabsLabel')}
+        value={tab}
+        options={TABS.map((candidate) => ({
+          value: candidate,
+          label: t(`promotions.tabs.${candidate}`),
+        }))}
+        onValueChange={(value) => {
+          setParam('tab', value === 'all' ? undefined : value);
+        }}
+      >
+        <DataTable
+          caption={t('promotions.tableCaption')}
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          state={state}
+          pageSize={PAGE_SIZE}
+          emptyState={
+            <EmptyState
+              isInline
+              title={t('promotions.empty.title')}
+              description={t('promotions.empty.description')}
+            />
+          }
+          noResultsState={<EmptyState isInline title={t('promotions.empty.noResults')} />}
+          errorState={
+            <ErrorState
+              isInline
+              title={t('common.loadFailed')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void vouchers.refetch();
                   }}
-                />
-              )
-            }
-          />
-        </Tabs>
-      </Stack>
+                >
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          }
+          footer={
+            meta === undefined || meta.totalPages <= 1 ? null : (
+              <Pagination
+                page={meta.page}
+                totalPages={meta.totalPages}
+                summary={t('common.pageSummary', { total: meta.total })}
+                previousLabel={t('common.previous')}
+                nextLabel={t('common.next')}
+                onPageChange={(next) => {
+                  setParam('page', String(next));
+                }}
+              />
+            )
+          }
+        />
+      </Tabs>
 
       {isCreating || editing !== undefined ? (
         <VoucherFormPanel
@@ -256,6 +264,6 @@ export function VendorPromotionsPage() {
           }}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

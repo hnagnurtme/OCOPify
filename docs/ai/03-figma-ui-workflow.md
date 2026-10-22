@@ -38,30 +38,36 @@ Nạp `figma-design-to-code` **trước** `get_design_context`. Bắt buộc, kh
 | Design System      | `61:4207`   |
 | auth               | `264:9634`  |
 
-Section `Vendor` — tìm thấy ở pha A của lane `vendor-catalog` (2026-10-17), bảng trên trước đó thiếu cả section:
+Section `Vendor` là `61:4211`. Bảng node đầy đủ 28 màn — 14 desktop, 14 mobile — nằm ở
+[DR-0027](decisions/0027-node-id-vendor-va-nguyen-nhan-lech-figma.md), kèm khung dùng chung
+(`Vendor navigation` 256px, `Page header` 76px có breadcrumb, `Page content` padding 24 gap 20).
+Năm màn hay dùng nhất:
 
-| Màn                     | Node        |
-| :---------------------- | :---------- |
-| Vendor (section)        | `61:4211`   |
-| Quản lý tồn kho nhanh   | `497:41783` |
-| Tạo sản phẩm            | `497:41555` |
-| Quản lý chứng nhận OCOP | `497:42506` |
-| Mobile — Sản phẩm & Kho | `659:45398` |
+| Màn                        | Node        |
+| :------------------------- | :---------- |
+| Tổng quan doanh nghiệp     | `13:2058`   |
+| Hồ sơ pháp lý, OCOP & ATTP | `200:15169` |
+| Quản lý tồn kho nhanh      | `497:41783` |
+| Tạo sản phẩm               | `497:41555` |
+| Quản lý chứng nhận OCOP    | `497:42506` |
 
-Đợt bốn (2026-10-22) khảo sát lại cùng section `61:4211` và tìm thấy thêm sáu màn mà bảng trên
-chưa có node riêng: Tổng quan, Đơn hàng, Doanh số, Thiết lập ưu đãi, Chăm sóc khách hàng, Hồ sơ sao
-& ATTP, cộng bản mobile của chúng. **Node id của sáu màn này chưa xác định**, và lý do đáng ghi lại
-để người sau không mất lượt gọi: `mcp__figma__get_figma_data` trên `61:4211` trả ~595 KB và đặt tên
-phần tử con bằng id tổng hợp dạng `EL-39018b3f`, **không** phải node id thật — chỉ khối `COMPONENTS`
-ở cuối mới mang id dạng `181:1355`. Muốn node id của từng màn thì gọi `get_metadata`, không gọi
-`get_figma_data`.
+**Sửa một câu sai của bản trước (2026-10-22).** Bản trước ghi rằng node id của sáu màn desktop
+"chưa xác định" vì `get_figma_data` đặt tên phần tử con bằng id tổng hợp dạng `EL-39018b3f`. Sai.
+`EL-xxxxxxxx` là khoá **khử trùng lặp** cho subtree lặp lại — sidebar, footer, header — mà response
+gom vào khối `ELEMENTS` để khỏi in lại chín lần; mọi frame cấp màn hình vẫn mang node id thật dạng
+`200:15169`. `get_figma_data` trên `61:4211` với `depth` 4 trả ~123 KB và liệt kê đủ 28 id. Gọi lại
+từng node con với `depth` 2–3 là ra text, padding, fill, stroke.
 
-Đến khi có node id, `plan/06` và `plan/07` neo vào Figma bằng chuỗi văn bản nguyên văn
-(`TRASUOI15`, `Vé hoàn & RTO`, `Nộp hồ sơ gia hạn`) thay vì node id — kém tiện hơn nhưng không sai.
+Hệ quả của câu sai đó: `plan/06` và `plan/07` neo vào Figma bằng chuỗi văn bản (`TRASUOI15`,
+`Vé hoàn & RTO`, `Nộp hồ sơ gia hạn`), và đợt bốn dựng năm màn `vendor-ops` từ văn bản plan chứ
+không từ node — nên bố cục lệch Figma mà bảng "Lệch Figma" của DR-0026 không bắt được dòng nào.
+Bảng lệch đã đo ở DR-0027. Từ nay neo bằng node id, không bằng chuỗi văn bản: chuỗi đổi theo bản
+nháp design, node id thì không.
 
 Hai màn của đợt ba **không có** trong file design: quản gian hàng trên bề mặt admin, và quản lý người dùng. Dựng từ primitive đã có, không bịa ra là Figma có (DR-0011, DR-0013).
 
-`get_screenshot` khi cần đối chiếu mắt thường; `get_metadata` khi chỉ cần cấu trúc, rẻ hơn.
+`get_screenshot` khi cần đối chiếu mắt thường; `get_metadata` khi chỉ cần cấu trúc, rẻ hơn. Cần
+node id của từng màn trong một section thì `get_figma_data` với `depth` 4 là đủ (DR-0027).
 
 Ba điều đã kiểm thật (2026-10-16) để không mất lượt gọi:
 

@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
+import { ShopStatusChip } from '@/entities/vendor';
 import { useVendorReviews } from '@/features/vendor-ops/api/use-reviews';
 import { useVendorTickets } from '@/features/vendor-ops/api/use-tickets';
 import { ReviewCard } from '@/features/vendor-ops/components/review-card';
@@ -18,6 +20,7 @@ import {
   Card,
   EmptyState,
   PageHeader,
+  PageShell,
   Pagination,
   SegmentedControl,
   Stack,
@@ -44,6 +47,7 @@ const REPLY_FILTERS = ['all', 'unanswered', 'answered'] as const;
 export function VendorReviewsPage() {
   const { t, i18n } = useTranslation('vendorOps');
   const [params, setParams] = useSearchParams();
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
 
   const tab: TabValue = TABS.find((candidate) => candidate === params.get('tab')) ?? 'reviews';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
@@ -122,89 +126,94 @@ export function VendorReviewsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6">
-      <Stack gap="loose">
-        <PageHeader title={t('reviews.title')} subtitle={t('reviews.subtitle')} />
+    <PageShell
+      width="full"
+      header={
+        <PageHeader
+          title={t('reviews.title')}
+          subtitle={t('reviews.subtitle')}
+          titleAdornment={<ShopStatusChip isActive={hasActiveVendor} />}
+        />
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card>
+          <p className="text-muted-foreground text-label">{t('reviews.stats.reviews')}</p>
+          <p className="text-foreground text-title font-bold">{reviewCount}</p>
+        </Card>
+        <Card>
+          <p className="text-muted-foreground text-label">{t('reviews.stats.complaints')}</p>
+          <p className="text-foreground text-title font-bold">{complaintCount}</p>
+        </Card>
+        <Card>
+          <p className="text-muted-foreground text-label">{t('reviews.stats.returns')}</p>
+          <p className="text-foreground text-title font-bold">{returnCount}</p>
+        </Card>
+      </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <p className="text-muted-foreground text-label">{t('reviews.stats.reviews')}</p>
-            <p className="text-foreground text-title font-bold">{reviewCount}</p>
-          </Card>
-          <Card>
-            <p className="text-muted-foreground text-label">{t('reviews.stats.complaints')}</p>
-            <p className="text-foreground text-title font-bold">{complaintCount}</p>
-          </Card>
-          <Card>
-            <p className="text-muted-foreground text-label">{t('reviews.stats.returns')}</p>
-            <p className="text-foreground text-title font-bold">{returnCount}</p>
-          </Card>
-        </div>
+      <Tabs
+        label={t('reviews.tabsLabel')}
+        value={tab}
+        options={[
+          { value: 'reviews', label: `${t('reviews.tabs.reviews')} · ${String(reviewCount)}` },
+          {
+            value: 'complaints',
+            label: `${t('reviews.tabs.complaints')} · ${String(complaintCount)}`,
+          },
+          { value: 'returns', label: `${t('reviews.tabs.returns')} · ${String(returnCount)}` },
+        ]}
+        onValueChange={(value) => {
+          setParam('tab', value === 'reviews' ? undefined : value);
+        }}
+      >
+        <Stack gap="normal">
+          {tab === 'reviews' ? (
+            <>
+              {awaitingReply === 0 ? null : (
+                <Alert tone="info">{t('reviews.awaitingReply', { count: awaitingReply })}</Alert>
+              )}
 
-        <Tabs
-          label={t('reviews.tabsLabel')}
-          value={tab}
-          options={[
-            { value: 'reviews', label: `${t('reviews.tabs.reviews')} · ${String(reviewCount)}` },
-            {
-              value: 'complaints',
-              label: `${t('reviews.tabs.complaints')} · ${String(complaintCount)}`,
-            },
-            { value: 'returns', label: `${t('reviews.tabs.returns')} · ${String(returnCount)}` },
-          ]}
-          onValueChange={(value) => {
-            setParam('tab', value === 'reviews' ? undefined : value);
-          }}
-        >
-          <Stack gap="normal">
-            {tab === 'reviews' ? (
-              <>
-                {awaitingReply === 0 ? null : (
-                  <Alert tone="info">{t('reviews.awaitingReply', { count: awaitingReply })}</Alert>
-                )}
+              <SegmentedControl
+                value={replyFilter}
+                options={REPLY_FILTERS.map((value) => ({
+                  value,
+                  label: t(`reviews.filters.${value}`),
+                }))}
+                onValueChange={(value) => {
+                  setParam('reply', value === 'all' ? undefined : value);
+                }}
+              />
 
-                <SegmentedControl
-                  value={replyFilter}
-                  options={REPLY_FILTERS.map((value) => ({
-                    value,
-                    label: t(`reviews.filters.${value}`),
-                  }))}
-                  onValueChange={(value) => {
-                    setParam('reply', value === 'all' ? undefined : value);
+              {reviews.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
+
+              {reviews.data?.items.length === 0 ? (
+                <EmptyState title={t('reviews.empty.reviews')} />
+              ) : null}
+
+              {(reviews.data?.items ?? []).map((review) => (
+                <ReviewCard key={review.id} review={review} />
+              ))}
+
+              {reviews.data === undefined || reviews.data.meta.totalPages <= 1 ? null : (
+                <Pagination
+                  page={reviews.data.meta.page}
+                  totalPages={reviews.data.meta.totalPages}
+                  summary={t('common.pageSummary', { total: reviews.data.meta.total })}
+                  previousLabel={t('common.previous')}
+                  nextLabel={t('common.next')}
+                  onPageChange={(next) => {
+                    setParam('page', String(next));
                   }}
                 />
-
-                {reviews.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
-
-                {reviews.data?.items.length === 0 ? (
-                  <EmptyState title={t('reviews.empty.reviews')} />
-                ) : null}
-
-                {(reviews.data?.items ?? []).map((review) => (
-                  <ReviewCard key={review.id} review={review} />
-                ))}
-
-                {reviews.data === undefined || reviews.data.meta.totalPages <= 1 ? null : (
-                  <Pagination
-                    page={reviews.data.meta.page}
-                    totalPages={reviews.data.meta.totalPages}
-                    summary={t('common.pageSummary', { total: reviews.data.meta.total })}
-                    previousLabel={t('common.previous')}
-                    nextLabel={t('common.next')}
-                    onPageChange={(next) => {
-                      setParam('page', String(next));
-                    }}
-                  />
-                )}
-              </>
-            ) : tickets.isError ? (
-              <Alert tone="danger">{t('common.loadFailed')}</Alert>
-            ) : (
-              renderTickets(tickets.data?.items ?? [])
-            )}
-          </Stack>
-        </Tabs>
-      </Stack>
+              )}
+            </>
+          ) : tickets.isError ? (
+            <Alert tone="danger">{t('common.loadFailed')}</Alert>
+          ) : (
+            renderTickets(tickets.data?.items ?? [])
+          )}
+        </Stack>
+      </Tabs>
 
       {openTicketId === undefined ? null : (
         <TicketPanel
@@ -214,6 +223,6 @@ export function VendorReviewsPage() {
           }}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

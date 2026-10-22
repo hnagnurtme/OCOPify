@@ -83,6 +83,15 @@ owner: Solution Architecture
 | :----------- | :---------- | :--------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
 | `vendor-ops` | Opus 5      | `feat/lane-vendor-ops` | **Xong đợt bốn**, chờ merge | [`plan/06`](../../plan/06-vendor-selfserve.md) đợt 1, [`plan/07`](../../plan/07-vendor-compliance-aftersales.md) đợt 2 | Chạy `pnpm db:migrate` cho migration `0025` rồi chạy hai bài integration mới (xem §4r). Sau đó lane rảnh | — (các phụ thuộc đã tự thi công trong cùng nhánh; xem §4r) |
 
+Đợt dựng lại theo Figma, 2026-10-22 — sáu node người chủ phiên giao. Ba node đã xong trước đó:
+`200:13909` ([DR-0029](decisions/0029-man-san-pham-gian-hang-theo-figma.md)), `200:15169` và vỏ
+trang ([DR-0028](decisions/0028-vo-trang-vendor-va-man-ho-so-theo-figma.md)). Bốn node còn lại
+xong ở [DR-0030](decisions/0030-bon-man-vendor-con-lai-theo-figma.md): `497:42257` (thiết lập
+cửa hàng hai cột có cột tóm tắt), `497:42506` (dải số liệu chứng nhận, gộp vào
+`/vendor/certifications`), `200:14539` (hộp cơ chế voucher), `737:29934` (trang
+`/vendor/products/new` và `/vendor/products/:productId/edit`). Mọi lệch Figma nằm trong bảng
+"Lệch Figma" của DR-0030.
+
 Việc giao thêm cho `vendor-catalog` ở đợt bốn (`plan/06` §4.4): sáu ô quy cách vào form biến thể (cột đã có từ migration `0019`), bật/tắt bán theo lô bằng n request song song (DR-0012 Q14), tách `Lưu bản nháp` khỏi `Gửi duyệt`. Nút `Nhập file` **không** vào đợt này — xem §3 Q24.
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
@@ -574,3 +583,27 @@ hàng, 3 trả lời đánh giá, 5 + 3 chứng nhận, 4 + 2 phiếu hỗ trợ
 392 api đã gồm 46 bài mới; web 193 → 198), `lint-ui` giữ **685** — đúng con số của merge #32, không
 thêm vi phạm nào. `just contract` đã chạy lại; `openapi.json` và `generated.ts` đã commit.
 **Chưa chạy:** `pnpm db:migrate` và bộ integration — xem §4r.
+
+Phiên 2026-10-22, cùng nhánh `feat/lane-vendor-ops`, điều tra read-only vì sao bề mặt vendor lệch
+Figma: [DR-0027](decisions/0027-node-id-vendor-va-nguyen-nhan-lech-figma.md). Kết luận: không phải
+lỗi tool. `03-figma-ui-workflow.md` từng ghi sai rằng `get_figma_data` không trả node id của từng
+màn, nên hai plan và đợt bốn neo vào chuỗi văn bản và dựng màn từ plan chứ không từ node. Bản đồ
+node đủ 28 màn của section `Vendor` và bảng lệch bố cục đã đo nằm trong DR-0027. Không chạm code
+sản phẩm trong phiên này.
+
+Việc chưa có chủ, phát hiện cùng phiên: `nav.ts:117` có entry `/vendor/orders` nhưng `router.tsx`
+không khai route, nên catch-all đá người bấm về `/` — cùng lớp lỗi mà DR-0007 đã xử một lần.
+
+Cùng phiên, thi công bốn lệch nặng nhất của DR-0027:
+[DR-0028](decisions/0028-vo-trang-vendor-va-man-ho-so-theo-figma.md). `PageShell` có slot `header`
+dựng dải tiêu đề cố định; sáu màn vendor bỏ `div p-6` tự bọc; màn Hồ sơ sao & ATTP về đúng ba khối
+của Figma `221:8460`; route `/vendor/orders` trỏ `UnderConstruction`. Đo lúc chốt: `just typecheck`
+sạch, `just lint` sạch, web 199/199, `lint-ui` giữ 685.
+
+Còn lại của DR-0027: màn Tổng quan doanh nghiệp, gộp ba tab Chăm sóc khách hàng, bottom nav mobile.
+
+Tiếp phiên, màn `/vendor/products`:
+[DR-0029](decisions/0029-man-san-pham-gian-hang-theo-figma.md). `Tabs` có biến thể `pill` và slot
+`actions`; màn về ba khối của Figma `214:6604`; thêm cột `Quy cách`. Một việc còn ngỏ vì đụng hợp
+đồng: cột `Ảnh` cần thêm `primaryImage` vào `VendorProductSummary` — cần DR `Đề xuất` và người chủ
+phiên chốt.
