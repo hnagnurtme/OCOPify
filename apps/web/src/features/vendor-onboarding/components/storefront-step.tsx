@@ -66,7 +66,7 @@ export function StorefrontStep({
   return (
     <Stack gap="loose">
       <header>
-        <h1 className="text-title text-foreground">{t('storefront.title')}</h1>
+        <h1 className="text-title sm:text-heading text-foreground">{t('storefront.title')}</h1>
         <p className="text-body text-muted-foreground mt-1">{t('storefront.subtitle')}</p>
       </header>
 

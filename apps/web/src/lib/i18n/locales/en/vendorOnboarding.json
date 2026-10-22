@@ -135,7 +135,10 @@
       "review": "Under review",
       "decision": "Decision",
       "store": "Storefront open"
-    }
+    },
+    "thanks": "Thank you for applying to sell on OCOPify. Your application was sent and is now under review.",
+    "commitmentLead": "OCOPify commits to replying within",
+    "commitmentWindow": "24 working hours"
   },
   "upload": {
     "retry": "Retry",

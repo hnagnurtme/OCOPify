@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, FileWarning } from 'lucide-react';
+import { CheckCircle2, Clock, FileWarning, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router-dom';
 
@@ -98,6 +98,12 @@ export function ApplicationStatusPage() {
 
   const isRejected = application.status === 'REJECTED';
   const isAccepted = application.status === 'ACCEPTED';
+  /*
+   * In the queue, nothing for the applicant to do: the page is the thank-you
+   * and the promise of Figma 222:11134, not a status report. The timeline and
+   * the facts are for the states where something changed.
+   */
+  const isInQueue = application.status === 'SUBMITTED' || application.status === 'RESUBMITTED';
 
   /*
    * A date and a weekday, not "within 24 hours". `reviewDueAt` is computed from
@@ -116,7 +122,7 @@ export function ApplicationStatusPage() {
         }).format(new Date(application.reviewDueAt));
 
   return (
-    <Card className="max-w-dialog-lg mx-auto text-center">
+    <Card className="max-w-dialog-lg mx-auto pb-24 text-center max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:p-8">
       {/*
         The mark sits in a filled disc (Figma 222:11136): a bare outline icon on
         a white card read as decoration, and the verdict is the first thing the
@@ -148,9 +154,30 @@ export function ApplicationStatusPage() {
 
       {isRejected ? null : (
         <p className="text-body text-muted-foreground mx-auto mt-3 max-w-prose">
-          {t('pending.body')}
+          {isInQueue ? t('pending.thanks') : t('pending.body')}
         </p>
       )}
+
+      {/*
+        "24 giờ làm việc" is the server's SLA (`calculateReviewDueAt(now, 24)`),
+        so the Figma line is true. The date under it stays: working hours skip
+        the weekend, and a Friday applicant reading "24 hours" alone phones on
+        Saturday.
+      */}
+      {isInQueue ? (
+        <div className="bg-muted rounded-surface mt-6 flex flex-col items-center gap-2 p-4 sm:flex-row sm:text-left">
+          <ShieldCheck className="text-primary size-5 shrink-0" aria-hidden="true" />
+          <p className="text-body text-foreground flex-1">
+            {t('pending.commitmentLead')}{' '}
+            <strong className="text-primary">{t('pending.commitmentWindow')}</strong>
+            {dueAt === undefined ? null : (
+              <span className="text-label text-muted-foreground block">
+                {t('pending.dueAt', { when: dueAt })}
+              </span>
+            )}
+          </p>
+        </div>
+      ) : null}
 
       {isRejected && application.rejectionReason !== null ? (
         <Alert tone="danger" className="mt-4 text-left">
@@ -166,35 +193,43 @@ export function ApplicationStatusPage() {
         </Alert>
       ) : null}
 
-      <StepChain
-        className="mt-6 justify-center"
-        label={t('pending.timeline.label')}
-        entries={timelineFor(application.status, t)}
-      />
+      {isInQueue ? null : (
+        <>
+          <StepChain
+            className="mt-6 justify-center"
+            label={t('pending.timeline.label')}
+            entries={timelineFor(application.status, t)}
+          />
 
-      <DataList
-        className="mt-6 text-left"
-        entries={[
-          { id: 'legalName', label: t('pending.legalName'), value: application.legalName },
-          ...(application.submittedAt === null || application.submittedAt === undefined
-            ? []
-            : [
-                {
-                  id: 'submittedAt',
-                  label: t('pending.submittedAt'),
-                  value: new Date(application.submittedAt).toLocaleString(i18n.language),
-                },
-              ]),
-          ...(dueAt === undefined
-            ? []
-            : [{ id: 'dueAt', label: t('pending.dueAtLabel'), value: dueAt }]),
-        ]}
-      />
+          <DataList
+            className="mt-6 text-left"
+            entries={[
+              { id: 'legalName', label: t('pending.legalName'), value: application.legalName },
+              ...(application.submittedAt === null || application.submittedAt === undefined
+                ? []
+                : [
+                    {
+                      id: 'submittedAt',
+                      label: t('pending.submittedAt'),
+                      value: new Date(application.submittedAt).toLocaleString(i18n.language),
+                    },
+                  ]),
+              ...(dueAt === undefined
+                ? []
+                : [{ id: 'dueAt', label: t('pending.dueAtLabel'), value: dueAt }]),
+            ]}
+          />
+        </>
+      )}
 
-      <div className="mt-6 flex justify-center gap-2">
+      {/*
+        Full width, primary when it is the only way on (Figma 222:11153). On a
+        phone the actions are held to the foot of the screen, as in the wizard.
+      */}
+      <div className="border-border bg-card shadow-floating fixed inset-x-0 bottom-0 z-10 flex flex-col gap-3 border-t p-4 sm:static sm:mt-8 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
         {application.status === 'NEED_INFO' ? (
           <Link
-            className={buttonVariants()}
+            className={buttonVariants({ size: 'lg', isFullWidth: true })}
             to={
               destinationFor({
                 status: application.status,
@@ -207,7 +242,10 @@ export function ApplicationStatusPage() {
         ) : null}
 
         {isAccepted ? (
-          <Link className={buttonVariants()} to={VENDOR_DASHBOARD_PATH}>
+          <Link
+            className={buttonVariants({ size: 'lg', isFullWidth: true })}
+            to={VENDOR_DASHBOARD_PATH}
+          >
             {t('pending.openStore')}
           </Link>
         ) : null}
@@ -218,7 +256,15 @@ export function ApplicationStatusPage() {
           back button, which lands them in the wizard they just left.
         */}
         {isAccepted ? null : (
-          <Link className={buttonVariants({ variant: 'outline' })} to="/">
+          <Link
+            className={buttonVariants({
+              // The only action while in the queue, so it carries the weight.
+              variant: application.status === 'NEED_INFO' ? 'outline' : 'primary',
+              size: 'lg',
+              isFullWidth: true,
+            })}
+            to="/"
+          >
             {t('pending.backHome')}
           </Link>
         )}

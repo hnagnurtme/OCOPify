@@ -122,7 +122,7 @@
     "dueAt": "Dự kiến có kết quả trước {{when}}",
     "legalName": "Tên pháp nhân",
     "submittedAt": "Thời điểm nộp",
-    "backHome": "Về trang chủ",
+    "backHome": "Trở về trang chủ",
     "supplement": "Bổ sung thông tin",
     "rejectedTitle": "Hồ sơ không được chấp thuận",
     "rejectedReason": "Lý do",
@@ -135,7 +135,10 @@
       "review": "Đang thẩm định",
       "decision": "Kết quả",
       "store": "Mở gian hàng"
-    }
+    },
+    "thanks": "Cảm ơn bạn đã đăng ký trở thành nhà cung cấp. Hồ sơ của bạn đã được gửi thành công và đang trong quá trình xét duyệt.",
+    "commitmentLead": "Sàn OCOPify cam kết phản hồi trong vòng",
+    "commitmentWindow": "24 giờ làm việc"
   },
   "upload": {
     "retry": "Thử lại",

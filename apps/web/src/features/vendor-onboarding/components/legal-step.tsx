@@ -70,7 +70,7 @@ export function LegalStep({
   return (
     <Stack gap="loose">
       <header>
-        <h1 className="text-title text-foreground">{t('legal.title')}</h1>
+        <h1 className="text-title sm:text-heading text-foreground">{t('legal.title')}</h1>
         {/* Says why the form asks for a tax id, which is the first question
             every cooperative asks. */}
         <p className="text-body text-muted-foreground mt-1">{t('legal.subtitle')}</p>
