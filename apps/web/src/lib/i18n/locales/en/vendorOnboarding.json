@@ -68,7 +68,7 @@
     "addressDetailPlaceholder": "House number, street, hamlet"
   },
   "certification": {
-    "title": "OCOP certification",
+    "title": "OCOP certification details",
     "subtitle": "Provide the decision recognising the product as OCOP-certified.",
     "cardTitle": "Certificate #{{index}}",
     "productName": "Certified product name",
@@ -83,7 +83,12 @@
     "emptyHint": "At least one OCOP product of 3 stars or more is required.",
     "productNameRequired": "The product name needs at least 2 characters",
     "dateRequired": "Choose a date",
-    "expiryAfterIssue": "The expiry must fall after the issue date"
+    "expiryAfterIssue": "The expiry must fall after the issue date",
+    "productNamePlaceholder": "e.g. Pure ground coffee...",
+    "documentRequired": "Attach the OCOP decision for this product",
+    "noDocument": "No OCOP decision attached",
+    "cancel": "Cancel",
+    "save": "Save certificate"
   },
   "storefront": {
     "title": "Operations & payout",

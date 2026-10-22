@@ -17,7 +17,7 @@ import {
   useUploadDocument,
 } from '@/features/vendor-onboarding/api';
 import { CertificationStep } from '@/features/vendor-onboarding/components/certification-step';
-import type { LocalFiles } from '@/features/vendor-onboarding/components/document-slot';
+import type { LocalFile, LocalFiles } from '@/features/vendor-onboarding/components/document-slot';
 import { LegalStep } from '@/features/vendor-onboarding/components/legal-step';
 import { StorefrontStep } from '@/features/vendor-onboarding/components/storefront-step';
 import { WizardProgress } from '@/features/vendor-onboarding/components/wizard-progress';
@@ -70,6 +70,12 @@ export function VendorApplyPage() {
   // What each slot shows for a file picked here: its name, a preview, and
   // whether it is still waiting for a draft.
   const [localFiles, setLocalFiles] = useState<LocalFiles>({});
+  const [certificateFile, setCertificateFile] = useState<LocalFile | undefined>(undefined);
+  // A new certificate starts with an empty decision slot.
+  const isDraftingCertificate = form.certificateDraft !== undefined;
+  useEffect(() => {
+    if (!isDraftingCertificate) setCertificateFile(undefined);
+  }, [isDraftingCertificate]);
   const previewUrls = useRef(new Set<string>());
 
   // Object URLs hold the file in memory until revoked.
@@ -188,6 +194,25 @@ export function VendorApplyPage() {
 
     setPendingUploads((current) => ({ ...current, [documentType]: file }));
     void form.persist({ isQuiet: true });
+  };
+
+  /*
+   * The decision scan of the certificate being typed. It goes up at once — a
+   * certificate is a server row, so by step 3 the draft exists — and the id the
+   * server gives back is what the certificate links to on save (DR-0023).
+   */
+  const handleDecisionUpload = (file: File) => {
+    const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+    if (previewUrl !== undefined) previewUrls.current.add(previewUrl);
+    setCertificateFile({ name: file.name, previewUrl, isPending: false });
+    form.setCertificateField('documentFileId', '');
+    form.setLastUploadName(file.name);
+
+    void (async () => {
+      const id = applicationId ?? (await form.persist({ isQuiet: true })) ?? undefined;
+      const document = await upload.upload(file, 'OCOP_CERTIFICATE', id);
+      if (document !== undefined) form.setCertificateField('documentFileId', document.id);
+    })();
   };
 
   const handleSubmit = () => {
@@ -350,6 +375,9 @@ export function VendorApplyPage() {
             onSaveDraft={form.saveCertificate}
             onCancelDraft={form.cancelCertificate}
             onRemove={form.removeCertificate}
+            documents={application?.documents ?? []}
+            draftFile={certificateFile}
+            onUploadDecision={handleDecisionUpload}
           />
         ) : null}
 

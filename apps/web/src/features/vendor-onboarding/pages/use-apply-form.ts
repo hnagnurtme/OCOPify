@@ -334,6 +334,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       starRating: String(OCOP_MIN_STARS),
       issuedDate: '',
       expiresAt: '',
+      documentFileId: '',
     });
   }, []);
 
@@ -346,6 +347,10 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     }
     if (certificateDraft.issuedDate === '') errors.issuedDate = t('certification.dateRequired');
     if (certificateDraft.expiresAt === '') errors.expiresAt = t('certification.dateRequired');
+    // The reviewer checks each product against its own decision (DR-0023).
+    if (certificateDraft.documentFileId === '') {
+      errors.documentFileId = t('certification.documentRequired');
+    }
     if (
       certificateDraft.issuedDate !== '' &&
       certificateDraft.expiresAt !== '' &&
@@ -365,6 +370,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
         starRating: Number(certificateDraft.starRating),
         issuedDate: certificateDraft.issuedDate,
         expiresAt: certificateDraft.expiresAt,
+        documentFileId: certificateDraft.documentFileId,
       },
       {
         onSuccess: () => {

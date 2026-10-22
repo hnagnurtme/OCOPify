@@ -154,6 +154,8 @@ describe('missing-item targets', () => {
     render(
       <CertificationStep
         products={[]}
+        documents={[]}
+        onUploadDecision={() => undefined}
         draft={undefined}
         draftErrors={{}}
         isReadOnly={false}

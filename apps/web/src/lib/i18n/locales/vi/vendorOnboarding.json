@@ -68,7 +68,7 @@
     "addressDetailPlaceholder": "Số nhà, đường, thôn/xóm"
   },
   "certification": {
-    "title": "Chứng nhận OCOP",
+    "title": "Khai báo Chứng nhận OCOP",
     "subtitle": "Cung cấp quyết định công nhận sản phẩm đạt chuẩn OCOP.",
     "cardTitle": "Chứng nhận #{{index}}",
     "productName": "Tên sản phẩm được cấp",
@@ -83,7 +83,12 @@
     "emptyHint": "Cần ít nhất một sản phẩm đạt chuẩn OCOP từ 3 sao.",
     "productNameRequired": "Tên sản phẩm có ít nhất 2 ký tự",
     "dateRequired": "Chọn ngày",
-    "expiryAfterIssue": "Ngày hết hạn phải sau ngày cấp"
+    "expiryAfterIssue": "Ngày hết hạn phải sau ngày cấp",
+    "productNamePlaceholder": "VD: Cà phê bột nguyên chất...",
+    "documentRequired": "Cần bản chụp Quyết định OCOP của sản phẩm này",
+    "noDocument": "Chưa có bản chụp Quyết định OCOP",
+    "cancel": "Huỷ",
+    "save": "Lưu chứng nhận"
   },
   "storefront": {
     "title": "Thiết lập Vận hành & Thanh toán",

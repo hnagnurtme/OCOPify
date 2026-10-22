@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 
 import type { DocumentType } from '@repo/shared-types';
 
+import type { ApplicationDocument } from '@/features/vendor-onboarding/types';
 import type { UploadStatus } from '@/shared/ui';
 
 import { vendorApplicationKeys } from './keys';
@@ -33,7 +34,11 @@ export interface UseUploadDocumentResult {
    * applicant who had no draft: the page creates one, and the id it gets back
    * is not in this hook's closure until the next render.
    */
-  upload: (file: File, documentType: DocumentType, applicationId?: string) => Promise<void>;
+  upload: (
+    file: File,
+    documentType: DocumentType,
+    applicationId?: string,
+  ) => Promise<ApplicationDocument | undefined>;
   /** Repeats hop 3 with the same `storageKey`; never re-uploads the bytes. */
   retry: () => Promise<void>;
   reset: () => void;
@@ -46,14 +51,16 @@ export function useUploadDocument(applicationId: string | undefined): UseUploadD
   const lastIdRef = useRef<string | undefined>(applicationId);
 
   const runConfirm = useCallback(
-    async (prepared: PreparedUpload, id: string) => {
+    async (prepared: PreparedUpload, id: string): Promise<ApplicationDocument | undefined> => {
       setState({ status: 'confirming', percent: 100, prepared });
 
       try {
-        await confirmUpload(id, prepared);
+        const document = await confirmUpload(id, prepared);
         setState({ status: 'done', percent: 100 });
         // The application carries its documents, so the list refreshes itself.
         await queryClient.invalidateQueries({ queryKey: vendorApplicationKeys.mine() });
+        // The row, for a caller that links it — an OCOP certificate (DR-0023).
+        return document;
       } catch (error) {
         /*
          * The bytes are in the bucket; only the row is missing. `prepared` is
@@ -66,6 +73,7 @@ export function useUploadDocument(applicationId: string | undefined): UseUploadD
           prepared,
           error: error instanceof Error ? error.message : 'confirm-failed',
         });
+        return undefined;
       }
     },
     [queryClient],
@@ -78,7 +86,7 @@ export function useUploadDocument(applicationId: string | undefined): UseUploadD
       // without one is a bug, and saying so beats a click that does nothing.
       if (id === undefined) {
         setState({ status: 'error', percent: 0, error: 'no-application' });
-        return;
+        return undefined;
       }
       lastIdRef.current = id;
 
@@ -100,10 +108,10 @@ export function useUploadDocument(applicationId: string | undefined): UseUploadD
           percent: 0,
           error: error instanceof Error ? error.message : 'upload-failed',
         });
-        return;
+        return undefined;
       }
 
-      await runConfirm(prepared, id);
+      return runConfirm(prepared, id);
     },
     [applicationId, runConfirm],
   );

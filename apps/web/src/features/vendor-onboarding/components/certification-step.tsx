@@ -3,23 +3,18 @@ import { useTranslation } from 'react-i18next';
 
 import { OCOP_MAX_STARS, OCOP_MIN_STARS } from '@repo/shared-types';
 
-import type { ApplicationProduct } from '@/features/vendor-onboarding/types';
-import {
-  Button,
-  Card,
-  DateTimeField,
-  EmptyState,
-  IconButton,
-  Input,
-  Select,
-  Stack,
-} from '@/shared/ui';
+import type { ApplicationDocument, ApplicationProduct } from '@/features/vendor-onboarding/types';
+import { Button, DateTimeField, EmptyState, IconButton, Input, Select, Stack } from '@/shared/ui';
+
+import { DocumentSlot, type LocalFile } from './document-slot';
 
 export interface CertificateDraft {
   productName: string;
   starRating: string;
   issuedDate: string;
   expiresAt: string;
+  /** The uploaded OCOP decision this certificate links to; `''` until one is. */
+  documentFileId: string;
 }
 
 export interface CertificationStepProps {
@@ -34,7 +29,20 @@ export interface CertificationStepProps {
   onSaveDraft: () => void;
   onCancelDraft: () => void;
   onRemove: (productId: string) => void;
+  /** The application's documents, for each certificate's decision scan. */
+  documents: readonly ApplicationDocument[];
+  /** The decision picked for the draft in this session; supplies its preview. */
+  draftFile?: LocalFile | undefined;
+  onUploadDecision: (file: File) => void;
 }
+
+/*
+ * A saved certificate and the one being typed share one panel (Figma
+ * 222:10695): a near-white surface with its own edge, the heading on a rule.
+ */
+const PANEL = 'border-border bg-background rounded-surface border p-5';
+const PANEL_HEADING =
+  'text-body text-foreground border-border mb-4 flex items-center gap-2 border-b pb-3 font-medium';
 
 const STAR_OPTIONS = Array.from(
   { length: OCOP_MAX_STARS - OCOP_MIN_STARS + 1 },
@@ -60,6 +68,9 @@ export function CertificationStep({
   onSaveDraft,
   onCancelDraft,
   onRemove,
+  documents,
+  draftFile,
+  onUploadDecision,
 }: CertificationStepProps) {
   const { t } = useTranslation('vendorOnboarding');
 
@@ -81,12 +92,10 @@ export function CertificationStep({
       ) : null}
 
       {products.map((product, index) => (
-        <Card key={product.id}>
-          <div className="bg-primary-subtle rounded-surface mb-4 flex items-center gap-2 p-3">
-            <ShieldCheck className="text-primary size-5" aria-hidden="true" />
-            <h2 className="text-heading text-foreground">
-              {t('certification.cardTitle', { index: index + 1 })}
-            </h2>
+        <section key={product.id} className={PANEL}>
+          <div className={PANEL_HEADING}>
+            <ShieldCheck className="text-primary size-4" aria-hidden="true" />
+            <h2>{t('certification.cardTitle', { index: index + 1 })}</h2>
             <div className="flex-1" />
             {isReadOnly ? null : (
               <IconButton
@@ -113,7 +122,23 @@ export function CertificationStep({
               </dd>
             </div>
           </dl>
-        </Card>
+
+          {/* The decision this product was certified by, shown as filed. */}
+          <div className="mt-4">
+            {product.documentFileId === null ? (
+              <p className="text-label text-muted-foreground">{t('certification.noDocument')}</p>
+            ) : (
+              <DocumentSlot
+                label={t('certification.document')}
+                documentType="OCOP_CERTIFICATE"
+                documentId={product.documentFileId}
+                documents={documents}
+                isReadOnly
+                onUpload={() => undefined}
+              />
+            )}
+          </div>
+        </section>
       ))}
 
       {draft === undefined ? (
@@ -131,10 +156,21 @@ export function CertificationStep({
           </Button>
         )
       ) : (
-        <Card>
+        /*
+         * One certificate as Figma 222:10687 lays it out: its own numbered
+         * panel, the name across the top, stars beside the validity window, and
+         * the decision scan under them.
+         */
+        <section className={PANEL}>
+          <h2 className={PANEL_HEADING}>
+            <ShieldCheck className="text-primary size-4" aria-hidden="true" />
+            {t('certification.cardTitle', { index: products.length + 1 })}
+          </h2>
+
           <Stack gap="normal">
             <Input
               label={t('certification.productName')}
+              placeholder={t('certification.productNamePlaceholder')}
               value={draft.productName}
               error={draftErrors.productName}
               onChange={(event) => {
@@ -142,52 +178,67 @@ export function CertificationStep({
               }}
             />
 
-            <Select
-              label={t('certification.starRating')}
-              value={draft.starRating}
-              error={draftErrors.starRating}
-              options={STAR_OPTIONS.map((stars) => ({
-                value: String(stars),
-                label: t('certification.stars', { count: stars }),
-              }))}
-              onChange={(event) => {
-                onDraftChange('starRating', event.target.value);
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                label={t('certification.starRating')}
+                value={draft.starRating}
+                error={draftErrors.starRating}
+                options={STAR_OPTIONS.map((stars) => ({
+                  value: String(stars),
+                  label: t('certification.stars', { count: stars }),
+                }))}
+                onChange={(event) => {
+                  onDraftChange('starRating', event.target.value);
+                }}
+              />
+
+              {/* Side by side, because the pair is one fact — a validity window —
+                  and reading them a column apart invites swapping them. */}
+              <div className="grid grid-cols-2 gap-2">
+                <DateTimeField
+                  label={t('certification.issuedDate')}
+                  mode="date"
+                  value={draft.issuedDate}
+                  error={draftErrors.issuedDate}
+                  onChange={(event) => {
+                    onDraftChange('issuedDate', event.target.value);
+                  }}
+                />
+                <DateTimeField
+                  label={t('certification.expiresAt')}
+                  mode="date"
+                  value={draft.expiresAt}
+                  error={draftErrors.expiresAt}
+                  onChange={(event) => {
+                    onDraftChange('expiresAt', event.target.value);
+                  }}
+                />
+              </div>
+            </div>
+
+            <DocumentSlot
+              label={t('certification.document')}
+              documentType="OCOP_CERTIFICATE"
+              documentId={draft.documentFileId === '' ? null : draft.documentFileId}
+              documents={documents}
+              localFile={draftFile}
+              error={draftErrors.documentFileId}
+              isReadOnly={false}
+              onUpload={(file) => {
+                onUploadDecision(file);
               }}
             />
 
-            {/* Side by side, because the pair is one fact — a validity window —
-                and reading them a column apart invites swapping them. */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <DateTimeField
-                label={t('certification.issuedDate')}
-                mode="date"
-                value={draft.issuedDate}
-                error={draftErrors.issuedDate}
-                onChange={(event) => {
-                  onDraftChange('issuedDate', event.target.value);
-                }}
-              />
-              <DateTimeField
-                label={t('certification.expiresAt')}
-                mode="date"
-                value={draft.expiresAt}
-                error={draftErrors.expiresAt}
-                onChange={(event) => {
-                  onDraftChange('expiresAt', event.target.value);
-                }}
-              />
-            </div>
-
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={onCancelDraft}>
-                {t('wizard.back')}
+                {t('certification.cancel')}
               </Button>
               <Button isLoading={isSaving} onClick={onSaveDraft}>
-                {t('certification.add')}
+                {t('certification.save')}
               </Button>
             </div>
           </Stack>
-        </Card>
+        </section>
       )}
     </Stack>
   );

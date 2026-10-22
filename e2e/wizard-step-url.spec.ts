@@ -27,7 +27,7 @@ test.describe('the step in the URL', () => {
     await wizard.reload();
 
     await wizard.expectStep(3, 'Chứng nhận OCOP');
-    await expect(wizard.heading()).toHaveText('Chứng nhận OCOP');
+    await expect(wizard.heading()).toHaveText('Khai báo Chứng nhận OCOP');
   });
 
   test('a deep link opens that step, and survives a reload', async ({ page }) => {

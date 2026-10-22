@@ -8,7 +8,7 @@ import { ACCEPT_ATTRIBUTE, MAX_DOCUMENT_SIZE_BYTES } from '@/features/vendor-onb
 import type { ApplicationDocument } from '@/features/vendor-onboarding/types';
 import { formatFileSize } from '@/lib/i18n/format';
 import { cn } from '@/lib/utils';
-import { Button, FileInput, FOCUS_RING, IconButton, Label } from '@/shared/ui';
+import { Button, FieldError, FileInput, FOCUS_RING, IconButton, Label } from '@/shared/ui';
 
 /** A file picked in this browser session. */
 export interface LocalFile {
@@ -33,6 +33,12 @@ export interface DocumentSlotProps {
   documents: readonly ApplicationDocument[];
   /** The file picked here this session, if any; it supplies the preview. */
   localFile?: LocalFile | undefined;
+  /**
+   * Pins the slot to one document instead of the latest of its type: each OCOP
+   * certificate has its own decision (DR-0023). `null` means none yet.
+   */
+  documentId?: string | null | undefined;
+  error?: string | undefined;
   isReadOnly: boolean;
   onUpload: (file: File, documentType: DocumentType) => void;
 }
@@ -59,6 +65,8 @@ export function DocumentSlot({
   shape = 'zone',
   documents,
   localFile,
+  documentId,
+  error,
   isReadOnly,
   onUpload,
 }: DocumentSlotProps) {
@@ -68,7 +76,10 @@ export function DocumentSlot({
 
   // The last of its type: "Đổi tệp" adds a row rather than replacing one, and
   // the API lists them oldest first.
-  const existing = documents.filter((document) => document.documentType === documentType).at(-1);
+  const existing =
+    documentId === undefined
+      ? documents.filter((document) => document.documentType === documentType).at(-1)
+      : documents.find((document) => document.id === documentId);
   const fileName = localFile?.name ?? existing?.fileName ?? '';
   const previewUrl =
     localFile?.previewUrl ??
@@ -170,20 +181,22 @@ export function DocumentSlot({
           </span>
           {/* An icon in a narrow slot: two CCCD sides share a 390px row, and a
               worded button left the file name two letters wide. */}
-          {shape === 'zone' ? (
-            <Button variant="ghost" size="sm" disabled={isReadOnly} onClick={pick}>
+          {/* Read-only shows the file, not a control that cannot be used. */}
+          {isReadOnly ? null : shape === 'zone' ? (
+            <Button variant="ghost" size="sm" onClick={pick}>
               {t('upload.replace')}
             </Button>
           ) : (
             <IconButton
               label={t('upload.replace')}
               icon={<RefreshCw className="size-4" />}
-              disabled={isReadOnly}
               onClick={pick}
             />
           )}
         </div>
       )}
+
+      {error === undefined ? null : <FieldError id={`${documentType}-error`}>{error}</FieldError>}
 
       <FileInput
         ref={inputRef}
