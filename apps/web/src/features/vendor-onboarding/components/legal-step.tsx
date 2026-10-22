@@ -244,6 +244,7 @@ export function LegalStep({
           <DocumentSlot
             label={t('legal.cccdFront')}
             documentType="CCCD_FRONT"
+            shape="tile"
             documents={application?.documents ?? []}
             isReadOnly={isReadOnly}
             onUpload={onUpload}
@@ -251,6 +252,7 @@ export function LegalStep({
           <DocumentSlot
             label={t('legal.cccdBack')}
             documentType="CCCD_BACK"
+            shape="tile"
             documents={application?.documents ?? []}
             isReadOnly={isReadOnly}
             onUpload={onUpload}

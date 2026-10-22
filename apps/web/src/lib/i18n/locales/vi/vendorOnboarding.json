@@ -145,6 +145,7 @@
     "confirmFailed": "Đã tải lên nhưng chưa ghi nhận. Bấm thử lại để hoàn tất.",
     "choose": "Tải ảnh lên",
     "replace": "Đổi tệp",
-    "hint": "PNG, JPG, WEBP hoặc PDF, tối đa {{limit}}"
+    "hint": "PNG, JPG, WEBP hoặc PDF, tối đa {{limit}}",
+    "dropTitle": "Nhấn để tải lên hoặc kéo thả vào đây"
   }
 }

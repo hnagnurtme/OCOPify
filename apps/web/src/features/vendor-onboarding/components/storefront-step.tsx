@@ -6,6 +6,7 @@ import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import { Alert, CheckboxField, Input, Select, Stack, type SelectOption } from '@/shared/ui';
 
 import { DocumentSlot } from './document-slot';
+import { StepSection } from './step-section';
 
 export interface StorefrontStepValues {
   brandName: string;
@@ -69,76 +70,76 @@ export function StorefrontStep({
         <p className="text-body text-muted-foreground mt-1">{t('storefront.subtitle')}</p>
       </header>
 
-      <section>
-        <h2 className="text-heading text-foreground border-border mb-4 border-b pb-2">
-          {t('storefront.identityHeading')}
-        </h2>
-
-        <Stack gap="normal">
-          <Input
-            label={t('storefront.brandName')}
-            placeholder={t('storefront.brandNamePlaceholder')}
-            value={values.brandName}
-            error={errors.brandName}
-            disabled={isReadOnly}
-            onChange={(event) => {
-              onChange('brandName', event.target.value);
-            }}
+      <StepSection index={1} heading={t('storefront.identityHeading')}>
+        {/* The logo as a round slot on the left, the name and the cover on the
+            right (Figma 222:9899): it is the shape the logo takes on the
+            storefront, so the applicant sees it as it will be shown. */}
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <DocumentSlot
+            label={t('storefront.logo')}
+            documentType="STORE_LOGO"
+            shape="round"
+            documents={application?.documents ?? []}
+            isReadOnly={isReadOnly}
+            onUpload={onUpload}
           />
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <DocumentSlot
-              label={t('storefront.logo')}
-              documentType="STORE_LOGO"
-              documents={application?.documents ?? []}
-              isReadOnly={isReadOnly}
-              onUpload={onUpload}
+          <Stack gap="normal" className="min-w-0 flex-1">
+            <Input
+              label={t('storefront.brandName')}
+              placeholder={t('storefront.brandNamePlaceholder')}
+              value={values.brandName}
+              error={errors.brandName}
+              disabled={isReadOnly}
+              onChange={(event) => {
+                onChange('brandName', event.target.value);
+              }}
             />
+
             <DocumentSlot
               label={t('storefront.cover')}
               documentType="STORE_COVER"
+              shape="tile"
               documents={application?.documents ?? []}
               isReadOnly={isReadOnly}
               onUpload={onUpload}
             />
-          </div>
-        </Stack>
-      </section>
+          </Stack>
+        </div>
+      </StepSection>
 
-      <section>
-        <h2 className="text-heading text-foreground border-border mb-4 border-b pb-2">
-          {t('storefront.opsHeading')}
-        </h2>
+      <StepSection index={2} heading={t('storefront.opsHeading')}>
+        <Input
+          id="hotline"
+          label={t('storefront.hotline')}
+          placeholder={t('storefront.hotlinePlaceholder')}
+          value={values.hotline}
+          error={errors.hotline}
+          disabled={isReadOnly}
+          inputMode="tel"
+          onChange={(event) => {
+            onChange('hotline', event.target.value);
+          }}
+        />
 
-        <Stack gap="normal">
-          <Input
-            id="hotline"
-            label={t('storefront.hotline')}
-            placeholder={t('storefront.hotlinePlaceholder')}
-            value={values.hotline}
-            error={errors.hotline}
-            disabled={isReadOnly}
-            inputMode="tel"
-            onChange={(event) => {
-              onChange('hotline', event.target.value);
-            }}
-          />
+        <CheckboxField
+          label={t('storefront.zalo')}
+          checked={values.hotlineZaloEnabled}
+          disabled={isReadOnly}
+          onChange={(event) => {
+            onChange('hotlineZaloEnabled', event.target.checked);
+          }}
+        />
 
-          <CheckboxField
-            label={t('storefront.zalo')}
-            checked={values.hotlineZaloEnabled}
-            disabled={isReadOnly}
-            onChange={(event) => {
-              onChange('hotlineZaloEnabled', event.target.checked);
-            }}
-          />
+        <fieldset className="border-0 p-0">
+          <legend className="text-label text-foreground mb-2 font-semibold">
+            {t('storefront.pickupHeading')}
+          </legend>
 
-          <fieldset className="border-0 p-0">
-            <legend className="text-label text-foreground mb-2 font-semibold">
-              {t('storefront.pickupHeading')}
-            </legend>
-
-            {/*
+          {/* A Stack, not `mt-3` on each control: the class landed on the
+                control under its label (see LegalStep). */}
+          <Stack gap="normal">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {/*
               Two levels, not three. Nghị quyết 202/2025/QH15 abolished the
               district tier, so the hierarchy is province → ward and the
               `pickup_address_district` column stays unused rather than being
@@ -149,50 +150,49 @@ export function StorefrontStep({
               dropdown with no rows in it is worse than a text field — it reads
               as a broken form.
             */}
-            <Select
-              label={t('storefront.province')}
-              value={values.pickupAddressProvince}
-              error={errors.pickupAddressProvince}
-              disabled={isReadOnly || isLoadingProvinces}
-              placeholder={
-                isLoadingProvinces
-                  ? t('storefront.provinceLoading')
-                  : t('storefront.provincePlaceholder')
-              }
-              options={[...provinces]}
-              onChange={(event) => {
-                onChange('pickupAddressProvince', event.target.value);
-              }}
-            />
+              <Select
+                label={t('storefront.province')}
+                value={values.pickupAddressProvince}
+                error={errors.pickupAddressProvince}
+                disabled={isReadOnly || isLoadingProvinces}
+                placeholder={
+                  isLoadingProvinces
+                    ? t('storefront.provinceLoading')
+                    : t('storefront.provincePlaceholder')
+                }
+                options={[...provinces]}
+                onChange={(event) => {
+                  onChange('pickupAddressProvince', event.target.value);
+                }}
+              />
 
-            {/*
+              {/*
               The ward list arrives per province from `GET /api/v1/wards`, so
               the control stays disabled until a province is chosen: asking for
               3,300 rows nobody will scroll is a payload with no use, and the
               pair has to belong to the same place because the courier quote is
               computed from it.
             */}
-            <Select
-              className="mt-3"
-              label={t('storefront.ward')}
-              value={values.pickupAddressWard}
-              error={errors.pickupAddressWard}
-              disabled={isReadOnly || !wards.isEnabled || wards.isPending}
-              placeholder={
-                wards.isEnabled
-                  ? wards.isPending
-                    ? t('storefront.wardLoading')
-                    : t('storefront.wardPlaceholder')
-                  : t('storefront.wardNeedsProvince')
-              }
-              options={[...wards.options]}
-              onChange={(event) => {
-                onChange('pickupAddressWard', event.target.value);
-              }}
-            />
+              <Select
+                label={t('storefront.ward')}
+                value={values.pickupAddressWard}
+                error={errors.pickupAddressWard}
+                disabled={isReadOnly || !wards.isEnabled || wards.isPending}
+                placeholder={
+                  wards.isEnabled
+                    ? wards.isPending
+                      ? t('storefront.wardLoading')
+                      : t('storefront.wardPlaceholder')
+                    : t('storefront.wardNeedsProvince')
+                }
+                options={[...wards.options]}
+                onChange={(event) => {
+                  onChange('pickupAddressWard', event.target.value);
+                }}
+              />
+            </div>
 
             <Input
-              className="mt-3"
               label={t('storefront.addressDetail')}
               value={values.pickupAddressDetail}
               error={errors.pickupAddressDetail}
@@ -201,35 +201,33 @@ export function StorefrontStep({
                 onChange('pickupAddressDetail', event.target.value);
               }}
             />
-          </fieldset>
-        </Stack>
-      </section>
+          </Stack>
+        </fieldset>
+      </StepSection>
 
-      <section>
-        <h2 className="text-heading text-foreground border-border mb-4 border-b pb-2">
-          {t('storefront.bankHeading')}
-        </h2>
-
-        <Stack gap="normal">
-          <Input
-            label={t('storefront.bankName')}
-            placeholder={t('storefront.bankNamePlaceholder')}
-            value={values.bankName}
-            error={errors.bankName}
-            disabled={isReadOnly}
-            list="ocopify-bank-list"
-            onChange={(event) => {
-              onChange('bankName', event.target.value);
-            }}
-          />
-          {/* A datalist, not a Select: the bank list is long, and typing three
+      <StepSection index={3} heading={t('storefront.bankHeading')}>
+        <Input
+          label={t('storefront.bankName')}
+          placeholder={t('storefront.bankNamePlaceholder')}
+          value={values.bankName}
+          error={errors.bankName}
+          disabled={isReadOnly}
+          list="ocopify-bank-list"
+          onChange={(event) => {
+            onChange('bankName', event.target.value);
+          }}
+        />
+        {/* A datalist, not a Select: the bank list is long, and typing three
               letters beats scrolling a hundred rows on a phone. */}
-          <datalist id="ocopify-bank-list">
-            {banks.map((bank) => (
-              <option key={bank.value} value={bank.label} />
-            ))}
-          </datalist>
+        <datalist id="ocopify-bank-list">
+          {banks.map((bank) => (
+            <option key={bank.value} value={bank.label} />
+          ))}
+        </datalist>
 
+        {/* Number and holder on one row, as Figma 222:9899 has them: the
+              holder name is checked against the number's account. */}
+        <div className="grid gap-3 sm:grid-cols-2">
           <Input
             label={t('storefront.bankAccountNumber')}
             placeholder={t('storefront.bankAccountNumberPlaceholder')}
@@ -242,31 +240,33 @@ export function StorefrontStep({
             }}
           />
 
-          <Input
-            id="bankAccountHolder"
-            label={t('storefront.bankAccountHolder')}
-            placeholder={t('storefront.bankAccountHolderPlaceholder')}
-            value={values.bankAccountHolder}
-            error={errors.bankAccountHolder}
-            disabled={isReadOnly}
-            onChange={(event) => {
-              onChange('bankAccountHolder', event.target.value);
-            }}
-          />
-          <p className="text-caption text-muted-foreground">
-            {t('storefront.bankAccountHolderHint')}
-          </p>
+          <div className="space-y-1.5">
+            <Input
+              id="bankAccountHolder"
+              label={t('storefront.bankAccountHolder')}
+              placeholder={t('storefront.bankAccountHolderPlaceholder')}
+              value={values.bankAccountHolder}
+              error={errors.bankAccountHolder}
+              disabled={isReadOnly}
+              onChange={(event) => {
+                onChange('bankAccountHolder', event.target.value);
+              }}
+            />
+            <p className="text-label text-muted-foreground">
+              {t('storefront.bankAccountHolderHint')}
+            </p>
+          </div>
+        </div>
 
-          {/*
+        {/*
             A warning, not a block. A mismatched holder name is the commonest
             cause of a failed payout — but bank statements abbreviate, so
             refusing the form would stop legitimate applicants.
           */}
-          {hasHolderMismatch ? (
-            <Alert tone="warning">{t('storefront.bankHolderMismatch')}</Alert>
-          ) : null}
-        </Stack>
-      </section>
+        {hasHolderMismatch ? (
+          <Alert tone="warning">{t('storefront.bankHolderMismatch')}</Alert>
+        ) : null}
+      </StepSection>
     </Stack>
   );
 }

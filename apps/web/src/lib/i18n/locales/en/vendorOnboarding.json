@@ -145,6 +145,7 @@
     "confirmFailed": "Uploaded but not recorded yet. Select retry to finish.",
     "choose": "Upload a file",
     "replace": "Replace file",
-    "hint": "PNG, JPG, WEBP or PDF, up to {{limit}}"
+    "hint": "PNG, JPG, WEBP or PDF, up to {{limit}}",
+    "dropTitle": "Click to upload, or drag and drop here"
   }
 }
