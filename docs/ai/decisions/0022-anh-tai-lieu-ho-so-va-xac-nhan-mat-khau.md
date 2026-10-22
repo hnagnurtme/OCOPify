@@ -70,6 +70,8 @@ hook dựng payload theo từng trường nên `confirmPassword` không bao gi�
 
 ## Ngoài phạm vi, cần quyết riêng
 
+> **Đã xử lý ở [DR-0023](0023-ban-chup-quyet-dinh-ocop-va-bucket-private.md) (2026-10-22).**
+
 Ảnh hồ sơ HTX (CCCD, giấy phép) được upload vào bucket theo `R2_BUCKET_NAME`. Ở môi trường local
 đó là `ocopify-media-public`, và URL **không ký** vẫn đọc được object (HTTP 200, kiểm 2026-10-22).
 `signedUrl` không bảo vệ được gì nếu bucket cho đọc công khai. Cần chuyển tài liệu hồ sơ sang bucket

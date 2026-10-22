@@ -35,5 +35,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0020](0020-vo-ngoai-wizard-dang-ky-htx.md) | Wizard đăng ký HTX dùng khung thương hiệu đặt giữa, StepRail và một Card cho mỗi bước | `vendor` | Đã chốt, thay một phần bởi DR-0021 | 2026-10-20 |
 | [DR-0021](0021-sua-lech-giao-dien-luong-dang-ky-htx.md) | Wizard HTX đặt nút trong Card trên desktop, thanh nút cố định trên mobile; bước 1 luôn đã xong; logo có biến thể xếp dọc | `vendor` | Đã chốt | 2026-10-22 |
 | [DR-0022](0022-anh-tai-lieu-ho-so-va-xac-nhan-mat-khau.md) | Tài liệu hồ sơ HTX trả signedUrl sống 10 phút cho chủ hồ sơ; /register có ô xác nhận mật khẩu chỉ kiểm ở trình duyệt | `vendor` | Đã chốt | 2026-10-22 |
+| [DR-0023](0023-ban-chup-quyet-dinh-ocop-va-bucket-private.md) | Mỗi chứng nhận OCOP mang bản chụp quyết định; tài liệu hồ sơ HTX nằm trong bucket private | `vendor` | Đã chốt | 2026-10-22 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
