@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
@@ -21,6 +22,7 @@ import { StorefrontStep } from '@/features/vendor-onboarding/components/storefro
 import { WizardProgress } from '@/features/vendor-onboarding/components/wizard-progress';
 import { useWizardStep } from '@/features/vendor-onboarding/hooks/use-wizard-step';
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
+import { useWizardAppBarSlot } from '@/features/vendor-onboarding/wizard-outlet';
 import {
   Alert,
   Button,
@@ -31,7 +33,6 @@ import {
   PageLoader,
   stepPanelId,
   StepRail,
-  StickyFormBar,
   UploadProgress,
 } from '@/shared/ui';
 
@@ -56,6 +57,7 @@ export function VendorApplyPage() {
 
   const form = useApplyForm(application ?? null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
+  const appBarSlot = useWizardAppBarSlot();
 
   /*
    * A submitted or decided application does not belong in a form. The
@@ -131,8 +133,45 @@ export function VendorApplyPage() {
     });
   };
 
+  const backButton = (
+    <Button variant="outline" size="lg" disabled={isFirst} onClick={goBack}>
+      {t('wizard.back')}
+    </Button>
+  );
+
+  const saveDraftButton = (size: 'sm' | 'lg') => (
+    <Button
+      variant={size === 'sm' ? 'ghost' : 'outline'}
+      size={size}
+      isLoading={save.isPending}
+      onClick={() => {
+        void form.persist();
+      }}
+    >
+      {t('wizard.saveDraft')}
+    </Button>
+  );
+
+  const nextButton = isLast ? (
+    <Button size="lg" className="flex-1" isLoading={submit.isPending} onClick={handleSubmit}>
+      {t('wizard.submit')}
+    </Button>
+  ) : (
+    <Button
+      size="lg"
+      className="flex-1"
+      isLoading={save.isPending}
+      onClick={() => {
+        void form.persist().then(goNext);
+      }}
+    >
+      {t('wizard.next')}
+    </Button>
+  );
+
   return (
-    <div className="pb-24">
+    // Room under the last field for the bar fixed to the foot of a phone.
+    <div className="pb-24 sm:pb-12">
       <WizardProgress step={step} className="mb-6 sm:hidden" />
 
       <StepRail
@@ -251,42 +290,34 @@ export function VendorApplyPage() {
             onUpload={handleUpload}
           />
         ) : null}
+
+        {/*
+          Wide screens: the actions close the card, under the last field, as
+          Figma 222:9345 draws them. A bar stuck to the window covered the
+          fields in the middle of step 2 and 4 (DR-0021).
+        */}
+        {isReadOnly ? null : (
+          <div className="mt-8 hidden items-center gap-3 sm:flex">
+            {backButton}
+            {saveDraftButton('lg')}
+            {nextButton}
+          </div>
+        )}
       </Card>
 
+      {/*
+        Phones: Back and Next in a bar held to the foot of the screen (Figma
+        661:46540). Step 4 is 1632px tall there, and a Submit at the end of it
+        is a Submit nobody reaches. "Lưu nháp" goes up to the app bar.
+      */}
       {isReadOnly ? null : (
-        <StickyFormBar>
-          <Button variant="ghost" disabled={isFirst} onClick={goBack}>
-            {t('wizard.back')}
-          </Button>
-
-          <div className="flex-1" />
-
-          <Button
-            variant="outline"
-            isLoading={save.isPending}
-            onClick={() => {
-              void form.persist();
-            }}
-          >
-            {t('wizard.saveDraft')}
-          </Button>
-
-          {isLast ? (
-            <Button isLoading={submit.isPending} onClick={handleSubmit}>
-              {t('wizard.submit')}
-            </Button>
-          ) : (
-            <Button
-              isLoading={save.isPending}
-              onClick={() => {
-                void form.persist().then(goNext);
-              }}
-            >
-              {t('wizard.next')}
-            </Button>
-          )}
-        </StickyFormBar>
+        <div className="border-border bg-card shadow-floating fixed inset-x-0 bottom-0 z-10 flex gap-3 border-t p-4 sm:hidden">
+          {backButton}
+          {nextButton}
+        </div>
       )}
+
+      {isReadOnly || appBarSlot === null ? null : createPortal(saveDraftButton('sm'), appBarSlot)}
 
       {/*
         Not a toast. A generic "please complete the form" leaves the applicant

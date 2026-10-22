@@ -29,8 +29,9 @@ buộc phải chọn hướng, vì cách sửa đảo một phần DR-0020 hoặ
 
 **Thanh nút.** Trên desktop (`sm` trở lên), `Quay lại`, `Lưu nháp` và `Tiếp tục`/`Nộp hồ sơ` nằm
 trong đáy Card của bước, như Figma `222:9345`. `Tiếp tục` chiếm phần rộng còn lại. Dưới `sm`, wizard
-dùng `StickyFormBar` cố định đáy màn như Figma mobile `661:46540`, gồm `Quay lại` và `Tiếp tục`;
-`Lưu nháp` chuyển vào app bar mobile.
+dùng một thanh cố định đáy màn (`fixed bottom-0`) như Figma mobile `661:46540`, gồm `Quay lại` và
+`Tiếp tục`; `Lưu nháp` chuyển vào app bar mobile. App bar thuộc `WizardLayout`, còn `Lưu nháp` thuộc
+trang; trang render nút vào một ô của app bar qua portal (`features/vendor-onboarding/wizard-outlet.ts`).
 
 **Bước 1.** `/register` vẫn là nơi duy nhất tạo tài khoản. Trên rail, bước 1 luôn ở trạng thái
 `done` và không chọn được. `?step=1`, hoặc bất kỳ số nhỏ hơn `FIRST_STEP`, quy về bước 2.
@@ -65,16 +66,18 @@ với logo ngang bên phải, ẩn tagline và `StorefrontFooter`, như Figma mo
 
 ## Phương án đã loại và vì sao
 
-| Phương án                                                                   | Vì sao loại                                                                                                                                    |
-| :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| Giữ `StickyFormBar` trên mọi bề rộng (DR-0020)                              | Trên desktop nó che trường ở giữa form, và ở bước ngắn nó tách rời khỏi Card. Figma desktop và mobile vẽ hai cách khác nhau                    |
-| Đặt nút trong Card trên mọi bề rộng                                         | Trên điện thoại, nút `Nộp hồ sơ` của bước 4 nằm dưới 1.632px nội dung. Figma mobile cũng không làm vậy                                         |
-| Dựng form tài khoản + OTP làm bước 1 của wizard                             | Trùng `/register`, hai đường tạo cùng một tài khoản. `RouteGuard` đã chặn người chưa đăng nhập trước khi tới wizard                            |
-| Bỏ bước 1 khỏi rail                                                         | `VENDOR_APPLICATION_STEPS` trong `packages/shared-types` có bước 1; bỏ nó là đổi hợp đồng dùng chung (rule 12 §D2). Figma cũng vẽ 4 bước       |
-| Sửa bố cục mặc định của `OcopifyLogo` thành xếp dọc                         | Đổi sidebar (cột 16rem, thanh cao cố định) và header storefront, ngoài phạm vi lane                                                            |
-| Dựng logo dọc tại chỗ trong `WizardLayout`                                  | Lặp lại ảnh và chữ thương hiệu ở hai nơi; lần sau đổi logo phải nhớ sửa cả hai                                                                 |
-| Thêm biến thể `segments` vào `ProgressBar` của `shared/ui` cho thanh 4 đoạn | Chỉ wizard dùng. Primitive mới hoặc biến thể mới cho một call site là chi phí DR và review không đáng (quy trình Figma §4: port cái thật dùng) |
-| Cho rail cuộn ngang trên mobile                                             | Bước hiện tại có thể nằm ngoài khung nhìn; Figma mobile không dùng rail                                                                        |
+| Phương án                                                                   | Vì sao loại                                                                                                                                                                   |
+| :-------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Giữ `StickyFormBar` trên mọi bề rộng (DR-0020)                              | Trên desktop nó che trường ở giữa form, và ở bước ngắn nó tách rời khỏi Card. Figma desktop và mobile vẽ hai cách khác nhau                                                   |
+| Dùng `StickyFormBar` cho thanh mobile                                       | Primitive chia hai cụm trái/phải và không cho nút giãn; Figma mobile vẽ `Tiếp tục` chiếm phần rộng còn lại. `sticky` cũng không giữ thanh ở đáy màn khi bước ngắn hơn một màn |
+| Đẩy `Lưu nháp` lên layout bằng state chứa ReactNode                         | Node đóng trên form nên mới ở mỗi lần render; lưu nó vào state layout gây render lại vô hạn                                                                                   |
+| Đặt nút trong Card trên mọi bề rộng                                         | Trên điện thoại, nút `Nộp hồ sơ` của bước 4 nằm dưới 1.632px nội dung. Figma mobile cũng không làm vậy                                                                        |
+| Dựng form tài khoản + OTP làm bước 1 của wizard                             | Trùng `/register`, hai đường tạo cùng một tài khoản. `RouteGuard` đã chặn người chưa đăng nhập trước khi tới wizard                                                           |
+| Bỏ bước 1 khỏi rail                                                         | `VENDOR_APPLICATION_STEPS` trong `packages/shared-types` có bước 1; bỏ nó là đổi hợp đồng dùng chung (rule 12 §D2). Figma cũng vẽ 4 bước                                      |
+| Sửa bố cục mặc định của `OcopifyLogo` thành xếp dọc                         | Đổi sidebar (cột 16rem, thanh cao cố định) và header storefront, ngoài phạm vi lane                                                                                           |
+| Dựng logo dọc tại chỗ trong `WizardLayout`                                  | Lặp lại ảnh và chữ thương hiệu ở hai nơi; lần sau đổi logo phải nhớ sửa cả hai                                                                                                |
+| Thêm biến thể `segments` vào `ProgressBar` của `shared/ui` cho thanh 4 đoạn | Chỉ wizard dùng. Primitive mới hoặc biến thể mới cho một call site là chi phí DR và review không đáng (quy trình Figma §4: port cái thật dùng)                                |
+| Cho rail cuộn ngang trên mobile                                             | Bước hiện tại có thể nằm ngoài khung nhìn; Figma mobile không dùng rail                                                                                                       |
 
 ## Phạm vi ảnh hưởng
 
@@ -89,7 +92,7 @@ với logo ngang bên phải, ẩn tagline và `StorefrontFooter`, như Figma mo
   - `StepRail`: 1 call site.
   - `OcopifyLogo`: 4 call site; 3 giữ mặc định.
   - `StickyFormBar`: còn dùng ở `VendorProductsPage` và `ProductFormPanel`; primitive không đổi,
-    chỉ wizard thôi dùng nó trên desktop.
+    wizard thôi dùng nó.
   - `DocumentSlot`: 2 caller (`LegalStep`, `StorefrontStep`); test `vendor-onboarding-wizard.test.tsx`,
     `vendor-reference-data.test.tsx`.
   - `RegisterForm`: test `register-flow.test.tsx`.

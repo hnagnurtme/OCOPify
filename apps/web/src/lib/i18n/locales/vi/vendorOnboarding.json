@@ -28,7 +28,8 @@
     "loadFailed": "Không tải được hồ sơ",
     "retry": "Thử lại",
     "close": "Đóng",
-    "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút."
+    "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút.",
+    "appBarTitle": "Đăng ký HTX"
   },
   "legal": {
     "title": "Khai báo Pháp lý & Đại diện",

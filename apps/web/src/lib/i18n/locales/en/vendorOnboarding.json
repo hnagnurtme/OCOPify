@@ -28,7 +28,8 @@
     "loadFailed": "Could not load the application",
     "retry": "Retry",
     "close": "Close",
-    "submitFailed": "The application could not be submitted. Please try again shortly."
+    "submitFailed": "The application could not be submitted. Please try again shortly.",
+    "appBarTitle": "Cooperative sign-up"
   },
   "legal": {
     "title": "Legal entity & representative",
