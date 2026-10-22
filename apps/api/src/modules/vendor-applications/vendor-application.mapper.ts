@@ -10,8 +10,22 @@ import { STORAGE_PROVIDER, type StorageProvider } from '@/integrations/storage/i
 import { maskCccd } from './vendor-application-state.js';
 
 export interface MappedDocument extends VendorApplicationDocument {
-  downloadUrl?: string | undefined;
+  /**
+   * A short-lived read URL. Named as the contract names it (`signedUrl` in
+   * `vendor-applications.openapi.ts`): it was `downloadUrl`, which no client
+   * read, so neither the wizard preview nor the admin detail page could open a
+   * document.
+   */
+  signedUrl: string | null;
 }
+
+/*
+ * How long a document URL lives. The applicant's is for a preview beside the
+ * field and is fetched again on every refetch, so ten minutes is enough; these
+ * are ID cards. A reviewer reads a hồ sơ for longer and keeps the hour.
+ */
+const APPLICANT_URL_TTL_SECONDS = 600;
+const REVIEWER_URL_TTL_SECONDS = 3600;
 
 export interface MappedApplication {
   id: string;
@@ -60,15 +74,17 @@ export class VendorApplicationMapper {
   ): Promise<MappedApplication> {
     const mappedDocs: MappedDocument[] = await Promise.all(
       documents.map(async (doc) => {
-        let downloadUrl: string | undefined;
+        // `maskPii` is true exactly on the applicant's own reads.
+        const ttl = options.maskPii ? APPLICANT_URL_TTL_SECONDS : REVIEWER_URL_TTL_SECONDS;
+        let signedUrl: string | null;
         try {
-          downloadUrl = await this.storage.generateSignedDownloadUrl(doc.storageKey, 3600); // 1 giờ
+          signedUrl = await this.storage.generateSignedDownloadUrl(doc.storageKey, ttl);
         } catch {
-          downloadUrl = undefined;
+          signedUrl = null;
         }
         return {
           ...doc,
-          downloadUrl,
+          signedUrl,
         };
       }),
     );
