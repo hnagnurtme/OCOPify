@@ -38,5 +38,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0018](0018-be-mat-man-kiem-duyet-san-pham.md) | Bề mặt màn kiểm duyệt sản phẩm của sàn | `vendor-catalog` | Đã chốt | 2026-10-17 |
 | [DR-0024](0024-be-mat-tu-phuc-vu-cua-gian-hang.md) | Voucher gian hàng thuộc quyền OWNER và ADMIN; huy hiệu cạnh tên gian hàng nói trạng thái hoạt động | `vendor-ops` | Đã chốt | 2026-10-22 |
 | [DR-0025](0025-media-gian-hang-chung-nhan-attp-va-phieu-ho-tro.md) | `media_assets` mang `vendor_id`; logo không qua duyệt còn tài liệu chứng nhận thì có; phiếu hỗ trợ đòi đăng nhập | `vendor-ops` | Đã chốt | 2026-10-22 |
+| [DR-0026](0026-be-mat-thi-cong-dot-bon.md) | Tiền tố key ảnh giữ theo R2; một endpoint cho cả trả lại lẫn thu hồi chứng nhận; thao tác theo lô chạy bằng n request | `vendor-ops` | Đã chốt | 2026-10-22 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

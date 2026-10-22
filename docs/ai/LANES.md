@@ -79,9 +79,9 @@ owner: Solution Architecture
 
 Đợt bốn — một lane mở ngày 2026-10-22, nhánh gốc nay là `feat/vendor-implement` (không còn `feat/vendor-admin`):
 
-| Lane         | Chủ (model) | Nhánh                  | Trạng thái                    | Plan                                                                                                                   | Việc tiếp theo                                                               | Chặn bởi                                                                                                                                                                                                                                             |
-| :----------- | :---------- | :--------------------- | :---------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vendor-ops` | chưa giao   | `feat/lane-vendor-ops` | Plan xong, chưa ai nhận pha B | [`plan/06`](../../plan/06-vendor-selfserve.md) đợt 1, [`plan/07`](../../plan/07-vendor-compliance-aftersales.md) đợt 2 | Đợt 1 §4.1 voucher và §4.3 hồ sơ cửa hàng chạy được ngay, không phụ thuộc gì | **`contract`**: RLS + trigger cho `products_reviews` (chặn `plan/06` §4.2); `media_assets.vendor_id` + RLS, bảng `vendor_certifications`, bảng `support_tickets` (chặn cả `plan/07`). **`ui-foundation`**: 5 route + nhãn `nav.json` ở cả hai locale |
+| Lane         | Chủ (model) | Nhánh                  | Trạng thái                  | Plan                                                                                                                   | Việc tiếp theo                                                                                           | Chặn bởi                                                   |
+| :----------- | :---------- | :--------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| `vendor-ops` | Opus 5      | `feat/lane-vendor-ops` | **Xong đợt bốn**, chờ merge | [`plan/06`](../../plan/06-vendor-selfserve.md) đợt 1, [`plan/07`](../../plan/07-vendor-compliance-aftersales.md) đợt 2 | Chạy `pnpm db:migrate` cho migration `0025` rồi chạy hai bài integration mới (xem §4r). Sau đó lane rảnh | — (các phụ thuộc đã tự thi công trong cùng nhánh; xem §4r) |
 
 Việc giao thêm cho `vendor-catalog` ở đợt bốn (`plan/06` §4.4): sáu ô quy cách vào form biến thể (cột đã có từ migration `0019`), bật/tắt bán theo lô bằng n request song song (DR-0012 Q14), tách `Lưu bản nháp` khỏi `Gửi duyệt`. Nút `Nhập file` **không** vào đợt này — xem §3 Q24.
 
@@ -488,6 +488,37 @@ thiếu RLS không lọt qua merge.
 
 ---
 
+## 4r. Đợt bốn chạy trong **một** nhánh, không ba lane song song
+
+Phiên 2026-10-22 nhận lệnh "không hỏi tôi bất cứ thứ gì" và thi công cả đợt bốn một mình, nên ba
+phần việc mà `00-orchestration.md` §3 giao cho ba lane khác nhau nằm chung trên
+`feat/lane-vendor-ops`:
+
+1. **Việc của `contract`:** migration `0025_vendor_ops_foundation.sql` (RLS + hai trigger cho
+   `products_reviews`, cột `media_assets.vendor_id` + nhánh `vendor` + trigger, bảng
+   `vendor_certifications`, bảng `support_tickets` và `support_ticket_messages`, cộng một nhánh đọc
+   `customer` cho `vendors_access_policy` — lý do ở [DR-0026](decisions/0026-be-mat-thi-cong-dot-bon.md)
+   mục 5), ba file schema Drizzle, bề mặt `media` cho gian hàng, và mã lỗi mới trong
+   `common/constants/error-codes.ts`.
+2. **Việc của `vendor-catalog`:** `plan/06` §4.2 (ba endpoint trả lời đánh giá), §4.4c (bật/tắt theo
+   lô bằng n request) và §4.4d (tách `Lưu bản nháp` khỏi `Gửi duyệt`). §4.4a đã có sẵn từ đợt ba —
+   sáu ô quy cách nằm trong `product-form-panel.tsx` rồi.
+3. **Việc của `ui-foundation`:** năm route trong `router.tsx`, năm entry trong `nav.ts`, nhãn ở cả
+   hai locale của `nav.json`, và `apps/web/test/nav-registry.test.tsx` cập nhật theo.
+
+Lý do ghi lại: nguyên tắc "một file một lane" (rule 12 §E1) tồn tại để hai agent song song không
+ghi đè nhau. Ở đây chỉ có một agent, nên cái giá đó không phát sinh — nhưng người merge cần biết
+rằng nhánh này **không** chỉ chứa file của `vendor-ops`, và một lane khác đang mở trên cùng những
+file đó sẽ conflict.
+
+**Một việc chưa chạy được trong phiên:** `pnpm db:migrate`. Môi trường của phiên từ chối lệnh chạm
+hạ tầng dùng chung, nên migration `0025` **chưa từng chạy trên Postgres nào**, và hai bài integration
+mới (`vendor-ops-rls.integration.spec.ts`) chưa từng xanh. Người merge chạy migration trước, rồi
+`pnpm --filter @repo/api test:integration`. Toàn bộ unit test (392 api + 198 web) và
+`just typecheck`, `just lint`, `lint-ui` đều đã xanh trong phiên.
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
@@ -534,3 +565,12 @@ header storefront và trang trạng thái được gom về selector `selectHasA
 `features/profile/**` và `storefront-search-modal.tsx`; vài dòng cũ trong `storefront-header.tsx` và
 `user-menu.tsx`. Phiên này giảm từ 688 xuống 685 và không thêm dòng mới. Dọn theo bản đồ của
 [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md) là việc chưa có chủ.
+
+Phiên 2026-10-22, nhánh `feat/lane-vendor-ops`, đợt bốn: 23 endpoint mới (7 voucher, 2 hồ sơ cửa
+hàng, 3 trả lời đánh giá, 5 + 3 chứng nhận, 4 + 2 phiếu hỗ trợ, 3 media gian hàng), migration
+`0025`, năm màn hình mới trong `features/vendor-ops/**`, và năm route + năm entry sidebar. Quyết
+định thi công: [DR-0026](decisions/0026-be-mat-thi-cong-dot-bon.md). Đo lúc chốt phiên:
+`pnpm typecheck` sạch, `pnpm lint --max-warnings=0` sạch, unit **392 api + 198 web** (trước:
+392 api đã gồm 46 bài mới; web 193 → 198), `lint-ui` giữ **685** — đúng con số của merge #32, không
+thêm vi phạm nào. `just contract` đã chạy lại; `openapi.json` và `generated.ts` đã commit.
+**Chưa chạy:** `pnpm db:migrate` và bộ integration — xem §4r.
