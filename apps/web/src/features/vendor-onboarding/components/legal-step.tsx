@@ -6,6 +6,7 @@ import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import { Input, Select, Stack, TaxIdField, type SelectOption } from '@/shared/ui';
 
 import { DocumentSlot } from './document-slot';
+import { StepSection } from './step-section';
 
 export interface LegalStepValues {
   entityType: string;
@@ -75,26 +76,24 @@ export function LegalStep({
         <p className="text-body text-muted-foreground mt-1">{t('legal.subtitle')}</p>
       </header>
 
-      <section>
-        <h2 className="text-heading text-foreground border-border mb-4 border-b pb-2">
-          {t('legal.orgHeading')}
-        </h2>
+      <StepSection index={1} heading={t('legal.orgHeading')}>
+        <Select
+          label={t('legal.entityType')}
+          value={values.entityType}
+          error={errors.entityType}
+          disabled={isReadOnly}
+          options={ENTITY_TYPES.map((type) => ({
+            value: type,
+            label: t(`legal.entityTypes.${type}`),
+          }))}
+          onChange={(event) => {
+            onChange('entityType', event.target.value);
+          }}
+        />
 
-        <Stack gap="normal">
-          <Select
-            label={t('legal.entityType')}
-            value={values.entityType}
-            error={errors.entityType}
-            disabled={isReadOnly}
-            options={ENTITY_TYPES.map((type) => ({
-              value: type,
-              label: t(`legal.entityTypes.${type}`),
-            }))}
-            onChange={(event) => {
-              onChange('entityType', event.target.value);
-            }}
-          />
-
+        {/* Name and tax id on one row, as Figma 222:9345 has them: both are
+              read off the same line of the licence. */}
+        <div className="grid gap-3 sm:grid-cols-2">
           <Input
             /* A fixed id, not the generated one: the "còn thiếu" dialog
                focuses by id, and a `useId()` value changes every mount. */
@@ -120,74 +119,79 @@ export function LegalStep({
               onChange('taxId', value);
             }}
           />
+        </div>
 
-          <DocumentSlot
-            label={t('legal.businessLicense')}
-            documentType="BUSINESS_LICENSE"
-            documents={application?.documents ?? []}
-            isReadOnly={isReadOnly}
-            onUpload={onUpload}
-          />
+        <DocumentSlot
+          label={t('legal.businessLicense')}
+          documentType="BUSINESS_LICENSE"
+          documents={application?.documents ?? []}
+          isReadOnly={isReadOnly}
+          onUpload={onUpload}
+        />
 
-          <Input
-            /* A fixed id: the "còn thiếu" dialog focuses by id. */
-            id="legalHotline"
-            label={t('legal.hotline')}
-            placeholder={t('legal.hotlinePlaceholder')}
-            value={values.hotline}
-            error={errors.hotline}
-            disabled={isReadOnly}
-            inputMode="tel"
-            onChange={(event) => {
-              onChange('hotline', event.target.value);
-            }}
-          />
+        <Input
+          /* A fixed id: the "còn thiếu" dialog focuses by id. */
+          id="legalHotline"
+          label={t('legal.hotline')}
+          placeholder={t('legal.hotlinePlaceholder')}
+          value={values.hotline}
+          error={errors.hotline}
+          disabled={isReadOnly}
+          inputMode="tel"
+          onChange={(event) => {
+            onChange('hotline', event.target.value);
+          }}
+        />
 
-          {/*
+        {/*
             The seat as it reads on the licence. Same two controls as the pickup
             address on step 4, so one hồ sơ does not show two different ways of
             choosing a province.
           */}
-          <fieldset className="border-0 p-0">
-            <legend className="text-label text-foreground mb-2 font-semibold">
-              {t('legal.addressHeading')}
-            </legend>
+        <fieldset className="border-0 p-0">
+          <legend className="text-label text-foreground mb-2 font-semibold">
+            {t('legal.addressHeading')}
+          </legend>
 
-            <Select
-              label={t('legal.province')}
-              value={values.addressProvince}
-              error={errors.addressProvince}
-              disabled={isReadOnly || isLoadingProvinces}
-              placeholder={
-                isLoadingProvinces ? t('legal.provinceLoading') : t('legal.provincePlaceholder')
-              }
-              options={[...provinces]}
-              onChange={(event) => {
-                onChange('addressProvince', event.target.value);
-              }}
-            />
+          {/* A Stack, not `mt-3` on each control: the class landed on the
+                control under its label, so the label sat flush against the
+                field above it. */}
+          <Stack gap="normal">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select
+                label={t('legal.province')}
+                value={values.addressProvince}
+                error={errors.addressProvince}
+                disabled={isReadOnly || isLoadingProvinces}
+                placeholder={
+                  isLoadingProvinces ? t('legal.provinceLoading') : t('legal.provincePlaceholder')
+                }
+                options={[...provinces]}
+                onChange={(event) => {
+                  onChange('addressProvince', event.target.value);
+                }}
+              />
 
-            <Select
-              className="mt-3"
-              label={t('legal.ward')}
-              value={values.addressWard}
-              error={errors.addressWard}
-              disabled={isReadOnly || !wards.isEnabled || wards.isPending}
-              placeholder={
-                wards.isEnabled
-                  ? wards.isPending
-                    ? t('legal.wardLoading')
-                    : t('legal.wardPlaceholder')
-                  : t('legal.wardNeedsProvince')
-              }
-              options={[...wards.options]}
-              onChange={(event) => {
-                onChange('addressWard', event.target.value);
-              }}
-            />
+              <Select
+                label={t('legal.ward')}
+                value={values.addressWard}
+                error={errors.addressWard}
+                disabled={isReadOnly || !wards.isEnabled || wards.isPending}
+                placeholder={
+                  wards.isEnabled
+                    ? wards.isPending
+                      ? t('legal.wardLoading')
+                      : t('legal.wardPlaceholder')
+                    : t('legal.wardNeedsProvince')
+                }
+                options={[...wards.options]}
+                onChange={(event) => {
+                  onChange('addressWard', event.target.value);
+                }}
+              />
+            </div>
 
             <Input
-              className="mt-3"
               label={t('legal.addressDetail')}
               placeholder={t('legal.addressDetailPlaceholder')}
               value={values.addressDetail}
@@ -197,16 +201,12 @@ export function LegalStep({
                 onChange('addressDetail', event.target.value);
               }}
             />
-          </fieldset>
-        </Stack>
-      </section>
+          </Stack>
+        </fieldset>
+      </StepSection>
 
-      <section>
-        <h2 className="text-heading text-foreground border-border mb-4 border-b pb-2">
-          {t('legal.repHeading')}
-        </h2>
-
-        <Stack gap="normal">
+      <StepSection index={2} heading={t('legal.repHeading')}>
+        <div className="grid gap-3 sm:grid-cols-2">
           <Input
             label={t('legal.repName')}
             placeholder={t('legal.repNamePlaceholder')}
@@ -235,27 +235,28 @@ export function LegalStep({
               onChange('legalRepCccd', event.target.value);
             }}
           />
+        </div>
 
-          {/* Front and back side by side: they are one document, and a column
-              layout makes an applicant believe the second is optional. */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <DocumentSlot
-              label={t('legal.cccdFront')}
-              documentType="CCCD_FRONT"
-              documents={application?.documents ?? []}
-              isReadOnly={isReadOnly}
-              onUpload={onUpload}
-            />
-            <DocumentSlot
-              label={t('legal.cccdBack')}
-              documentType="CCCD_BACK"
-              documents={application?.documents ?? []}
-              isReadOnly={isReadOnly}
-              onUpload={onUpload}
-            />
-          </div>
-        </Stack>
-      </section>
+        {/* Front and back side by side: they are one document, and a column
+              layout makes an applicant believe the second is optional. Two
+              columns on a phone too (Figma 661:46540). */}
+        <div className="grid grid-cols-2 gap-3">
+          <DocumentSlot
+            label={t('legal.cccdFront')}
+            documentType="CCCD_FRONT"
+            documents={application?.documents ?? []}
+            isReadOnly={isReadOnly}
+            onUpload={onUpload}
+          />
+          <DocumentSlot
+            label={t('legal.cccdBack')}
+            documentType="CCCD_BACK"
+            documents={application?.documents ?? []}
+            isReadOnly={isReadOnly}
+            onUpload={onUpload}
+          />
+        </div>
+      </StepSection>
     </Stack>
   );
 }

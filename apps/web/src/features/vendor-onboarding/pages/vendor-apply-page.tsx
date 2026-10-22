@@ -244,7 +244,13 @@ export function VendorApplyPage() {
         background left the step with no edge, so a long form read as the whole
         page rather than as the one thing being filled in.
       */}
-      <Card id={stepPanelId(String(step))} role="tabpanel" className="sm:p-8">
+      {/* On a phone the step sits straight on the page (Figma 661:46540): a
+          card inside a 390px screen spends 32px of every row on its own edge. */}
+      <Card
+        id={stepPanelId(String(step))}
+        role="tabpanel"
+        className="max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none sm:p-8"
+      >
         {step === 2 ? (
           <LegalStep
             values={form.legal}
