@@ -199,6 +199,45 @@ describe('MailService', () => {
       // A text client has no button, so the URL has to be in the body.
       expect(text).toContain('https://ocopify.vn/vendor/apply?step=2');
     });
+
+    it('renders order placed email with 15-minute stock reservation and deep link', async () => {
+      await service.sendOrderPlacedMail({
+        toEmail: 'buyer@example.test',
+        recipientName: 'Nguyễn Văn A',
+        orderCode: 'OCOP-20261020-804937',
+        subOrderCount: 2,
+        paymentMethod: 'VIETQR',
+        grandTotalMinor: 1574000,
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      });
+
+      const { html, subject } = sent[0] ?? { html: '', subject: '' };
+      expect(subject).toContain('OCOP-20261020-804937');
+      expect(html).toContain('Xác nhận đơn hàng #OCOP-20261020-804937');
+      expect(html).toContain('Nguyễn Văn A');
+      expect(html).toContain('1.574.000 ₫');
+      expect(html).toContain('2 kiện hàng');
+      expect(html).toContain('https://ocopify.vn/orders/OCOP-20261020-804937');
+    });
+
+    it('renders order payment receipt email with concise order info and deep link', async () => {
+      await service.sendOrderPaidReceiptMail({
+        toEmail: 'buyer@example.test',
+        recipientName: 'Nguyễn Văn A',
+        orderCode: 'OCOP-20261020-804937',
+        amountMinor: 1574000,
+        provider: 'PAYOS',
+        providerTxnId: 'txn-123456',
+        ledgerTransactionRef: 'LEDGER-001',
+      });
+
+      const { html, subject } = sent[0] ?? { html: '', subject: '' };
+      expect(subject).toContain('Biên lai thanh toán thành công đơn hàng #OCOP-20261020-804937');
+      expect(html).toContain('Thanh toán thành công đơn hàng #OCOP-20261020-804937');
+      expect(html).toContain('1.574.000 ₫');
+      expect(html).toContain('PAYOS');
+      expect(html).toContain('https://ocopify.vn/orders/OCOP-20261020-804937');
+    });
   });
 
   /*

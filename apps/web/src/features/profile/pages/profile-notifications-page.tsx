@@ -50,12 +50,12 @@ export function ProfileNotificationsPage() {
     <div>
       {/* 1. Header */}
       <div className="pb-3">
-        <h1 className="text-heading text-foreground font-bold">{t('notifications.title')}</h1>
+        <h1 className="text-foreground text-xl font-bold">{t('notifications.title')}</h1>
       </div>
-      <div className="border-border border-b" />
+      <div className="border-border/40 border-b" />
 
       {/* 2. Tabs */}
-      <div className="border-border flex border-b">
+      <div className="border-border/60 flex border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -66,7 +66,7 @@ export function ProfileNotificationsPage() {
             className={cn(
               'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
-                ? 'border-primary text-primary'
+                ? 'border-primary text-primary font-semibold'
                 : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
@@ -78,37 +78,37 @@ export function ProfileNotificationsPage() {
       {/* 3. Notification List */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="rounded-pill border-primary size-8 animate-spin border-2 border-t-transparent" />
+          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
         </div>
       ) : notifications.length === 0 ? (
-        <div className="text-body text-muted-foreground py-16 text-center">
+        <div className="text-muted-foreground py-16 text-center text-sm">
           {t('notifications.noNotifications')}
         </div>
       ) : (
-        <div className="divide-border divide-y">
+        <div className="divide-border/20 divide-y">
           {notifications.map((item) => (
             <div
               key={item.id}
               className="flex flex-col justify-between gap-4 py-5 transition-colors sm:flex-row sm:items-center"
             >
               <div className="flex items-start gap-4">
-                <div className="rounded-pill bg-muted mt-0.5 flex size-11 shrink-0 items-center justify-center">
+                <div className="bg-muted/30 mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
                   {getCategoryIcon(item.category)}
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-body text-foreground font-medium">{item.title}</h3>
-                    {!item.isRead && <span className="rounded-pill bg-primary size-2 shrink-0" />}
+                    <h3 className="text-foreground text-sm font-medium">{item.title}</h3>
+                    {!item.isRead && <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />}
                   </div>
-                  <p className="text-label text-muted-foreground leading-relaxed">{item.content}</p>
-                  <p className="text-caption text-foreground-disabled">{item.createdAt}</p>
+                  <p className="text-muted-foreground text-xs leading-relaxed">{item.content}</p>
+                  <p className="text-muted-foreground/60 text-[11px]">{item.createdAt}</p>
                 </div>
               </div>
 
               <div className="pl-15 shrink-0 sm:pl-0">
                 <Link
                   to={item.actionLink}
-                  className="rounded-inner border-border text-label text-foreground-secondary hover:bg-muted inline-block border bg-white px-4 py-1.5 font-normal transition-colors"
+                  className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground inline-block rounded-lg border bg-white px-4 py-1.5 text-xs font-medium transition-colors"
                 >
                   {getActionLabel(item.actionType)}
                 </Link>

@@ -68,6 +68,18 @@ Xem [adr/README.md](adr/README.md).
 
 - [Bảng thuật ngữ](glossary.md) — chốt từ vựng để tên bảng, tên API và tên biến không loạn.
 
+## 5. Tài liệu Nghiệp vụ Dự án — [`business-docs/`](business-docs/)
+
+- [Đặc tả Chức năng Toàn diện (Functional Specification)](business-docs/OCOPify_Functional_Specification.md) — Tài liệu đặc tả 8 phân hệ MVP.
+- **Bộ Tài liệu Bàn giao Nghiệp vụ ([`handover_docs/`](business-docs/handover_docs/)):**
+  - [`01_Order_State_Machine.md`](business-docs/handover_docs/01_Order_State_Machine.md) — Sơ đồ chuyển trạng thái đơn hàng đa trục (Order, Shipment, COD, Recon, Payout).
+  - [`02_Escrow_Dispute_Flowchart.md`](business-docs/handover_docs/02_Escrow_Dispute_Flowchart.md) — Sơ đồ luồng ký quỹ Escrow 72h và phân xử khiếu nại.
+  - [`03_Product_Backlog.md`](business-docs/handover_docs/03_Product_Backlog.md) — Danh sách Product Backlog & Tiêu chí nghiệm thu (Acceptance Criteria).
+  - [`04_API_Integration_Matrix.md`](business-docs/handover_docs/04_API_Integration_Matrix.md) — Ma trận tích hợp API bưu chính thu hộ COD, đối soát & cổng thanh toán.
+  - [`05_Sprint_Roadmap_Plan.md`](business-docs/handover_docs/05_Sprint_Roadmap_Plan.md) — Kế hoạch phân bổ Sprint và điều phối nguồn lực.
+  - [`06_Information_Architecture_Screens.md`](business-docs/handover_docs/06_Information_Architecture_Screens.md) — Cấu trúc thông tin các màn hình và Developer Simulator.
+  - [`07_COD_Logistics_Reconciliation_Spec.md`](business-docs/handover_docs/07_COD_Logistics_Reconciliation_Spec.md) — **Đặc tả nghiệp vụ COD, bộ điều hướng khoảng cách, đối soát bưu cục & dòng tiền ký quỹ.**
+
 ---
 
 ## Quy ước của chính tài liệu này

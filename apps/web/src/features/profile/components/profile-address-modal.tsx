@@ -156,16 +156,16 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="rounded-surface border-border shadow-overlay max-h-[90vh] w-full max-w-lg overflow-y-auto border bg-white p-6 sm:p-7">
+      <div className="border-border/80 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-white p-6 shadow-xl sm:p-7">
         {/* Header */}
-        <div className="border-border flex items-center justify-between border-b pb-4">
-          <h2 className="text-heading text-foreground font-bold">
+        <div className="border-border/40 flex items-center justify-between border-b pb-4">
+          <h2 className="text-foreground text-lg font-bold">
             {isEditing ? t('addresses.modalEditTitle') : t('addresses.modalAddTitle')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-control text-foreground-disabled hover:bg-muted hover:text-muted-foreground p-1"
+            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
           >
             <X className="size-5" />
           </button>
@@ -175,7 +175,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+              <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
                 {t('addresses.fullNamePlaceholder')} *
               </label>
               <input
@@ -186,11 +186,11 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                   setRecipientName(e.target.value);
                 }}
                 placeholder={t('addresses.fullNamePlaceholder')}
-                className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2.5 outline-none transition-colors focus:ring-1"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               />
             </div>
             <div>
-              <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+              <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
                 {t('addresses.phonePlaceholder')} *
               </label>
               <input
@@ -201,13 +201,13 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                   setRecipientPhone(e.target.value);
                 }}
                 placeholder={t('addresses.phonePlaceholder')}
-                className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2.5 outline-none transition-colors focus:ring-1"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('addresses.provincePlaceholder')} *
             </label>
             <select
@@ -216,7 +216,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
               onChange={(e) => {
                 handleProvinceChange(e.target.value);
               }}
-              className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border bg-white px-3.5 py-2.5 outline-none transition-colors focus:ring-1"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             >
               <option value="">-- {t('addresses.provincePlaceholder')} --</option>
               {provinces.map((prov) => (
@@ -228,7 +228,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
           </div>
 
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('addresses.wardPlaceholder')} *
             </label>
             {availableWards.length > 0 && !isCustomWard ? (
@@ -239,7 +239,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                   handleWardSelectChange(e.target.value);
                 }}
                 disabled={!provinceId}
-                className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring disabled:bg-muted disabled:text-foreground-disabled w-full border bg-white px-3.5 py-2.5 outline-none transition-colors focus:ring-1"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 disabled:bg-muted/30 disabled:text-muted-foreground w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               >
                 <option value="">-- {t('addresses.wardPlaceholder')} --</option>
                 {availableWards.map((w) => (
@@ -261,7 +261,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                   }}
                   placeholder="Nhập tên Xã/Phường"
                   disabled={!provinceId}
-                  className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring disabled:bg-muted disabled:text-foreground-disabled w-full border px-3.5 py-2.5 outline-none transition-colors focus:ring-1"
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 disabled:bg-muted/30 disabled:text-muted-foreground w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
                 />
                 {availableWards.length > 0 && (
                   <button
@@ -270,7 +270,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                       setIsCustomWard(false);
                       setWardName('');
                     }}
-                    className="text-label text-primary font-semibold hover:underline"
+                    className="text-primary text-xs font-semibold hover:underline"
                   >
                     Chọn lại từ danh sách gợi ý
                   </button>
@@ -280,7 +280,7 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
           </div>
 
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('addresses.streetPlaceholder')} *
             </label>
             <input
@@ -291,13 +291,13 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                 setStreetAddress(e.target.value);
               }}
               placeholder="VD: Số 123 Đường Nguyễn Văn Linh"
-              className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2.5 outline-none transition-colors focus:ring-1"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
           </div>
 
           {/* Loại địa chỉ: Nhà riêng / Văn phòng (Figma 492:36843) */}
           <div>
-            <label className="text-label text-foreground-secondary mb-2 block font-semibold">
+            <label className="text-foreground-secondary mb-2 block text-xs font-semibold">
               {t('addresses.addressType')}
             </label>
             <div className="flex items-center gap-3">
@@ -307,10 +307,10 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                   setAddressType('HOME');
                 }}
                 className={cn(
-                  'rounded-control text-label border px-4 py-2 font-semibold transition-all',
+                  'rounded-lg border px-4 py-2 text-xs font-semibold transition-all',
                   addressType === 'HOME'
-                    ? 'border-primary bg-primary-subtle text-primary'
-                    : 'border-border text-foreground-secondary hover:bg-muted',
+                    ? 'border-primary/40 bg-primary-light text-primary'
+                    : 'border-border text-foreground-secondary hover:bg-muted/30',
                 )}
               >
                 {t('addresses.home')}
@@ -321,10 +321,10 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                   setAddressType('OFFICE');
                 }}
                 className={cn(
-                  'rounded-control text-label border px-4 py-2 font-semibold transition-all',
+                  'rounded-lg border px-4 py-2 text-xs font-semibold transition-all',
                   addressType === 'OFFICE'
-                    ? 'border-primary bg-primary-subtle text-primary'
-                    : 'border-border text-foreground-secondary hover:bg-muted',
+                    ? 'border-primary/40 bg-primary-light text-primary'
+                    : 'border-border text-foreground-secondary hover:bg-muted/30',
                 )}
               >
                 {t('addresses.office')}
@@ -341,26 +341,27 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
                 onChange={(e) => {
                   setIsDefault(e.target.checked);
                 }}
-                className="border-border-strong accent-primary size-4 rounded"
+                className="border-border accent-primary h-4 w-4 rounded"
               />
-              <span className="text-label text-foreground-secondary font-medium">
+              <span className="text-foreground-secondary text-xs font-medium">
                 {t('addresses.setDefaultCheckbox')}
               </span>
             </label>
           </div>
 
-          <div className="border-border flex items-center justify-end gap-3 border-t pt-4">
+          <div className="border-border/40 flex items-center justify-end gap-3 border-t pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-control border-border-strong text-label text-foreground-secondary hover:bg-muted border px-5 py-2.5 font-semibold transition-colors"
+              className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border bg-white px-5 py-2 text-xs font-semibold transition-colors"
             >
               {t('addresses.back')}
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-control bg-primary text-label text-primary-foreground hover:bg-primary-hover px-6 py-2.5 font-bold transition-colors disabled:opacity-50"
+              className="bg-primary hover:bg-primary-hover rounded-lg px-6 py-2 text-xs font-bold text-white transition-colors disabled:opacity-50"
+              style={{ backgroundColor: '#1E4D2B' }}
             >
               {isPending ? '...' : t('addresses.finish')}
             </button>

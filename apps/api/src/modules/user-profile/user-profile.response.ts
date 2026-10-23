@@ -74,7 +74,7 @@ export const UserOrderItemProductSchema = z.object({
 export const UserOrderItemSchema = z.object({
   id: z.string(),
   orderCode: z.string(),
-  vendorId: z.string().uuid(),
+  vendorId: z.string(),
   vendorName: z.string(),
   vendorSlug: z.string(),
   shippingCarrier: z.string(),

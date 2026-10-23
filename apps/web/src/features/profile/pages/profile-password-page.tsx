@@ -63,9 +63,9 @@ export function ProfilePasswordPage() {
   return (
     <div>
       {/* Header */}
-      <div className="border-border border-b pb-4">
-        <h1 className="text-heading text-foreground font-bold">{t('password.title')}</h1>
-        <p className="text-body text-muted-foreground mt-1">{t('password.subtitle')}</p>
+      <div className="border-border/40 border-b pb-4">
+        <h1 className="text-foreground text-xl font-bold">{t('password.title')}</h1>
+        <p className="text-muted-foreground mt-1 text-sm">{t('password.subtitle')}</p>
       </div>
 
       {/* Form Container */}
@@ -75,7 +75,7 @@ export function ProfilePasswordPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="currentPasswordInput"
-              className="text-body text-muted-foreground w-36 shrink-0 sm:text-right"
+              className="text-muted-foreground w-36 shrink-0 text-sm sm:text-right"
             >
               {t('password.currentPassword')}
             </label>
@@ -90,14 +90,14 @@ export function ProfilePasswordPage() {
                     setCurrentPassword(e.target.value);
                   }}
                   placeholder="Nhập mật khẩu hiện tại"
-                  className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 pr-10 outline-none transition-colors focus:ring-1"
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm outline-none transition-colors focus:ring-1"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     setShowCurrent(!showCurrent);
                   }}
-                  className="text-foreground-disabled hover:text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2"
+                  className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
                 >
                   {showCurrent ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -108,7 +108,7 @@ export function ProfilePasswordPage() {
                   onClick={() => {
                     setIsForgotModalOpen(true);
                   }}
-                  className="text-label text-primary hover:underline"
+                  className="text-primary text-xs hover:underline"
                 >
                   Quên mật khẩu?
                 </button>
@@ -120,7 +120,7 @@ export function ProfilePasswordPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="newPasswordInput"
-              className="text-body text-muted-foreground w-36 shrink-0 sm:text-right"
+              className="text-muted-foreground w-36 shrink-0 text-sm sm:text-right"
             >
               {t('password.newPassword')}
             </label>
@@ -136,14 +136,14 @@ export function ProfilePasswordPage() {
                     setNewPassword(e.target.value);
                   }}
                   placeholder="Nhập mật khẩu mới"
-                  className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 pr-10 outline-none transition-colors focus:ring-1"
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm outline-none transition-colors focus:ring-1"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     setShowNew(!showNew);
                   }}
-                  className="text-foreground-disabled hover:text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2"
+                  className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
                 >
                   {showNew ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -155,7 +155,7 @@ export function ProfilePasswordPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="confirmPasswordInput"
-              className="text-body text-muted-foreground w-36 shrink-0 sm:text-right"
+              className="text-muted-foreground w-36 shrink-0 text-sm sm:text-right"
             >
               {t('password.confirmPassword')}
             </label>
@@ -170,14 +170,14 @@ export function ProfilePasswordPage() {
                     setConfirmPassword(e.target.value);
                   }}
                   placeholder="Nhập lại mật khẩu mới"
-                  className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 pr-10 outline-none transition-colors focus:ring-1"
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm outline-none transition-colors focus:ring-1"
                 />
                 <button
                   type="button"
                   onClick={() => {
                     setShowConfirm(!showConfirm);
                   }}
-                  className="text-foreground-disabled hover:text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2"
+                  className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
                 >
                   {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -190,7 +190,7 @@ export function ProfilePasswordPage() {
             <button
               type="submit"
               disabled={changePasswordMutation.isPending}
-              className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover px-8 py-2 font-medium transition-colors disabled:opacity-50"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-8 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
             >
               {changePasswordMutation.isPending ? 'Đang cập nhật...' : t('password.confirmBtn')}
             </button>

@@ -12204,6 +12204,282 @@
         ]
       }
     },
+    "/api/v1/checkout": {
+      "post": {
+        "operationId": "CheckoutController_placeOrder_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đặt hàng nguyên tử (Atomic Transaction), tách đơn đa HTX, giữ kho 15 phút & tạo mã QR PayOS",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "operationId": "CheckoutController_listMyOrders_v1",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Lọc danh sách đơn mua theo trạng thái",
+            "schema": {
+              "enum": [
+                "ALL",
+                "PENDING_PAYMENT",
+                "PROCESSING",
+                "COMPLETED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderListItemResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy danh sách đơn hàng của tôi",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderCode}": {
+      "get": {
+        "operationId": "CheckoutController_getOrderDetail_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy chi tiết đơn hàng tổng, danh sách kiện hàng HTX, mã QR & lịch sử trạng thái",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderCode}/verify-payment": {
+      "post": {
+        "operationId": "CheckoutController_verifyPaymentActively_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đối soát chủ động trạng thái thanh toán với PayOS (Hỗ trợ quét QR thật ngay trên localhost không cần Ngrok)",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderCode}/dev-confirm-payment": {
+      "post": {
+        "operationId": "CheckoutController_confirmTransferInDev_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "[Dev/Test] Xác nhận thanh toán nhanh thông qua gói tin Webhook ký chuẩn HMAC-SHA256",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderCode}/switch-payment-method": {
+      "post": {
+        "operationId": "CheckoutController_switchPaymentMethod_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchPaymentMethodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Đổi phương thức thanh toán khi đơn hàng đang trong thời gian giữ kho 15 phút",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderCode}/cancel": {
+      "post": {
+        "operationId": "CheckoutController_cancelOrder_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hủy đơn hàng đang chờ thanh toán & hoàn trả tồn kho ngay lập tức",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/sub-orders/{subOrderId}/confirm-delivery": {
+      "post": {
+        "operationId": "CheckoutController_confirmDeliveryAndReleaseEscrow_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Khách hàng xác nhận đã nhận kiện hàng HTX -> Giải ngân quỹ Escrow & ghi bút toán kép Sổ cái",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/orders/{orderCode}/statement": {
+      "get": {
+        "operationId": "CheckoutController_getStatementAndDisputeEvidence_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatementDisputeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trích xuất Sao kê Sổ cái bất biến (Append-Only Ledger) & Kiểm tra tính toàn vẹn chuỗi băm SHA-256",
+        "tags": [
+          "Checkout & Orders"
+        ]
+      }
+    },
+    "/api/v1/webhooks/payments/{provider}": {
+      "get": {
+        "operationId": "PaymentWebhookController_receiveWebhookGet_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Endpoint nhận Webhook IPN GET từ VNPay / MoMo (Trả JSON phẳng chuẩn RspCode)",
+        "tags": [
+          "Payment Webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "PaymentWebhookController_receiveWebhookPost_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Endpoint nhận Webhook IPN POST từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS)",
+        "tags": [
+          "Payment Webhooks"
+        ]
+      }
+    },
     "/api/v1/banners": {
       "get": {
         "description": "Lấy banner đang trong lịch hiển thị (startsAt <= now < endsAt) và có status=PUBLISHED. Banner có CTA trỏ tới sản phẩm/vendor/câu chuyện không còn công khai sẽ tự động bị ẩn.",
@@ -21011,10 +21287,46 @@
           },
           {
             "required": false,
+            "name": "provinceCodes",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "required": false,
             "name": "ocopStarRating",
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "ocopStarRatings",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
             }
           },
           {
@@ -22132,10 +22444,46 @@
           },
           {
             "required": false,
+            "name": "provinceCodes",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "required": false,
             "name": "ocopStarRating",
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "ocopStarRatings",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
             }
           },
           {
@@ -68439,6 +68787,943 @@
         "type": "object",
         "properties": {}
       },
+      "PlaceOrderDto": {
+        "type": "object",
+        "properties": {
+          "addressId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "VIETQR",
+              "VNPAY",
+              "MOMO",
+              "ZALOPAY"
+            ],
+            "default": "VIETQR"
+          },
+          "buyerNote": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "idempotencyKey"
+        ]
+      },
+      "OrderDetailResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderCode": {
+            "type": "string"
+          },
+          "numericOrderCode": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "selectedPaymentMethod": {
+            "type": "string",
+            "enum": [
+              "VIETQR",
+              "VNPAY",
+              "MOMO",
+              "ZALOPAY"
+            ]
+          },
+          "merchandiseSubtotalMinor": {
+            "type": "number"
+          },
+          "shippingTotalMinor": {
+            "type": "number"
+          },
+          "vendorDiscountTotalMinor": {
+            "type": "number"
+          },
+          "platformDiscountTotalMinor": {
+            "type": "number"
+          },
+          "shippingDiscountTotalMinor": {
+            "type": "number"
+          },
+          "totalDiscountMinor": {
+            "type": "number"
+          },
+          "grandTotalMinor": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "appliedPlatformVoucherCodeSnapshot": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryAddressSnapshot": {
+            "type": "object",
+            "properties": {
+              "addressId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "recipientName": {
+                "type": "string"
+              },
+              "recipientPhone": {
+                "type": "string"
+              },
+              "addressLine": {
+                "type": "string"
+              },
+              "wardCode": {
+                "type": "string"
+              },
+              "wardName": {
+                "type": "string"
+              },
+              "districtName": {
+                "type": "string",
+                "nullable": true
+              },
+              "provinceCode": {
+                "type": "string"
+              },
+              "provinceName": {
+                "type": "string"
+              },
+              "fullAddressText": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "addressId",
+              "recipientName",
+              "recipientPhone",
+              "addressLine",
+              "wardCode",
+              "wardName",
+              "provinceCode",
+              "provinceName",
+              "fullAddressText"
+            ]
+          },
+          "buyerNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "activePayment": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "numericPaymentCode": {
+                "type": "integer"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "VIETQR",
+                  "VNPAY",
+                  "MOMO",
+                  "ZALOPAY"
+                ]
+              },
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "PAYOS",
+                  "VNPAY",
+                  "MOMO",
+                  "ZALOPAY"
+                ]
+              },
+              "amountMinor": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "SUCCEEDED",
+                  "FAILED",
+                  "EXPIRED",
+                  "CANCELLED"
+                ]
+              },
+              "providerTxnId": {
+                "type": "string",
+                "nullable": true
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "paidAt": {
+                "type": "string",
+                "nullable": true
+              },
+              "nextAction": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "QR_CODE"
+                        ]
+                      },
+                      "qrPayload": {
+                        "type": "string"
+                      },
+                      "qrImageUrl": {
+                        "type": "string"
+                      },
+                      "bankName": {
+                        "type": "string"
+                      },
+                      "accountNumber": {
+                        "type": "string"
+                      },
+                      "accountHolderName": {
+                        "type": "string"
+                      },
+                      "transferContent": {
+                        "type": "string"
+                      },
+                      "amountMinor": {
+                        "type": "number"
+                      },
+                      "expiresAt": {
+                        "type": "string"
+                      },
+                      "checkoutUrl": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "qrPayload",
+                      "qrImageUrl",
+                      "bankName",
+                      "accountNumber",
+                      "accountHolderName",
+                      "transferContent",
+                      "amountMinor",
+                      "expiresAt",
+                      "checkoutUrl"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "REDIRECT"
+                        ]
+                      },
+                      "redirectUrl": {
+                        "type": "string"
+                      },
+                      "expiresAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "redirectUrl",
+                      "expiresAt"
+                    ]
+                  }
+                ],
+                "nullable": true
+              },
+              "statementCounterparty": {
+                "type": "object",
+                "properties": {
+                  "bankReferenceCode": {
+                    "type": "string"
+                  },
+                  "counterAccountBankId": {
+                    "type": "string"
+                  },
+                  "counterAccountBankName": {
+                    "type": "string"
+                  },
+                  "counterAccountNumberMasked": {
+                    "type": "string"
+                  },
+                  "counterAccountName": {
+                    "type": "string"
+                  },
+                  "virtualAccountNumber": {
+                    "type": "string"
+                  },
+                  "transferDescription": {
+                    "type": "string"
+                  }
+                },
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "numericPaymentCode",
+              "method",
+              "provider",
+              "amountMinor",
+              "currency",
+              "status",
+              "providerTxnId",
+              "expiresAt",
+              "paidAt",
+              "nextAction",
+              "statementCounterparty"
+            ],
+            "nullable": true
+          },
+          "subOrders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "subOrderCode": {
+                  "type": "string"
+                },
+                "vendorId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "vendorName": {
+                  "type": "string"
+                },
+                "vendorSlug": {
+                  "type": "string"
+                },
+                "packageIndex": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING_PAYMENT",
+                    "AWAITING_CONFIRMATION",
+                    "CONFIRMED",
+                    "PACKING",
+                    "SHIPPING",
+                    "DELIVERED",
+                    "COMPLETED",
+                    "CANCELLED",
+                    "DISPUTED",
+                    "RETURNED"
+                  ]
+                },
+                "escrowStatus": {
+                  "type": "string",
+                  "enum": [
+                    "HOLDING",
+                    "FROZEN",
+                    "RELEASED",
+                    "REFUNDED"
+                  ]
+                },
+                "rawSubtotalMinor": {
+                  "type": "number"
+                },
+                "vendorVoucherCodeSnapshot": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "vendorDiscountMinor": {
+                  "type": "number"
+                },
+                "subOrderValueMinor": {
+                  "type": "number"
+                },
+                "platformDiscountAllocatedMinor": {
+                  "type": "number"
+                },
+                "shippingFeeMinor": {
+                  "type": "number"
+                },
+                "shippingDiscountAllocatedMinor": {
+                  "type": "number"
+                },
+                "payableMinor": {
+                  "type": "number"
+                },
+                "commissionRateBps": {
+                  "type": "integer"
+                },
+                "commissionAmountMinor": {
+                  "type": "number"
+                },
+                "vendorNetEarningMinor": {
+                  "type": "number"
+                },
+                "totalWeightGrams": {
+                  "type": "integer"
+                },
+                "confirmByAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deliveredAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "completedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "productId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "variantId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "productNameSnapshot": {
+                        "type": "string"
+                      },
+                      "productSlugSnapshot": {
+                        "type": "string"
+                      },
+                      "variantNameSnapshot": {
+                        "type": "string"
+                      },
+                      "skuSnapshot": {
+                        "type": "string"
+                      },
+                      "unitLabelSnapshot": {
+                        "type": "string"
+                      },
+                      "thumbnailUrlSnapshot": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "ocopStarRatingSnapshot": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "ocopCertificateNoSnapshot": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "weightGramsSnapshot": {
+                        "type": "integer"
+                      },
+                      "unitPriceMinor": {
+                        "type": "number"
+                      },
+                      "originalUnitPriceMinor": {
+                        "type": "number"
+                      },
+                      "isFlashSaleApplied": {
+                        "type": "boolean"
+                      },
+                      "quantity": {
+                        "type": "integer"
+                      },
+                      "lineTotalMinor": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "productId",
+                      "variantId",
+                      "productNameSnapshot",
+                      "productSlugSnapshot",
+                      "variantNameSnapshot",
+                      "skuSnapshot",
+                      "unitLabelSnapshot",
+                      "thumbnailUrlSnapshot",
+                      "ocopStarRatingSnapshot",
+                      "ocopCertificateNoSnapshot",
+                      "weightGramsSnapshot",
+                      "unitPriceMinor",
+                      "originalUnitPriceMinor",
+                      "isFlashSaleApplied",
+                      "quantity",
+                      "lineTotalMinor"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "subOrderCode",
+                "vendorId",
+                "vendorName",
+                "vendorSlug",
+                "packageIndex",
+                "status",
+                "escrowStatus",
+                "rawSubtotalMinor",
+                "vendorVoucherCodeSnapshot",
+                "vendorDiscountMinor",
+                "subOrderValueMinor",
+                "platformDiscountAllocatedMinor",
+                "shippingFeeMinor",
+                "shippingDiscountAllocatedMinor",
+                "payableMinor",
+                "commissionRateBps",
+                "commissionAmountMinor",
+                "vendorNetEarningMinor",
+                "totalWeightGrams",
+                "confirmByAt",
+                "deliveredAt",
+                "completedAt",
+                "items"
+              ]
+            }
+          },
+          "stateHistory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "entityType": {
+                  "type": "string",
+                  "enum": [
+                    "MASTER_ORDER",
+                    "SUB_ORDER",
+                    "PAYMENT",
+                    "ESCROW"
+                  ]
+                },
+                "subOrderId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "fromStatus": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "toStatus": {
+                  "type": "string"
+                },
+                "actorType": {
+                  "type": "string",
+                  "enum": [
+                    "BUYER",
+                    "VENDOR",
+                    "ADMIN",
+                    "SYSTEM_WEBHOOK",
+                    "SYSTEM_CRON"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "entityType",
+                "subOrderId",
+                "fromStatus",
+                "toStatus",
+                "actorType",
+                "reason",
+                "createdAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "orderCode",
+          "numericOrderCode",
+          "status",
+          "selectedPaymentMethod",
+          "merchandiseSubtotalMinor",
+          "shippingTotalMinor",
+          "vendorDiscountTotalMinor",
+          "platformDiscountTotalMinor",
+          "shippingDiscountTotalMinor",
+          "totalDiscountMinor",
+          "grandTotalMinor",
+          "currency",
+          "appliedPlatformVoucherCodeSnapshot",
+          "deliveryAddressSnapshot",
+          "buyerNote",
+          "expiresAt",
+          "paidAt",
+          "cancelledAt",
+          "cancelReason",
+          "completedAt",
+          "createdAt",
+          "activePayment",
+          "subOrders",
+          "stateHistory"
+        ]
+      },
+      "OrderListItemResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PAID",
+              "PROCESSING",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "selectedPaymentMethod": {
+            "type": "string",
+            "enum": [
+              "VIETQR",
+              "VNPAY",
+              "MOMO",
+              "ZALOPAY"
+            ]
+          },
+          "grandTotalMinor": {
+            "type": "number"
+          },
+          "subOrderCount": {
+            "type": "integer"
+          },
+          "totalItemQuantity": {
+            "type": "integer"
+          },
+          "firstItemThumbnailUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "firstItemProductName": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "orderCode",
+          "status",
+          "selectedPaymentMethod",
+          "grandTotalMinor",
+          "subOrderCount",
+          "totalItemQuantity",
+          "firstItemThumbnailUrl",
+          "firstItemProductName",
+          "expiresAt",
+          "paidAt",
+          "createdAt"
+        ]
+      },
+      "SwitchPaymentMethodDto": {
+        "type": "object",
+        "properties": {
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "VIETQR",
+              "VNPAY",
+              "MOMO",
+              "ZALOPAY"
+            ]
+          }
+        },
+        "required": [
+          "paymentMethod"
+        ]
+      },
+      "CancelOrderDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        }
+      },
+      "OrderStatementDisputeResponseDto": {
+        "type": "object",
+        "properties": {
+          "orderCode": {
+            "type": "string"
+          },
+          "orderStatus": {
+            "type": "string"
+          },
+          "grandTotalMinor": {
+            "type": "number"
+          },
+          "ledgerIntegrityVerified": {
+            "type": "boolean"
+          },
+          "totalLedgerEntries": {
+            "type": "integer"
+          },
+          "ledgerEntries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sequenceNo": {
+                  "type": "integer"
+                },
+                "transactionRef": {
+                  "type": "string"
+                },
+                "entryType": {
+                  "type": "string",
+                  "enum": [
+                    "PAYMENT_IN_ESCROW",
+                    "ESCROW_RELEASE_TO_VENDOR",
+                    "PLATFORM_COMMISSION",
+                    "VOUCHER_SUBSIDY",
+                    "SHIPPING_CLEARING",
+                    "REFUND_OUT",
+                    "PAYOUT_OUT"
+                  ]
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "DEBIT",
+                    "CREDIT"
+                  ]
+                },
+                "accountBucket": {
+                  "type": "string",
+                  "enum": [
+                    "PLATFORM_ESCROW",
+                    "VENDOR_PAYABLE",
+                    "PLATFORM_REVENUE",
+                    "PLATFORM_PROMOTION_EXPENSE",
+                    "PLATFORM_SHIPPING_CLEARING",
+                    "CUSTOMER_REFUND"
+                  ]
+                },
+                "amountMinor": {
+                  "type": "number"
+                },
+                "balanceBeforeMinor": {
+                  "type": "number"
+                },
+                "balanceAfterMinor": {
+                  "type": "number"
+                },
+                "provider": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "providerTxnId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "bankReferenceCode": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "counterpartySnapshot": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "nullable": true
+                },
+                "description": {
+                  "type": "string"
+                },
+                "prevEntryHash": {
+                  "type": "string"
+                },
+                "entryHash": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "sequenceNo",
+                "transactionRef",
+                "entryType",
+                "direction",
+                "accountBucket",
+                "amountMinor",
+                "balanceBeforeMinor",
+                "balanceAfterMinor",
+                "provider",
+                "providerTxnId",
+                "bankReferenceCode",
+                "counterpartySnapshot",
+                "description",
+                "prevEntryHash",
+                "entryHash",
+                "createdAt"
+              ]
+            }
+          },
+          "stateTimeline": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "entityType": {
+                  "type": "string",
+                  "enum": [
+                    "MASTER_ORDER",
+                    "SUB_ORDER",
+                    "PAYMENT",
+                    "ESCROW"
+                  ]
+                },
+                "subOrderId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "fromStatus": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "toStatus": {
+                  "type": "string"
+                },
+                "actorType": {
+                  "type": "string",
+                  "enum": [
+                    "BUYER",
+                    "VENDOR",
+                    "ADMIN",
+                    "SYSTEM_WEBHOOK",
+                    "SYSTEM_CRON"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "entityType",
+                "subOrderId",
+                "fromStatus",
+                "toStatus",
+                "actorType",
+                "reason",
+                "createdAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "orderCode",
+          "orderStatus",
+          "grandTotalMinor",
+          "ledgerIntegrityVerified",
+          "totalLedgerEntries",
+          "ledgerEntries",
+          "stateTimeline"
+        ]
+      },
       "PublicBannersResponseDto": {
         "type": "object",
         "properties": {
@@ -70336,6 +71621,14 @@
                 "priceMinor": {
                   "type": "number"
                 },
+                "originalPriceMinor": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
                 "currencyCode": {
                   "type": "string"
                 },
@@ -70352,6 +71645,12 @@
                 },
                 "ratingCount": {
                   "type": "number"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -70533,6 +71832,14 @@
               "priceMinor": {
                 "type": "number"
               },
+              "originalPriceMinor": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {}
+                ]
+              },
               "currencyCode": {
                 "type": "string"
               },
@@ -70549,6 +71856,12 @@
               },
               "ratingCount": {
                 "type": "number"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "description": {
                 "type": "string"
@@ -73557,6 +74870,14 @@
                 "priceMinor": {
                   "type": "number"
                 },
+                "originalPriceMinor": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
                 "currencyCode": {
                   "type": "string"
                 },
@@ -73573,6 +74894,12 @@
                 },
                 "ratingCount": {
                   "type": "number"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -74145,8 +75472,7 @@
             "type": "string"
           },
           "vendorId": {
-            "type": "string",
-            "format": "uuid"
+            "type": "string"
           },
           "vendorName": {
             "type": "string"

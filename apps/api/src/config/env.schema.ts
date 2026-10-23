@@ -126,6 +126,33 @@ export const envSchema = z
       (value) => (value === '' ? undefined : value),
       z.string().url().optional(),
     ),
+    // PayOS Payment Gateway
+    PAYOS_CLIENT_ID: z.string().optional(),
+    PAYOS_API_KEY: z.string().optional(),
+    PAYOS_CHECKSUM_KEY: z.string().optional(),
+    PAYOS_API_BASE_URL: z.string().url().default('https://api-merchant.payos.vn'),
+    PAYOS_BANK_BIN: z.string().default('970422'),
+    PAYOS_BANK_NAME: z.string().default('MBBank'),
+    PAYOS_ACCOUNT_NUMBER: z.string().default('1234567890'),
+    PAYOS_ACCOUNT_HOLDER_NAME: z.string().default('OCOPIFY'),
+
+    // VNPay Payment Gateway
+    VNPAY_TMN_CODE: z.string().optional(),
+    VNPAY_HASH_SECRET: z.string().optional(),
+    VNPAY_PAYMENT_URL: z
+      .string()
+      .url()
+      .default('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'),
+    VNPAY_API_URL: z
+      .string()
+      .url()
+      .default('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction'),
+
+    // ZaloPay Payment Gateway
+    ZALOPAY_APP_ID: z.string().optional(),
+    ZALOPAY_KEY1: z.string().optional(),
+    ZALOPAY_KEY2: z.string().optional(),
+    ZALOPAY_API_URL: z.string().url().default('https://sb-openapi.zalopay.vn'),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

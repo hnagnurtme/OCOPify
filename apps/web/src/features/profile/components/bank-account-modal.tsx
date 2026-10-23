@@ -68,15 +68,15 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
   };
 
   return (
-    <div className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="border-border rounded-overlay shadow-overlay w-full max-w-lg border bg-white p-6 sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="border-border/80 w-full max-w-lg rounded-xl border bg-white p-6 shadow-xl sm:p-7">
         {/* Header */}
-        <div className="border-border flex items-center justify-between border-b pb-4">
-          <h2 className="text-foreground text-heading font-bold">{t('banks.modalAddBankTitle')}</h2>
+        <div className="border-border/40 flex items-center justify-between border-b pb-4">
+          <h2 className="text-foreground text-lg font-bold">{t('banks.modalAddBankTitle')}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground rounded-surface hover:bg-muted p-1"
+            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
           >
             <X className="size-5" />
           </button>
@@ -85,7 +85,7 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.bankLabel')}
             </label>
             <select
@@ -94,7 +94,7 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
               onChange={(e) => {
                 setBankCode(e.target.value);
               }}
-              className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border bg-white px-3.5 py-2 outline-none transition-colors focus:ring-1"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             >
               <option value="">{t('banks.selectBank')}</option>
               {POPULAR_BANKS.map((b) => (
@@ -106,7 +106,7 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
           </div>
 
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.accountNumberLabel')}
             </label>
             <input
@@ -117,12 +117,12 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
                 setAccountNumber(e.target.value);
               }}
               placeholder={t('banks.accountNumberPlaceholder')}
-              className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
           </div>
 
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.accountHolderLabel')}
             </label>
             <input
@@ -133,15 +133,15 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
                 setAccountHolderName(e.target.value.toUpperCase());
               }}
               placeholder={t('banks.accountHolderPlaceholder')}
-              className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
-            <p className="text-label text-terracotta mt-1 font-normal">
+            <p className="mt-1 text-xs font-normal text-amber-600">
               {t('banks.accountHolderNote')}
             </p>
           </div>
 
           <div>
-            <label className="text-label text-foreground-secondary mb-1.5 block font-semibold">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.branchLabel')}
             </label>
             <input
@@ -151,22 +151,22 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
                 setBranchName(e.target.value);
               }}
               placeholder={t('banks.branchPlaceholder')}
-              className="rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
           </div>
 
-          <div className="border-border flex items-center justify-end gap-3 border-t pt-4">
+          <div className="border-border/40 flex items-center justify-end gap-3 border-t pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-control border-border-strong text-body text-foreground-secondary hover:bg-muted border px-6 py-2 font-medium"
+              className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border px-6 py-2.5 text-sm font-medium transition-colors"
             >
               {t('banks.back')}
             </button>
             <button
               type="submit"
               disabled={addBankMutation.isPending}
-              className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover px-6 py-2 font-medium transition-colors disabled:opacity-50"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
             >
               {addBankMutation.isPending ? '...' : t('banks.finish')}
             </button>

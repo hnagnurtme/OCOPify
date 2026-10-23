@@ -1,4 +1,4 @@
-import { Store, Ticket, Truck } from 'lucide-react';
+import { Package, Store, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -9,6 +9,19 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/ui';
 
 type VoucherTab = 'ALL' | 'PLATFORM' | 'VENDOR';
+
+function formatVoucherExpiry(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = String(d.getFullYear());
+    return `${day}.${month}.${year}`;
+  } catch {
+    return dateStr;
+  }
+}
 
 export function ProfileVouchersPage() {
   const { t } = useTranslation('profile');
@@ -35,31 +48,28 @@ export function ProfileVouchersPage() {
   const getVoucherTheme = (voucher: UserVoucherItem) => {
     if (voucher.voucherType === 'FREESHIP') {
       return {
-        bg: 'bg-primary',
-        text: 'text-primary',
-        border: 'border-primary-light',
-        lightBg: 'bg-primary-subtle',
-        icon: <Truck className="size-6 text-white" />,
+        bg: 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8]',
+        text: 'text-[#2563EB]',
+        icon: <Package className="h-6 w-6 text-white" />,
         tag: 'Freeship',
+        subtag: null,
       };
     }
     if (voucher.voucherType === 'VENDOR') {
       return {
-        bg: 'bg-warning',
-        text: 'text-warning',
-        border: 'border-warning-border',
-        lightBg: 'bg-warning-light',
-        icon: <Store className="size-6 text-white" />,
-        tag: voucher.vendorName ?? 'HTX',
+        bg: 'bg-gradient-to-br from-[#F97316] to-[#EA580C]',
+        text: 'text-[#EA580C]',
+        icon: <Store className="h-6 w-6 text-white" />,
+        tag: voucher.vendorName ?? 'Gian hàng HTX',
+        subtag: null,
       };
     }
     return {
-      bg: 'bg-primary',
-      text: 'text-primary',
-      border: 'border-primary-light',
-      lightBg: 'bg-primary-subtle',
-      icon: <Ticket className="size-6 text-white" />,
+      bg: 'bg-gradient-to-br from-[#1E6915] to-[#14532D]',
+      text: 'text-[#166534]',
+      icon: <Ticket className="h-6 w-6 text-white" />,
       tag: 'OCOPify',
+      subtag: 'Toàn Sàn',
     };
   };
 
@@ -67,7 +77,7 @@ export function ProfileVouchersPage() {
     <div>
       {/* 1. Header */}
       <div className="flex items-center justify-between pb-3">
-        <h1 className="text-heading text-foreground font-bold">{t('vouchers.title')}</h1>
+        <h1 className="text-foreground text-xl font-bold">{t('vouchers.title')}</h1>
         <button
           type="button"
           onClick={() => {
@@ -76,14 +86,14 @@ export function ProfileVouchersPage() {
               message: 'Mã voucher được tự động áp dụng tại giỏ hàng khi đạt giá trị tối thiểu',
             });
           }}
-          className="text-body text-muted-foreground transition-colors hover:underline"
+          className="text-muted-foreground text-sm transition-colors hover:underline"
         >
           {t('vouchers.learnMore')}
         </button>
       </div>
 
       {/* 2. Voucher Input Box */}
-      <div className="bg-muted my-4 p-3">
+      <div className="bg-muted/20 my-4 rounded-xl p-3.5">
         <form onSubmit={handleSaveCode} className="flex gap-3">
           <input
             type="text"
@@ -92,12 +102,12 @@ export function ProfileVouchersPage() {
               setVoucherCodeInput(e.target.value.toUpperCase());
             }}
             placeholder={t('vouchers.inputPlaceholder')}
-            className="rounded-inner border-border text-body text-foreground placeholder:text-foreground-disabled focus:border-border-strong flex-1 border bg-white px-4 py-2 uppercase outline-none"
+            className="border-border/80 text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 flex-1 rounded-lg border bg-white px-4 py-2 text-sm uppercase outline-none transition-all focus:ring-1"
           />
           <button
             type="submit"
             disabled={!voucherCodeInput.trim()}
-            className="rounded-inner bg-foreground-disabled text-body text-muted-foreground hover:bg-foreground-disabled px-6 py-2 font-medium transition-colors disabled:opacity-50"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground rounded-lg px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50"
           >
             {t('vouchers.saveBtn')}
           </button>
@@ -105,7 +115,7 @@ export function ProfileVouchersPage() {
       </div>
 
       {/* 3. Tabs */}
-      <div className="border-border flex border-b">
+      <div className="border-border/60 flex border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -116,7 +126,7 @@ export function ProfileVouchersPage() {
             className={cn(
               'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
-                ? 'border-primary text-primary'
+                ? 'border-primary text-primary font-semibold'
                 : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
@@ -128,10 +138,10 @@ export function ProfileVouchersPage() {
       {/* 4. Voucher Tickets Grid */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="rounded-pill border-primary size-8 animate-spin border-2 border-t-transparent" />
+          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
         </div>
       ) : vouchers.length === 0 ? (
-        <div className="text-body text-muted-foreground py-16 text-center">
+        <div className="text-muted-foreground py-16 text-center text-sm">
           {t('vouchers.noVouchers')}
         </div>
       ) : (
@@ -143,51 +153,72 @@ export function ProfileVouchersPage() {
             return (
               <div
                 key={v.id}
-                className="rounded-inner border-border flex items-stretch overflow-hidden border bg-white"
+                className="border-border/70 shadow-2xs hover:border-border-strong hover:shadow-xs relative flex items-stretch overflow-hidden rounded-xl border bg-white transition-all"
               >
                 {/* Left Ticket Stub */}
                 <div
                   className={cn(
-                    'flex w-28 shrink-0 flex-col items-center justify-center p-3 text-center text-white',
+                    'relative flex w-28 shrink-0 select-none flex-col items-center justify-center p-3 text-center text-white sm:w-32',
                     theme.bg,
                   )}
                 >
-                  {theme.icon}
-                  <span className="text-caption mt-1 line-clamp-2 px-1 font-bold leading-tight">
+                  <div className="backdrop-blur-xs shadow-xs flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+                    {theme.icon}
+                  </div>
+                  <span className="drop-shadow-xs mt-2 line-clamp-2 px-1 text-xs font-bold leading-tight">
                     {theme.tag}
                   </span>
+                  {theme.subtag && (
+                    <span className="mt-0.5 text-[10px] font-medium text-white/90">
+                      {theme.subtag}
+                    </span>
+                  )}
+
+                  {/* Dashed ticket separator line */}
+                  <div className="absolute bottom-0 right-0 top-0 border-r-2 border-dashed border-white/40" />
+
+                  {/* Top & bottom circular ticket notches */}
+                  <div className="border-border/60 absolute -right-2 -top-2 h-4 w-4 rounded-full border bg-white" />
+                  <div className="border-border/60 absolute -bottom-2 -right-2 h-4 w-4 rounded-full border bg-white" />
                 </div>
 
                 {/* Ticket Details */}
                 <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-body text-foreground line-clamp-1 font-bold">
-                        {v.title}
-                      </h3>
-                      <span className="border-primary text-caption text-primary rounded border px-1.5 py-0.5">
-                        {t('vouchers.limitedQuantity')}
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-foreground line-clamp-1 text-sm font-bold">{v.title}</h3>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                          v.isExpiringSoon
+                            ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                            : 'border-primary/40 bg-primary-light text-primary',
+                        )}
+                      >
+                        {v.badgeLabel ?? t('vouchers.limitedQuantity')}
                       </span>
                     </div>
                     {v.description && (
-                      <p className="text-label text-muted-foreground mt-1 line-clamp-1">
+                      <p className="text-muted-foreground mt-1 line-clamp-1 text-xs">
                         {v.description}
                       </p>
                     )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2">
-                    <span className="text-label text-foreground-disabled">
+                    <span className="text-muted-foreground text-xs">
                       {v.isExpiringSoon ? (
-                        <span className="text-destructive">Sắp hết hạn: {v.expiresAt}</span>
+                        <span className="text-destructive font-medium">
+                          Sắp hết hạn: {formatVoucherExpiry(v.expiresAt)}
+                        </span>
                       ) : (
-                        <span>Có hiệu lực đến {v.expiresAt}</span>
+                        <span>Có hiệu lực đến {formatVoucherExpiry(v.expiresAt)}</span>
                       )}
                     </span>
 
                     <Link
                       to={destinationUrl}
-                      className="rounded-inner bg-primary text-label text-primary-foreground hover:bg-primary-hover px-4 py-1.5 font-medium transition-colors"
+                      className="bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors active:scale-95"
                     >
                       {t('vouchers.useNow')}
                     </Link>

@@ -22,6 +22,10 @@ const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
 );
 
+const SearchResultsPage = lazy(() =>
+  import('@/features/catalog').then((module) => ({ default: module.SearchResultsPage })),
+);
+
 const LoginPage = lazy(() =>
   import('@/features/auth').then((module) => ({ default: module.LoginPage })),
 );
@@ -138,6 +142,10 @@ const DeliveryPage = lazy(() =>
   import('@/features/cart').then((module) => ({ default: module.DeliveryPage })),
 );
 
+const OrderTrackingPage = lazy(() =>
+  import('@/features/checkout').then((module) => ({ default: module.OrderTrackingPage })),
+);
+
 const UserProfileLayout = lazy(() =>
   import('@/features/profile').then((module) => ({ default: module.UserProfileLayout })),
 );
@@ -177,9 +185,19 @@ export function AppRouter() {
         <Routes>
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/catalog" element={<SearchResultsPage />} />
+          <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<DeliveryPage />} />
           <Route path="/delivery" element={<DeliveryPage />} />
+          <Route
+            path="/orders/:orderCode"
+            element={
+              <RouteGuard>
+                <OrderTrackingPage />
+              </RouteGuard>
+            }
+          />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/vendors/:slug" element={<VendorDetailPage />} />
           <Route

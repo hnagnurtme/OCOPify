@@ -1,5 +1,6 @@
 import { Check, MapPin, Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -86,7 +87,7 @@ export function AddressSelectionModal({
     setIsDefault(false);
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const handleSelectAddress = (addressId: string) => {
     setCartAddressMutation.mutate(addressId, {
@@ -167,8 +168,8 @@ export function AddressSelectionModal({
     );
   };
 
-  return (
-    <div className="backdrop-blur-2xs fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+  return createPortal(
+    <div className="backdrop-blur-2xs fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
       <div className="rounded-overlay border-border shadow-overlay relative flex max-h-[90vh] w-full max-w-lg flex-col border bg-white p-6">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-3">
@@ -500,6 +501,7 @@ export function AddressSelectionModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

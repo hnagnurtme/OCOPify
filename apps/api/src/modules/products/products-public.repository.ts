@@ -102,14 +102,42 @@ export class ProductsPublicRepository {
     if (selectedProductIds) conditions.push(inArray(products.id, selectedProductIds));
 
     if (dto.search) {
-      const searchPattern = `%${dto.search}%`;
-      const searchCondition = or(
-        ilike(products.name, searchPattern),
-        ilike(vendors.displayName, searchPattern),
-        ilike(provinces.name, searchPattern),
+      const trimmed = dto.search.trim();
+      const searchPattern = `%${trimmed}%`;
+      const words = trimmed.split(/\s+/).filter(Boolean);
+
+      // Search full pattern or token-based matching across accented and unaccented text
+      const fullPatternCondition = or(
+        sql`unaccent(${products.name}) ILIKE unaccent(${searchPattern})`,
+        sql`unaccent(${vendors.displayName}) ILIKE unaccent(${searchPattern})`,
+        sql`unaccent(${provinces.name}) ILIKE unaccent(${searchPattern})`,
+        sql`unaccent(${categories.name}) ILIKE unaccent(${searchPattern})`,
+        ilike(products.slug, searchPattern),
       );
-      if (searchCondition) {
-        conditions.push(searchCondition);
+
+      if (words.length > 1) {
+        const wordConditions = words.map((w) => {
+          const wp = `%${w}%`;
+          return or(
+            sql`unaccent(${products.name}) ILIKE unaccent(${wp})`,
+            sql`unaccent(${vendors.displayName}) ILIKE unaccent(${wp})`,
+            sql`unaccent(${provinces.name}) ILIKE unaccent(${wp})`,
+            sql`unaccent(${categories.name}) ILIKE unaccent(${wp})`,
+            ilike(products.slug, wp),
+          );
+        });
+
+        const multiWordCondition = and(...wordConditions);
+        if (fullPatternCondition && multiWordCondition) {
+          const combined = or(fullPatternCondition, multiWordCondition);
+          if (combined) {
+            conditions.push(combined);
+          }
+        } else if (fullPatternCondition) {
+          conditions.push(fullPatternCondition);
+        }
+      } else if (fullPatternCondition) {
+        conditions.push(fullPatternCondition);
       }
     }
     if (dto.categorySlug) {
@@ -118,10 +146,14 @@ export class ProductsPublicRepository {
     if (dto.regionCode) {
       conditions.push(eq(regions.code, dto.regionCode));
     }
-    if (dto.provinceCode) {
+    if (dto.provinceCodes && dto.provinceCodes.length > 0) {
+      conditions.push(inArray(provinces.code, dto.provinceCodes));
+    } else if (dto.provinceCode) {
       conditions.push(eq(provinces.code, dto.provinceCode));
     }
-    if (dto.ocopStarRating) {
+    if (dto.ocopStarRatings && dto.ocopStarRatings.length > 0) {
+      conditions.push(inArray(productCertifications.starRating, dto.ocopStarRatings));
+    } else if (dto.ocopStarRating) {
       conditions.push(eq(productCertifications.starRating, dto.ocopStarRating));
     }
     if (dto.isFeatured !== undefined) {
@@ -155,6 +187,8 @@ export class ProductsPublicRepository {
       primarySort = sortOrderFn(productVariants.priceMinor);
     } else if (dto.sortBy === 'featuredOrder') {
       primarySort = sortOrderFn(products.featuredSortOrder);
+    } else if (dto.sortBy === 'ocopRating') {
+      primarySort = sortOrderFn(productCertifications.starRating);
     } else {
       primarySort = sortOrderFn(products.publishedAt);
     }

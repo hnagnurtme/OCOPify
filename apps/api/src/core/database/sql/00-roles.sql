@@ -7,6 +7,8 @@
 --   boilerplate_app      — DML, NOBYPASSRLS. What the running API connects as.
 --   boilerplate_readonly — SELECT. Reporting and replicas.
 
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'boilerplate_owner') THEN

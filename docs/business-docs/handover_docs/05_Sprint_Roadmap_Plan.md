@@ -57,8 +57,8 @@ Một User Story chỉ được kéo sang cột "Done" khi đạt đủ:
 
 - **Tài nguyên tập trung:** Tích hợp API (System Integration).
 - **Danh sách User Story:**
-  - Epic 6 (Payments): US-6.1 (Tích hợp VietQR/MoMo IPN), US-6.2 (Đóng băng Escrow 72h).
-  - Epic 5 (Logistics): US-5.1 (Tạo mã QR ZNS báo đơn), US-5.3 (Cập nhật hành trình Webhook).
+  - Epic 6 (Payments): US-6.1 (Tích hợp VietQR, VNPay, MoMo, ZaloPay & COD thông minh theo Location Matching Engine), US-6.2 (Đóng băng Escrow 72h).
+  - Epic 5 (Logistics): US-5.1 (Tạo mã QR ZNS báo đơn), US-5.3 (Cập nhật hành trình Webhook), US-5.5 (Đối soát bưu cục thu hộ COD).
   - Tích hợp chéo: Khóa tồn kho 15p chờ thanh toán.
 - **Rủi ro chú ý:** Sprint nặng nhất dự án. Cần setup tài khoản Sandbox (GHN, MoMo, Zalo) ngay từ Sprint 1 để sẵn sàng cho Sprint 3. Phải triển khai cơ chế Retry/Idempotency.
 
