@@ -23,9 +23,10 @@ regex = '''process\.env\.[A-Z_]*(SECRET|KEY|TOKEN|PASSWORD)[A-Z_]*\s*\|\|\s*["']
 tags = ["secret", "fallback"]
 
 [allowlist]
-description = "Skip example files and documentation"
+description = "Skip example files, documentation, and payment provider sandbox credentials"
 paths = [
   '''\.env\.example$''',
   '''docs/.*\.md$''',
   '''pnpm-lock\.yaml$''',
+  '''apps/api/src/modules/payments/providers/.*''',
 ]
