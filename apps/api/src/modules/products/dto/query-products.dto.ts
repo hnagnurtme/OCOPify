@@ -23,9 +23,26 @@ export const QueryProductsSchema = z
     categorySlug: z.string().trim().optional(),
     regionCode: z.string().trim().optional(),
     provinceCode: z.string().trim().optional(),
+    provinceCodes: z
+      .union([z.string(), z.array(z.string())])
+      .transform((val) =>
+        (Array.isArray(val) ? val.flatMap((s) => s.split(',')) : val.split(','))
+          .map((s) => s.trim())
+          .filter(Boolean),
+      )
+      .optional(),
     ocopStarRating: z
       .enum(['3', '4', '5'])
       .transform((val) => Number(val) as 3 | 4 | 5)
+      .optional(),
+    ocopStarRatings: z
+      .union([z.string(), z.array(z.string())])
+      .transform((val) => {
+        const arr = Array.isArray(val) ? val.flatMap((s) => s.split(',')) : val.split(',');
+        return arr
+          .map((s) => Number(s.trim()))
+          .filter((n): n is 3 | 4 | 5 => [3, 4, 5].includes(n));
+      })
       .optional(),
     isFeatured: z
       .enum(['true', 'false'])
@@ -33,7 +50,9 @@ export const QueryProductsSchema = z
       .optional(),
     minPriceMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
     maxPriceMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-    sortBy: z.enum(['publishedAt', 'price', 'featuredOrder']).default('publishedAt'),
+    sortBy: z
+      .enum(['publishedAt', 'price', 'featuredOrder', 'ocopRating', 'ratingAverage', 'soldCount'])
+      .default('publishedAt'),
     sortOrder: z.enum(['asc', 'desc']).default('desc'),
   })
   .strict()

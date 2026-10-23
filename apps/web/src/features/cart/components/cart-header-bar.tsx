@@ -1,5 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useClearSelectedItems, useToggleCartSelection } from '@/features/cart/api';
@@ -82,34 +83,39 @@ export function CartHeaderBar({
       </div>
 
       {/* Confirmation Modal */}
-      {isConfirmingClear && (
-        <div className="backdrop-blur-2xs fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="rounded-overlay border-border shadow-overlay w-full max-w-sm border bg-white p-6">
-            <h3 className="text-body text-foreground font-bold">{t('header.confirmClearTitle')}</h3>
-            <p className="text-label text-muted-foreground mt-2 leading-relaxed">
-              {t('header.confirmClear')}
-            </p>
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsConfirmingClear(false);
-                }}
-                className="rounded-overlay border-border text-label text-muted-foreground hover:bg-background border px-4 py-2 font-semibold"
-              >
-                {t('header.cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={executeClear}
-                className="rounded-overlay bg-destructive text-label hover:bg-destructive-hover px-4 py-2 font-bold text-white transition-colors"
-              >
-                {t('header.confirmDelete')}
-              </button>
+      {isConfirmingClear &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="backdrop-blur-2xs fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
+            <div className="rounded-overlay border-border shadow-overlay w-full max-w-sm border bg-white p-6">
+              <h3 className="text-body text-foreground font-bold">
+                {t('header.confirmClearTitle')}
+              </h3>
+              <p className="text-label text-muted-foreground mt-2 leading-relaxed">
+                {t('header.confirmClear')}
+              </p>
+              <div className="mt-5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsConfirmingClear(false);
+                  }}
+                  className="rounded-overlay border-border text-label text-muted-foreground hover:bg-background border px-4 py-2 font-semibold"
+                >
+                  {t('header.cancel')}
+                </button>
+                <button
+                  type="button"
+                  onClick={executeClear}
+                  className="rounded-overlay bg-destructive text-label hover:bg-destructive-hover px-4 py-2 font-bold text-white transition-colors"
+                >
+                  {t('header.confirmDelete')}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

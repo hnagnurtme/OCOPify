@@ -27,6 +27,7 @@
     "prepare": "husky",
     "lint:ui": "node scripts/check-ui-conventions.mjs",
     "lint:dr": "node scripts/check-decision-records.mjs",
+    "zalopay:mock-payment": "tsx scripts/mock-zalopay-payment.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },

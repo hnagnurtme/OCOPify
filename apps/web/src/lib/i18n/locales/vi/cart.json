@@ -170,7 +170,7 @@
   },
   "empty": {
     "title": "Giỏ hàng của bạn đang trống",
-    "description": "Hãy khám phá thêm hàng trăm nông sản, đặc sản OCOP chất lượng cao từ khắp các vùng miền trên cả nước.",
+    "description": "Hãy khám phá thêm hàng trăm sản phẩm OCOP chất lượng cao từ khắp các vùng miền trên cả nước.",
     "cta": "Khám phá đặc sản ngay"
   },
   "delivery": {
@@ -180,48 +180,48 @@
       "delivery": "Thanh toán"
     },
     "paymentMethods": {
-      "title": "Chọn Phương Thức Thanh Toán",
+      "title": "Phương thức thanh toán",
       "vietqr": {
         "title": "Chuyển khoản VietQR",
-        "description": "Nhanh chóng và khuyên dùng"
+        "description": "Quét mã QR từ ứng dụng ngân hàng hoặc ví điện tử"
       },
       "momo": {
         "title": "Ví điện tử MoMo",
-        "description": "Thanh toán qua ứng dụng MoMo"
+        "description": "Thanh toán qua ứng dụng Ví MoMo"
       },
       "zalopay": {
         "title": "Ví điện tử ZaloPay",
-        "description": "Thanh toán bằng ZaloPay QR hoặc ví"
+        "description": "Thanh toán bằng ZaloPay QR hoặc ví điện tử"
       },
       "vnpay": {
-        "title": "Cổng thanh toán VNPay",
-        "description": "Hỗ trợ ứng dụng ngân hàng & Thẻ quét QR"
+        "title": "Cổng thanh toán VNPAY",
+        "description": "Hỗ trợ VNPAY-QR, thẻ ngân hàng & ví"
       },
       "napasAtm": {
-        "title": "Thẻ ATM Nội Địa (Napas)",
-        "description": "Hỗ trợ 40+ ngân hàng nội địa Việt Nam"
+        "title": "Thẻ ATM nội địa (NAPAS)",
+        "description": "Thẻ thanh toán của các ngân hàng Việt Nam"
       },
       "internationalCard": {
-        "title": "Thẻ Quốc Tế (Visa, Mastercard, JCB)",
-        "description": "Phí giao dịch tiêu chuẩn quốc tế"
+        "title": "Thẻ thanh toán quốc tế",
+        "description": "Hỗ trợ Visa, Mastercard, JCB"
       }
     },
     "orderSummary": {
       "title": "Tổng kết đơn hàng",
       "vendorProductCount": "{{count}} sản phẩm",
-      "merchandiseLabel": "Tiền hàng ({{itemCount}} món / {{vendorCount}} HTX)",
+      "merchandiseLabel": "Tiền hàng ({{itemCount}} món / {{vendorCount}} cửa hàng)",
       "shippingLabel": "Phí vận chuyển ({{vendorCount}} kiện)",
       "voucherDiscountLabel": "Giảm giá voucher",
       "totalPayable": "Tổng thanh toán",
       "confirmPayment": "Xác nhận thanh toán",
       "confirmSuccess": "Đã chọn phương thức \"{{method}}\". Tính năng cổng thanh toán sẽ sớm được tích hợp!",
-      "missingAddressError": "Vui lòng chọn địa chỉ nhận nông sản trước khi xác nhận thanh toán."
+      "missingAddressError": "Vui lòng chọn địa chỉ nhận hàng trước khi xác nhận thanh toán."
     },
     "recipient": {
-      "title": "Địa chỉ nhận nông sản",
+      "title": "Địa chỉ nhận hàng",
       "change": "Thay đổi",
       "addAddress": "Chọn địa chỉ nhận hàng",
-      "noAddressWarning": "Bạn chưa chọn địa chỉ nhận nông sản. Vui lòng thêm hoặc chọn địa chỉ để giao hàng."
+      "noAddressWarning": "Bạn chưa chọn địa chỉ nhận hàng. Vui lòng thêm hoặc chọn địa chỉ để giao hàng."
     },
     "noSelectedItems": {
       "title": "Chưa có sản phẩm nào được chọn để thanh toán",

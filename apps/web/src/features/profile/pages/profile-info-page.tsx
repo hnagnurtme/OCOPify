@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { ChevronDown, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -148,9 +148,9 @@ export function ProfileInfoPage() {
   return (
     <div>
       {/* 1. Page Header */}
-      <div className="border-border border-b pb-4">
-        <h1 className="text-heading text-foreground font-bold">{t('info.title')}</h1>
-        <p className="text-body text-muted-foreground mt-1">{t('info.subtitle')}</p>
+      <div className="border-border/40 border-b pb-4">
+        <h1 className="text-foreground text-xl font-bold">{t('info.title')}</h1>
+        <p className="text-muted-foreground mt-1 text-sm">{t('info.subtitle')}</p>
       </div>
 
       {/* 2. Main Content Split: Form on Left, Avatar on Right */}
@@ -159,11 +159,11 @@ export function ProfileInfoPage() {
         <form onSubmit={handleSave} className="flex-1 space-y-6">
           {/* Tên đăng nhập */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
+            <span className="text-muted-foreground w-32 shrink-0 text-sm sm:text-right">
               {t('info.username')}
             </span>
             <div className="sm:pl-6">
-              <span className="text-body text-foreground font-medium">
+              <span className="text-foreground text-sm font-medium">
                 {profile?.username ?? 'user'}
               </span>
             </div>
@@ -173,7 +173,7 @@ export function ProfileInfoPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="fullNameInput"
-              className="text-body text-muted-foreground w-32 shrink-0 sm:text-right"
+              className="text-muted-foreground w-32 shrink-0 text-sm sm:text-right"
             >
               {t('info.name')}
             </label>
@@ -187,18 +187,18 @@ export function ProfileInfoPage() {
                   setFullName(e.target.value);
                 }}
                 placeholder={t('info.namePlaceholder')}
-                className="max-w-field rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full max-w-[380px] rounded-lg border bg-white px-3.5 py-2 text-sm outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
           {/* Email */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
+            <span className="text-muted-foreground w-32 shrink-0 text-sm sm:text-right">
               {t('info.email')}
             </span>
             <div className="sm:pl-6">
-              <span className="text-body text-foreground font-medium">
+              <span className="text-foreground text-sm font-medium">
                 {profile?.maskedEmail ?? profile?.email}
               </span>
             </div>
@@ -208,7 +208,7 @@ export function ProfileInfoPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="phoneNumberInput"
-              className="text-body text-muted-foreground w-32 shrink-0 sm:text-right"
+              className="text-muted-foreground w-32 shrink-0 text-sm sm:text-right"
             >
               {t('info.phone')}
             </label>
@@ -221,18 +221,18 @@ export function ProfileInfoPage() {
                   setPhoneNumber(e.target.value);
                 }}
                 placeholder="VD: 0987654321"
-                className="max-w-field rounded-control border-border text-body text-foreground focus:border-primary focus:ring-ring w-full border px-3.5 py-2 outline-none transition-colors focus:ring-1"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full max-w-[380px] rounded-lg border bg-white px-3.5 py-2 text-sm outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
           {/* Giới tính (Radio) */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
+            <span className="text-muted-foreground w-32 shrink-0 text-sm sm:text-right">
               {t('info.gender')}
             </span>
             <div className="flex items-center gap-6 sm:pl-6">
-              <label className="text-body text-foreground-secondary flex cursor-pointer items-center gap-2">
+              <label className="text-foreground-secondary flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="gender"
@@ -245,7 +245,7 @@ export function ProfileInfoPage() {
                 />
                 <span>{t('info.male')}</span>
               </label>
-              <label className="text-body text-foreground-secondary flex cursor-pointer items-center gap-2">
+              <label className="text-foreground-secondary flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="gender"
@@ -258,7 +258,7 @@ export function ProfileInfoPage() {
                 />
                 <span>{t('info.female')}</span>
               </label>
-              <label className="text-body text-foreground-secondary flex cursor-pointer items-center gap-2">
+              <label className="text-foreground-secondary flex cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="gender"
@@ -274,56 +274,68 @@ export function ProfileInfoPage() {
             </div>
           </div>
 
-          {/* Ngày sinh (3 Selects) */}
+          {/* Ngày sinh (3 Selects với custom chevron & spacing cân đối) */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="text-body text-muted-foreground w-32 shrink-0 sm:text-right">
+            <span className="text-muted-foreground w-32 shrink-0 text-sm sm:text-right">
               {t('info.dob')}
             </span>
             <div className="flex items-center gap-3 sm:pl-6">
-              <select
-                aria-label={t('info.day')}
-                value={day}
-                onChange={(e) => {
-                  setDay(e.target.value);
-                }}
-                className="rounded-control border-border text-body text-foreground focus:border-primary border bg-white px-3 py-2 outline-none transition-colors"
-              >
-                {days.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+              {/* Ngày */}
+              <div className="relative">
+                <select
+                  aria-label={t('info.day')}
+                  value={day}
+                  onChange={(e) => {
+                    setDay(e.target.value);
+                  }}
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 h-10 w-24 cursor-pointer appearance-none rounded-lg border bg-white pl-3.5 pr-8 text-sm outline-none transition-colors focus:ring-1"
+                >
+                  {days.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2" />
+              </div>
 
-              <select
-                aria-label={t('info.month')}
-                value={month}
-                onChange={(e) => {
-                  setMonth(e.target.value);
-                }}
-                className="rounded-control border-border text-body text-foreground focus:border-primary border bg-white px-3 py-2 outline-none transition-colors"
-              >
-                {months.map((m) => (
-                  <option key={m} value={m}>
-                    {t('info.month')} {m}
-                  </option>
-                ))}
-              </select>
+              {/* Tháng */}
+              <div className="relative">
+                <select
+                  aria-label={t('info.month')}
+                  value={month}
+                  onChange={(e) => {
+                    setMonth(e.target.value);
+                  }}
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 h-10 w-32 cursor-pointer appearance-none rounded-lg border bg-white pl-3.5 pr-8 text-sm outline-none transition-colors focus:ring-1"
+                >
+                  {months.map((m) => (
+                    <option key={m} value={m}>
+                      {t('info.month')} {m}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2" />
+              </div>
 
-              <select
-                aria-label={t('info.year')}
-                value={year}
-                onChange={(e) => {
-                  setYear(e.target.value);
-                }}
-                className="rounded-control border-border text-body text-foreground focus:border-primary border bg-white px-3 py-2 outline-none transition-colors"
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+              {/* Năm */}
+              <div className="relative">
+                <select
+                  aria-label={t('info.year')}
+                  value={year}
+                  onChange={(e) => {
+                    setYear(e.target.value);
+                  }}
+                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 h-10 w-28 cursor-pointer appearance-none rounded-lg border bg-white pl-3.5 pr-8 text-sm outline-none transition-colors focus:ring-1"
+                >
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="text-muted-foreground pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2" />
+              </div>
             </div>
           </div>
 
@@ -332,7 +344,8 @@ export function ProfileInfoPage() {
             <button
               type="submit"
               disabled={updateProfileMutation.isPending || uploadAvatarMutation.isPending}
-              className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover px-8 py-2 font-medium transition-colors disabled:opacity-50"
+              className="bg-primary hover:bg-primary-hover rounded-lg px-8 py-2.5 text-sm font-medium text-white transition-colors disabled:opacity-50"
+              style={{ backgroundColor: '#1E4D2B' }}
             >
               {updateProfileMutation.isPending ? t('info.saving') : t('info.save')}
             </button>
@@ -340,8 +353,8 @@ export function ProfileInfoPage() {
         </form>
 
         {/* Right: Avatar Preview & Upload */}
-        <div className="lg:min-w-aside lg:border-border flex flex-col items-center justify-center border-t pt-8 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
-          <div className="rounded-pill border-border bg-muted relative flex size-32 items-center justify-center overflow-hidden border">
+        <div className="border-border/40 lg:border-border/40 flex flex-col items-center justify-center border-t pt-8 lg:min-w-[280px] lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
+          <div className="border-border/60 bg-muted/20 relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border">
             {avatarPreview ? (
               <img
                 src={avatarPreview}
@@ -349,7 +362,7 @@ export function ProfileInfoPage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-display text-primary font-bold">
+              <span className="text-primary text-3xl font-bold">
                 {fullName ? fullName.charAt(0).toUpperCase() : 'U'}
               </span>
             )}
@@ -374,12 +387,12 @@ export function ProfileInfoPage() {
             type="button"
             disabled={uploadAvatarMutation.isPending}
             onClick={() => fileInputRef.current?.click()}
-            className="shadow-2xs rounded-control border-border-strong text-body text-foreground-secondary hover:bg-muted mt-4 border bg-white px-5 py-1.5 font-normal transition-colors disabled:opacity-50"
+            className="border-border text-foreground-secondary shadow-xs hover:bg-muted/40 hover:text-foreground mt-4 rounded-lg border bg-white px-5 py-2 text-sm font-medium transition-colors disabled:opacity-50"
           >
             {uploadAvatarMutation.isPending ? t('info.avatarUploading') : t('info.selectImage')}
           </button>
 
-          <p className="text-label text-foreground-disabled mt-3 whitespace-pre-line text-center leading-relaxed">
+          <p className="text-muted-foreground mt-3 whitespace-pre-line text-center text-xs leading-relaxed">
             {t('info.imageConstraint')}
           </p>
         </div>
