@@ -146,6 +146,16 @@ export const RefundRequestModal: React.FC<RefundRequestModalProps> = ({
           </button>
         </div>
 
+        {/* Banner bảo vệ Escrow */}
+        <div className="rounded-surface border-primary-light bg-primary-subtle text-primary text-caption mt-3.5 flex items-start gap-2.5 border p-3">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+          <div className="text-caption leading-relaxed">
+            <span className="font-bold">Bảo vệ Quỹ Escrow:</span> Số tiền thanh toán của kiện hàng
+            này sẽ được tạm giữ đóng băng an toàn trên hệ thống OCOPify cho đến khi khiếu nại được
+            giải quyết.
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {/* Lý do khiếu nại */}
           <div>

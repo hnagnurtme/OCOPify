@@ -225,7 +225,7 @@ describe('CheckoutService - COD Checkout Flow (TDD)', () => {
         addressId,
         paymentMethod: 'COD',
         buyerNote: 'Giao giờ hành chính',
-        idempotencyKey: 'idemp-test-01-fresh-interregion',
+        idempotencyKey: 'test-idemp-01',
       }),
     ).rejects.toThrow(BadRequestException);
   });
@@ -413,7 +413,7 @@ describe('CheckoutService - COD Checkout Flow (TDD)', () => {
       addressId,
       paymentMethod: 'COD',
       buyerNote: 'Giao hàng cẩn thận',
-      idempotencyKey: 'idemp-test-02-dry-nationwide',
+      idempotencyKey: 'test-idemp-02',
     });
 
     // 1. Kiểm tra Order được tạo với trạng thái PROCESSING ngay (không chờ quét QR hay thanh toán online)

@@ -340,7 +340,7 @@ export function SubOrderPackageCard({
               className="rounded-surface border-primary-light bg-primary-subtle text-caption text-primary inline-flex items-center gap-1 border px-3 py-1.5 font-semibold"
             >
               <CheckCircle2 className="size-3.5" />
-              Đã hoàn tất thanh toán
+              Đã hoàn tất thanh toán cho cửa hàng
             </span>
           )}
         </div>
