@@ -1,21 +1,74 @@
-import { Package, Search, Store } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Package, Search, Star, Store, X } from 'lucide-react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
+import { CancelOrderModal, RefundRequestModal, useConfirmDelivery } from '@/features/checkout';
 import { formatVnd } from '@/features/home';
-import { useUserOrders } from '@/features/profile/api';
+import { USER_ORDERS_QUERY_KEY, useUserOrders } from '@/features/profile/api';
+import { ProductReviewModal } from '@/features/profile/components';
+import type { UserOrderItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/shared/ui';
+import { Button, useToast } from '@/shared/ui';
 
 type OrderTab = 'ALL' | 'PENDING_PAYMENT' | 'SHIPPING' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED';
 
 export function ProfileOrdersPage() {
   const { t } = useTranslation('profile');
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<OrderTab>('ALL');
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const confirmDeliveryMutation = useConfirmDelivery();
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs: OrderTab[] = [
+    'ALL',
+    'PENDING_PAYMENT',
+    'SHIPPING',
+    'DELIVERING',
+    'COMPLETED',
+    'CANCELLED',
+  ];
+  const tabParam = searchParams.get('tab') as OrderTab | null;
+  const activeTab: OrderTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
+
+  const handleTabChange = (tab: OrderTab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'ALL') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedOrderToConfirm, setSelectedOrderToConfirm] = useState<UserOrderItem | null>(null);
+  const [selectedOrderToRefund, setSelectedOrderToRefund] = useState<UserOrderItem | null>(null);
+  const [selectedProductToReview, setSelectedProductToReview] = useState<{
+    productId: string;
+    productName: string;
+    thumbnailUrl?: string | null | undefined;
+    orderCode: string;
+    initialRating?: number | undefined;
+    initialContent?: string | undefined;
+    isEditMode?: boolean | undefined;
+  } | null>(null);
+  const [locallyReviewedProductIds, setLocallyReviewedProductIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const [orderToCancel, setOrderToCancel] = useState<{
+    orderCode: string;
+    isConfirmedOrPacking: boolean;
+  } | null>(null);
 
   const { data: orders = [], isLoading } = useUserOrders(activeTab, searchQuery);
 
@@ -33,6 +86,33 @@ export function ProfileOrdersPage() {
     setSearchQuery(searchInput.trim());
   };
 
+  const handleConfirmReceived = () => {
+    if (!selectedOrderToConfirm) return;
+    if (selectedOrderToConfirm.subOrderId) {
+      confirmDeliveryMutation.mutate(selectedOrderToConfirm.subOrderId, {
+        onSuccess: () => {
+          showToast({
+            type: 'success',
+            message: `Xác nhận đã nhận hàng thành công! Giao dịch hoàn tất.`,
+          });
+          void queryClient.invalidateQueries({ queryKey: USER_ORDERS_QUERY_KEY });
+          void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+          setSelectedOrderToConfirm(null);
+        },
+        onError: (err) => {
+          showToast({
+            type: 'error',
+            message: err.message || 'Không thể xác nhận nhận hàng lúc này.',
+          });
+        },
+      });
+    } else {
+      const targetCode = selectedOrderToConfirm.orderCode;
+      setSelectedOrderToConfirm(null);
+      void navigate(`/orders/${targetCode}`);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* 1. Thanh Tabs trạng thái */}
@@ -42,7 +122,7 @@ export function ProfileOrdersPage() {
             key={tab.key}
             type="button"
             onClick={() => {
-              setActiveTab(tab.key);
+              handleTabChange(tab.key);
             }}
             className={cn(
               'min-w-[100px] flex-1 whitespace-nowrap border-b-2 py-3 text-center text-sm transition-colors',
@@ -157,6 +237,45 @@ export function ProfileOrdersPage() {
                           </p>
                         )}
                         <p className="text-muted-foreground mt-1 text-xs">x{item.quantity}</p>
+
+                        {order.status === 'COMPLETED' &&
+                          (() => {
+                            const isReviewed = item.hasReviewed
+                              ? true
+                              : locallyReviewedProductIds.has(item.id);
+                            return (
+                              <button
+                                type="button"
+                                data-testid={`review-product-btn-${item.id}`}
+                                onClick={() => {
+                                  setSelectedProductToReview({
+                                    productId: item.id,
+                                    productName: item.name,
+                                    thumbnailUrl: item.thumbnailUrl,
+                                    orderCode: order.orderCode,
+                                    initialRating: item.userRating,
+                                    initialContent: item.userReviewContent,
+                                    isEditMode: isReviewed,
+                                  });
+                                }}
+                                className={cn(
+                                  'rounded-surface text-caption mt-2 inline-flex items-center gap-1 border px-2.5 py-1 font-semibold transition-colors',
+                                  isReviewed
+                                    ? 'border-primary-light bg-primary-subtle text-primary hover:bg-primary-light/50'
+                                    : 'border-warning-border bg-warning-light text-warning hover:bg-warning-light/70',
+                                )}
+                              >
+                                <Star className="fill-ocop-star text-ocop-star size-3" />
+                                <span>
+                                  {isReviewed
+                                    ? item.userRating
+                                      ? `Sửa đánh giá (${String(item.userRating)}★)`
+                                      : 'Sửa đánh giá'
+                                    : 'Đánh giá sản phẩm'}
+                                </span>
+                              </button>
+                            );
+                          })()}
                       </div>
                     </div>
 
@@ -203,30 +322,79 @@ export function ProfileOrdersPage() {
                     {t('orders.contactSeller') || 'Liên hệ Người bán'}
                   </button>
 
+                  {/* Nút Hủy đơn hàng hoặc Yêu cầu hủy đơn */}
+                  {order.status === 'PENDING_PAYMENT' ||
+                  (order.status === 'PROCESSING' &&
+                    order.statusLabel === 'CHỜ CỬA HÀNG XÁC NHẬN') ? (
+                    <button
+                      type="button"
+                      data-testid={`cancel-order-btn-${order.orderCode}`}
+                      onClick={() => {
+                        setOrderToCancel({
+                          orderCode: order.orderCode,
+                          isConfirmedOrPacking: false,
+                        });
+                      }}
+                      className="rounded-surface border-border bg-card text-foreground-secondary hover:text-destructive hover:border-destructive-border hover:bg-destructive-light/40 border px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
+                    >
+                      Hủy đơn hàng
+                    </button>
+                  ) : order.status === 'PROCESSING' &&
+                    order.statusLabel === 'ĐANG CHUẨN BỊ HÀNG' ? (
+                    <button
+                      type="button"
+                      data-testid={`request-cancel-order-btn-${order.orderCode}`}
+                      onClick={() => {
+                        setOrderToCancel({
+                          orderCode: order.orderCode,
+                          isConfirmedOrPacking: true,
+                        });
+                      }}
+                      className="rounded-surface border-border bg-card text-foreground-secondary hover:text-warning hover:border-warning-border hover:bg-warning-light/40 border px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
+                    >
+                      Yêu cầu hủy
+                    </button>
+                  ) : null}
+
                   {order.status === 'PENDING_PAYMENT' ? (
                     <Link
                       to={`/orders/${order.orderCode}`}
-                      className="bg-primary hover:bg-primary-hover rounded-lg px-5 py-2 text-xs font-medium text-white transition-colors sm:text-sm"
+                      className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground px-5 py-2 text-xs font-medium transition-colors sm:text-sm"
                     >
                       Thanh toán ngay
                     </Link>
-                  ) : order.status === 'DELIVERING' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        showToast({
-                          type: 'success',
-                          message: 'Xác nhận đã nhận hàng thành công!',
-                        });
-                      }}
-                      className="bg-primary hover:bg-primary-hover rounded-lg px-5 py-2 text-xs font-medium text-white transition-colors sm:text-sm"
-                    >
-                      {t('orders.receivedOrder') || 'Đã Nhận Được Hàng'}
-                    </button>
+                  ) : order.status === 'DELIVERED' ? (
+                    <>
+                      <button
+                        type="button"
+                        data-testid={`request-refund-btn-${order.orderCode}`}
+                        onClick={() => {
+                          setSelectedOrderToRefund(order);
+                        }}
+                        className="rounded-surface border-border bg-card text-foreground-secondary hover:text-destructive hover:border-destructive-border hover:bg-destructive-light/40 border px-3.5 py-2 text-xs font-medium transition-colors sm:text-sm"
+                      >
+                        Trả hàng/Hoàn tiền
+                      </button>
+                      <Link
+                        to={`/orders/${order.orderCode}`}
+                        className="border-border text-foreground-secondary hover:bg-muted/50 hover:text-foreground rounded-surface bg-card border px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
+                      >
+                        Xem chi tiết
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedOrderToConfirm(order);
+                        }}
+                        className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground px-5 py-2 text-xs font-medium transition-colors sm:text-sm"
+                      >
+                        {t('orders.receivedOrder') || 'Đã Nhận Được Hàng'}
+                      </button>
+                    </>
                   ) : (
                     <Link
                       to={`/orders/${order.orderCode}`}
-                      className="bg-primary hover:bg-primary-hover rounded-lg px-5 py-2 text-xs font-medium text-white transition-colors sm:text-sm"
+                      className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground px-5 py-2 text-xs font-medium transition-colors sm:text-sm"
                     >
                       Xem chi tiết
                     </Link>
@@ -236,6 +404,124 @@ export function ProfileOrdersPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Modal xác nhận đã nhận hàng (Chuẩn Shopee Escrow) */}
+      {selectedOrderToConfirm &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            data-testid="confirm-received-modal-overlay"
+            className="bg-overlay backdrop-blur-xs animate-in fade-in fixed inset-0 z-[100] flex items-center justify-center p-4 duration-200"
+          >
+            <div className="rounded-overlay border-border bg-card relative z-10 w-full max-w-md border p-6 shadow-2xl">
+              <div className="border-border flex items-center justify-between border-b pb-3.5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="text-primary size-5" />
+                  <h3 className="text-body text-foreground font-bold">Xác nhận đã nhận hàng</h3>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Đóng xác nhận"
+                  onClick={() => {
+                    setSelectedOrderToConfirm(null);
+                  }}
+                  className="rounded-surface text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer p-1 transition-colors"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+
+              <div className="text-label text-foreground-secondary my-5 space-y-2 leading-relaxed">
+                <p>
+                  Bạn xác nhận đã nhận được đầy đủ hàng từ{' '}
+                  <strong className="text-foreground font-bold">
+                    {selectedOrderToConfirm.vendorName}
+                  </strong>{' '}
+                  và hài lòng với sản phẩm?
+                </p>
+              </div>
+
+              <div className="border-border flex items-center justify-end gap-3 border-t pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedOrderToConfirm(null);
+                  }}
+                  disabled={confirmDeliveryMutation.isPending}
+                >
+                  Hủy bỏ
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  data-testid="submit-confirm-received-btn"
+                  onClick={handleConfirmReceived}
+                  disabled={confirmDeliveryMutation.isPending}
+                  isLoading={confirmDeliveryMutation.isPending}
+                >
+                  Xác nhận
+                </Button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Modal Hủy đơn hàng hoặc Gửi yêu cầu hủy */}
+      <CancelOrderModal
+        isOpen={Boolean(orderToCancel)}
+        onClose={() => {
+          setOrderToCancel(null);
+        }}
+        orderCode={orderToCancel?.orderCode ?? ''}
+        isConfirmedOrPacking={orderToCancel?.isConfirmedOrPacking}
+        onSuccess={() => {
+          void queryClient.invalidateQueries({ queryKey: [USER_ORDERS_QUERY_KEY] });
+        }}
+      />
+
+      {/* Modal Yêu cầu Trả hàng / Hoàn tiền */}
+      {selectedOrderToRefund && (
+        <RefundRequestModal
+          isOpen={Boolean(selectedOrderToRefund)}
+          onClose={() => {
+            setSelectedOrderToRefund(null);
+          }}
+          subOrderId={selectedOrderToRefund.subOrderId ?? selectedOrderToRefund.id}
+          subOrderCode={selectedOrderToRefund.orderCode}
+          vendorName={selectedOrderToRefund.vendorName}
+          payableMinor={selectedOrderToRefund.totalPayableMinor}
+          onSuccess={() => {
+            void queryClient.invalidateQueries({ queryKey: [USER_ORDERS_QUERY_KEY] });
+          }}
+        />
+      )}
+
+      {/* Modal Đánh giá sản phẩm OCOP */}
+      {selectedProductToReview && (
+        <ProductReviewModal
+          isOpen={Boolean(selectedProductToReview)}
+          onClose={() => {
+            setSelectedProductToReview(null);
+          }}
+          productId={selectedProductToReview.productId}
+          productName={selectedProductToReview.productName}
+          thumbnailUrl={selectedProductToReview.thumbnailUrl}
+          orderCode={selectedProductToReview.orderCode}
+          initialRating={selectedProductToReview.initialRating}
+          initialContent={selectedProductToReview.initialContent}
+          isEditMode={selectedProductToReview.isEditMode}
+          onSuccess={() => {
+            setLocallyReviewedProductIds((prev) =>
+              new Set(prev).add(selectedProductToReview.productId),
+            );
+            void queryClient.invalidateQueries({ queryKey: [USER_ORDERS_QUERY_KEY] });
+          }}
+        />
       )}
     </div>
   );

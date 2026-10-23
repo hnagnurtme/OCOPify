@@ -1,4 +1,4 @@
-import { ArrowLeft, MapPin, Phone, ShieldCheck, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, MapPin, Phone, ShieldCheck, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
@@ -9,10 +9,10 @@ import {
   useVerifyVnpayReturn,
 } from '@/features/checkout/api';
 import {
+  CancelOrderModal,
+  CodIcon,
   CountdownTimerBanner,
-  EscrowProtectionCard,
   MomoIcon,
-  OrderLedgerStatementModal,
   SubOrderPackageCard,
   VietQrIcon,
   VietQrPaymentModal,
@@ -23,9 +23,17 @@ import { StorefrontFooter, StorefrontHeader, formatVnd } from '@/features/home';
 import { useToast } from '@/shared/ui';
 
 function renderPaymentMethodBadge(method: string) {
+  if (method === 'COD') {
+    return (
+      <span className="rounded-surface border-warning-border bg-warning-light text-caption text-warning inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold">
+        <CodIcon className="h-4 w-4" />
+        <span>Thanh toán COD</span>
+      </span>
+    );
+  }
   if (method === 'VNPAY') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#005BAA]">
+      <span className="rounded-surface border-info-border bg-info-light text-caption text-info inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold">
         <VnpayIcon className="h-4 w-4" />
         <span>Cổng VNPay</span>
       </span>
@@ -33,7 +41,7 @@ function renderPaymentMethodBadge(method: string) {
   }
   if (method === 'VIETQR') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
+      <span className="rounded-surface border-primary-light bg-primary-subtle text-caption text-primary inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold">
         <VietQrIcon className="h-4 w-4" />
         <span>VietQR (Napas 24/7)</span>
       </span>
@@ -41,14 +49,14 @@ function renderPaymentMethodBadge(method: string) {
   }
   if (method === 'MOMO') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-lg border border-pink-200 bg-pink-50 px-2.5 py-1 text-xs font-bold text-[#A50064]">
+      <span className="rounded-surface border-destructive-border bg-destructive-light text-caption text-destructive inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold">
         <MomoIcon className="h-4 w-4" />
         <span>Ví MoMo</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-[#0068FF]">
+    <span className="rounded-surface border-info-border bg-info-light text-caption text-info inline-flex items-center gap-1.5 border px-2.5 py-1 font-bold">
       <ZaloPayIcon className="h-4 w-4" />
       <span>Ví ZaloPay</span>
     </span>
@@ -65,7 +73,7 @@ export function OrderTrackingPage() {
   const { showToast } = useToast();
 
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
-  const [isStatementModalOpen, setIsStatementModalOpen] = useState(false);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [hasProcessedVnpayReturn, setHasProcessedVnpayReturn] = useState(false);
   const [hasProcessedZalopayReturn, setHasProcessedZalopayReturn] = useState(false);
 
@@ -189,7 +197,7 @@ export function OrderTrackingPage() {
       >
         <StorefrontHeader />
         <div className="flex flex-1 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E4D2B] border-t-transparent" />
+          <div className="rounded-pill border-primary size-8 animate-spin border-2 border-t-transparent" />
         </div>
         <StorefrontFooter />
       </div>
@@ -201,13 +209,13 @@ export function OrderTrackingPage() {
       <div data-testid="order-tracking-error" className="bg-background flex min-h-screen flex-col">
         <StorefrontHeader />
         <main className="max-w-storefront mx-auto w-full flex-1 px-4 py-12 text-center">
-          <h2 className="text-xl font-bold text-gray-900">Không tìm thấy đơn hàng</h2>
-          <p className="mt-2 text-sm text-gray-500">
+          <h2 className="text-heading text-foreground font-bold">Không tìm thấy đơn hàng</h2>
+          <p className="text-label text-muted-foreground mt-2">
             {error?.message ?? 'Mã đơn hàng không hợp lệ hoặc bạn không có quyền truy cập.'}
           </p>
           <Link
             to="/profile/orders"
-            className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-[#1E4D2B] px-5 text-sm font-bold text-white hover:bg-[#166534]"
+            className="rounded-surface bg-primary text-label text-primary-foreground hover:bg-primary-hover mt-6 inline-flex h-10 items-center justify-center px-5 font-bold"
           >
             Quay lại danh sách đơn mua
           </Link>
@@ -220,8 +228,17 @@ export function OrderTrackingPage() {
   const isPendingPayment = order.status === 'PENDING_PAYMENT';
   const subOrders = order.subOrders;
 
+  const canCancelDirect =
+    order.status === 'PENDING_PAYMENT' ||
+    (order.status === 'PROCESSING' && subOrders.every((s) => s.status === 'AWAITING_CONFIRMATION'));
+
+  const canRequestCancel =
+    order.status === 'PROCESSING' &&
+    subOrders.some((s) => s.status === 'CONFIRMED' || s.status === 'PACKING') &&
+    !subOrders.some((s) => ['SHIPPING', 'DELIVERED', 'COMPLETED'].includes(s.status));
+
   return (
-    <div data-testid="order-tracking-page" className="flex min-h-screen flex-col bg-[#F8F9FA]">
+    <div data-testid="order-tracking-page" className="bg-background flex min-h-screen flex-col">
       <StorefrontHeader />
 
       <main className="max-w-storefront mx-auto w-full flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -229,12 +246,12 @@ export function OrderTrackingPage() {
         <div className="flex items-center justify-between">
           <Link
             to="/profile/orders"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-[#1E4D2B]"
+            className="text-caption text-muted-foreground hover:text-primary inline-flex items-center gap-1.5 font-semibold transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Quay lại đơn mua
+            <ArrowLeft className="size-4" />
+            Quay lại
           </Link>
-          <span className="text-xs text-gray-400">
+          <span className="text-caption text-muted-foreground">
             Ngày đặt: {new Date(order.createdAt).toLocaleString('vi-VN')}
           </span>
         </div>
@@ -250,28 +267,33 @@ export function OrderTrackingPage() {
         )}
 
         {/* 3. Header trạng thái đơn tổng */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+        <div className="rounded-overlay border-border bg-card shadow-xs flex flex-wrap items-center justify-between gap-4 border p-6">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-xl font-extrabold text-gray-900">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-heading text-foreground font-extrabold">
                 Chi tiết đơn hàng #{order.orderCode}
               </h1>
               <span
                 data-testid="order-status-badge"
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                className={`rounded-pill text-caption inline-flex items-center gap-1.5 border px-3 py-1 font-bold ${
                   order.status === 'PAID'
-                    ? 'border-emerald-200/70 bg-emerald-50 text-emerald-800'
+                    ? 'border-primary-light bg-primary-subtle text-primary'
                     : order.status === 'PROCESSING'
-                      ? 'border-sky-200/70 bg-sky-50 text-sky-800'
+                      ? 'border-info-border bg-info-light text-info'
                       : order.status === 'COMPLETED'
-                        ? 'border-slate-200/70 bg-slate-100 text-slate-800'
-                        : order.status === 'CANCELLED'
-                          ? 'border-red-200/70 bg-red-50 text-red-800'
-                          : 'border-amber-200/70 bg-amber-50 text-amber-800'
+                        ? 'border-border bg-muted text-foreground'
+                        : order.status === 'PARTIALLY_COMPLETED'
+                          ? 'border-info-border bg-info-light text-info'
+                          : order.status === 'CANCELLED'
+                            ? 'border-destructive-border bg-destructive-light text-destructive'
+                            : 'border-warning-border bg-warning-light text-warning'
                 }`}
               >
-                {(order.status === 'PAID' || order.status === 'PROCESSING') && (
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                {(order.status === 'PAID' ||
+                  order.status === 'PROCESSING' ||
+                  order.status === 'COMPLETED' ||
+                  order.status === 'PARTIALLY_COMPLETED') && (
+                  <ShieldCheck className="text-primary size-3.5" />
                 )}
                 {order.status === 'PAID'
                   ? 'ĐÃ THANH TOÁN'
@@ -279,21 +301,18 @@ export function OrderTrackingPage() {
                     ? 'CỬA HÀNG ĐANG XỬ LÝ & ĐÓNG GÓI'
                     : order.status === 'COMPLETED'
                       ? 'HOÀN TẤT ĐƠN HÀNG'
-                      : order.status === 'CANCELLED'
-                        ? 'ĐÃ HỦY ĐƠN HÀNG'
-                        : 'CHỜ THANH TOÁN (GIỮ KHO 15P)'}
+                      : order.status === 'PARTIALLY_COMPLETED'
+                        ? 'GIAO THÀNH CÔNG MỘT PHẦN'
+                        : order.status === 'CANCELLED'
+                          ? 'ĐÃ HỦY ĐƠN HÀNG'
+                          : 'CHỜ THANH TOÁN (GIỮ KHO 15P)'}
               </span>
             </div>
-            <p className="mt-1 text-xs text-gray-500">
-              Đơn hàng gồm{' '}
-              <strong className="font-semibold text-gray-900">{subOrders.length} kiện hàng</strong>{' '}
-              từ {subOrders.length} cửa hàng khác nhau và được vận chuyển độc lập.
-            </p>
           </div>
 
-          {isPendingPayment && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              {order.selectedPaymentMethod === 'ZALOPAY' ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isPendingPayment &&
+              (order.selectedPaymentMethod === 'ZALOPAY' ? (
                 <>
                   <button
                     type="button"
@@ -323,9 +342,9 @@ export function OrderTrackingPage() {
                         );
                       }
                     }}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0068FF] to-[#0052cc] px-6 text-sm font-bold text-white shadow-sm transition-all hover:from-[#0052cc] hover:to-[#003d99]"
+                    className="rounded-surface text-label shadow-xs inline-flex h-10 items-center justify-center gap-2 bg-gradient-to-r from-[#0068FF] to-[#0052cc] px-5 font-bold text-white transition-all hover:from-[#0052cc] hover:to-[#003d99]"
                   >
-                    <ZaloPayIcon className="h-5 w-5 rounded" />
+                    <ZaloPayIcon className="size-4.5 rounded" />
                     Thanh toán qua ZaloPay ngay
                   </button>
                   <button
@@ -334,31 +353,24 @@ export function OrderTrackingPage() {
                     disabled={verifyPaymentMutation.isPending}
                     onClick={() => {
                       verifyPaymentMutation.mutate(order.orderCode, {
-                        onSuccess: (updated) => {
-                          if (updated.status === 'PAID') {
-                            showToast({
-                              type: 'success',
-                              message: 'Đơn hàng đã được xác nhận thanh toán thành công!',
-                            });
-                          } else {
-                            showToast({
-                              type: 'info',
-                              message: 'Đơn hàng vẫn đang chờ thanh toán từ ZaloPay.',
-                            });
-                          }
+                        onSuccess: () => {
+                          showToast({
+                            type: 'success',
+                            message: 'Đã xác thực giao dịch thành công!',
+                          });
                           void refetch();
                         },
                         onError: (err) => {
                           showToast({
                             type: 'error',
-                            message: err.message || 'Không thể tra cứu trạng thái thanh toán.',
+                            message: err.message || 'Chưa nhận được xác nhận thanh toán.',
                           });
                         },
                       });
                     }}
-                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50/70 px-4 text-xs font-bold text-[#0068FF] transition-colors hover:bg-sky-100"
+                    className="rounded-surface border-border bg-card text-label text-foreground-secondary hover:bg-muted/50 shadow-2xs inline-flex h-10 items-center justify-center gap-2 border px-4 font-semibold transition-colors"
                   >
-                    Kiểm tra kết quả thanh toán
+                    Kiểm tra thanh toán
                   </button>
                   <button
                     type="button"
@@ -371,9 +383,9 @@ export function OrderTrackingPage() {
                           onSuccess: () => {
                             showToast({
                               type: 'success',
-                              message: 'Đã đổi phương thức sang Quét mã VietQR!',
+                              message: 'Đã đổi sang phương thức VietQR.',
                             });
-                            setIsQrModalOpen(true);
+                            void refetch();
                           },
                           onError: (err) => {
                             showToast({
@@ -384,75 +396,9 @@ export function OrderTrackingPage() {
                         },
                       );
                     }}
-                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50/70 px-4 text-xs font-bold text-[#1E4D2B] transition-colors hover:bg-emerald-100"
+                    className="rounded-surface border-primary-light bg-primary-subtle text-label text-primary hover:bg-primary-light/50 shadow-2xs inline-flex h-10 items-center justify-center gap-2 border px-4 font-bold transition-colors"
                   >
-                    <VietQrIcon className="h-4 w-4" />
-                    Đổi sang VietQR
-                  </button>
-                </>
-              ) : order.selectedPaymentMethod === 'VNPAY' ||
-                order.activePayment?.nextAction?.type === 'REDIRECT' ? (
-                <>
-                  <button
-                    type="button"
-                    data-testid="pay-vnpay-btn"
-                    disabled={switchPaymentMutation.isPending}
-                    onClick={() => {
-                      const next = order.activePayment?.nextAction;
-                      if (next?.type === 'REDIRECT' && next.redirectUrl) {
-                        window.location.assign(next.redirectUrl);
-                      } else {
-                        switchPaymentMutation.mutate(
-                          { orderCode: order.orderCode, body: { paymentMethod: 'VNPAY' } },
-                          {
-                            onSuccess: (switchedOrder) => {
-                              const newNext = switchedOrder.activePayment?.nextAction;
-                              if (newNext?.type === 'REDIRECT' && newNext.redirectUrl) {
-                                window.location.assign(newNext.redirectUrl);
-                              }
-                            },
-                            onError: (err) => {
-                              showToast({
-                                type: 'error',
-                                message: err.message || 'Không thể tạo link thanh toán VNPay.',
-                              });
-                            },
-                          },
-                        );
-                      }
-                    }}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#005BAA] to-[#004885] px-6 text-sm font-bold text-white shadow-sm transition-all hover:from-[#004885] hover:to-[#003766]"
-                  >
-                    <VnpayIcon className="h-5 w-5 rounded" />
-                    Thanh toán qua VNPay ngay
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="switch-to-vietqr-btn"
-                    disabled={switchPaymentMutation.isPending}
-                    onClick={() => {
-                      switchPaymentMutation.mutate(
-                        { orderCode: order.orderCode, body: { paymentMethod: 'VIETQR' } },
-                        {
-                          onSuccess: () => {
-                            showToast({
-                              type: 'success',
-                              message: 'Đã đổi phương thức sang Quét mã VietQR!',
-                            });
-                            setIsQrModalOpen(true);
-                          },
-                          onError: (err) => {
-                            showToast({
-                              type: 'error',
-                              message: err.message || 'Không thể đổi phương thức.',
-                            });
-                          },
-                        },
-                      );
-                    }}
-                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50/70 px-4 text-xs font-bold text-[#1E4D2B] transition-colors hover:bg-emerald-100"
-                  >
-                    <VietQrIcon className="h-4 w-4" />
+                    <VietQrIcon className="size-4" />
                     Đổi sang VietQR
                   </button>
                 </>
@@ -464,9 +410,9 @@ export function OrderTrackingPage() {
                     onClick={() => {
                       setIsQrModalOpen(true);
                     }}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1E4D2B] to-[#166534] px-6 text-sm font-bold text-white shadow-sm transition-all hover:from-[#166534] hover:to-[#14532D]"
+                    className="rounded-surface bg-primary text-label text-primary-foreground shadow-xs hover:bg-primary-hover inline-flex h-10 items-center justify-center gap-2 px-5 font-bold transition-colors"
                   >
-                    <VietQrIcon className="h-5 w-5" />
+                    <VietQrIcon className="size-4.5" />
                     Thanh toán VietQR ngay
                   </button>
                   <button
@@ -496,9 +442,9 @@ export function OrderTrackingPage() {
                         },
                       );
                     }}
-                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-blue-300 bg-blue-50/70 px-4 text-xs font-bold text-[#005BAA] transition-colors hover:bg-blue-100"
+                    className="rounded-surface border-info-border bg-info-light text-label text-info hover:bg-info-200/50 shadow-2xs inline-flex h-10 items-center justify-center gap-2 border px-4 font-bold transition-colors"
                   >
-                    <VnpayIcon className="h-4 w-4" />
+                    <VnpayIcon className="size-4" />
                     Đổi sang VNPay
                   </button>
                   <button
@@ -528,23 +474,46 @@ export function OrderTrackingPage() {
                         },
                       );
                     }}
-                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50/70 px-4 text-xs font-bold text-[#0068FF] transition-colors hover:bg-sky-100"
+                    className="rounded-surface border-info-border bg-info-light text-label text-info hover:bg-info-200/50 shadow-2xs inline-flex h-10 items-center justify-center gap-2 border px-4 font-bold transition-colors"
                   >
-                    <ZaloPayIcon className="h-4 w-4" />
+                    <ZaloPayIcon className="size-4" />
                     Đổi sang ZaloPay
                   </button>
                 </>
-              )}
-            </div>
-          )}
+              ))}
+
+            {/* Nút Hủy đơn hàng hoặc Yêu cầu hủy với viền xám nhạt hài hòa */}
+            {(canCancelDirect || canRequestCancel) && (
+              <button
+                type="button"
+                data-testid="tracking-cancel-order-btn"
+                onClick={() => {
+                  setIsCancelModalOpen(true);
+                }}
+                className="rounded-surface border-border bg-card text-label text-foreground-secondary hover:text-destructive hover:border-destructive-border hover:bg-destructive-light/40 shadow-2xs inline-flex h-10 items-center justify-center gap-1.5 border px-4 font-semibold transition-colors"
+              >
+                {canRequestCancel ? 'Yêu cầu hủy đơn' : 'Hủy đơn hàng'}
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* Thông báo lý do hủy hoặc yêu cầu hủy */}
+        {order.cancelReason && (
+          <div className="rounded-surface border-warning-border bg-warning-light/80 text-label text-warning shadow-xs flex items-start gap-3 border p-4">
+            <AlertCircle className="text-warning mt-0.5 size-4 shrink-0" />
+            <div>
+              <span className="font-bold">Ghi chú hủy / Yêu cầu hủy:</span> {order.cancelReason}
+            </div>
+          </div>
+        )}
 
         {/* 4. Layout 2 cột: Trái (Kiện HTX) - Phải (Thanh toán & Escrow) */}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Cột trái: Lộ trình kiện hàng từng cửa hàng (8 cột desktop) */}
           <div className="space-y-4 lg:col-span-8">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-gray-700">
-              Lộ trình tách đơn theo cửa hàng ({subOrders.length} cửa hàng)
+            <h2 className="text-label text-muted-foreground font-bold uppercase tracking-wider">
+              Lộ trình của đơn hàng ({subOrders.length} cửa hàng)
             </h2>
 
             {subOrders.map((pkg) => (
@@ -552,40 +521,42 @@ export function OrderTrackingPage() {
                 key={pkg.id}
                 packageData={pkg}
                 totalPackages={subOrders.length}
+                orderCode={order.orderCode}
+                orderStatus={order.status}
               />
             ))}
           </div>
 
-          {/* Cột phải: Thông tin Thanh toán, Escrow & Địa chỉ (4 cột desktop) */}
+          {/* Cột phải: Thông tin Thanh toán & Địa chỉ (4 cột desktop) */}
           <div className="space-y-4 lg:col-span-4">
-            {/* Thẻ Bảo vệ Tiền Escrow */}
-            <EscrowProtectionCard amountMinor={order.grandTotalMinor} />
+            {/* Spacer giúp căn chỉnh ngang hàng hoàn hảo với kiện hàng bên trái trên desktop */}
+            <div className="hidden h-[18px] lg:block" aria-hidden="true" />
 
             {/* Thẻ Thông tin Thanh toán */}
-            <div className="space-y-3 rounded-xl border border-slate-100 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-              <h3 className="border-b border-slate-100/80 pb-2 text-sm font-bold text-gray-900">
+            <div className="rounded-overlay border-border bg-card shadow-xs space-y-3 border p-5">
+              <h3 className="border-border text-label text-foreground border-b pb-2 font-bold">
                 Thông tin thanh toán
               </h3>
 
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between py-1 text-gray-500">
+              <div className="text-label space-y-2.5">
+                <div className="text-muted-foreground flex items-center justify-between py-1">
                   <span>Phương thức:</span>
                   {renderPaymentMethodBadge(order.selectedPaymentMethod)}
                 </div>
 
                 {order.activePayment?.statementCounterparty && (
-                  <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 text-[11px]">
-                    <div className="flex items-center justify-between text-slate-500">
+                  <div className="rounded-surface border-border bg-muted/40 text-caption space-y-1.5 border p-2.5">
+                    <div className="text-muted-foreground flex items-center justify-between">
                       <span>Ngân hàng thanh toán:</span>
-                      <span className="font-bold text-slate-800">
+                      <span className="text-foreground font-bold">
                         {order.activePayment.statementCounterparty.counterAccountBankName ??
                           'Ngân hàng'}
                       </span>
                     </div>
                     {order.activePayment.statementCounterparty.bankReferenceCode && (
-                      <div className="flex items-center justify-between text-slate-500">
+                      <div className="text-muted-foreground flex items-center justify-between">
                         <span>Mã giao dịch / Bút toán:</span>
-                        <span className="font-mono font-semibold text-slate-700">
+                        <span className="text-foreground font-mono font-semibold">
                           {order.activePayment.statementCounterparty.bankReferenceCode}
                         </span>
                       </div>
@@ -593,59 +564,51 @@ export function OrderTrackingPage() {
                   </div>
                 )}
 
-                <div className="flex justify-between text-gray-500">
+                <div className="text-muted-foreground flex justify-between">
                   <span>Tiền hàng:</span>
-                  <span>{formatVnd(order.merchandiseSubtotalMinor)}</span>
+                  <span className="text-foreground">
+                    {formatVnd(order.merchandiseSubtotalMinor)}
+                  </span>
                 </div>
 
-                <div className="flex justify-between text-gray-500">
+                <div className="text-muted-foreground flex justify-between">
                   <span>Phí vận chuyển:</span>
-                  <span>{formatVnd(order.shippingTotalMinor)}</span>
+                  <span className="text-foreground">{formatVnd(order.shippingTotalMinor)}</span>
                 </div>
 
                 {order.totalDiscountMinor > 0 && (
-                  <div className="flex justify-between font-medium text-emerald-600">
+                  <div className="text-primary flex justify-between font-medium">
                     <span>Tổng giảm giá voucher:</span>
                     <span>-{formatVnd(order.totalDiscountMinor)}</span>
                   </div>
                 )}
 
-                <div className="flex justify-between border-t border-slate-100/80 pt-2 text-sm font-bold text-gray-900">
+                <div className="border-border text-label text-foreground flex justify-between border-t pt-2 font-bold">
                   <span>Tổng thanh toán:</span>
-                  <span className="text-[#1E4D2B]">{formatVnd(order.grandTotalMinor)}</span>
+                  <span className="text-body text-primary font-bold">
+                    {formatVnd(order.grandTotalMinor)}
+                  </span>
                 </div>
               </div>
-
-              {/* Nút Xem Chi tiết giao dịch & Biên lai */}
-              <button
-                type="button"
-                data-testid="open-statement-modal-btn"
-                onClick={() => {
-                  setIsStatementModalOpen(true);
-                }}
-                className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/70 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-              >
-                Xem chi tiết giao dịch & biên lai
-              </button>
             </div>
 
             {/* Thẻ Địa chỉ nhận nông sản */}
-            <div className="space-y-3 rounded-xl border border-slate-100 bg-white p-5 text-xs shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
-              <h3 className="flex items-center gap-1.5 border-b border-slate-100/80 pb-2 text-sm font-bold text-gray-900">
-                <MapPin className="h-4 w-4 text-[#1E4D2B]" />
+            <div className="rounded-overlay border-border bg-card text-label shadow-xs space-y-3 border p-5">
+              <h3 className="border-border text-label text-foreground flex items-center gap-1.5 border-b pb-2 font-bold">
+                <MapPin className="text-primary size-4" />
                 Địa chỉ nhận hàng
               </h3>
 
-              <div className="space-y-1.5 text-gray-600">
-                <div className="flex items-center gap-2 font-semibold text-gray-900">
-                  <User className="h-3.5 w-3.5 text-gray-400" />
+              <div className="text-foreground-secondary space-y-1.5">
+                <div className="text-foreground flex items-center gap-2 font-semibold">
+                  <User className="text-muted-foreground size-3.5" />
                   <span>{order.deliveryAddressSnapshot.recipientName}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone className="h-3.5 w-3.5 text-gray-400" />
+                  <Phone className="text-muted-foreground size-3.5" />
                   <span>{order.deliveryAddressSnapshot.recipientPhone}</span>
                 </div>
-                <p className="pt-1 leading-relaxed text-gray-700">
+                <p className="text-muted-foreground pt-1 leading-relaxed">
                   {order.deliveryAddressSnapshot.fullAddressText}
                 </p>
               </div>
@@ -669,13 +632,17 @@ export function OrderTrackingPage() {
         />
       )}
 
-      {/* Modal xem sao kê sổ cái đối soát tranh chấp */}
-      <OrderLedgerStatementModal
-        isOpen={isStatementModalOpen}
+      {/* Modal Hủy đơn hàng hoặc Gửi yêu cầu hủy */}
+      <CancelOrderModal
+        isOpen={isCancelModalOpen}
         onClose={() => {
-          setIsStatementModalOpen(false);
+          setIsCancelModalOpen(false);
         }}
         orderCode={order.orderCode}
+        isConfirmedOrPacking={canRequestCancel}
+        onSuccess={() => {
+          void refetch();
+        }}
       />
 
       <StorefrontFooter />

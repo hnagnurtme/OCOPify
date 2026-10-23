@@ -21,6 +21,8 @@ export const CartItemResponseSchema = z.object({
   stockQuantity: z.number().int(),
   lineTotalMinor: z.number(),
   isSelected: z.boolean(),
+  isPerishable: z.boolean().default(false),
+  shelfLifeDays: z.number().nullable().optional(),
   availabilityStatus: z.enum(['AVAILABLE', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'UNAVAILABLE']),
 });
 
@@ -28,6 +30,8 @@ export const SubOrderQuoteSchema = z.object({
   rawSubtotalMinor: z.number(),
   estimatedShippingFeeMinor: z.number(),
   totalWeightGrams: z.number(),
+  isCodEligible: z.boolean().default(true),
+  codIneligibilityReason: z.string().nullable().optional(),
   appliedVendorVoucher: z
     .object({
       id: z.string().uuid(),
@@ -61,6 +65,8 @@ export const CartSummarySchema = z.object({
   totalPlatformDiscountMinor: z.number(),
   totalShippingDiscountMinor: z.number(),
   totalDiscountMinor: z.number(),
+  isCodEligible: z.boolean().default(true),
+  codIneligibilityReason: z.string().nullable().optional(),
   appliedPlatformVoucher: z
     .object({
       id: z.string().uuid(),

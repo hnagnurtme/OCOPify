@@ -7,7 +7,6 @@ import {
   Gift,
   LayoutGrid,
   Lightbulb,
-  QrCode,
   Search,
   Sparkles,
   Utensils,
@@ -222,7 +221,7 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                   <X className="size-4" />
                 </button>
               )}
-              {/* Integrated OCOP QR Scanner button inside input */}
+              {/* Integrated OCOP QR Scanner button inside input
               <Link
                 to="/catalog?verify=qr"
                 onClick={onClose}
@@ -231,7 +230,7 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
               >
                 <QrCode className="text-primary size-4" />
                 <span className="hidden sm:inline">Quét QR</span>
-              </Link>
+              </Link> */}
             </div>
 
             {/* Close button */}

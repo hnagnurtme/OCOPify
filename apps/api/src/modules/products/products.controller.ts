@@ -1,9 +1,10 @@
-import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
-import { ApiParam, ApiQuery } from '@nestjs/swagger';
+import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
 
-import { Public } from '@/common/index.js';
+import { CurrentUser, Public, type AuthContext } from '@/common/index.js';
+import type { ProductReview } from '@/core/database/schema/index.js';
 
-import { QueryProductReviewsDto, QueryProductsDto } from './dto/index.js';
+import { CreateProductReviewDto, QueryProductReviewsDto, QueryProductsDto } from './dto/index.js';
 import { type ProductCard, type ProductDetail } from './product.mapper.js';
 import {
   ApiGetProductReviews,
@@ -60,5 +61,18 @@ export class ProductsController {
     @Query() query: QueryProductReviewsDto,
   ): Promise<ProductReviewsResponse> {
     return this.reviewsService.getProductReviews(slug, query);
+  }
+
+  @Post('products/:productId/reviews')
+  @ApiOperation({ summary: 'Khách hàng gửi đánh giá và chấm điểm sao cho sản phẩm đã mua' })
+  @ApiParam({ name: 'productId', type: String, required: true })
+  @ApiBody({ type: CreateProductReviewDto })
+  async createProductReview(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() dto: CreateProductReviewDto,
+    @CurrentUser() user?: AuthContext,
+  ): Promise<ProductReview> {
+    const userId = user?.id ?? '11111111-1111-1111-1111-111111111111';
+    return this.reviewsService.createReview(userId, productId, dto);
   }
 }

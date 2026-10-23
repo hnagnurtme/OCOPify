@@ -1,3 +1,8 @@
+export { EscrowSchedulerService } from './escrow/escrow-scheduler.service.js';
+export type {
+  ProcessPayoutsOptions,
+  ProcessPayoutsResult,
+} from './escrow/escrow-scheduler.service.js';
 export { FinancialLedgerService } from './ledger/financial-ledger.service.js';
 export type {
   AppendFinancialLedgerInput,
@@ -36,4 +41,6 @@ export {
   verifyZalopayWebhookMac,
 } from './providers/zalopay/zalopay-signature.util.js';
 export { loadZalopayConfig } from './providers/zalopay/zalopay.config.js';
+export { RequestRefundDto, ResolveDisputeDto } from './refunds/dto/refund.dto.js';
+export { RefundService } from './refunds/refund.service.js';
 export { PaymentGatewayRegistry } from './registry/payment-gateway.registry.js';

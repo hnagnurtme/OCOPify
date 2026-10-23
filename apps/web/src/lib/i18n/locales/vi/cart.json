@@ -109,7 +109,6 @@
     "totalPayable": "Tổng thanh toán",
     "checkout": "Đặt hàng",
     "checkoutNavigating": "Chuyển đến màn hình Xác nhận đơn hàng & Thanh toán...",
-    "checkoutNotice": "Sản phẩm được đóng gói và bảo quản trực tiếp",
     "mustSelectItems": "Vui lòng chọn ít nhất 1 sản phẩm còn hàng để tiếp tục thanh toán.",
     "hasOutOfStockSelected": "Có sản phẩm trong mục đã chọn hiện đang hết hàng. Vui lòng bỏ chọn để tiếp tục."
   },
@@ -184,6 +183,10 @@
       "vietqr": {
         "title": "Chuyển khoản VietQR",
         "description": "Quét mã QR từ ứng dụng ngân hàng hoặc ví điện tử"
+      },
+      "cod": {
+        "title": "Thanh toán khi nhận hàng",
+        "description": "Thanh toán tiền mặt cho bưu tá khi nhận kiện hàng"
       },
       "momo": {
         "title": "Ví điện tử MoMo",

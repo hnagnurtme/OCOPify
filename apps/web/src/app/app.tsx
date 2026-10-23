@@ -4,6 +4,7 @@ import { useAuthStore, useSessionSync } from '@/entities/session';
 import { useInitAuthSession } from '@/features/auth';
 import { PageLoader } from '@/shared/ui';
 
+import { ScrollRestoration } from './components/scroll-restoration';
 import { AppProviders } from './providers';
 import { AppRouter } from './router';
 
@@ -22,6 +23,7 @@ export function AppCore() {
 
   return (
     <AppProviders>
+      <ScrollRestoration />
       <AppRouter />
     </AppProviders>
   );

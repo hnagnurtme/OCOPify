@@ -16,9 +16,15 @@ import { platformVouchers } from './platform-vouchers.js';
 import { users } from './users.js';
 
 export type OrderStatus =
-  'PENDING_PAYMENT' | 'PAID' | 'PROCESSING' | 'COMPLETED' | 'CANCELLED' | 'REFUNDED';
+  | 'PENDING_PAYMENT'
+  | 'PAID'
+  | 'PROCESSING'
+  | 'PARTIALLY_COMPLETED'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'REFUNDED';
 
-export type CheckoutPaymentMethodCode = 'VIETQR' | 'VNPAY' | 'MOMO' | 'ZALOPAY';
+export type CheckoutPaymentMethodCode = 'VIETQR' | 'VNPAY' | 'MOMO' | 'ZALOPAY' | 'COD';
 
 export interface OrderDeliveryAddressSnapshot {
   addressId: string;
@@ -109,11 +115,11 @@ export const orders = pgTable(
   (table) => [
     check(
       'ck_orders_status',
-      sql`${table.status} IN ('PENDING_PAYMENT', 'PAID', 'PROCESSING', 'COMPLETED', 'CANCELLED', 'REFUNDED')`,
+      sql`${table.status} IN ('PENDING_PAYMENT', 'PAID', 'PROCESSING', 'PARTIALLY_COMPLETED', 'COMPLETED', 'CANCELLED', 'REFUNDED')`,
     ),
     check(
       'ck_orders_payment_method',
-      sql`${table.selectedPaymentMethod} IN ('VIETQR', 'VNPAY', 'MOMO', 'ZALOPAY')`,
+      sql`${table.selectedPaymentMethod} IN ('VIETQR', 'VNPAY', 'MOMO', 'ZALOPAY', 'COD')`,
     ),
     check('ck_orders_currency_vnd', sql`${table.currency} = 'VND'`),
     check(

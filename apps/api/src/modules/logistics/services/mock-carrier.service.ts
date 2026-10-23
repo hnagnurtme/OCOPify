@@ -1,0 +1,543 @@
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+
+import * as schema from '@/core/database/schema/index.js';
+import { TransactionManager } from '@/core/database/transaction.manager.js';
+import {
+  ListShipmentsQueryDto,
+  ReviewCancelRequestDto,
+  UpdateShipmentStatusDto,
+} from '@/modules/logistics/dto/logistics.dto.js';
+import { FinancialLedgerService } from '@/modules/payments/index.js';
+
+export type EnrichedShipment = schema.Shipment & {
+  orderCode: string;
+  paymentMethod: schema.Order['selectedPaymentMethod'];
+  subOrderCode: string;
+  subOrderStatus: schema.SubOrderStatus;
+  vendorName: string;
+};
+
+export interface ReviewCancelResult {
+  subOrderId: string;
+  status: schema.SubOrderStatus;
+  approved: boolean;
+  message: string;
+}
+
+const VALID_TRANSITIONS: Record<schema.ShippingStatus, schema.ShippingStatus[]> = {
+  READY_TO_PICK: ['PICKED', 'CANCELLED'],
+  PICKED: ['IN_TRANSIT', 'DELIVERY_FAILED'],
+  IN_TRANSIT: ['OUT_FOR_DELIVERY', 'DELIVERY_FAILED'],
+  OUT_FOR_DELIVERY: ['DELIVERED', 'DELIVERY_FAILED'],
+  DELIVERY_FAILED: ['OUT_FOR_DELIVERY', 'RETURNING'],
+  RETURNING: ['RETURNED'],
+  DELIVERED: [],
+  RETURNED: [],
+  CANCELLED: [],
+};
+
+@Injectable()
+export class MockCarrierService {
+  private readonly logger = new Logger(MockCarrierService.name);
+
+  constructor(
+    @Inject(TransactionManager) private readonly txManager: TransactionManager,
+    @Inject(FinancialLedgerService) private readonly ledgerService: FinancialLedgerService,
+  ) {}
+
+  /**
+   * Cập nhật trạng thái vận chuyển và thu tiền COD (sử dụng bởi Bưu tá giả lập / Mock Carrier)
+   */
+  async updateShipmentStatus(
+    shipmentId: string,
+    dto: UpdateShipmentStatusDto,
+  ): Promise<schema.Shipment> {
+    return this.txManager.runAsAdmin('logistics-update-shipment-status', async (tx) => {
+      const [shipment] = await tx
+        .select()
+        .from(schema.shipments)
+        .where(eq(schema.shipments.id, shipmentId))
+        .limit(1);
+
+      if (!shipment) {
+        throw new NotFoundException(`Không tìm thấy vận đơn vận chuyển ${shipmentId}`);
+      }
+
+      const currentStatus = shipment.shippingStatus;
+      const targetStatus = dto.shippingStatus;
+
+      // Kiểm tra chuyển đổi trạng thái hợp lệ
+      if (currentStatus !== targetStatus) {
+        const allowed = VALID_TRANSITIONS[currentStatus];
+        if (!allowed.includes(targetStatus)) {
+          throw new BadRequestException(
+            `Không thể chuyển trạng thái vận chuyển từ "${currentStatus}" sang "${targetStatus}". Các trạng thái hợp lệ: ${allowed.join(', ') || 'Không có'}`,
+          );
+        }
+      }
+
+      const [subOrder] = await tx
+        .select()
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.id, shipment.subOrderId))
+        .limit(1);
+
+      if (!subOrder) {
+        throw new NotFoundException(`Không tìm thấy đơn hàng con liên kết ${shipment.subOrderId}`);
+      }
+
+      const [order] = await tx
+        .select()
+        .from(schema.orders)
+        .where(eq(schema.orders.id, shipment.orderId))
+        .limit(1);
+
+      if (!order) {
+        throw new NotFoundException(`Không tìm thấy đơn hàng tổng ${shipment.orderId}`);
+      }
+
+      const now = new Date();
+      const isDelivered = targetStatus === 'DELIVERED';
+      const isFailed = targetStatus === 'DELIVERY_FAILED';
+      const isReturned = targetStatus === 'RETURNED';
+
+      const attempts = [...(shipment.deliveryAttempts ?? [])];
+      if (isFailed) {
+        attempts.push({
+          attemptNo: attempts.length + 1,
+          occurredAt: now.toISOString(),
+          reason: dto.failureReason ?? 'Giao hàng không thành công',
+        });
+      }
+
+      let nextCodStatus = shipment.codStatus;
+      let codCollectedAt = shipment.codCollectedAt;
+
+      if (isDelivered) {
+        if (shipment.codAmountMinor > 0) {
+          nextCodStatus = dto.codCollected === false ? 'FAILED' : 'COLLECTED';
+          codCollectedAt = nextCodStatus === 'COLLECTED' ? now : null;
+        }
+      } else if (isReturned) {
+        if (shipment.codAmountMinor > 0) {
+          nextCodStatus = 'FAILED';
+        }
+      }
+
+      // Cập nhật shipment
+      const [updatedShipment] = await tx
+        .update(schema.shipments)
+        .set({
+          shippingStatus: targetStatus,
+          codStatus: nextCodStatus,
+          codCollectedAt,
+          deliveredAt: isDelivered ? now : shipment.deliveredAt,
+          deliveryAttempts: attempts,
+          carrierNotes: dto.notes ?? shipment.carrierNotes,
+          updatedAt: now,
+        })
+        .where(eq(schema.shipments.id, shipmentId))
+        .returning();
+
+      if (!updatedShipment) {
+        throw new Error('Không thể cập nhật vận đơn.');
+      }
+
+      // Nếu DELIVERED và đã thu tiền COD -> Ghi nhận bút toán Sổ cái Carrier Receivable -> COD Clearing
+      if (isDelivered && nextCodStatus === 'COLLECTED' && shipment.codAmountMinor > 0) {
+        await this.ledgerService.recordCodCollectedByCarrier(tx, {
+          order,
+          subOrder,
+          shipment: updatedShipment,
+          codAmountMinor: shipment.codAmountMinor,
+        });
+      }
+
+      // Cập nhật Sub-order status
+      if (isDelivered) {
+        await tx
+          .update(schema.subOrders)
+          .set({
+            status: 'DELIVERED',
+            deliveredAt: now,
+            updatedAt: now,
+          })
+          .where(eq(schema.subOrders.id, subOrder.id));
+      } else if (isReturned) {
+        await tx
+          .update(schema.subOrders)
+          .set({
+            status: 'CANCELLED',
+            updatedAt: now,
+          })
+          .where(eq(schema.subOrders.id, subOrder.id));
+      } else if (targetStatus === 'IN_TRANSIT' || targetStatus === 'OUT_FOR_DELIVERY') {
+        if (
+          subOrder.status === 'AWAITING_CONFIRMATION' ||
+          subOrder.status === 'CONFIRMED' ||
+          subOrder.status === 'PACKING'
+        ) {
+          await tx
+            .update(schema.subOrders)
+            .set({
+              status: 'SHIPPING',
+              updatedAt: now,
+            })
+            .where(eq(schema.subOrders.id, subOrder.id));
+        }
+      }
+
+      // Cập nhật Master Order status (Aggregator)
+      const siblingSubOrders = await tx
+        .select({ id: schema.subOrders.id, status: schema.subOrders.status })
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.orderId, order.id));
+
+      const statuses = siblingSubOrders.map((s) =>
+        s.id === subOrder.id
+          ? isDelivered
+            ? 'DELIVERED'
+            : isReturned
+              ? 'CANCELLED'
+              : s.status
+          : s.status,
+      );
+      const allCompleted = statuses.every((s) => s === 'COMPLETED');
+      const allCancelled = statuses.every((s) => s === 'CANCELLED');
+      const hasDelivered = statuses.some((s) => s === 'DELIVERED' || s === 'COMPLETED');
+      const hasCancelled = statuses.some((s) => s === 'CANCELLED');
+
+      let nextOrderStatus = order.status;
+      if (allCompleted) {
+        nextOrderStatus = 'COMPLETED';
+      } else if (allCancelled) {
+        nextOrderStatus = 'CANCELLED';
+      } else if (hasDelivered && hasCancelled) {
+        nextOrderStatus = 'PARTIALLY_COMPLETED';
+      }
+
+      if (nextOrderStatus !== order.status) {
+        await tx
+          .update(schema.orders)
+          .set({
+            status: nextOrderStatus,
+            updatedAt: now,
+          })
+          .where(eq(schema.orders.id, order.id));
+      }
+
+      return updatedShipment;
+    });
+  }
+
+  /**
+   * Danh sách toàn bộ kiện hàng vận chuyển
+   */
+  async listShipments(query: ListShipmentsQueryDto): Promise<EnrichedShipment[]> {
+    return this.txManager.runAsAdmin('logistics-list-shipments', async (tx) => {
+      const page = query.page;
+      const limit = query.limit;
+      const offset = (page - 1) * limit;
+
+      const conditions = [];
+      if (query.status) {
+        conditions.push(eq(schema.shipments.shippingStatus, query.status));
+      }
+      if (query.carrierCode) {
+        conditions.push(eq(schema.shipments.carrierCode, query.carrierCode));
+      }
+
+      const rows = await tx
+        .select({
+          shipment: schema.shipments,
+          orderCode: schema.orders.orderCode,
+          paymentMethod: schema.orders.selectedPaymentMethod,
+          subOrderCode: schema.subOrders.subOrderCode,
+          subOrderStatus: schema.subOrders.status,
+          vendorName: schema.vendors.name,
+        })
+        .from(schema.shipments)
+        .innerJoin(schema.orders, eq(schema.shipments.orderId, schema.orders.id))
+        .innerJoin(schema.subOrders, eq(schema.shipments.subOrderId, schema.subOrders.id))
+        .innerJoin(schema.vendors, eq(schema.shipments.vendorId, schema.vendors.id))
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
+        .orderBy(desc(schema.shipments.createdAt))
+        .limit(limit)
+        .offset(offset);
+
+      return rows.map((r) => ({
+        ...r.shipment,
+        orderCode: r.orderCode,
+        paymentMethod: r.paymentMethod,
+        subOrderCode: r.subOrderCode,
+        subOrderStatus: r.subOrderStatus,
+        vendorName: r.vendorName,
+      }));
+    });
+  }
+
+  /**
+   * HTX xác nhận đơn hàng (Dành cho Dev / Test Simulator khi chưa có Vendor Portal)
+   */
+  async confirmSubOrder(subOrderId: string): Promise<schema.SubOrder> {
+    return this.txManager.runAsAdmin('vendor-confirm-sub-order', async (tx) => {
+      const [subOrder] = await tx
+        .select()
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.id, subOrderId))
+        .limit(1);
+
+      if (!subOrder) {
+        throw new NotFoundException(`Không tìm thấy đơn con ${subOrderId}`);
+      }
+
+      if (subOrder.status !== 'AWAITING_CONFIRMATION') {
+        throw new BadRequestException(
+          `Đơn con đang ở trạng thái "${subOrder.status}", không thể xác nhận.`,
+        );
+      }
+
+      const now = new Date();
+      const [updated] = await tx
+        .update(schema.subOrders)
+        .set({
+          status: 'CONFIRMED',
+          confirmedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(schema.subOrders.id, subOrderId))
+        .returning();
+
+      if (!updated) {
+        throw new Error('Không thể cập nhật đơn hàng con.');
+      }
+
+      await tx.insert(schema.orderStateHistory).values({
+        orderId: subOrder.orderId,
+        subOrderId: subOrder.id,
+        vendorId: subOrder.vendorId,
+        buyerId: subOrder.buyerId,
+        entityType: 'SUB_ORDER',
+        fromStatus: 'AWAITING_CONFIRMATION',
+        toStatus: 'CONFIRMED',
+        actorType: 'VENDOR',
+        actorId: subOrder.vendorId,
+        reason: 'Hợp tác xã xác nhận đơn hàng (Dev Simulator)',
+      });
+
+      return updated;
+    });
+  }
+
+  /**
+   * HTX / Người bán xét duyệt yêu cầu hủy đơn hàng từ người mua:
+   * - Nếu approved = true: Hủy kiện hàng, trả lại tồn kho vật lý, cập nhật trạng thái đơn
+   * - Nếu approved = false: Từ chối hủy, cập nhật lý do từ chối và tiếp tục giao
+   */
+  async reviewCancelRequest(
+    subOrderId: string,
+    dto: ReviewCancelRequestDto,
+  ): Promise<ReviewCancelResult> {
+    return this.txManager.runAsAdmin('vendor-review-cancel-request', async (tx) => {
+      const [subOrder] = await tx
+        .select()
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.id, subOrderId))
+        .limit(1)
+        .for('update');
+
+      if (!subOrder) {
+        throw new NotFoundException(`Không tìm thấy đơn con ${subOrderId}`);
+      }
+
+      if (['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(subOrder.status)) {
+        throw new BadRequestException(
+          `Đơn con đang ở trạng thái "${subOrder.status}", không thể xử lý yêu cầu hủy.`,
+        );
+      }
+
+      const [order] = await tx
+        .select()
+        .from(schema.orders)
+        .where(eq(schema.orders.id, subOrder.orderId))
+        .limit(1)
+        .for('update');
+
+      if (!order) {
+        throw new NotFoundException(`Không tìm thấy đơn hàng tổng ${subOrder.orderId}`);
+      }
+
+      const now = new Date();
+
+      if (!dto.approved) {
+        const rejectionNote = `[TỪ CHỐI HỦY] ${dto.rejectionReason ?? 'Người bán từ chối yêu cầu hủy đơn'}`;
+        await tx
+          .update(schema.subOrders)
+          .set({
+            cancelReason: rejectionNote,
+            updatedAt: now,
+          })
+          .where(eq(schema.subOrders.id, subOrder.id));
+
+        await tx.insert(schema.orderStateHistory).values({
+          orderId: order.id,
+          subOrderId: subOrder.id,
+          vendorId: subOrder.vendorId,
+          buyerId: subOrder.buyerId,
+          entityType: 'SUB_ORDER',
+          fromStatus: subOrder.status,
+          toStatus: subOrder.status,
+          actorType: 'VENDOR',
+          actorId: subOrder.vendorId,
+          reason: rejectionNote,
+        });
+
+        return {
+          subOrderId: subOrder.id,
+          status: subOrder.status,
+          approved: false,
+          message: 'Đã từ chối yêu cầu hủy đơn hàng.',
+        };
+      }
+
+      const reservations = await tx
+        .select()
+        .from(schema.stockReservations)
+        .where(
+          and(
+            eq(schema.stockReservations.subOrderId, subOrder.id),
+            inArray(schema.stockReservations.status, ['ACTIVE', 'CONSUMED']),
+          ),
+        )
+        .for('update');
+
+      for (const res of reservations) {
+        await tx
+          .update(schema.productVariants)
+          .set({
+            stockQuantity: sql`${schema.productVariants.stockQuantity} + ${res.quantity}`,
+            updatedAt: now,
+          })
+          .where(eq(schema.productVariants.id, res.variantId));
+      }
+
+      await tx
+        .update(schema.stockReservations)
+        .set({
+          status: 'RELEASED',
+          releasedAt: now,
+          releaseReason: 'VENDOR_CANCEL_APPROVED',
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(schema.stockReservations.subOrderId, subOrder.id),
+            inArray(schema.stockReservations.status, ['ACTIVE', 'CONSUMED']),
+          ),
+        );
+
+      if (subOrder.vendorVoucherId) {
+        await tx
+          .update(schema.vendorVouchers)
+          .set({
+            usedCount: sql`GREATEST(0, ${schema.vendorVouchers.usedCount} - 1)`,
+            updatedAt: now,
+          })
+          .where(eq(schema.vendorVouchers.id, subOrder.vendorVoucherId));
+      }
+
+      await tx
+        .update(schema.shipments)
+        .set({
+          shippingStatus: 'CANCELLED',
+          updatedAt: now,
+        })
+        .where(eq(schema.shipments.subOrderId, subOrder.id));
+
+      const cancelReason = 'Người bán đã đồng ý yêu cầu hủy đơn hàng';
+      await tx
+        .update(schema.subOrders)
+        .set({
+          status: 'CANCELLED',
+          cancelledAt: now,
+          cancelReason,
+          updatedAt: now,
+        })
+        .where(eq(schema.subOrders.id, subOrder.id));
+
+      const siblingSubOrders = await tx
+        .select({ id: schema.subOrders.id, status: schema.subOrders.status })
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.orderId, order.id));
+
+      const allCancelled = siblingSubOrders.every(
+        (s) => s.id === subOrder.id || s.status === 'CANCELLED',
+      );
+
+      if (allCancelled) {
+        await tx
+          .update(schema.orders)
+          .set({
+            status: 'CANCELLED',
+            cancelledAt: now,
+            cancelReason,
+            updatedAt: now,
+          })
+          .where(eq(schema.orders.id, order.id));
+
+        if (order.appliedPlatformVoucherId) {
+          await tx
+            .update(schema.platformVouchers)
+            .set({
+              usedCount: sql`GREATEST(0, ${schema.platformVouchers.usedCount} - 1)`,
+              updatedAt: now,
+            })
+            .where(eq(schema.platformVouchers.id, order.appliedPlatformVoucherId));
+        }
+      }
+
+      const isPaidOnline =
+        order.selectedPaymentMethod !== 'COD' &&
+        (order.paidAt !== null || order.status === 'PAID' || order.status === 'PROCESSING');
+
+      if (isPaidOnline) {
+        const randSuffix = Math.floor(1000 + Math.random() * 9000);
+        const refundCode = `RFD-${subOrder.subOrderCode}-${String(randSuffix)}`;
+        await tx.insert(schema.refunds).values({
+          refundCode,
+          orderId: order.id,
+          subOrderId: subOrder.id,
+          buyerId: subOrder.buyerId,
+          vendorId: subOrder.vendorId,
+          amountMinor: subOrder.payableMinor,
+          reason: 'USER_CANCEL',
+          status: 'PENDING',
+          isReturnRequired: false,
+          refundDestinationType: 'ORIGINAL_PAYMENT',
+          notes: 'Hoàn tiền cho kiện hàng được Người bán đồng ý hủy',
+        });
+      }
+
+      await tx.insert(schema.orderStateHistory).values({
+        orderId: order.id,
+        subOrderId: subOrder.id,
+        vendorId: subOrder.vendorId,
+        buyerId: subOrder.buyerId,
+        entityType: 'SUB_ORDER',
+        fromStatus: subOrder.status,
+        toStatus: 'CANCELLED',
+        actorType: 'VENDOR',
+        actorId: subOrder.vendorId,
+        reason: cancelReason,
+      });
+
+      return {
+        subOrderId: subOrder.id,
+        status: 'CANCELLED',
+        approved: true,
+        message: 'Đã chấp thuận yêu cầu hủy đơn hàng thành công.',
+      };
+    });
+  }
+}

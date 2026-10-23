@@ -54,6 +54,8 @@ export function DeliveryPage() {
 
     const backendPaymentMethod = (() => {
       switch (selectedMethod) {
+        case 'COD':
+          return 'COD';
         case 'ZALOPAY':
           return 'ZALOPAY';
         case 'VNPAY':
@@ -156,6 +158,8 @@ export function DeliveryPage() {
               <PaymentMethodsCard
                 selectedMethod={selectedMethod}
                 onSelectMethod={setSelectedMethod}
+                isCodEligible={cart.summary.isCodEligible}
+                codIneligibilityReason={cart.summary.codIneligibilityReason}
               />
             </div>
 

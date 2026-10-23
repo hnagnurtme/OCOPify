@@ -1111,6 +1111,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logistics/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách các kiện hàng vận chuyển (Dành cho Shipper Simulator & Admin) */
+        get: operations["LogisticsController_listShipments_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/shipments/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cập nhật trạng thái vận đơn & Giả lập thu tiền COD */
+        post: operations["LogisticsController_updateShipmentStatus_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/sub-orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** HTX xác nhận đơn hàng (Dành cho Dev Simulator & Testing) */
+        post: operations["LogisticsController_confirmSubOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/sub-orders/{id}/cancel-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** HTX duyệt yêu cầu hủy đơn hàng (Đồng ý / Từ chối) */
+        post: operations["LogisticsController_reviewCancelRequest_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách các đợt đối soát COD của hãng vận chuyển */
+        get: operations["LogisticsController_listReconciliations_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết đợt đối soát kèm danh sách vận đơn */
+        get: operations["LogisticsController_getReconciliationDetail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo bảng kê đối soát COD tự động cho hãng vận chuyển */
+        post: operations["LogisticsController_generateReconciliation_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận hãng vận chuyển tất toán chuyển khoản tiền COD về Sàn */
+        post: operations["LogisticsController_settleReconciliation_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/escrow/run-payout-cycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy chu kỳ 4-Gate Escrow Payout: kiểm tra DELIVERED, Đối soát COD, hết 72h và giải ngân HTX */
+        post: operations["LogisticsController_runPayoutCycle_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách các yêu cầu khiếu nại / hoàn tiền */
+        get: operations["LogisticsController_listRefunds_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/refunds/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khởi tạo yêu cầu hoàn tiền / trả hàng cho đơn con */
+        post: operations["LogisticsController_requestRefund_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/refunds/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin phân xử tranh chấp hoàn tiền (Chấp thuận / Từ chối) */
+        post: operations["LogisticsController_resolveDispute_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -1179,6 +1383,23 @@ export interface paths {
         get: operations["ProductsController_getProductReviews_v1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khách hàng gửi đánh giá và chấm điểm sao cho sản phẩm đã mua */
+        post: operations["ProductsController_createProductReview_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2805,6 +3026,9 @@ export interface components {
                     stockQuantity: number;
                     lineTotalMinor: number;
                     isSelected: boolean;
+                    /** @default false */
+                    isPerishable: boolean;
+                    shelfLifeDays?: number | null;
                     /** @enum {string} */
                     availabilityStatus: "AVAILABLE" | "OUT_OF_STOCK" | "INSUFFICIENT_STOCK" | "UNAVAILABLE";
                 }[];
@@ -2812,6 +3036,9 @@ export interface components {
                     rawSubtotalMinor: number;
                     estimatedShippingFeeMinor: number;
                     totalWeightGrams: number;
+                    /** @default true */
+                    isCodEligible: boolean;
+                    codIneligibilityReason?: string | null;
                     appliedVendorVoucher: {
                         /** Format: uuid */
                         id: string;
@@ -2832,6 +3059,9 @@ export interface components {
                 totalPlatformDiscountMinor: number;
                 totalShippingDiscountMinor: number;
                 totalDiscountMinor: number;
+                /** @default true */
+                isCodEligible: boolean;
+                codIneligibilityReason?: string | null;
                 appliedPlatformVoucher: {
                     /** Format: uuid */
                     id: string;
@@ -3131,7 +3361,7 @@ export interface components {
              * @default VIETQR
              * @enum {string}
              */
-            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
             buyerNote?: string;
             idempotencyKey: string;
         };
@@ -3141,9 +3371,9 @@ export interface components {
             orderCode: string;
             numericOrderCode: number;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "PARTIALLY_COMPLETED" | "COMPLETED" | "CANCELLED" | "REFUNDED";
             /** @enum {string} */
-            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
             merchandiseSubtotalMinor: number;
             shippingTotalMinor: number;
             vendorDiscountTotalMinor: number;
@@ -3178,7 +3408,7 @@ export interface components {
                 id: string;
                 numericPaymentCode: number;
                 /** @enum {string} */
-                method: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+                method: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
                 /** @enum {string} */
                 provider: "PAYOS" | "VNPAY" | "MOMO" | "ZALOPAY";
                 amountMinor: number;
@@ -3229,6 +3459,24 @@ export interface components {
                 status: "PENDING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "DISPUTED" | "RETURNED";
                 /** @enum {string} */
                 escrowStatus: "HOLDING" | "FROZEN" | "RELEASED" | "REFUNDED";
+                /**
+                 * @default HOLDING
+                 * @enum {string}
+                 */
+                payoutStatus: "HOLDING" | "ELIGIBLE" | "PROCESSING" | "PAID" | "ON_HOLD";
+                shipment?: {
+                    /** Format: uuid */
+                    id: string;
+                    carrierCode: string;
+                    trackingCode: string;
+                    /** @enum {string} */
+                    shippingStatus: "READY_TO_PICK" | "PICKED" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNING" | "RETURNED" | "CANCELLED";
+                    /** @enum {string} */
+                    codStatus: "UNCOLLECTED" | "COLLECTED" | "FAILED";
+                    codAmountMinor: number;
+                    deliveredAt: string | null;
+                    codCollectedAt: string | null;
+                } | null;
                 rawSubtotalMinor: number;
                 vendorVoucherCodeSnapshot: string | null;
                 vendorDiscountMinor: number;
@@ -3265,6 +3513,9 @@ export interface components {
                     isFlashSaleApplied: boolean;
                     quantity: number;
                     lineTotalMinor: number;
+                    hasReviewed?: boolean;
+                    userRating?: number;
+                    userReviewContent?: string;
                 }[];
             }[];
             stateHistory: {
@@ -3287,9 +3538,9 @@ export interface components {
             id: string;
             orderCode: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "PARTIALLY_COMPLETED" | "COMPLETED" | "CANCELLED" | "REFUNDED";
             /** @enum {string} */
-            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
             grandTotalMinor: number;
             subOrderCount: number;
             totalItemQuantity: number;
@@ -3301,7 +3552,7 @@ export interface components {
         };
         SwitchPaymentMethodDto: {
             /** @enum {string} */
-            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY";
+            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
         };
         CancelOrderDto: {
             reason?: string;
@@ -3318,11 +3569,11 @@ export interface components {
                 sequenceNo: number;
                 transactionRef: string;
                 /** @enum {string} */
-                entryType: "PAYMENT_IN_ESCROW" | "ESCROW_RELEASE_TO_VENDOR" | "PLATFORM_COMMISSION" | "VOUCHER_SUBSIDY" | "SHIPPING_CLEARING" | "REFUND_OUT" | "PAYOUT_OUT";
+                entryType: "PAYMENT_IN_ESCROW" | "ESCROW_RELEASE_TO_VENDOR" | "PLATFORM_COMMISSION" | "VOUCHER_SUBSIDY" | "SHIPPING_CLEARING" | "REFUND_OUT" | "PAYOUT_OUT" | "COD_COLLECTED_BY_CARRIER" | "CARRIER_RECONCILIATION_SETTLED" | "COD_ESCROW_ALLOCATED";
                 /** @enum {string} */
                 direction: "DEBIT" | "CREDIT";
                 /** @enum {string} */
-                accountBucket: "PLATFORM_ESCROW" | "VENDOR_PAYABLE" | "PLATFORM_REVENUE" | "PLATFORM_PROMOTION_EXPENSE" | "PLATFORM_SHIPPING_CLEARING" | "CUSTOMER_REFUND";
+                accountBucket: "PLATFORM_ESCROW" | "VENDOR_PAYABLE" | "PLATFORM_REVENUE" | "PLATFORM_PROMOTION_EXPENSE" | "PLATFORM_SHIPPING_CLEARING" | "CUSTOMER_REFUND" | "CARRIER_RECEIVABLE" | "COD_CLEARING" | "PLATFORM_BANK";
                 amountMinor: number;
                 balanceBeforeMinor: number;
                 balanceAfterMinor: number;
@@ -3721,6 +3972,33 @@ export interface components {
             isFeatured?: boolean;
             featuredSortOrder?: number;
         };
+        ReviewCancelRequestDto: {
+            approved: boolean;
+            rejectionReason?: string;
+        };
+        RequestRefundDto: {
+            /** Format: uuid */
+            subOrderId: string;
+            /** @enum {string} */
+            reason: "USER_CANCEL" | "VENDOR_REJECT" | "SLA_TIMEOUT" | "LATE_IPN_NO_STOCK" | "DISPUTE_WON" | "PERISHABLE_DAMAGED" | "GOODS_RETURNED" | "QUALITY_DISPUTE";
+            /** @default false */
+            isReturnRequired: boolean;
+            /**
+             * @default BANK_ACCOUNT
+             * @enum {string}
+             */
+            refundDestinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+            bankAccount?: {
+                bankCode: string;
+                bankName: string;
+                accountNumber: string;
+                accountHolderName: string;
+                /** @default true */
+                saveForFuture: boolean;
+            };
+            description: string;
+            evidenceImages?: string[];
+        };
         ProductCardPageResponseDto: {
             data: {
                 id: string;
@@ -3867,6 +4145,21 @@ export interface components {
                 total: number;
                 totalPages: number;
             };
+        };
+        CreateProductReviewDto: {
+            orderCode: string;
+            /** Format: uuid */
+            variantId?: string;
+            rating: number;
+            content: string;
+            media?: {
+                /** @enum {string} */
+                type: "IMAGE" | "VIDEO";
+                /** Format: uri */
+                url: string;
+                /** Format: uri */
+                thumbnailUrl?: string;
+            }[];
         };
         AdminProductSummaryPageResponseDto: {
             data: {
@@ -4559,12 +4852,13 @@ export interface components {
         UserOrderItemDto: {
             id: string;
             orderCode: string;
+            subOrderId?: string;
             vendorId: string;
             vendorName: string;
             vendorSlug: string;
             shippingCarrier: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "SHIPPING" | "DELIVERING" | "COMPLETED" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED";
             statusLabel: string;
             items: {
                 id: string;
@@ -4573,6 +4867,9 @@ export interface components {
                 thumbnailUrl: string | null;
                 quantity: number;
                 priceMinor: number;
+                hasReviewed?: boolean;
+                userRating?: number;
+                userReviewContent?: string;
             }[];
             totalPayableMinor: number;
             createdAt: string;
@@ -13634,6 +13931,218 @@ export interface operations {
             };
         };
     };
+    LogisticsController_listShipments_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_updateShipmentStatus_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_confirmSubOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_reviewCancelRequest_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCancelRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_listReconciliations_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_getReconciliationDetail_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_generateReconciliation_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_settleReconciliation_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_runPayoutCycle_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_listRefunds_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_requestRefund_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_resolveDispute_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ProductsController_getProducts_v1: {
         parameters: {
             query?: {
@@ -14319,6 +14828,29 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    ProductsController_createProductReview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -22862,7 +23394,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                status?: "ALL" | "PENDING_PAYMENT" | "SHIPPING" | "DELIVERING" | "COMPLETED" | "CANCELLED";
+                status?: "ALL" | "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED";
             };
             header?: never;
             path?: never;

@@ -178,6 +178,12 @@ const ProfileVouchersPage = lazy(() =>
   import('@/features/profile').then((module) => ({ default: module.ProfileVouchersPage })),
 );
 
+const ShipperSimulatorPage = lazy(() =>
+  import('@/features/logistics').then((module) => ({
+    default: module.ShipperSimulatorPage,
+  })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
@@ -207,6 +213,7 @@ export function AppRouter() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />
+          <Route path="/dev/shipper-simulator" element={<ShipperSimulatorPage />} />
 
           {/* User Profile, protected by RouteGuard and UserProfileLayout */}
           <Route

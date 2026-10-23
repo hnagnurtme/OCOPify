@@ -1,12 +1,13 @@
-<h1 style="margin: 0 0 16px; font-size: 20px; line-height: 28px; font-weight: 700; color: #1f2329">
+<h2 style="margin: 0 0 12px; font-size: 19px; line-height: 26px; font-weight: 700; color: #0f172a;">
   Thanh toán thành công đơn hàng #{{orderCode}}
-</h1>
+</h2>
 
-<p style="margin: 0 0 16px; font-size: 15px; line-height: 24px; color: #374151">
-  Xin chào <strong>{{recipientName}}</strong>, đơn hàng <strong>#{{orderCode}}</strong> của bạn đã được thanh toán thành công.
+<p style="margin: 0 0 18px; font-size: 14px; line-height: 22px; color: #334155;">
+  Xin chào <strong>{{recipientName}}</strong>,<br />
+  Khoản thanh toán cho đơn hàng <strong>#{{orderCode}}</strong> đã được ghi nhận thành công và được bảo vệ an toàn bởi Quỹ Ký quỹ (Escrow) của OCOPify.
 </p>
 
-<!-- Bảng thông tin đơn hàng -->
+<!-- Bảng chi tiết biên lai - Không dùng icon trước chữ, rõ ràng và trang trọng -->
 <table
   role="presentation"
   width="100%"
@@ -14,56 +15,69 @@
   cellpadding="0"
   border="0"
   style="
-    margin: 0 0 24px;
-    background-color: #f9fafb;
-    border: 1px solid #e5e7eb;
+    margin: 0 0 18px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
     border-radius: 8px;
     font-size: 14px;
+    line-height: 20px;
   "
 >
   <tr>
-    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Mã đơn hàng:</td>
-    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 600; color: #111827">#{{orderCode}}</td>
+    <td style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; color: #64748b; width: 40%;">Mã đơn hàng:</td>
+    <td align="right" style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; font-weight: 600; color: #0f172a;">#{{orderCode}}</td>
   </tr>
   <tr>
-    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Thời gian:</td>
-    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 600; color: #111827">{{paidAt}}</td>
+    <td style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; color: #64748b;">Thời gian:</td>
+    <td align="right" style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; font-weight: 500; color: #0f172a;">{{paidAt}}</td>
   </tr>
   <tr>
-    <td style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; color: #6b7280">Phương thức:</td>
-    <td align="right" style="padding: 10px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 600; color: #111827">{{provider}}</td>
+    <td style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; color: #64748b;">Phương thức:</td>
+    <td align="right" style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; font-weight: 500; color: #0f172a;">{{provider}}</td>
   </tr>
   <tr>
-    <td style="padding: 12px 16px; font-weight: 700; font-size: 15px; color: #111827">Số tiền thanh toán:</td>
-    <td align="right" style="padding: 12px 16px; font-weight: 800; font-size: 17px; color: #1E4D2B">{{amount}}</td>
+    <td style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; color: #64748b;">Mã giao dịch:</td>
+    <td align="right" style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; font-weight: 500; color: #0f172a; font-family: monospace;">{{providerTxnId}}</td>
+  </tr>
+  <tr>
+    <td style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; color: #64748b;">Bảo đảm dòng tiền:</td>
+    <td align="right" style="padding: 11px 16px; border-bottom: 1px solid #edf2f7; font-weight: 600; color: #1E4D2B;">Quỹ bảo vệ Escrow</td>
+  </tr>
+  <tr>
+    <td style="padding: 13px 16px; font-weight: 600; font-size: 15px; color: #0f172a;">Số tiền đã thanh toán:</td>
+    <td align="right" style="padding: 13px 16px; font-weight: 700; font-size: 17px; color: #1E4D2B;">{{amount}}</td>
   </tr>
 </table>
 
-<!-- Nút CTA -->
-<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px">
+<p style="margin: 0 0 24px; font-size: 13px; line-height: 20px; color: #64748b;">
+  Số tiền thanh toán sẽ được giữ an toàn tại Quỹ Escrow và chỉ được chuyển cho Hợp tác xã sau khi bạn đã nhận được hàng và xác nhận hài lòng.
+</p>
+
+<!-- Nút hành động -->
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px;">
   <tr>
-    <td align="center" bgcolor="#1E4D2B" style="border-radius: 8px">
+    <td align="center" bgcolor="#1E4D2B" style="border-radius: 8px;">
       <a
         href="{{ctaUrl}}"
         style="
           display: inline-block;
-          padding: 13px 28px;
-          font-size: 15px;
+          padding: 12px 28px;
+          font-size: 14px;
           font-weight: 600;
           color: #ffffff;
           text-decoration: none;
           border-radius: 8px;
         "
       >
-        Xem chi tiết đơn hàng &rarr;
+        Theo dõi lộ trình đơn hàng
       </a>
     </td>
   </tr>
 </table>
 
-<p style="margin: 0 0 4px; font-size: 13px; line-height: 18px; color: #8f959e">
-  Nếu nút bấm không hoạt động, bạn có thể dán đường dẫn sau vào trình duyệt:
+<p style="margin: 0 0 4px; font-size: 12px; line-height: 18px; color: #94a3b8;">
+  Nếu nút bấm không hoạt động, bạn có thể sao chép liên kết dưới đây vào trình duyệt:
 </p>
-<p style="margin: 0; font-size: 13px; line-height: 18px; word-break: break-all">
-  <a href="{{ctaUrl}}" style="color: #1E4D2B">{{ctaUrl}}</a>
+<p style="margin: 0; font-size: 12px; line-height: 18px; word-break: break-all;">
+  <a href="{{ctaUrl}}" style="color: #1E4D2B; text-decoration: underline;">{{ctaUrl}}</a>
 </p>

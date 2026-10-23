@@ -30,6 +30,8 @@ export type SubOrderStatus =
 
 export type EscrowStatus = 'HOLDING' | 'FROZEN' | 'RELEASED' | 'REFUNDED';
 
+export type PayoutStatus = 'HOLDING' | 'ELIGIBLE' | 'PROCESSING' | 'PAID' | 'ON_HOLD';
+
 export const subOrders = pgTable(
   'sub_orders',
   {
@@ -54,6 +56,8 @@ export const subOrders = pgTable(
     status: text('status').$type<SubOrderStatus>().notNull().default('PENDING_PAYMENT'),
 
     escrowStatus: text('escrow_status').$type<EscrowStatus>().notNull().default('HOLDING'),
+
+    payoutStatus: text('payout_status').$type<PayoutStatus>().notNull().default('HOLDING'),
 
     rawSubtotalMinor: bigint('raw_subtotal_minor', { mode: 'number' }).notNull(),
 
@@ -121,12 +125,17 @@ export const subOrders = pgTable(
       sql`${table.escrowStatus} IN ('HOLDING', 'FROZEN', 'RELEASED', 'REFUNDED')`,
     ),
     check(
+      'ck_sub_orders_payout_status',
+      sql`${table.payoutStatus} IN ('HOLDING', 'ELIGIBLE', 'PROCESSING', 'PAID', 'ON_HOLD')`,
+    ),
+    check(
       'ck_sub_orders_amounts_non_negative',
       sql`${table.rawSubtotalMinor} >= 0 AND ${table.vendorDiscountMinor} >= 0 AND ${table.subOrderValueMinor} >= 0 AND ${table.payableMinor} >= 0 AND ${table.commissionAmountMinor} >= 0 AND ${table.vendorNetEarningMinor} >= 0`,
     ),
     uniqueIndex('uq_sub_orders_code').on(table.subOrderCode),
     index('idx_sub_orders_order_id').on(table.orderId),
     index('idx_sub_orders_vendor_status').on(table.vendorId, table.status),
+    index('idx_sub_orders_vendor_payout').on(table.vendorId, table.payoutStatus),
     index('idx_sub_orders_buyer_id').on(table.buyerId),
     index('idx_sub_orders_escrow_release').on(table.escrowStatus, table.escrowReleaseAt),
   ],
