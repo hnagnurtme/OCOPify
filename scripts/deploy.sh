@@ -12,6 +12,27 @@ cd "$(dirname "$0")"
 export TAG IMAGE_REPO
 export IMAGE_REGISTRY="${IMAGE_REGISTRY:-ghcr.io}"
 
+# The VM has an 8 GB disk and each api image is ~330 MB, so tagged images from
+# past deploys fill it up. `docker image prune` alone only removes dangling
+# layers, so old tags are deleted explicitly. KEEP_IMAGES must stay >= 2: the
+# rollback path below needs the previously deployed tag to still be local.
+KEEP_IMAGES="${KEEP_IMAGES:-3}"
+
+prune_old_images() {
+  local repo_ref="$IMAGE_REGISTRY/$IMAGE_REPO/api"
+  docker images --format '{{.Tag}} {{.CreatedAt}}' "$repo_ref" \
+    | sort -rk2 \
+    | awk -v keep="$KEEP_IMAGES" 'NR > keep {print $1}' \
+    | while read -r old; do
+        [ "$old" = "$TAG" ] && continue
+        [ "$old" = "latest" ] && continue
+        echo "    removing old image $repo_ref:$old"
+        docker rmi "$repo_ref:$old" >/dev/null 2>&1 || true
+      done
+  docker image prune -f >/dev/null
+  docker builder prune -f >/dev/null 2>&1 || true
+}
+
 COMPOSE=(docker compose -f docker-compose.prod.yml --env-file .env.production)
 STATE_FILE=".last-deployed-tag"
 PREVIOUS_TAG="$(cat "$STATE_FILE" 2>/dev/null || true)"
@@ -44,7 +65,7 @@ for _ in $(seq 1 30); do
   status="$(docker inspect --format '{{.State.Health.Status}}' ocopify-api 2>/dev/null || echo starting)"
   if [ "$status" = "healthy" ]; then
     echo "$TAG" > "$STATE_FILE"
-    docker image prune -f >/dev/null
+    prune_old_images
     echo "==> Deploy OK: $TAG"
     exit 0
   fi
