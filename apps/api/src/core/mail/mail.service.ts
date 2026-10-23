@@ -51,7 +51,26 @@ export class MailService {
 
   private readonly templateCache = new Map<string, string>();
 
-  private readonly templatesDir = resolve(import.meta.dirname, 'templates');
+  private getTemplatePath(fileName: string): string | null {
+    const candidates = [
+      resolve(import.meta.dirname, 'templates', fileName),
+      resolve(import.meta.dirname, '../../core/mail/templates', fileName),
+      resolve(import.meta.dirname, '../../../core/mail/templates', fileName),
+      resolve(process.cwd(), 'apps/api/src/core/mail/templates', fileName),
+      resolve(process.cwd(), 'src/core/mail/templates', fileName),
+      resolve(process.cwd(), 'apps/api/dist/core/mail/templates', fileName),
+      resolve(process.cwd(), 'dist/core/mail/templates', fileName),
+      resolve(process.cwd(), 'apps/api/dist/src/core/mail/templates', fileName),
+      resolve(process.cwd(), 'dist/src/core/mail/templates', fileName),
+    ];
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   private readonly assetsDir = resolve(import.meta.dirname, 'assets');
 
   constructor(@Inject(AppConfig) private readonly config: AppConfig) {
@@ -229,13 +248,30 @@ export class MailService {
       year: 'numeric',
     });
 
+    const paymentMethodLabel = (() => {
+      switch (payload.paymentMethod) {
+        case 'VIETQR':
+          return 'Chuyển khoản VietQR';
+        case 'VNPAY':
+          return 'Ví VNPAY / Thẻ ATM';
+        case 'MOMO':
+          return 'Ví điện tử MoMo';
+        case 'ZALOPAY':
+          return 'Ví ZaloPay';
+        case 'COD':
+          return 'Thanh toán khi nhận hàng (COD)';
+        default:
+          return payload.paymentMethod;
+      }
+    })();
+
     const html = this.renderWithLayout(
       'order-placed.html',
       {
         recipientName: payload.recipientName,
         orderCode: payload.orderCode,
         subOrderCount: payload.subOrderCount.toString(),
-        paymentMethod: payload.paymentMethod,
+        paymentMethod: paymentMethodLabel,
         expiresAt,
         grandTotal,
         ctaUrl,
@@ -247,7 +283,7 @@ export class MailService {
       to: payload.toEmail,
       subject,
       html,
-      text: `Xác nhận đơn hàng #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nĐơn hàng #${payload.orderCode} gồm ${String(payload.subOrderCount)} kiện hàng HTX đang được giữ tồn kho trong 15 phút (hết hạn lúc ${expiresAt}).\nTổng thanh toán: ${grandTotal}\n\nVui lòng hoàn tất thanh toán tại: ${ctaUrl}`,
+      text: `Xác nhận đơn hàng #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nĐơn hàng #${payload.orderCode} gồm ${String(payload.subOrderCount)} kiện hàng HTX đang được giữ tồn kho trong 15 phút (hết hạn lúc ${expiresAt}).\nPhương thức thanh toán: ${paymentMethodLabel}\nTổng thanh toán: ${grandTotal}\n\nVui lòng hoàn tất thanh toán tại: ${ctaUrl}`,
       attachments: this.logoAttachment(),
     });
   }
@@ -270,15 +306,34 @@ export class MailService {
         })
       : new Date().toLocaleTimeString('vi-VN');
 
+    const providerLabel = (() => {
+      switch (payload.provider.toUpperCase()) {
+        case 'PAYOS':
+          return 'PAYOS (Chuyển khoản VietQR)';
+        case 'VIETQR':
+          return 'Chuyển khoản VietQR';
+        case 'VNPAY':
+          return 'VNPAY (Ví / Thẻ ngân hàng)';
+        case 'MOMO':
+          return 'Ví MoMo';
+        case 'ZALOPAY':
+          return 'Ví ZaloPay';
+        case 'COD':
+          return 'COD (Thanh toán khi nhận hàng)';
+        default:
+          return payload.provider || 'Thanh toán trực tuyến';
+      }
+    })();
+
     const html = this.renderWithLayout(
       'order-paid-receipt.html',
       {
         recipientName: payload.recipientName,
         orderCode: payload.orderCode,
         amount,
-        provider: payload.provider,
-        providerTxnId: payload.providerTxnId,
-        ledgerTransactionRef: payload.ledgerTransactionRef,
+        provider: providerLabel,
+        providerTxnId: payload.providerTxnId || payload.ledgerTransactionRef || 'N/A',
+        ledgerTransactionRef: payload.ledgerTransactionRef || '',
         paidAt,
         ctaUrl,
       },
@@ -289,7 +344,7 @@ export class MailService {
       to: payload.toEmail,
       subject,
       html,
-      text: `Biên lai thanh toán thành công #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nKhoản thanh toán ${amount} của bạn qua ${payload.provider} (Mã GD: ${payload.providerTxnId}) đã được hạch toán vào Quỹ bảo vệ Escrow.\n\nTheo dõi lộ trình kiện hàng tại: ${ctaUrl}`,
+      text: `Biên lai thanh toán thành công #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nKhoản thanh toán ${amount} của bạn qua ${providerLabel} (Mã GD: ${payload.providerTxnId}) đã được hạch toán an toàn vào Quỹ bảo vệ Escrow.\n\nTheo dõi lộ trình kiện hàng tại: ${ctaUrl}`,
       attachments: this.logoAttachment(),
     });
   }
@@ -336,17 +391,38 @@ export class MailService {
     });
   }
 
+  private getDefaultFallbackTemplate(fileName: string): string {
+    if (fileName === '_layout.html') {
+      return `<!doctype html><html><body style="font-family: sans-serif; padding: 24px; color: #1e293b;"><div style="margin-bottom: 24px;">{{logoBlock}}</div><div style="margin-bottom: 24px;">{{content}}</div><div style="font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 16px;">{{supportBlock}}</div></body></html>`;
+    }
+    if (fileName === 'order-placed.html') {
+      return `<h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">Xác nhận đơn hàng #{{orderCode}}</h2><p style="margin: 0 0 16px; font-size: 14px; color: #334155;">Xin chào <strong>{{recipientName}}</strong>, đơn hàng #{{orderCode}} của bạn đang được giữ kho trong 15 phút. Tổng thanh toán: <strong style="color: #1E4D2B;">{{grandTotal}}</strong>.</p><p><a href="{{ctaUrl}}" style="display: inline-block; background-color: #1E4D2B; color: #ffffff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Thanh toán ngay</a></p>`;
+    }
+    if (fileName === 'order-paid-receipt.html') {
+      return `<h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">Biên lai thanh toán thành công</h2><p style="margin: 0 0 16px; font-size: 14px; color: #334155;">Xin chào <strong>{{recipientName}}</strong>, đơn hàng #{{orderCode}} đã thanh toán thành công số tiền <strong style="color: #1E4D2B;">{{amount}}</strong> và được bảo vệ bởi Quỹ Escrow.</p><p><a href="{{ctaUrl}}" style="display: inline-block; background-color: #1E4D2B; color: #ffffff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Xem chi tiết đơn hàng</a></p>`;
+    }
+    if (fileName === 'otp-verification.html') {
+      return `<p>Xin chào <strong>{{recipientName}}</strong>, mã xác thực của bạn là: <strong>{{otp}}</strong></p>`;
+    }
+    if (fileName === 'reset-password.html') {
+      return `<p>Xin chào <strong>{{recipientName}}</strong>, mã đặt lại mật khẩu của bạn là: <strong>{{otp}}</strong></p>`;
+    }
+    return `<p>Xin chào <strong>{{recipientName}}</strong></p>`;
+  }
+
   private renderTemplateFromFile(fileName: string, variables: Record<string, string>): string {
     let template = this.templateCache.get(fileName);
 
     if (template === undefined) {
-      const templatePath = resolve(this.templatesDir, fileName);
-      if (existsSync(templatePath)) {
+      const templatePath = this.getTemplatePath(fileName);
+      if (templatePath) {
         template = readFileSync(templatePath, 'utf8');
         this.templateCache.set(fileName, template);
       } else {
-        this.logger.error(`Not found template file at [${templatePath}]`);
-        template = `<p>Xin chào {{recipientName}}, mã xác thực của bạn là: <strong>{{otp}}</strong></p>`;
+        this.logger.error(
+          `Template file [${fileName}] not found in any candidate path, using built-in fallback.`,
+        );
+        template = this.getDefaultFallbackTemplate(fileName);
       }
     }
 
@@ -393,25 +469,26 @@ function renderOtpCells(otp: string): string {
 }
 
 /**
- * The header band. A table rather than flexbox, because Outlook renders with
- * Word. The alt text is the product name, so a client that blocks images still
- * shows the brand instead of the word "image".
+ * The header band with the brand logo. Rendered cleanly with zero emoji,
+ * linking to the homepage, and ensuring zero file attachments in email clients.
  */
 function renderLogoBlock(logoSrc: string | undefined, appName: string): string {
   const name = escapeHtml(appName);
 
-  if (logoSrc === undefined) {
-    return `<span style="font-size: 22px; font-weight: 800; color: #1E4D2B; letter-spacing: -0.5px">🌿 ${name}</span>`;
+  if (logoSrc) {
+    return `<a href="https://ocopify.vn" target="_blank" style="text-decoration: none; display: inline-block;">
+      <img src="${escapeHtml(logoSrc)}" alt="${name}" height="36" style="height: 36px; max-height: 36px; width: auto; max-width: 150px; display: block; border: 0; outline: none;" />
+    </a>`;
   }
 
-  return `<img src="${escapeHtml(logoSrc)}" alt="${name}" height="48" style="height: 48px; width: auto; display: block; border: 0;" />`;
+  return `<a href="https://ocopify.vn" target="_blank" style="text-decoration: none; font-size: 20px; font-weight: 800; color: #1E4D2B; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; letter-spacing: -0.5px;">${name}</a>`;
 }
 
 function renderSupportBlock(supportEmail: string | undefined): string {
   if (supportEmail === undefined) return '';
 
   const address = escapeHtml(supportEmail);
-  return `<div style="margin-bottom: 4px">Cần hỗ trợ? <a href="mailto:${address}" style="color: #566159">${address}</a></div>`;
+  return `<div style="margin-bottom: 4px">Cần hỗ trợ? Liên hệ bộ phận CSKH OCOPify qua <a href="mailto:${address}" style="color: #1E4D2B; text-decoration: none; font-weight: 500;">${address}</a></div>`;
 }
 
 /** The facts table: one row per fact, both halves escaped before they are joined. */

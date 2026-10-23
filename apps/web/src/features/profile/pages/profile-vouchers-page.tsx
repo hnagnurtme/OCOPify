@@ -1,7 +1,7 @@
 import { Package, Store, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useUserVouchers } from '@/features/profile/api';
 import type { UserVoucherItem } from '@/features/profile/types';
@@ -26,7 +26,26 @@ function formatVoucherExpiry(dateStr: string): string {
 export function ProfileVouchersPage() {
   const { t } = useTranslation('profile');
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<VoucherTab>('ALL');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs: VoucherTab[] = ['ALL', 'PLATFORM', 'VENDOR'];
+  const tabParam = searchParams.get('tab') as VoucherTab | null;
+  const activeTab: VoucherTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
+
+  const handleTabChange = (tab: VoucherTab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'ALL') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const [voucherCodeInput, setVoucherCodeInput] = useState('');
 
   const { data: vouchers = [], isLoading } = useUserVouchers(activeTab);
@@ -121,7 +140,7 @@ export function ProfileVouchersPage() {
             key={tab.key}
             type="button"
             onClick={() => {
-              setActiveTab(tab.key);
+              handleTabChange(tab.key);
             }}
             className={cn(
               'text-body mr-8 border-b-2 py-3 font-medium transition-colors',

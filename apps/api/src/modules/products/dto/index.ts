@@ -13,3 +13,4 @@ export * from './update-product.dto.js';
 export * from './update-variant-stock.dto.js';
 export * from './update-vendor-product.dto.js';
 export * from './query-product-reviews.dto.js';
+export * from './create-product-review.dto.js';

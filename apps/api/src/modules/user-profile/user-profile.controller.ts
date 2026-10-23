@@ -172,7 +172,16 @@ export class UserProfileController {
   @ApiQuery({
     name: 'status',
     required: false,
-    enum: ['ALL', 'PENDING_PAYMENT', 'SHIPPING', 'DELIVERING', 'COMPLETED', 'CANCELLED'],
+    enum: [
+      'ALL',
+      'PENDING_PAYMENT',
+      'PROCESSING',
+      'SHIPPING',
+      'DELIVERING',
+      'DELIVERED',
+      'COMPLETED',
+      'CANCELLED',
+    ],
   })
   @ApiQuery({ name: 'q', required: false, type: String })
   @ApiResponse({ status: 200, type: [UserOrderItemDto] })

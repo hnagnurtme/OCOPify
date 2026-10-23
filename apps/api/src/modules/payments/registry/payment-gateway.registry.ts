@@ -9,7 +9,9 @@ import {
   type PaymentGatewayPort,
 } from '@/modules/payments/ports/payment-gateway.port.js';
 
-const METHOD_TO_PROVIDER_MAP: Readonly<Record<CheckoutPaymentMethodCode, PaymentProviderCode>> = {
+export type OnlinePaymentMethodCode = Exclude<CheckoutPaymentMethodCode, 'COD'>;
+
+const METHOD_TO_PROVIDER_MAP: Readonly<Record<OnlinePaymentMethodCode, PaymentProviderCode>> = {
   VIETQR: 'PAYOS',
   VNPAY: 'VNPAY',
   MOMO: 'MOMO',
@@ -33,11 +35,19 @@ export class PaymentGatewayRegistry {
     }
   }
 
-  resolveProviderCode(method: CheckoutPaymentMethodCode): PaymentProviderCode {
+  resolveProviderCode(method: CheckoutPaymentMethodCode): PaymentProviderCode | null {
+    if (method === 'COD') {
+      return null;
+    }
     return METHOD_TO_PROVIDER_MAP[method];
   }
 
   getAdapterByMethod(method: CheckoutPaymentMethodCode): PaymentGatewayPort {
+    if (method === 'COD') {
+      throw new BadRequestException(
+        'Phương thức thanh toán COD không sử dụng cổng thanh toán trực tuyến.',
+      );
+    }
     const adapter = this.byMethod.get(method);
     if (!adapter) {
       throw new BadRequestException(

@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 
+import { EscrowSchedulerService } from './escrow/escrow-scheduler.service.js';
 import { FinancialLedgerService } from './ledger/financial-ledger.service.js';
 import { PAYMENT_GATEWAY_ADAPTERS, type PaymentGatewayPort } from './ports/payment-gateway.port.js';
 import { PayosGatewayAdapter } from './providers/payos/payos-gateway.adapter.js';
 import { VnpayGatewayAdapter } from './providers/vnpay/vnpay-gateway.adapter.js';
 import { ZalopayGatewayAdapter } from './providers/zalopay/zalopay-gateway.adapter.js';
+import { RefundService } from './refunds/refund.service.js';
 import { PaymentGatewayRegistry } from './registry/payment-gateway.registry.js';
 
 @Module({
@@ -23,7 +25,9 @@ import { PaymentGatewayRegistry } from './registry/payment-gateway.registry.js';
     },
     PaymentGatewayRegistry,
     FinancialLedgerService,
+    EscrowSchedulerService,
+    RefundService,
   ],
-  exports: [PaymentGatewayRegistry, FinancialLedgerService],
+  exports: [PaymentGatewayRegistry, FinancialLedgerService, EscrowSchedulerService, RefundService],
 })
 export class PaymentsModule {}

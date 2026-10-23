@@ -29,6 +29,9 @@ export interface CartItemQueryResult {
   vendorProvinceName: string | null;
   vendorRegionId: string | null;
   thumbnailUrl: string | null;
+  // Hạn sử dụng (ngày) để xác định nông sản tươi sống (isPerishable <= 14 ngày)
+  shelfLifeDays?: number | null;
+  isPerishable?: boolean | null;
   // Thông tin Flash Sale đang diễn ra (nếu có)
   flashSalePriceMinor: bigint | null;
 }

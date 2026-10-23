@@ -66,16 +66,27 @@ export interface UserOrderItemProduct {
   thumbnailUrl: string | null;
   quantity: number;
   priceMinor: number;
+  hasReviewed?: boolean;
+  userRating?: number;
+  userReviewContent?: string;
 }
 
 export interface UserOrderItem {
   id: string;
   orderCode: string;
+  subOrderId?: string;
   vendorId: string;
   vendorName: string;
   vendorSlug: string;
   shippingCarrier: string;
-  status: 'PENDING_PAYMENT' | 'SHIPPING' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED';
+  status:
+    | 'PENDING_PAYMENT'
+    | 'PROCESSING'
+    | 'SHIPPING'
+    | 'DELIVERING'
+    | 'DELIVERED'
+    | 'COMPLETED'
+    | 'CANCELLED';
   statusLabel: string;
   items: UserOrderItemProduct[];
   totalPayableMinor: number;

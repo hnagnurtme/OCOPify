@@ -255,6 +255,14 @@ export class CheckoutService {
           );
         }
 
+        const isCod = dto.paymentMethod === 'COD';
+        if (isCod && !calculated.summary.isCodEligible) {
+          throw new BadRequestException(
+            calculated.summary.codIneligibilityReason ??
+              'Đơn hàng không đủ điều kiện thanh toán khi nhận hàng (COD). Vui lòng chọn thanh toán trực tuyến.',
+          );
+        }
+
         // 5. Khóa & kiểm tra lượt dùng Voucher HTX và Voucher Sàn
         for (const group of calculated.vendorGroups) {
           const appliedVendorVoucher = group.subOrderQuote.appliedVendorVoucher;
@@ -380,7 +388,7 @@ export class CheckoutService {
             buyerId: userId,
             cartId: cart.id,
             idempotencyKey: dto.idempotencyKey,
-            status: 'PENDING_PAYMENT',
+            status: isCod ? 'PROCESSING' : 'PENDING_PAYMENT',
             selectedPaymentMethod: dto.paymentMethod,
             merchandiseSubtotalMinor: calculated.summary.rawMerchandiseSubtotalMinor,
             shippingTotalMinor: calculated.summary.totalShippingFeeMinor,
@@ -430,8 +438,9 @@ export class CheckoutService {
               vendorId: group.vendor.id,
               buyerId: userId,
               packageIndex,
-              status: 'PENDING_PAYMENT',
+              status: isCod ? 'AWAITING_CONFIRMATION' : 'PENDING_PAYMENT',
               escrowStatus: 'HOLDING',
+              payoutStatus: 'HOLDING',
               rawSubtotalMinor: q.rawSubtotalMinor,
               vendorVoucherId: q.appliedVendorVoucher?.id ?? null,
               vendorVoucherCodeSnapshot: q.appliedVendorVoucher?.code ?? null,
@@ -451,6 +460,37 @@ export class CheckoutService {
           if (!insertedSubOrder) {
             throw new Error(`Không thể khởi tạo đơn hàng con ${subOrderCode}.`);
           }
+
+          const trackingCode = `GHTK-OCOP-${orderCode.replace(/^OCOP-/, '')}-${String(packageIndex).padStart(2, '0')}`;
+          await tx.insert(schema.shipments).values({
+            subOrderId: insertedSubOrder.id,
+            orderId: insertedOrder.id,
+            vendorId: group.vendor.id,
+            carrierCode: 'GHTK',
+            trackingCode,
+            shippingStatus: 'READY_TO_PICK',
+            codStatus: 'UNCOLLECTED',
+            codAmountMinor: isCod ? q.subOrderPayableMinor : 0,
+            shippingFeeMinor: q.estimatedShippingFeeMinor,
+            weightGrams: q.totalWeightGrams,
+            senderAddressSnapshot: {
+              name: group.vendor.name,
+              phone: '19001000',
+              addressLine: group.vendor.provinceName ?? 'Việt Nam',
+              wardName: 'Trung tâm',
+              provinceName: group.vendor.provinceName ?? 'Việt Nam',
+              fullAddressText: `Kho HTX ${group.vendor.name}, ${group.vendor.provinceName ?? 'Việt Nam'}`,
+            },
+            recipientAddressSnapshot: {
+              name: deliveryAddressSnapshot.recipientName,
+              phone: deliveryAddressSnapshot.recipientPhone,
+              addressLine: deliveryAddressSnapshot.addressLine,
+              wardName: deliveryAddressSnapshot.wardName,
+              districtName: deliveryAddressSnapshot.districtName ?? null,
+              provinceName: deliveryAddressSnapshot.provinceName,
+              fullAddressText: deliveryAddressSnapshot.fullAddressText,
+            },
+          });
 
           for (const item of group.items) {
             if (!item.isSelected) continue;
@@ -498,25 +538,33 @@ export class CheckoutService {
           }
         }
 
-        // 10. Tạo bản ghi Giao dịch thanh toán (payments)
-        const adapter = this.gatewayRegistry.getAdapterByMethod(dto.paymentMethod);
-        const [insertedPayment] = await tx
-          .insert(schema.payments)
-          .values({
-            orderId: insertedOrder.id,
-            buyerId: userId,
-            numericPaymentCode,
-            method: dto.paymentMethod,
-            provider: adapter.providerCode,
-            amountMinor: insertedOrder.grandTotalMinor,
-            currency: 'VND',
-            status: 'PENDING',
-            expiresAt,
-          })
-          .returning();
+        // 10. Tạo bản ghi Giao dịch thanh toán (payments) nếu thanh toán online
+        let insertedPaymentId: string | null = null;
+        let finalNumericPaymentCode = 0;
 
-        if (!insertedPayment) {
-          throw new Error('Không thể khởi tạo giao dịch thanh toán.');
+        if (!isCod) {
+          const adapter = this.gatewayRegistry.getAdapterByMethod(dto.paymentMethod);
+          const [insertedPayment] = await tx
+            .insert(schema.payments)
+            .values({
+              orderId: insertedOrder.id,
+              buyerId: userId,
+              numericPaymentCode,
+              method: dto.paymentMethod,
+              provider: adapter.providerCode,
+              amountMinor: insertedOrder.grandTotalMinor,
+              currency: 'VND',
+              status: 'PENDING',
+              expiresAt,
+            })
+            .returning();
+
+          if (!insertedPayment) {
+            throw new Error('Không thể khởi tạo giao dịch thanh toán.');
+          }
+
+          insertedPaymentId = insertedPayment.id;
+          finalNumericPaymentCode = insertedPayment.numericPaymentCode;
         }
 
         // 11. Ghi lịch sử trạng thái & Outbox Email xác nhận đặt hàng
@@ -525,12 +573,14 @@ export class CheckoutService {
           buyerId: userId,
           entityType: 'MASTER_ORDER',
           fromStatus: null,
-          toStatus: 'PENDING_PAYMENT',
+          toStatus: isCod ? 'PROCESSING' : 'PENDING_PAYMENT',
           actorType: 'BUYER',
           actorId: userId,
           ipAddress: clientInfo?.ipAddress ?? null,
           userAgent: clientInfo?.userAgent ?? null,
-          reason: `Khách hàng đặt đơn hàng mới (${String(calculated.vendorGroups.length)} kiện hàng HTX), giữ kho 15 phút`,
+          reason: isCod
+            ? `Khách hàng đặt đơn hàng COD (${String(calculated.vendorGroups.length)} kiện hàng HTX), chuyển trạng thái xử lý đơn`
+            : `Khách hàng đặt đơn hàng mới (${String(calculated.vendorGroups.length)} kiện hàng HTX), giữ kho 15 phút`,
         });
 
         await tx.insert(schema.outboxEvents).values({
@@ -579,8 +629,9 @@ export class CheckoutService {
           alreadyExisted: false as const,
           orderId: insertedOrder.id,
           orderCode: insertedOrder.orderCode,
-          paymentId: insertedPayment.id,
-          numericPaymentCode: insertedPayment.numericPaymentCode,
+          isCod,
+          paymentId: insertedPaymentId,
+          numericPaymentCode: finalNumericPaymentCode,
           amountMinor: insertedOrder.grandTotalMinor,
           paymentMethod: dto.paymentMethod,
           expiresAt,
@@ -595,9 +646,11 @@ export class CheckoutService {
       },
     );
 
-    if (createdMeta.alreadyExisted) {
+    if (createdMeta.alreadyExisted || createdMeta.isCod || !createdMeta.paymentId) {
       return this.getOrderDetail(userId, createdMeta.orderCode);
     }
+
+    const paymentId = createdMeta.paymentId;
 
     // 3. Gọi Cổng thanh toán (PayOS / VNPay / MoMo API) tạo mã QR EMVCo động / Link thanh toán
     const adapter = this.gatewayRegistry.getAdapterByMethod(createdMeta.paymentMethod);
@@ -609,7 +662,7 @@ export class CheckoutService {
       const gatewayResult = await adapter.createPaymentIntent({
         orderId: createdMeta.orderId,
         orderCode: createdMeta.orderCode,
-        paymentId: createdMeta.paymentId,
+        paymentId,
         numericPaymentCode: createdMeta.numericPaymentCode,
         amountMinor: createdMeta.amountMinor,
         currency: 'VND',
@@ -635,7 +688,7 @@ export class CheckoutService {
             rawInitResponse: gatewayResult.rawInitResponse,
             updatedAt: new Date(),
           })
-          .where(eq(schema.payments.id, createdMeta.paymentId));
+          .where(eq(schema.payments.id, paymentId));
       });
     } catch (gatewayErr) {
       const errMsg = gatewayErr instanceof Error ? gatewayErr.message : String(gatewayErr);
@@ -652,7 +705,7 @@ export class CheckoutService {
             },
             updatedAt: new Date(),
           })
-          .where(eq(schema.payments.id, createdMeta.paymentId));
+          .where(eq(schema.payments.id, paymentId));
       });
     }
 
@@ -697,6 +750,26 @@ export class CheckoutService {
         .where(eq(schema.orderItems.orderId, order.id))
         .orderBy(asc(schema.orderItems.createdAt));
 
+      const productIds = Array.from(new Set(itemsRows.map((i) => i.productId)));
+      const userReviews =
+        productIds.length > 0
+          ? await tx
+              .select({
+                productId: schema.productReviews.productId,
+                rating: schema.productReviews.rating,
+                content: schema.productReviews.content,
+              })
+              .from(schema.productReviews)
+              .where(
+                and(
+                  eq(schema.productReviews.userId, userId),
+                  inArray(schema.productReviews.productId, productIds),
+                  isNull(schema.productReviews.deletedAt),
+                ),
+              )
+          : [];
+      const reviewedProductMap = new Map(userReviews.map((r) => [r.productId, r]));
+
       const itemsBySubOrderId = new Map<string, schema.OrderItem[]>();
       for (const item of itemsRows) {
         const list = itemsBySubOrderId.get(item.subOrderId) ?? [];
@@ -710,6 +783,12 @@ export class CheckoutService {
         .where(eq(schema.payments.orderId, order.id))
         .orderBy(desc(schema.payments.createdAt))
         .limit(1);
+
+      const shipmentRows = await tx
+        .select()
+        .from(schema.shipments)
+        .where(eq(schema.shipments.orderId, order.id));
+      const shipmentBySubOrderId = new Map(shipmentRows.map((s) => [s.subOrderId, s]));
 
       const historyRows = await tx
         .select()
@@ -784,50 +863,80 @@ export class CheckoutService {
               statementCounterparty: latestPayment.statementCounterparty ?? null,
             }
           : null,
-        subOrders: subOrdersRows.map(({ subOrder, vendorName, vendorSlug }) => ({
-          id: subOrder.id,
-          subOrderCode: subOrder.subOrderCode,
-          vendorId: subOrder.vendorId,
-          vendorName,
-          vendorSlug,
-          packageIndex: subOrder.packageIndex,
-          status: subOrder.status,
-          escrowStatus: subOrder.escrowStatus,
-          rawSubtotalMinor: subOrder.rawSubtotalMinor,
-          vendorVoucherCodeSnapshot: subOrder.vendorVoucherCodeSnapshot,
-          vendorDiscountMinor: subOrder.vendorDiscountMinor,
-          subOrderValueMinor: subOrder.subOrderValueMinor,
-          platformDiscountAllocatedMinor: subOrder.platformDiscountAllocatedMinor,
-          shippingFeeMinor: subOrder.shippingFeeMinor,
-          shippingDiscountAllocatedMinor: subOrder.shippingDiscountAllocatedMinor,
-          payableMinor: subOrder.payableMinor,
-          commissionRateBps: subOrder.commissionRateBps,
-          commissionAmountMinor: subOrder.commissionAmountMinor,
-          vendorNetEarningMinor: subOrder.vendorNetEarningMinor,
-          totalWeightGrams: subOrder.totalWeightGrams,
-          confirmByAt: subOrder.confirmByAt ? subOrder.confirmByAt.toISOString() : null,
-          deliveredAt: subOrder.deliveredAt ? subOrder.deliveredAt.toISOString() : null,
-          completedAt: subOrder.completedAt ? subOrder.completedAt.toISOString() : null,
-          items: (itemsBySubOrderId.get(subOrder.id) ?? []).map((i) => ({
-            id: i.id,
-            productId: i.productId,
-            variantId: i.variantId,
-            productNameSnapshot: i.productNameSnapshot,
-            productSlugSnapshot: i.productSlugSnapshot,
-            variantNameSnapshot: i.variantNameSnapshot,
-            skuSnapshot: i.skuSnapshot,
-            unitLabelSnapshot: i.unitLabelSnapshot,
-            thumbnailUrlSnapshot: i.thumbnailUrlSnapshot,
-            ocopStarRatingSnapshot: i.ocopStarRatingSnapshot,
-            ocopCertificateNoSnapshot: i.ocopCertificateNoSnapshot,
-            weightGramsSnapshot: i.weightGramsSnapshot,
-            unitPriceMinor: i.unitPriceMinor,
-            originalUnitPriceMinor: i.originalUnitPriceMinor,
-            isFlashSaleApplied: i.isFlashSaleApplied,
-            quantity: i.quantity,
-            lineTotalMinor: i.lineTotalMinor,
-          })),
-        })),
+        subOrders: subOrdersRows.map(({ subOrder, vendorName, vendorSlug }) => {
+          const shipmentRow = shipmentBySubOrderId.get(subOrder.id);
+          return {
+            id: subOrder.id,
+            subOrderCode: subOrder.subOrderCode,
+            vendorId: subOrder.vendorId,
+            vendorName,
+            vendorSlug,
+            packageIndex: subOrder.packageIndex,
+            status: subOrder.status,
+            escrowStatus: subOrder.escrowStatus,
+            payoutStatus: subOrder.payoutStatus,
+            shipment: shipmentRow
+              ? {
+                  id: shipmentRow.id,
+                  carrierCode: shipmentRow.carrierCode,
+                  trackingCode: shipmentRow.trackingCode,
+                  shippingStatus: shipmentRow.shippingStatus,
+                  codStatus: shipmentRow.codStatus,
+                  codAmountMinor: shipmentRow.codAmountMinor,
+                  deliveredAt: shipmentRow.deliveredAt
+                    ? shipmentRow.deliveredAt.toISOString()
+                    : null,
+                  codCollectedAt: shipmentRow.codCollectedAt
+                    ? shipmentRow.codCollectedAt.toISOString()
+                    : null,
+                }
+              : null,
+            rawSubtotalMinor: subOrder.rawSubtotalMinor,
+            vendorVoucherCodeSnapshot: subOrder.vendorVoucherCodeSnapshot,
+            vendorDiscountMinor: subOrder.vendorDiscountMinor,
+            subOrderValueMinor: subOrder.subOrderValueMinor,
+            platformDiscountAllocatedMinor: subOrder.platformDiscountAllocatedMinor,
+            shippingFeeMinor: subOrder.shippingFeeMinor,
+            shippingDiscountAllocatedMinor: subOrder.shippingDiscountAllocatedMinor,
+            payableMinor: subOrder.payableMinor,
+            commissionRateBps: subOrder.commissionRateBps,
+            commissionAmountMinor: subOrder.commissionAmountMinor,
+            vendorNetEarningMinor: subOrder.vendorNetEarningMinor,
+            totalWeightGrams: subOrder.totalWeightGrams,
+            confirmByAt: subOrder.confirmByAt ? subOrder.confirmByAt.toISOString() : null,
+            deliveredAt: subOrder.deliveredAt ? subOrder.deliveredAt.toISOString() : null,
+            completedAt: subOrder.completedAt ? subOrder.completedAt.toISOString() : null,
+            items: (itemsBySubOrderId.get(subOrder.id) ?? []).map((i) => {
+              const review = reviewedProductMap.get(i.productId);
+              return {
+                id: i.id,
+                productId: i.productId,
+                variantId: i.variantId,
+                productNameSnapshot: i.productNameSnapshot,
+                productSlugSnapshot: i.productSlugSnapshot,
+                variantNameSnapshot: i.variantNameSnapshot,
+                skuSnapshot: i.skuSnapshot,
+                unitLabelSnapshot: i.unitLabelSnapshot,
+                thumbnailUrlSnapshot: i.thumbnailUrlSnapshot,
+                ocopStarRatingSnapshot: i.ocopStarRatingSnapshot,
+                ocopCertificateNoSnapshot: i.ocopCertificateNoSnapshot,
+                weightGramsSnapshot: i.weightGramsSnapshot,
+                unitPriceMinor: i.unitPriceMinor,
+                originalUnitPriceMinor: i.originalUnitPriceMinor,
+                isFlashSaleApplied: i.isFlashSaleApplied,
+                quantity: i.quantity,
+                lineTotalMinor: i.lineTotalMinor,
+                hasReviewed: Boolean(review),
+                ...(review
+                  ? {
+                      userRating: review.rating,
+                      userReviewContent: review.content,
+                    }
+                  : {}),
+              };
+            }),
+          };
+        }),
         stateHistory: historyRows.map((h) => ({
           id: h.id,
           entityType: h.entityType,
@@ -1222,28 +1331,93 @@ export class CheckoutService {
       if (order.buyerId !== userId) {
         throw new ForbiddenException('Bạn không có quyền hủy đơn hàng này.');
       }
-      if (order.status !== 'PENDING_PAYMENT') {
+      if (order.status === 'CANCELLED') {
+        throw new BadRequestException('Đơn hàng này đã được hủy trước đó.');
+      }
+      if (order.status === 'COMPLETED') {
+        throw new BadRequestException('Đơn hàng đã hoàn tất, không thể hủy.');
+      }
+
+      const subOrdersList = await tx
+        .select()
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.orderId, order.id))
+        .for('update');
+
+      const shipmentsList = await tx
+        .select()
+        .from(schema.shipments)
+        .where(eq(schema.shipments.orderId, order.id));
+
+      const hasShippedOrDelivered =
+        shipmentsList.some((s) =>
+          ['PICKED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(s.shippingStatus),
+        ) || subOrdersList.some((s) => ['SHIPPING', 'DELIVERED', 'COMPLETED'].includes(s.status));
+
+      if (hasShippedOrDelivered) {
         throw new BadRequestException(
-          'Chỉ có thể hủy trực tiếp đơn hàng khi đang ở trạng thái chờ thanh toán.',
+          'Đơn hàng đã được bàn giao cho đơn vị vận chuyển hoặc đã hoàn tất, không thể hủy.',
         );
       }
 
       const now = new Date();
-      const cancelReason = dto.reason ?? 'Khách hàng chủ động hủy đơn khi chờ thanh toán';
+      const cancelReason = dto.reason ?? 'Khách hàng chủ động hủy đơn hàng';
 
-      const activeReservations = await tx
+      const canInstantCancel =
+        order.status === 'PENDING_PAYMENT' ||
+        subOrdersList.every((s) => s.status === 'AWAITING_CONFIRMATION');
+
+      if (!canInstantCancel) {
+        const cancelRequestReason = `[YÊU CẦU HỦY] ${cancelReason}`;
+        for (const sub of subOrdersList) {
+          if (sub.status === 'CONFIRMED' || sub.status === 'PACKING') {
+            await tx
+              .update(schema.subOrders)
+              .set({
+                cancelReason: cancelRequestReason,
+                updatedAt: now,
+              })
+              .where(eq(schema.subOrders.id, sub.id));
+          }
+        }
+
+        await tx
+          .update(schema.orders)
+          .set({
+            cancelReason: cancelRequestReason,
+            updatedAt: now,
+          })
+          .where(eq(schema.orders.id, order.id));
+
+        await tx.insert(schema.orderStateHistory).values({
+          orderId: order.id,
+          buyerId: userId,
+          entityType: 'MASTER_ORDER',
+          fromStatus: order.status,
+          toStatus: order.status,
+          actorType: 'BUYER',
+          actorId: userId,
+          ipAddress: clientInfo?.ipAddress ?? null,
+          userAgent: clientInfo?.userAgent ?? null,
+          reason: cancelRequestReason,
+        });
+
+        return;
+      }
+
+      const reservations = await tx
         .select()
         .from(schema.stockReservations)
         .where(
           and(
             eq(schema.stockReservations.orderId, order.id),
-            eq(schema.stockReservations.status, 'ACTIVE'),
+            inArray(schema.stockReservations.status, ['ACTIVE', 'CONSUMED']),
           ),
         )
         .for('update');
 
-      const sortedVariantIds = [...new Set(activeReservations.map((r) => r.variantId))].sort(
-        (a, b) => a.localeCompare(b),
+      const sortedVariantIds = [...new Set(reservations.map((r) => r.variantId))].sort((a, b) =>
+        a.localeCompare(b),
       );
 
       if (sortedVariantIds.length > 0) {
@@ -1254,7 +1428,7 @@ export class CheckoutService {
           .orderBy(asc(schema.productVariants.id))
           .for('update');
 
-        for (const res of activeReservations) {
+        for (const res of reservations) {
           await tx
             .update(schema.productVariants)
             .set({
@@ -1276,7 +1450,7 @@ export class CheckoutService {
         .where(
           and(
             eq(schema.stockReservations.orderId, order.id),
-            eq(schema.stockReservations.status, 'ACTIVE'),
+            inArray(schema.stockReservations.status, ['ACTIVE', 'CONSUMED']),
           ),
         );
 
@@ -1289,11 +1463,6 @@ export class CheckoutService {
           })
           .where(eq(schema.platformVouchers.id, order.appliedPlatformVoucherId));
       }
-
-      const subOrdersList = await tx
-        .select()
-        .from(schema.subOrders)
-        .where(eq(schema.subOrders.orderId, order.id));
 
       for (const sub of subOrdersList) {
         if (sub.vendorVoucherId) {
@@ -1318,6 +1487,26 @@ export class CheckoutService {
         .where(and(eq(schema.payments.orderId, order.id), eq(schema.payments.status, 'PENDING')))
         .returning();
 
+      const isPaidOnline =
+        order.selectedPaymentMethod !== 'COD' &&
+        (order.paidAt !== null || order.status === 'PAID' || order.status === 'PROCESSING');
+
+      if (isPaidOnline) {
+        const randSuffix = Math.floor(1000 + Math.random() * 9000);
+        const refundCode = `RFD-${order.orderCode}-${String(randSuffix)}`;
+        await tx.insert(schema.refunds).values({
+          refundCode,
+          orderId: order.id,
+          buyerId: userId,
+          amountMinor: order.grandTotalMinor,
+          reason: 'USER_CANCEL',
+          status: 'PENDING',
+          isReturnRequired: false,
+          refundDestinationType: 'ORIGINAL_PAYMENT',
+          notes: `Hủy trực tiếp đơn hàng đã thanh toán online: ${cancelReason}`,
+        });
+      }
+
       await tx
         .update(schema.subOrders)
         .set({
@@ -1327,6 +1516,14 @@ export class CheckoutService {
           updatedAt: now,
         })
         .where(eq(schema.subOrders.orderId, order.id));
+
+      await tx
+        .update(schema.shipments)
+        .set({
+          shippingStatus: 'CANCELLED',
+          updatedAt: now,
+        })
+        .where(eq(schema.shipments.orderId, order.id));
 
       await tx
         .update(schema.orders)
@@ -1342,7 +1539,7 @@ export class CheckoutService {
         orderId: order.id,
         buyerId: userId,
         entityType: 'MASTER_ORDER',
-        fromStatus: 'PENDING_PAYMENT',
+        fromStatus: order.status,
         toStatus: 'CANCELLED',
         actorType: 'BUYER',
         actorId: userId,

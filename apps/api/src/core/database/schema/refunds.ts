@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   jsonb,
@@ -13,14 +14,24 @@ import {
 
 import { orders } from './orders.js';
 import { type PaymentProviderCode, payments } from './payments.js';
+import { platformVouchers } from './platform-vouchers.js';
 import { subOrders } from './sub-orders.js';
 import { users } from './users.js';
 import { vendors } from './vendors.js';
 
 export type RefundReasonCode =
-  'USER_CANCEL' | 'VENDOR_REJECT' | 'SLA_TIMEOUT' | 'LATE_IPN_NO_STOCK' | 'DISPUTE_WON';
+  | 'USER_CANCEL'
+  | 'VENDOR_REJECT'
+  | 'SLA_TIMEOUT'
+  | 'LATE_IPN_NO_STOCK'
+  | 'DISPUTE_WON'
+  | 'PERISHABLE_DAMAGED'
+  | 'GOODS_RETURNED'
+  | 'QUALITY_DISPUTE';
 
 export type RefundStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED';
+
+export type RefundDestinationType = 'ORIGINAL_PAYMENT' | 'BANK_ACCOUNT' | 'PLATFORM_VOUCHER';
 
 export interface RefundBankDestinationSnapshot {
   bankCode: string;
@@ -42,9 +53,7 @@ export const refunds = pgTable(
 
     subOrderId: uuid('sub_order_id').references(() => subOrders.id, { onDelete: 'restrict' }),
 
-    paymentId: uuid('payment_id')
-      .notNull()
-      .references(() => payments.id, { onDelete: 'restrict' }),
+    paymentId: uuid('payment_id').references(() => payments.id, { onDelete: 'restrict' }),
 
     buyerId: uuid('buyer_id')
       .notNull()
@@ -58,7 +67,16 @@ export const refunds = pgTable(
 
     status: text('status').$type<RefundStatus>().notNull().default('PENDING'),
 
-    provider: text('provider').$type<PaymentProviderCode>().notNull(),
+    isReturnRequired: boolean('is_return_required').notNull().default(false),
+
+    refundDestinationType: text('refund_destination_type')
+      .$type<RefundDestinationType>()
+      .notNull()
+      .default('ORIGINAL_PAYMENT'),
+
+    voucherId: uuid('voucher_id').references(() => platformVouchers.id, { onDelete: 'set null' }),
+
+    provider: text('provider').$type<PaymentProviderCode | 'COD_BANK_PAYOUT' | 'VOUCHER'>(),
 
     providerRefundId: text('provider_refund_id'),
 
@@ -75,11 +93,15 @@ export const refunds = pgTable(
   (table) => [
     check(
       'ck_refunds_reason',
-      sql`${table.reason} IN ('USER_CANCEL', 'VENDOR_REJECT', 'SLA_TIMEOUT', 'LATE_IPN_NO_STOCK', 'DISPUTE_WON')`,
+      sql`${table.reason} IN ('USER_CANCEL', 'VENDOR_REJECT', 'SLA_TIMEOUT', 'LATE_IPN_NO_STOCK', 'DISPUTE_WON', 'PERISHABLE_DAMAGED', 'GOODS_RETURNED', 'QUALITY_DISPUTE')`,
     ),
     check(
       'ck_refunds_status',
       sql`${table.status} IN ('PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED')`,
+    ),
+    check(
+      'ck_refunds_destination_type',
+      sql`${table.refundDestinationType} IN ('ORIGINAL_PAYMENT', 'BANK_ACCOUNT', 'PLATFORM_VOUCHER')`,
     ),
     check('ck_refunds_amount_positive', sql`${table.amountMinor} > 0`),
     uniqueIndex('uq_refunds_refund_code').on(table.refundCode),

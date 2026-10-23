@@ -9,6 +9,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { CheckoutModule } from './modules/checkout/index.js';
 import { ContentModule } from './modules/contents/index.js';
 import { HealthModule } from './modules/health/index.js';
+import { LogisticsModule } from './modules/logistics/index.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { PaymentsModule } from './modules/payments/index.js';
 import { ProductsModule } from './modules/products/products.module.js';
@@ -29,6 +30,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     CatalogModule,
     CheckoutModule,
     ContentModule,
+    LogisticsModule,
     MediaModule,
     PaymentsModule,
     ProductsModule,

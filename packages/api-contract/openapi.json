@@ -21223,6 +21223,206 @@
         ]
       }
     },
+    "/api/v1/logistics/shipments": {
+      "get": {
+        "operationId": "LogisticsController_listShipments_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Lấy danh sách các kiện hàng vận chuyển (Dành cho Shipper Simulator & Admin)",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/shipments/{id}/status": {
+      "post": {
+        "operationId": "LogisticsController_updateShipmentStatus_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Cập nhật trạng thái vận đơn & Giả lập thu tiền COD",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/sub-orders/{id}/confirm": {
+      "post": {
+        "operationId": "LogisticsController_confirmSubOrder_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "HTX xác nhận đơn hàng (Dành cho Dev Simulator & Testing)",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/sub-orders/{id}/cancel-review": {
+      "post": {
+        "operationId": "LogisticsController_reviewCancelRequest_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewCancelRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "HTX duyệt yêu cầu hủy đơn hàng (Đồng ý / Từ chối)",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/reconciliations": {
+      "get": {
+        "operationId": "LogisticsController_listReconciliations_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Danh sách các đợt đối soát COD của hãng vận chuyển",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/reconciliations/{id}": {
+      "get": {
+        "operationId": "LogisticsController_getReconciliationDetail_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Chi tiết đợt đối soát kèm danh sách vận đơn",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/reconciliations/generate": {
+      "post": {
+        "operationId": "LogisticsController_generateReconciliation_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Tạo bảng kê đối soát COD tự động cho hãng vận chuyển",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/reconciliations/{id}/settle": {
+      "post": {
+        "operationId": "LogisticsController_settleReconciliation_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Xác nhận hãng vận chuyển tất toán chuyển khoản tiền COD về Sàn",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/escrow/run-payout-cycle": {
+      "post": {
+        "operationId": "LogisticsController_runPayoutCycle_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Chạy chu kỳ 4-Gate Escrow Payout: kiểm tra DELIVERED, Đối soát COD, hết 72h và giải ngân HTX",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/refunds": {
+      "get": {
+        "operationId": "LogisticsController_listRefunds_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Danh sách các yêu cầu khiếu nại / hoàn tiền",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/refunds/request": {
+      "post": {
+        "operationId": "LogisticsController_requestRefund_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Khởi tạo yêu cầu hoàn tiền / trả hàng cho đơn con",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
+    "/api/v1/logistics/refunds/{id}/resolve": {
+      "post": {
+        "operationId": "LogisticsController_resolveDispute_v1",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Admin phân xử tranh chấp hoàn tiền (Chấp thuận / Từ chối)",
+        "tags": [
+          "Logistics & Mock Carrier"
+        ]
+      }
+    },
     "/api/v1/products": {
       "get": {
         "description": "Hỗ trợ lọc OCOP 5 sao tiêu biểu, danh mục, địa danh, khoảng giá biến thể mặc định và sắp xếp.",
@@ -23275,6 +23475,40 @@
           }
         },
         "summary": "Lấy danh sách đánh giá sản phẩm theo Slug",
+        "tags": [
+          "Products (Storefront)"
+        ]
+      }
+    },
+    "/api/v1/products/{productId}/reviews": {
+      "post": {
+        "operationId": "ProductsController_createProductReview_v1",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Khách hàng gửi đánh giá và chấm điểm sao cho sản phẩm đã mua",
         "tags": [
           "Products (Storefront)"
         ]
@@ -46111,8 +46345,10 @@
               "enum": [
                 "ALL",
                 "PENDING_PAYMENT",
+                "PROCESSING",
                 "SHIPPING",
                 "DELIVERING",
+                "DELIVERED",
                 "COMPLETED",
                 "CANCELLED"
               ],
@@ -67468,6 +67704,14 @@
                       "isSelected": {
                         "type": "boolean"
                       },
+                      "isPerishable": {
+                        "type": "boolean",
+                        "default": false
+                      },
+                      "shelfLifeDays": {
+                        "type": "number",
+                        "nullable": true
+                      },
                       "availabilityStatus": {
                         "type": "string",
                         "enum": [
@@ -67513,6 +67757,14 @@
                     },
                     "totalWeightGrams": {
                       "type": "number"
+                    },
+                    "isCodEligible": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "codIneligibilityReason": {
+                      "type": "string",
+                      "nullable": true
                     },
                     "appliedVendorVoucher": {
                       "type": "object",
@@ -67592,6 +67844,14 @@
               },
               "totalDiscountMinor": {
                 "type": "number"
+              },
+              "isCodEligible": {
+                "type": "boolean",
+                "default": true
+              },
+              "codIneligibilityReason": {
+                "type": "string",
+                "nullable": true
               },
               "appliedPlatformVoucher": {
                 "type": "object",
@@ -68800,7 +69060,8 @@
               "VIETQR",
               "VNPAY",
               "MOMO",
-              "ZALOPAY"
+              "ZALOPAY",
+              "COD"
             ],
             "default": "VIETQR"
           },
@@ -68837,6 +69098,7 @@
               "PENDING_PAYMENT",
               "PAID",
               "PROCESSING",
+              "PARTIALLY_COMPLETED",
               "COMPLETED",
               "CANCELLED",
               "REFUNDED"
@@ -68848,7 +69110,8 @@
               "VIETQR",
               "VNPAY",
               "MOMO",
-              "ZALOPAY"
+              "ZALOPAY",
+              "COD"
             ]
           },
           "merchandiseSubtotalMinor": {
@@ -68969,7 +69232,8 @@
                   "VIETQR",
                   "VNPAY",
                   "MOMO",
-                  "ZALOPAY"
+                  "ZALOPAY",
+                  "COD"
                 ]
               },
               "provider": {
@@ -69179,6 +69443,76 @@
                     "REFUNDED"
                   ]
                 },
+                "payoutStatus": {
+                  "type": "string",
+                  "enum": [
+                    "HOLDING",
+                    "ELIGIBLE",
+                    "PROCESSING",
+                    "PAID",
+                    "ON_HOLD"
+                  ],
+                  "default": "HOLDING"
+                },
+                "shipment": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "carrierCode": {
+                      "type": "string"
+                    },
+                    "trackingCode": {
+                      "type": "string"
+                    },
+                    "shippingStatus": {
+                      "type": "string",
+                      "enum": [
+                        "READY_TO_PICK",
+                        "PICKED",
+                        "IN_TRANSIT",
+                        "OUT_FOR_DELIVERY",
+                        "DELIVERED",
+                        "DELIVERY_FAILED",
+                        "RETURNING",
+                        "RETURNED",
+                        "CANCELLED"
+                      ]
+                    },
+                    "codStatus": {
+                      "type": "string",
+                      "enum": [
+                        "UNCOLLECTED",
+                        "COLLECTED",
+                        "FAILED"
+                      ]
+                    },
+                    "codAmountMinor": {
+                      "type": "number"
+                    },
+                    "deliveredAt": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "codCollectedAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "carrierCode",
+                    "trackingCode",
+                    "shippingStatus",
+                    "codStatus",
+                    "codAmountMinor",
+                    "deliveredAt",
+                    "codCollectedAt"
+                  ],
+                  "nullable": true
+                },
                 "rawSubtotalMinor": {
                   "type": "number"
                 },
@@ -69289,6 +69623,15 @@
                       },
                       "lineTotalMinor": {
                         "type": "number"
+                      },
+                      "hasReviewed": {
+                        "type": "boolean"
+                      },
+                      "userRating": {
+                        "type": "number"
+                      },
+                      "userReviewContent": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -69446,6 +69789,7 @@
               "PENDING_PAYMENT",
               "PAID",
               "PROCESSING",
+              "PARTIALLY_COMPLETED",
               "COMPLETED",
               "CANCELLED",
               "REFUNDED"
@@ -69457,7 +69801,8 @@
               "VIETQR",
               "VNPAY",
               "MOMO",
-              "ZALOPAY"
+              "ZALOPAY",
+              "COD"
             ]
           },
           "grandTotalMinor": {
@@ -69512,7 +69857,8 @@
               "VIETQR",
               "VNPAY",
               "MOMO",
-              "ZALOPAY"
+              "ZALOPAY",
+              "COD"
             ]
           }
         },
@@ -69572,7 +69918,10 @@
                     "VOUCHER_SUBSIDY",
                     "SHIPPING_CLEARING",
                     "REFUND_OUT",
-                    "PAYOUT_OUT"
+                    "PAYOUT_OUT",
+                    "COD_COLLECTED_BY_CARRIER",
+                    "CARRIER_RECONCILIATION_SETTLED",
+                    "COD_ESCROW_ALLOCATED"
                   ]
                 },
                 "direction": {
@@ -69590,7 +69939,10 @@
                     "PLATFORM_REVENUE",
                     "PLATFORM_PROMOTION_EXPENSE",
                     "PLATFORM_SHIPPING_CLEARING",
-                    "CUSTOMER_REFUND"
+                    "CUSTOMER_REFUND",
+                    "CARRIER_RECEIVABLE",
+                    "COD_CLEARING",
+                    "PLATFORM_BANK"
                   ]
                 },
                 "amountMinor": {
@@ -71488,6 +71840,106 @@
           }
         }
       },
+      "ReviewCancelRequestDto": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "approved"
+        ]
+      },
+      "RequestRefundDto": {
+        "type": "object",
+        "properties": {
+          "subOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "USER_CANCEL",
+              "VENDOR_REJECT",
+              "SLA_TIMEOUT",
+              "LATE_IPN_NO_STOCK",
+              "DISPUTE_WON",
+              "PERISHABLE_DAMAGED",
+              "GOODS_RETURNED",
+              "QUALITY_DISPUTE"
+            ]
+          },
+          "isReturnRequired": {
+            "type": "boolean",
+            "default": false
+          },
+          "refundDestinationType": {
+            "type": "string",
+            "enum": [
+              "ORIGINAL_PAYMENT",
+              "BANK_ACCOUNT",
+              "PLATFORM_VOUCHER"
+            ],
+            "default": "BANK_ACCOUNT"
+          },
+          "bankAccount": {
+            "type": "object",
+            "properties": {
+              "bankCode": {
+                "type": "string",
+                "minLength": 2
+              },
+              "bankName": {
+                "type": "string",
+                "minLength": 2
+              },
+              "accountNumber": {
+                "type": "string",
+                "minLength": 6,
+                "maxLength": 30
+              },
+              "accountHolderName": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100
+              },
+              "saveForFuture": {
+                "type": "boolean",
+                "default": true
+              }
+            },
+            "required": [
+              "bankCode",
+              "bankName",
+              "accountNumber",
+              "accountHolderName"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "evidenceImages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "required": [
+          "subOrderId",
+          "reason",
+          "description"
+        ]
+      },
       "ProductCardPageResponseDto": {
         "type": "object",
         "properties": {
@@ -72238,6 +72690,63 @@
           "data",
           "summary",
           "meta"
+        ]
+      },
+      "CreateProductReviewDto": {
+        "type": "object",
+        "properties": {
+          "orderCode": {
+            "type": "string",
+            "minLength": 3
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rating": {
+            "type": "integer",
+            "minimum": 1,
+            "exclusiveMinimum": false,
+            "maximum": 5,
+            "exclusiveMaximum": false
+          },
+          "content": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "IMAGE",
+                    "VIDEO"
+                  ]
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "thumbnailUrl": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "type",
+                "url"
+              ]
+            }
+          }
+        },
+        "required": [
+          "orderCode",
+          "rating",
+          "content"
         ]
       },
       "AdminProductSummaryPageResponseDto": {
@@ -75471,6 +75980,9 @@
           "orderCode": {
             "type": "string"
           },
+          "subOrderId": {
+            "type": "string"
+          },
           "vendorId": {
             "type": "string"
           },
@@ -75487,8 +75999,10 @@
             "type": "string",
             "enum": [
               "PENDING_PAYMENT",
+              "PROCESSING",
               "SHIPPING",
               "DELIVERING",
+              "DELIVERED",
               "COMPLETED",
               "CANCELLED"
             ]
@@ -75519,6 +76033,15 @@
                 },
                 "priceMinor": {
                   "type": "number"
+                },
+                "hasReviewed": {
+                  "type": "boolean"
+                },
+                "userRating": {
+                  "type": "number"
+                },
+                "userReviewContent": {
+                  "type": "string"
                 }
               },
               "required": [
