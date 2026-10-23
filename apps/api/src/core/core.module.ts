@@ -10,6 +10,7 @@ import { AppConfig } from '@/config/index.js';
 
 import { AccessTokenService } from './auth/access-token.service.js';
 import { AuthorizationContextService } from './auth/authorization-context.service.js';
+import { CacheModule } from './cache/index.js';
 import { DrizzleModule } from './database/drizzle.module.js';
 import { CLS_KEYS } from './database/request-context.js';
 import { TransactionManager } from './database/transaction.manager.js';
@@ -51,6 +52,7 @@ const DEFAULT_THROTTLE_LIMIT = 120;
     }),
     AppLoggerModule,
     RedisModule,
+    CacheModule,
     DrizzleModule,
     MailModule,
     // No default secret: access and refresh tokens are signed with different
