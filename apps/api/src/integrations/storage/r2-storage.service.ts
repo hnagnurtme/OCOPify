@@ -82,6 +82,16 @@ export class R2StorageService implements StorageProvider {
       region: 'auto',
       endpoint: override ?? `https://${accountId ?? 'placeholder'}.r2.cloudflarestorage.com`,
       /*
+       * From v3.729 the SDK computes a CRC32 for every upload by default. A
+       * presigned PUT has no body at signing time, so it hashes an empty one
+       * and hangs `x-amz-checksum-crc32=AAAAAA==` off the URL. R2 ignores it —
+       * it is a query parameter, not one of the signed headers — so uploads
+       * work either way, but the parameter describes a body nobody sent and
+       * has already cost one debugging session. Emit a checksum only where an
+       * API requires one.
+       */
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      /*
        * MinIO serves `host/bucket/key`; R2 serves `bucket.host/key`. Without
        * this, a signed URL against MinIO resolves a bucket subdomain that has
        * no DNS entry and the upload fails with NoSuchBucket.
