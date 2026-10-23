@@ -54,8 +54,6 @@ export function DeliveryPage() {
 
     const backendPaymentMethod = (() => {
       switch (selectedMethod) {
-        case 'MOMO':
-          return 'MOMO';
         case 'ZALOPAY':
           return 'ZALOPAY';
         case 'VNPAY':
@@ -83,7 +81,7 @@ export function DeliveryPage() {
 
           const nextAction = orderDetail.activePayment?.nextAction;
           if (nextAction?.type === 'REDIRECT' && nextAction.redirectUrl) {
-            const gatewayName = backendPaymentMethod === 'MOMO' ? 'MoMo' : 'VNPay';
+            const gatewayName = backendPaymentMethod === 'ZALOPAY' ? 'ZaloPay' : 'VNPay';
             showToast({
               type: 'info',
               message: `Đang chuyển hướng sang cổng thanh toán ${gatewayName}...`,

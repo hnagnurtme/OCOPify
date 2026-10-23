@@ -17,10 +17,10 @@ import { ClientInfoParam, NoEnvelope, Public, type ClientInfo } from '@/common/i
 import { PaymentWebhookService } from './payment-webhook.service.js';
 
 export interface GatewayRawWebhookAck {
+  return_code?: number;
+  return_message?: string;
   RspCode?: string;
   Message?: string;
-  resultCode?: number;
-  message?: string;
   code: string;
   desc: string;
   success: boolean;
@@ -75,9 +75,8 @@ export class PaymentWebhookController {
     body: Record<string, unknown>,
     clientInfo: ClientInfo,
   ): Promise<GatewayRawWebhookAck> {
-    const normalized = provider.trim().toLowerCase();
-    const isVnpay = normalized === 'vnpay';
-    const isMomo = normalized === 'momo';
+    const isVnpay = provider.trim().toLowerCase() === 'vnpay';
+    const isZalopay = provider.trim().toLowerCase() === 'zalopay';
 
     try {
       const result = await this.webhookService.handleIncomingWebhook(
@@ -92,10 +91,10 @@ export class PaymentWebhookController {
       );
 
       return {
+        return_code: 1,
+        return_message: 'success',
         RspCode: '00',
         Message: 'Confirm Success',
-        resultCode: 0,
-        message: 'Thành công',
         code: '00',
         desc: 'success',
         success: result.acknowledged,
@@ -103,33 +102,19 @@ export class PaymentWebhookController {
         orderCode: result.orderCode,
       };
     } catch (err) {
-      if (isMomo) {
+      if (isZalopay) {
         const errorMsg = err instanceof Error ? err.message : String(err);
-        this.logger.warn(`MoMo Webhook processing error: ${errorMsg}`);
-
-        if (errorMsg.includes('Chữ ký') || errorMsg.includes('Signature')) {
-          return {
-            resultCode: 97,
-            message: 'Chữ ký không hợp lệ',
-            code: '97',
-            desc: 'Invalid Checksum',
-            success: false,
-            status: 'INVALID_SIGNATURE',
-            orderCode: null,
-          };
-        }
-
+        this.logger.warn(`ZaloPay Webhook processing error: ${errorMsg}`);
         return {
-          resultCode: 99,
-          message: errorMsg,
-          code: '99',
+          return_code: 2,
+          return_message: errorMsg,
+          code: '02',
           desc: errorMsg,
           success: false,
           status: 'ERROR',
           orderCode: null,
         };
       }
-
       if (isVnpay) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         this.logger.warn(`VNPay Webhook processing error: ${errorMsg}`);

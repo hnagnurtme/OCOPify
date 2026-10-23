@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -477,7 +477,118 @@ export class UserProfileService {
   /** Lấy danh sách đơn mua của người dùng */
   async getOrders(_userId: string, status?: string, query?: string): Promise<UserOrderItemDto[]> {
     return this.txManager.run({ accessMode: 'admin', reason: 'get-user-orders' }, async (tx) => {
-      // Lấy 3 sản phẩm và gian hàng thực tế từ DB để làm dữ liệu đơn hàng sống động đúng chuẩn Figma
+      // 1. Kiểm tra đơn hàng thực tế từ database của người dùng
+      const conditions = [eq(schema.orders.buyerId, _userId)];
+      if (status && status !== 'ALL') {
+        const normalized = status.toUpperCase();
+        if (normalized === 'PENDING_PAYMENT') {
+          conditions.push(eq(schema.orders.status, 'PENDING_PAYMENT'));
+        } else if (normalized === 'SHIPPING' || normalized === 'PAID') {
+          conditions.push(eq(schema.orders.status, 'PAID'));
+        } else if (normalized === 'DELIVERING' || normalized === 'PROCESSING') {
+          conditions.push(eq(schema.orders.status, 'PROCESSING'));
+        } else if (normalized === 'COMPLETED') {
+          conditions.push(eq(schema.orders.status, 'COMPLETED'));
+        } else if (normalized === 'CANCELLED') {
+          conditions.push(inArray(schema.orders.status, ['CANCELLED', 'REFUNDED']));
+        }
+      }
+
+      const dbOrders = await tx
+        .select()
+        .from(schema.orders)
+        .where(and(...conditions))
+        .orderBy(desc(schema.orders.createdAt))
+        .limit(50);
+
+      if (dbOrders.length > 0) {
+        const orderIds = dbOrders.map((o) => o.id);
+        const subOrdersList = await tx
+          .select({
+            orderId: schema.subOrders.orderId,
+            vendorId: schema.subOrders.vendorId,
+            vendorName: schema.vendors.name,
+            vendorSlug: schema.vendors.slug,
+          })
+          .from(schema.subOrders)
+          .innerJoin(schema.vendors, eq(schema.subOrders.vendorId, schema.vendors.id))
+          .where(inArray(schema.subOrders.orderId, orderIds));
+
+        const itemsList = await tx
+          .select()
+          .from(schema.orderItems)
+          .where(inArray(schema.orderItems.orderId, orderIds))
+          .orderBy(asc(schema.orderItems.createdAt));
+
+        const mappedOrders: UserOrderItemDto[] = dbOrders.map((o) => {
+          const matchedSub = subOrdersList.find((s) => s.orderId === o.id);
+          const oItems = itemsList.filter((i) => i.orderId === o.id);
+
+          let mappedStatus:
+            'PENDING_PAYMENT' | 'SHIPPING' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED';
+          let statusLabel: string;
+
+          switch (o.status) {
+            case 'PENDING_PAYMENT':
+              mappedStatus = 'PENDING_PAYMENT';
+              statusLabel = 'CHỜ THANH TOÁN';
+              break;
+            case 'PAID':
+              mappedStatus = 'SHIPPING';
+              statusLabel = 'VẬN CHUYỂN';
+              break;
+            case 'PROCESSING':
+              mappedStatus = 'DELIVERING';
+              statusLabel = 'ĐANG GIAO HÀNG';
+              break;
+            case 'COMPLETED':
+              mappedStatus = 'COMPLETED';
+              statusLabel = 'HOÀN THÀNH';
+              break;
+            case 'CANCELLED':
+            case 'REFUNDED':
+            default:
+              mappedStatus = 'CANCELLED';
+              statusLabel = 'ĐÃ HỦY';
+              break;
+          }
+
+          return {
+            id: o.id,
+            orderCode: o.orderCode,
+            vendorId: matchedSub?.vendorId ?? randomUUID(),
+            vendorName: matchedSub?.vendorName ?? 'Cửa hàng OCOP',
+            vendorSlug: matchedSub?.vendorSlug ?? 'cua-hang-ocop',
+            shippingCarrier: 'OCOPIFY BƯU CHÍNH',
+            status: mappedStatus,
+            statusLabel,
+            items: oItems.map((item) => ({
+              id: item.productId,
+              name: item.productNameSnapshot,
+              variantName: item.variantNameSnapshot,
+              thumbnailUrl: item.thumbnailUrlSnapshot,
+              quantity: item.quantity,
+              priceMinor: item.unitPriceMinor,
+            })),
+            totalPayableMinor: o.grandTotalMinor,
+            createdAt: o.createdAt.toISOString(),
+          };
+        });
+
+        let filtered = mappedOrders;
+        if (query?.trim()) {
+          const q = query.trim().toLowerCase();
+          filtered = filtered.filter(
+            (o) =>
+              o.orderCode.toLowerCase().includes(q) ||
+              o.vendorName.toLowerCase().includes(q) ||
+              o.items.some((item) => item.name.toLowerCase().includes(q)),
+          );
+        }
+        return filtered;
+      }
+
+      // 2. Fallback nếu người dùng chưa có đơn nào trong DB: Trả mock orders chuẩn Figma [480:32784]
       const sampleProducts = await tx
         .select({
           pId: schema.products.id,

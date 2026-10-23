@@ -259,11 +259,11 @@ export function StorefrontHeader() {
             onClick={() => {
               setIsSearchOpen(true);
             }}
-            className="text-foreground flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100"
+            className="text-foreground hover:bg-muted rounded-overlay flex size-10 cursor-pointer items-center justify-center transition-colors"
             title={t('header.searchPlaceholder')}
             aria-label={t('header.searchPlaceholder')}
           >
-            <Search className="h-5 w-5" />
+            <Search className="size-5" />
           </button>
 
           {/* QR Code Scanner (OCOP Traceability) */}

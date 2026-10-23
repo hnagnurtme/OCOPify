@@ -43,7 +43,7 @@ Hệ sinh thái nền tảng OCOPify được cấu thành từ 3 nhóm tác nh�
 1. **Tập trung 100% vào Nông sản Khô và Chế biến:** Giai đoạn MVP chỉ mở bán các sản phẩm nông sản chế biến, đồ khô bảo quản thường (chè, cà phê, hạt điều, mật ong, mứt, nông sản sấy, gạo ST25, miến dong, gia vị, thảo dược khô, nước mắm truyền thống...). Chặn hoàn toàn thực phẩm tươi sống chưa qua chế biến/sấy khô và các mặt hàng yêu cầu kiểm soát nhiệt độ (chuỗi lạnh) trong vận chuyển để đảm bảo an toàn tuyệt đối.
 2. **Bán theo quy cách đóng gói cố định:** Mọi nông sản đều được bán theo gói/hộp/chai có trọng lượng hoặc dung tích cố định (ví dụ: túi 500g, hộp 1kg, chai 500ml). Không bán theo cân nặng biến động tại chỗ nhằm loại bỏ tranh chấp hao hụt và tính cước vận chuyển chính xác tuyệt đối.
 3. **Một đơn hàng - Tự động tách theo Hợp tác xã:** Khách hàng có thể đặt mua sản phẩm của nhiều Hợp tác xã trong cùng một giỏ hàng. Hệ thống tự động tách thành từng đơn hàng con độc lập gửi về từng Hợp tác xã tương ứng.
-4. **Cấm hoàn toàn COD — Thanh toán trực tuyến 100%:** Toàn bộ đơn hàng trên sàn bắt buộc phải thanh toán trước 100% qua cổng thanh toán (VietQR động, Ví điện tử, Thẻ ngân hàng). Tuyệt đối không hỗ trợ hình thức Thu hộ tiền mặt (COD) để loại trừ rủi ro boom hàng làm hỏng nông sản, ngăn chặn thất thoát hoa hồng sàn và đảm bảo hiệu lực tuyệt đối của quỹ tạm giữ Escrow.
+4. **Thanh toán Đa kênh & Điều khiển Rủi ro COD:** Sàn hỗ trợ thanh toán trực tuyến trả trước (VietQR động, Ví MoMo, ZaloPay, Thẻ ATM/Quốc tế qua VNPay) và **Thanh toán khi nhận hàng (COD)**. Để bảo vệ các Hợp tác xã trước nguy cơ thối rữa nông sản, hệ thống tích hợp **Bộ lọc Khoảng cách & Nông sản (Location Matching Engine)**: Hàng khô cho phép COD toàn quốc; Nông sản tươi sống nội tỉnh/nội vùng (< 100km) cho phép COD; Nông sản tươi sống giao xa liên vùng bắt buộc thanh toán trực tuyến 100%. Tiền COD do đơn vị bưu chính thu hộ và đối soát chuyển tiền về ngân hàng Sàn trước khi giải ngân vào ví HTX theo cơ chế 4 cổng kiểm soát (Chi tiết: `docs/business-docs/handover_docs/07_COD_Logistics_Reconciliation_Spec.md`).
 5. **Vận chuyển tích hợp tự động (Không cần máy in nhiệt):** Tự động sinh mã vận đơn bưu chính (qua API đối tác). Nông dân không cần máy in tem nhãn phức tạp, chỉ cần đóng thùng và ghi mã vận đơn lên hộp. Bưu tá tới tận vườn quét mã QR trên điện thoại của bất kỳ nhân sự nào tại xưởng để đối soát, cân hàng và dán nhãn bưu chính.
 6. **Cơ chế tiền ký quỹ tạm giữ (Escrow) 72 Giờ:** Tiền thanh toán của khách được sàn tạm giữ an toàn. Tiền chỉ được mở khóa vào ví đối soát trên sàn của HTX sau khi bưu chính cập nhật Webhook giao hàng thành công (`delivered`) và hết thời hạn kiểm tra chất lượng 72 giờ mà không có khiếu nại, sẵn sàng cho kỳ chi trả (Payout) định kỳ.
 7. **Cơ chế Hoàn tiền Tự động theo Quy tắc (Rule-based Auto-Refund):** Nông sản bị lỗi/vỡ giá trị nhỏ (≤ 150.000đ) được duyệt hoàn tiền trực tiếp về tài khoản ngân hàng gốc mà không cần gửi trả hàng (giới hạn 2 lần/khách trong 12 tháng gần nhất). Đơn hàng giá trị lớn bắt buộc bưu tá thu hồi hàng lỗi trước khi hoàn tiền.
@@ -375,22 +375,26 @@ OCOPify Platform (Pure B2C MVP Architecture)
 
 ---
 
-## PHÂN HỆ 6: THANH TOÁN TRỰC TUYẾN 100%, KÝ QUỸ (ESCROW) & CHI TRẢ DOANH THU (PAYMENTS, ESCROW & PAYOUT)
+## PHÂN HỆ 6: THANH TOÁN ĐA KÊNH (ONLINE & COD CÓ ĐIỀU KIỆN), KÝ QUỸ (ESCROW) & CHI TRẢ DOANH THU (PAYMENTS, ESCROW & PAYOUT)
 
-### Chức năng 6.1: Thanh toán Trực tuyến Tiện lợi 100% (Cấm Hoàn toàn COD)
+### Chức năng 6.1: Thanh toán Đa Kênh Tiện Lợi (VietQR, Ví Điện Tử & COD Thông Minh)
 
-- **Mô tả:** Cung cấp trải nghiệm thanh toán không tiền mặt an toàn, bảo vệ 100% giá trị đơn hàng.
+- **Mô tả:** Cung cấp trải nghiệm thanh toán linh hoạt, kết hợp thanh toán trực tuyến không tiền mặt và thanh toán tiền mặt khi nhận hàng (COD) có kiểm soát rủi ro.
 - **User Story:**
   > _Là một Khách hàng,_  
-  > _Tôi muốn quét mã VietQR tự động điền số tiền hoặc trả qua Ví MoMo/ZaloPay,_  
-  > _Để thanh toán đơn hàng an toàn, không lo tiền lẻ._
+  > _Tôi muốn thanh toán bằng mã VietQR, Ví điện tử hoặc chọn Thanh toán khi nhận hàng (COD),_  
+  > _Để thuận tiện mua sắm đặc sản OCOP theo thói quen của tôi._
 - **Tiêu chí nghiệm thu nghiệp vụ:**
-  - [x] **Cấm hoàn toàn COD:** Hệ thống không hỗ trợ tùy chọn thanh toán tiền mặt khi nhận hàng dưới bất kỳ hình thức nào.
-  - [x] Tích hợp cổng thanh toán trực tuyến:
+  - [x] Tích hợp 4 kênh thanh toán trực tuyến:
     - Quét mã **VietQR động** (tự động điền số tiền và mã đơn hàng, khớp giao dịch sau 2–5 giây).
     - Ví điện tử phổ biến: MoMo, ZaloPay, VNPay.
     - Thẻ ATM nội địa Napas và Thẻ quốc tế (Visa, Mastercard, JCB).
-  - [x] Đơn hàng chuyển sang "Đã thanh toán" ngay khi cổng thanh toán bắn Webhook IPN thành công.
+  - [x] Tích hợp phương thức **Thanh toán khi nhận hàng (COD)** với **Bộ điều hướng khoảng cách (Location Matching Engine)**:
+    - Hàng khô / bảo quản thường: Cho phép COD toàn quốc.
+    - Hàng tươi sống ngắn ngày (`shelfLifeDays <= 14` ngày): Cho phép COD cho tuyến nội tỉnh và nội vùng (< 100km).
+    - Hàng tươi sống giao xa liên vùng: Tự động khóa nút COD và thông báo người mua thanh toán trực tuyến để bảo vệ HTX khỏi rủi ro dập nát, thối hỏng.
+  - [x] Tách bạch 5 máy trạng thái độc lập (Order, Shipment, COD, Reconciliation, Payout) và ghi nhận Sổ cái kép (Double-Entry Ledger).
+  - [x] Đơn hàng online chuyển sang "Đã thanh toán" ngay khi cổng thanh toán bắn Webhook IPN thành công; Đơn COD chuyển thẳng sang "Chờ xác nhận" và sinh mã vận đơn thu hộ.
 
 ### Chức năng 6.2: Quản lý Quỹ Ký quỹ Tạm giữ (Escrow) 72 Giờ
 
@@ -576,7 +580,7 @@ Các nội dung sau chủ động không triển khai trong giai đoạn MVP: qu
 ## 5. CAM KẾT CHẤT LƯỢNG VÀ NGUYÊN TẮC NGHIỆM THU MVP
 
 1. **100% Sản phẩm chính danh OCOP Nông sản Khô/Chế biến:** Toàn bộ sản phẩm hiển thị công khai trên sàn bắt buộc phải thuộc nhóm nông sản khô/chế biến bảo quản thường, có Giấy chứng nhận OCOP từ 3 sao trở lên còn thời hạn hiệu lực và đã qua thẩm định.
-2. **Không tiền mặt 100% — Bảo toàn Escrow:** Chỉ chấp nhận thanh toán trực tuyến trả trước; không có dòng tiền COD trôi nổi, đảm bảo cơ chế ký quỹ Escrow 72h vận hành an toàn tuyệt đối.
+2. **Kiểm soát Ký quỹ Escrow & Đối soát Bưu cục Toàn vẹn:** Dòng tiền thanh toán trực tuyến được đưa thẳng vào Escrow; dòng tiền COD được kiểm soát qua 4 cổng an toàn (Đã giao hàng, Đã thu COD, Bưu cục đã chuyển tiền về ngân hàng Sàn, Hết 72h không khiếu nại) trước khi thực hiện chi trả doanh thu Payout cho HTX.
 3. **Kỷ luật Vận hành Bưu chính & SLA 24 Giờ:** Tự động tạo mã vận đơn bưu chính, tích hợp báo đơn Zalo ZNS/SMS tức thì kèm mã QR; hệ thống tự động hủy đơn và hoàn tiền ngay nếu HTX không xác nhận trong vòng 24 giờ. Chế tài phạt khóa gian hàng nếu tỷ lệ hủy đơn vượt 10%.
 4. **Kiểm soát Gian lận & Phân định RTO Công bằng:** Giới hạn hoàn tiền không cần trả hàng cho đơn ≤ 150.000đ (tối đa 2 lần/12 tháng gần nhất); đơn chuyển hoàn do lỗi khách tự động bị trừ chi phí vận chuyển hai chiều.
 5. **Tự động Bù trừ Chênh lệch Cân nặng:** Mọi cước phí phát sinh do HTX đóng gói vượt kích thước khai báo được hệ thống tự động cấn trừ chính xác từng đồng vào kỳ Payout ngày 1 và 15 hàng tháng.

@@ -22,6 +22,10 @@ const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
 );
 
+const SearchResultsPage = lazy(() =>
+  import('@/features/catalog').then((module) => ({ default: module.SearchResultsPage })),
+);
+
 const LoginPage = lazy(() =>
   import('@/features/auth').then((module) => ({ default: module.LoginPage })),
 );
@@ -133,6 +137,8 @@ export function AppRouter() {
         <Routes>
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/catalog" element={<SearchResultsPage />} />
+          <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<DeliveryPage />} />
           <Route path="/delivery" element={<DeliveryPage />} />

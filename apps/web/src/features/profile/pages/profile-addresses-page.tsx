@@ -73,7 +73,7 @@ export function ProfileAddressesPage() {
     <div>
       {/* 1. Header */}
       <div className="flex items-center justify-between pb-3">
-        <h1 className="text-lg font-bold text-gray-900">{t('addresses.title')}</h1>
+        <h1 className="text-foreground text-lg font-bold">{t('addresses.title')}</h1>
         <button
           type="button"
           onClick={handleOpenAdd}
@@ -83,15 +83,15 @@ export function ProfileAddressesPage() {
           <span>{t('addresses.addNewAddress')}</span>
         </button>
       </div>
-      <div className="mb-2 border-b border-gray-100" />
+      <div className="border-border/40 mb-2 border-b" />
 
       {/* 2. Address List */}
       {addresses.length === 0 ? (
-        <div className="py-12 text-center text-sm text-gray-500">
+        <div className="text-muted-foreground py-12 text-center text-sm">
           Bạn chưa lưu địa chỉ nhận hàng nào.
         </div>
       ) : (
-        <div className="divide-y divide-gray-100">
+        <div className="divide-border/20 divide-y">
           {addresses.map((addr) => {
             const typeLabel =
               addr.addressType === 'OFFICE' ? t('addresses.officeBadge') : t('addresses.homeBadge');
@@ -104,24 +104,24 @@ export function ProfileAddressesPage() {
                 {/* Left Details */}
                 <div className="flex-1 space-y-1 pr-4">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-gray-900">{addr.recipientName}</span>
-                    <span className="text-sm text-gray-400">|</span>
-                    <span className="text-sm text-gray-500">{addr.recipientPhone}</span>
+                    <span className="text-foreground text-sm font-bold">{addr.recipientName}</span>
+                    <span className="text-muted-foreground/40 text-sm">|</span>
+                    <span className="text-muted-foreground text-sm">{addr.recipientPhone}</span>
                   </div>
 
-                  <p className="text-sm text-gray-600">{addr.streetAddress}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-foreground-secondary text-sm">{addr.streetAddress}</p>
+                  <p className="text-muted-foreground text-sm">
                     {addr.wardName ? `${addr.wardName}, ` : ''}
                     {addr.provinceName}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2 pt-2">
                     {addr.isDefault && (
-                      <span className="rounded border border-[#1E4D2B] px-2 py-0.5 text-xs font-medium text-[#1E4D2B]">
+                      <span className="border-primary/40 bg-primary-light text-primary rounded-md border px-2 py-0.5 text-xs font-medium">
                         {t('addresses.defaultBadge')}
                       </span>
                     )}
-                    <span className="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-500">
+                    <span className="border-border/80 text-muted-foreground rounded-md border px-2.5 py-0.5 text-xs">
                       {typeLabel}
                     </span>
                   </div>
@@ -135,7 +135,8 @@ export function ProfileAddressesPage() {
                       onClick={() => {
                         handleOpenEdit(addr);
                       }}
-                      className="rounded-md bg-[#1E4D2B] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#166534]"
+                      className="bg-primary hover:bg-primary-hover rounded-lg px-4 py-1.5 text-xs font-medium text-white transition-colors"
+                      style={{ backgroundColor: '#1E4D2B' }}
                     >
                       {t('addresses.edit')}
                     </button>
@@ -145,7 +146,7 @@ export function ProfileAddressesPage() {
                         onClick={() => {
                           handleDelete(addr.id, addr.isDefault);
                         }}
-                        className="rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                        className="border-border text-foreground-secondary hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
                       >
                         {t('addresses.delete')}
                       </button>
@@ -159,10 +160,10 @@ export function ProfileAddressesPage() {
                       handleSetDefault(addr.id);
                     }}
                     className={cn(
-                      'rounded-md border px-4 py-1.5 text-xs font-medium transition-colors',
+                      'rounded-lg border px-4 py-1.5 text-xs font-medium transition-colors',
                       addr.isDefault
-                        ? 'cursor-not-allowed border-gray-200 bg-gray-50 text-gray-400'
-                        : 'border-gray-300 text-gray-700 hover:bg-gray-50',
+                        ? 'border-border/60 bg-muted/30 text-muted-foreground cursor-not-allowed'
+                        : 'border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground',
                     )}
                   >
                     {t('addresses.setDefault')}

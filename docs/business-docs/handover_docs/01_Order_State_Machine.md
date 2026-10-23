@@ -6,13 +6,12 @@ Tài liệu này mô tả vòng đời của một Đơn hàng con (Sub-order) t
 stateDiagram-v2
     [*] --> TAO_DON_MOI: Khách tạo Master Order
 
-    TAO_DON_MOI --> CHO_THANH_TOAN: Khóa tồn kho (Giữ chỗ 15p)
+    TAO_DON_MOI --> CHO_THANH_TOAN: Đơn Online (VietQR/Ví - Giữ chỗ 15p)
     CHO_THANH_TOAN --> DON_BI_HUY: Quá 15p / Khách hủy (Nhả tồn kho)
-
     CHO_THANH_TOAN --> DA_THANH_TOAN: Webhook IPN Thành công
-    DON_BI_HUY --> DA_THANH_TOAN: Webhook IPN đến trễ (Sinh ngoại lệ)
+    DA_THANH_TOAN --> CHO_XAC_NHAN: Sinh mã vận đơn
 
-    DA_THANH_TOAN --> CHO_XAC_NHAN: Sinh mã vận đơn (Sub-orders đã tách từ lúc checkout)
+    TAO_DON_MOI --> CHO_XAC_NHAN: Đơn COD (Tự động duyệt giỏ & Sinh mã vận đơn)
 
     CHO_XAC_NHAN --> DON_BI_HUY: Quá 24h HTX không xác nhận (Auto-cancel)
     CHO_XAC_NHAN --> DON_BI_HUY: HTX chủ động báo hết hàng
@@ -55,14 +54,16 @@ stateDiagram-v2
 3. **Cơ chế Phạt SLA:** Mọi đơn hàng chuyển sang `DON_BI_HUY` xuất phát từ trạng thái `CHO_XAC_NHAN` đều được ghi nhận vào chỉ số Tỷ lệ Hủy đơn của Hợp tác xã (HTX) để xử lý kỷ luật.
 
 4. **Tách Sub-order tại Checkout:** Master Order và các Sub-order được tạo ngay khi khách bấm "Đặt hàng" (trước thanh toán). Sau Webhook IPN chỉ chuyển trạng thái và sinh mã vận đơn. Khi huỷ ở `CHO_XAC_NHAN`/`CHO_LAY_HANG`, hệ thống phải huỷ cả mã vận đơn đã tạo.
+5. **Nghiệp vụ Đơn hàng COD & Điều kiện Payout:** Đối với đơn hàng chọn COD, đơn bỏ qua bước chờ thanh toán trực tuyến và tiến thẳng vào `CHO_XAC_NHAN`. Vận đơn được theo dõi độc lập qua 5 trục trạng thái (Order, Shipment, COD, Reconciliation, Payout). Doanh thu chỉ được giải ngân khi thỏa mãn đủ 4 cổng an toàn: Đã giao + Đã thu COD + Bưu cục đã chuyển tiền về ngân hàng Sàn + Hết 72h không khiếu nại. Chi tiết xem [07_COD_Logistics_Reconciliation_Spec.md](07_COD_Logistics_Reconciliation_Spec.md).
 
-## Mô hình Dữ liệu: Tách 4 Trục Trạng thái
+## Mô hình Dữ liệu: Tách 5 Trục Trạng thái Độc lập
 
-Các trạng thái ở sơ đồ trên là trạng thái **hiển thị gộp**. Khi lưu trữ, hệ thống tách thành 4 trục độc lập (chi tiết: `plan/plan-erd/03-order.md`):
+Các trạng thái ở sơ đồ trên là trạng thái **hiển thị gộp**. Khi lưu trữ trong cơ sở dữ liệu, hệ thống tách thành 5 trục độc lập:
 
-| Trục                            | Giá trị                                                                                                                      | Trạng thái hiển thị tương ứng                                                                                                                |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Giao nhận (`sub_orders.status`) | PENDING_PAYMENT, AWAITING_CONFIRMATION, AWAITING_PICKUP, SHIPPING, DELIVERY_RETRY, RETURNING, RETURNED, DELIVERED, CANCELLED | TAO_DON_MOI/CHO_THANH_TOAN, CHO_XAC_NHAN, CHO_LAY_HANG, DANG_GIAO_HANG, GIAO_THAT_BAI_TAM_THOI, CHUYEN_HOAN_RTO, GIAO_THANH_CONG, DON_BI_HUY |
-| Ký quỹ (`escrow_status`)        | HELD, FROZEN, RELEASED                                                                                                       | KY_QUY_ESCROW, KHIEU_NAI (đóng băng), DA_DOI_SOAT                                                                                            |
-| Khiếu nại (`disputes.status`)   | OPEN, AWAITING_RETURN, REFUNDED, REJECTED                                                                                    | KHIEU_NAI, CHO_THU_HOI, HOAN_TIEN_TRANH_CHAP                                                                                                 |
-| Chi trả                         | bút toán sổ cái đã gắn kỳ Payout                                                                                             | CHI_TRA_PAYOUT                                                                                                                               |
+| Trục                    | Bảng & Thuộc tính                | Giá trị lưu trữ                                                                                                                   | Ý nghĩa                          |
+| :---------------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :------------------------------- |
+| **Giao nhận / Vận đơn** | `shipments.shipping_status`      | `READY_TO_PICK`, `PICKED`, `IN_TRANSIT`, `OUT_FOR_DELIVERY`, `DELIVERED`, `DELIVERY_FAILED`, `RETURNING`, `RETURNED`, `CANCELLED` | Hành trình vận chuyển vật lý     |
+| **Thu hộ COD**          | `shipments.cod_status`           | `UNCOLLECTED`, `COLLECTED`, `FAILED`                                                                                              | Tình trạng thu tiền mặt bưu tá   |
+| **Ký quỹ Sàn**          | `sub_orders.escrow_status`       | `HOLDING`, `FROZEN`, `RELEASED`, `REFUNDED`                                                                                       | Quỹ bảo chứng người tiêu dùng    |
+| **Đối soát Bưu cục**    | `carrier_reconciliations.status` | `DRAFT`, `MATCHED`, `DISCREPANCY`, `SETTLED`                                                                                      | Chốt bảng kê chuyển tiền bưu cục |
+| **Giải ngân HTX**       | `sub_orders.payout_status`       | `HOLDING`, `ELIGIBLE`, `PROCESSING`, `PAID`, `ON_HOLD`                                                                            | Lệnh chuyển tiền về ví HTX       |

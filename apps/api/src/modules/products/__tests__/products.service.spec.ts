@@ -256,4 +256,32 @@ describe('ProductsService', () => {
     expect(counts.publishedProductCount).toBe(12);
     expect(counts.fiveStarProductCount).toBe(3);
   });
+
+  it('phải hỗ trợ lọc theo nhiều hạng sao OCOP và danh sách mã tỉnh thành', async () => {
+    (mockPublicRepo.findPublicProducts as ReturnType<typeof vi.fn>).mockResolvedValue({
+      items: [],
+      total: 0,
+    });
+
+    const result = await service.getPublicProducts({
+      page: 1,
+      limit: 20,
+      search: 'Trà Shan Tuyết',
+      provinceCodes: ['yen-bai', 'ha-giang'],
+      ocopStarRatings: [4, 5],
+      sortBy: 'ocopRating',
+      sortOrder: 'desc',
+    });
+
+    expect(mockPublicRepo.findPublicProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: 'Trà Shan Tuyết',
+        provinceCodes: ['yen-bai', 'ha-giang'],
+        ocopStarRatings: [4, 5],
+        sortBy: 'ocopRating',
+      }),
+      dummyTx,
+    );
+    expect(result.meta.total).toBe(0);
+  });
 });

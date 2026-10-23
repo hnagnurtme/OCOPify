@@ -148,13 +148,11 @@ export const envSchema = z
       .url()
       .default('https://sandbox.vnpayment.vn/merchant_webapi/api/transaction'),
 
-    // MoMo Payment Gateway (Official Public Sandbox Credentials)
-    MOMO_PARTNER_CODE: z.string().default('MOMOBKUN20180529'),
-    MOMO_ACCESS_KEY: z.string().default('klm05TvNBzhg7h7j'),
-    MOMO_SECRET_KEY: z.string().default('at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa'),
-    MOMO_API_ENDPOINT: z.string().url().default('https://test-payment.momo.vn'),
-    MOMO_PARTNER_NAME: z.string().default('OCOPify'),
-    MOMO_STORE_ID: z.string().default('OCOPifyStore'),
+    // ZaloPay Payment Gateway
+    ZALOPAY_APP_ID: z.string().optional(),
+    ZALOPAY_KEY1: z.string().optional(),
+    ZALOPAY_KEY2: z.string().optional(),
+    ZALOPAY_API_URL: z.string().url().default('https://sb-openapi.zalopay.vn'),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

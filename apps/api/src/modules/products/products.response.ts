@@ -33,10 +33,12 @@ export const ProductCardSchema = z.object({
   defaultVariantId: z.string(),
   defaultVariantName: z.string(),
   priceMinor: z.number(),
+  originalPriceMinor: z.union([z.number(), z.null()]).optional(),
   currencyCode: z.string(),
   soldCount: z.number(),
   ratingAverage: z.union([z.number(), z.null()]),
   ratingCount: z.number(),
+  tags: z.array(z.string()).optional(),
 });
 
 export const ProductVariantSummarySchema = z.object({

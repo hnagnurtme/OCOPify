@@ -3,15 +3,13 @@ import { useTranslation } from 'react-i18next';
 
 import {
   InternationalCardIcon,
-  MomoIcon,
   NapasIcon,
   VietQrIcon,
   VnpayIcon,
   ZaloPayIcon,
 } from '@/features/checkout';
 
-export type PaymentMethodId =
-  'VIETQR' | 'MOMO' | 'ZALOPAY' | 'VNPAY' | 'NAPAS_ATM' | 'INTERNATIONAL_CARD';
+export type PaymentMethodId = 'VIETQR' | 'ZALOPAY' | 'VNPAY' | 'NAPAS_ATM' | 'INTERNATIONAL_CARD';
 
 interface PaymentMethodOption {
   id: PaymentMethodId;
@@ -44,12 +42,6 @@ export const PAYMENT_METHOD_OPTIONS: readonly PaymentMethodOption[] = [
     titleKey: 'delivery.paymentMethods.vnpay.title',
     descriptionKey: 'delivery.paymentMethods.vnpay.description',
     icon: VnpayIcon,
-  },
-  {
-    id: 'MOMO',
-    titleKey: 'delivery.paymentMethods.momo.title',
-    descriptionKey: 'delivery.paymentMethods.momo.description',
-    icon: MomoIcon,
   },
   {
     id: 'ZALOPAY',

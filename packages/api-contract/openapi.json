@@ -10700,7 +10700,24 @@
     "/api/v1/orders": {
       "get": {
         "operationId": "CheckoutController_listMyOrders_v1",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Lọc danh sách đơn mua theo trạng thái",
+            "schema": {
+              "enum": [
+                "ALL",
+                "PENDING_PAYMENT",
+                "PROCESSING",
+                "COMPLETED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -10897,15 +10914,28 @@
       }
     },
     "/api/v1/webhooks/payments/{provider}": {
-      "post": {
-        "operationId": "PaymentWebhookController_receiveWebhook_v1",
+      "get": {
+        "operationId": "PaymentWebhookController_receiveWebhookGet_v1",
         "parameters": [],
         "responses": {
           "200": {
             "description": ""
           }
         },
-        "summary": "Endpoint nhận Webhook IPN từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS)",
+        "summary": "Endpoint nhận Webhook IPN GET từ VNPay / MoMo (Trả JSON phẳng chuẩn RspCode)",
+        "tags": [
+          "Payment Webhooks"
+        ]
+      },
+      "post": {
+        "operationId": "PaymentWebhookController_receiveWebhookPost_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Endpoint nhận Webhook IPN POST từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS)",
         "tags": [
           "Payment Webhooks"
         ]
@@ -19718,10 +19748,46 @@
           },
           {
             "required": false,
+            "name": "provinceCodes",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "required": false,
             "name": "ocopStarRating",
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "ocopStarRatings",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
             }
           },
           {
@@ -20839,10 +20905,46 @@
           },
           {
             "required": false,
+            "name": "provinceCodes",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "required": false,
             "name": "ocopStarRating",
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "ocopStarRatings",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
             }
           },
           {
@@ -55905,6 +56007,14 @@
                 "priceMinor": {
                   "type": "number"
                 },
+                "originalPriceMinor": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
                 "currencyCode": {
                   "type": "string"
                 },
@@ -55921,6 +56031,12 @@
                 },
                 "ratingCount": {
                   "type": "number"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [
@@ -56102,6 +56218,14 @@
               "priceMinor": {
                 "type": "number"
               },
+              "originalPriceMinor": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {}
+                ]
+              },
               "currencyCode": {
                 "type": "string"
               },
@@ -56118,6 +56242,12 @@
               },
               "ratingCount": {
                 "type": "number"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "description": {
                 "type": "string"
@@ -58792,6 +58922,14 @@
                 "priceMinor": {
                   "type": "number"
                 },
+                "originalPriceMinor": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {}
+                  ]
+                },
                 "currencyCode": {
                   "type": "string"
                 },
@@ -58808,6 +58946,12 @@
                 },
                 "ratingCount": {
                   "type": "number"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               },
               "required": [

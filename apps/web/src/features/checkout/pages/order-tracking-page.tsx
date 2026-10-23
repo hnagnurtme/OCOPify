@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   useOrderDetail,
   useSwitchPaymentMethod,
+  useVerifyPayment,
   useVerifyVnpayReturn,
 } from '@/features/checkout/api';
 import {
@@ -58,6 +59,7 @@ export function OrderTrackingPage() {
   const { orderCode } = useParams<{ orderCode: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: order, isLoading, isError, error, refetch } = useOrderDetail(orderCode);
+  const verifyPaymentMutation = useVerifyPayment();
   const verifyVnpayMutation = useVerifyVnpayReturn();
   const switchPaymentMutation = useSwitchPaymentMethod();
   const { showToast } = useToast();
@@ -65,41 +67,56 @@ export function OrderTrackingPage() {
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isStatementModalOpen, setIsStatementModalOpen] = useState(false);
   const [hasProcessedVnpayReturn, setHasProcessedVnpayReturn] = useState(false);
-  const [hasProcessedMomoReturn, setHasProcessedMomoReturn] = useState(false);
+  const [hasProcessedZalopayReturn, setHasProcessedZalopayReturn] = useState(false);
 
   useEffect(() => {
-    if (hasProcessedMomoReturn || !orderCode) {
+    if (hasProcessedZalopayReturn || !orderCode) {
       return;
     }
 
-    const momoResultCode = searchParams.get('resultCode');
-    const momoPartnerCode = searchParams.get('partnerCode');
-    if (
-      momoPartnerCode === 'MOMO' ||
-      (momoResultCode !== null && searchParams.has('orderId') && searchParams.has('transId'))
-    ) {
-      setHasProcessedMomoReturn(true);
-      const isSuccess = momoResultCode === '0';
-      const msg = searchParams.get('message') ?? '';
+    const apptransid = searchParams.get('apptransid') ?? searchParams.get('app_trans_id');
+    const checksum = searchParams.get('checksum') ?? searchParams.get('checkSum');
+    if (!apptransid && !checksum) {
+      return;
+    }
 
-      setSearchParams({}, { replace: true });
+    setHasProcessedZalopayReturn(true);
+    const status = searchParams.get('status');
 
-      if (isSuccess) {
-        showToast({
-          type: 'success',
-          message:
-            'Thanh toán qua Ví MoMo thành công! Đơn hàng của bạn đang được người bán chuẩn bị.',
-        });
-      } else {
-        const failureReason = msg.length > 0 ? msg : 'Đã bị hủy';
-        showToast({
-          type: 'error',
-          message: `Giao dịch MoMo chưa hoàn tất (${failureReason}). Bạn có thể thanh toán lại hoặc đổi phương thức.`,
-        });
-      }
+    // Clean up ZaloPay params from URL
+    setSearchParams({}, { replace: true });
+
+    if (status === '1') {
+      verifyPaymentMutation.mutate(orderCode, {
+        onSuccess: () => {
+          showToast({
+            type: 'success',
+            message:
+              'Thanh toán qua ZaloPay thành công! Đơn hàng của bạn đang được người bán chuẩn bị.',
+          });
+          void refetch();
+        },
+        onError: () => {
+          void refetch();
+        },
+      });
+    } else {
+      showToast({
+        type: 'error',
+        message:
+          'Giao dịch ZaloPay chưa hoàn tất hoặc đã bị hủy. Bạn có thể thanh toán lại hoặc đổi phương thức.',
+      });
       void refetch();
     }
-  }, [searchParams, orderCode, hasProcessedMomoReturn, showToast, setSearchParams, refetch]);
+  }, [
+    searchParams,
+    orderCode,
+    hasProcessedZalopayReturn,
+    verifyPaymentMutation,
+    showToast,
+    setSearchParams,
+    refetch,
+  ]);
 
   useEffect(() => {
     if (hasProcessedVnpayReturn || !orderCode) {
@@ -276,34 +293,138 @@ export function OrderTrackingPage() {
 
           {isPendingPayment && (
             <div className="flex flex-wrap items-center gap-2.5">
-              {order.selectedPaymentMethod === 'VNPAY' ||
-              order.activePayment?.nextAction?.type === 'REDIRECT' ? (
+              {order.selectedPaymentMethod === 'ZALOPAY' ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="pay-zalopay-btn"
+                    disabled={switchPaymentMutation.isPending}
+                    onClick={() => {
+                      const next = order.activePayment?.nextAction;
+                      if (next?.type === 'REDIRECT' && next.redirectUrl) {
+                        window.location.assign(next.redirectUrl);
+                      } else {
+                        switchPaymentMutation.mutate(
+                          { orderCode: order.orderCode, body: { paymentMethod: 'ZALOPAY' } },
+                          {
+                            onSuccess: (switchedOrder) => {
+                              const newNext = switchedOrder.activePayment?.nextAction;
+                              if (newNext?.type === 'REDIRECT' && newNext.redirectUrl) {
+                                window.location.assign(newNext.redirectUrl);
+                              }
+                            },
+                            onError: (err) => {
+                              showToast({
+                                type: 'error',
+                                message: err.message || 'Không thể tạo link thanh toán ZaloPay.',
+                              });
+                            },
+                          },
+                        );
+                      }
+                    }}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0068FF] to-[#0052cc] px-6 text-sm font-bold text-white shadow-sm transition-all hover:from-[#0052cc] hover:to-[#003d99]"
+                  >
+                    <ZaloPayIcon className="h-5 w-5 rounded" />
+                    Thanh toán qua ZaloPay ngay
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="verify-payment-btn"
+                    disabled={verifyPaymentMutation.isPending}
+                    onClick={() => {
+                      verifyPaymentMutation.mutate(order.orderCode, {
+                        onSuccess: (updated) => {
+                          if (updated.status === 'PAID') {
+                            showToast({
+                              type: 'success',
+                              message: 'Đơn hàng đã được xác nhận thanh toán thành công!',
+                            });
+                          } else {
+                            showToast({
+                              type: 'info',
+                              message: 'Đơn hàng vẫn đang chờ thanh toán từ ZaloPay.',
+                            });
+                          }
+                          void refetch();
+                        },
+                        onError: (err) => {
+                          showToast({
+                            type: 'error',
+                            message: err.message || 'Không thể tra cứu trạng thái thanh toán.',
+                          });
+                        },
+                      });
+                    }}
+                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50/70 px-4 text-xs font-bold text-[#0068FF] transition-colors hover:bg-sky-100"
+                  >
+                    Kiểm tra kết quả thanh toán
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="switch-to-vietqr-btn"
+                    disabled={switchPaymentMutation.isPending}
+                    onClick={() => {
+                      switchPaymentMutation.mutate(
+                        { orderCode: order.orderCode, body: { paymentMethod: 'VIETQR' } },
+                        {
+                          onSuccess: () => {
+                            showToast({
+                              type: 'success',
+                              message: 'Đã đổi phương thức sang Quét mã VietQR!',
+                            });
+                            setIsQrModalOpen(true);
+                          },
+                          onError: (err) => {
+                            showToast({
+                              type: 'error',
+                              message: err.message || 'Không thể đổi phương thức.',
+                            });
+                          },
+                        },
+                      );
+                    }}
+                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50/70 px-4 text-xs font-bold text-[#1E4D2B] transition-colors hover:bg-emerald-100"
+                  >
+                    <VietQrIcon className="h-4 w-4" />
+                    Đổi sang VietQR
+                  </button>
+                </>
+              ) : order.selectedPaymentMethod === 'VNPAY' ||
+                order.activePayment?.nextAction?.type === 'REDIRECT' ? (
                 <>
                   <button
                     type="button"
                     data-testid="pay-vnpay-btn"
+                    disabled={switchPaymentMutation.isPending}
                     onClick={() => {
-                      if (order.activePayment?.nextAction?.type === 'REDIRECT') {
-                        window.location.assign(order.activePayment.nextAction.redirectUrl);
+                      const next = order.activePayment?.nextAction;
+                      if (next?.type === 'REDIRECT' && next.redirectUrl) {
+                        window.location.assign(next.redirectUrl);
+                      } else {
+                        switchPaymentMutation.mutate(
+                          { orderCode: order.orderCode, body: { paymentMethod: 'VNPAY' } },
+                          {
+                            onSuccess: (switchedOrder) => {
+                              const newNext = switchedOrder.activePayment?.nextAction;
+                              if (newNext?.type === 'REDIRECT' && newNext.redirectUrl) {
+                                window.location.assign(newNext.redirectUrl);
+                              }
+                            },
+                            onError: (err) => {
+                              showToast({
+                                type: 'error',
+                                message: err.message || 'Không thể tạo link thanh toán VNPay.',
+                              });
+                            },
+                          },
+                        );
                       }
                     }}
-                    className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-sm transition-all ${
-                      order.selectedPaymentMethod === 'MOMO'
-                        ? 'bg-[#A50064] hover:bg-[#850050]'
-                        : 'bg-gradient-to-r from-[#005BAA] to-[#004885] hover:from-[#004885] hover:to-[#003766]'
-                    }`}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#005BAA] to-[#004885] px-6 text-sm font-bold text-white shadow-sm transition-all hover:from-[#004885] hover:to-[#003766]"
                   >
-                    {order.selectedPaymentMethod === 'MOMO' ? (
-                      <>
-                        <MomoIcon className="h-5 w-5 rounded" />
-                        Thanh toán qua Ví MoMo ngay
-                      </>
-                    ) : (
-                      <>
-                        <VnpayIcon className="h-5 w-5 rounded" />
-                        Thanh toán qua VNPay ngay
-                      </>
-                    )}
+                    <VnpayIcon className="h-5 w-5 rounded" />
+                    Thanh toán qua VNPay ngay
                   </button>
                   <button
                     type="button"
@@ -379,6 +500,38 @@ export function OrderTrackingPage() {
                   >
                     <VnpayIcon className="h-4 w-4" />
                     Đổi sang VNPay
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="switch-to-zalopay-btn"
+                    disabled={switchPaymentMutation.isPending}
+                    onClick={() => {
+                      switchPaymentMutation.mutate(
+                        { orderCode: order.orderCode, body: { paymentMethod: 'ZALOPAY' } },
+                        {
+                          onSuccess: (switchedOrder) => {
+                            const next = switchedOrder.activePayment?.nextAction;
+                            if (next?.type === 'REDIRECT' && next.redirectUrl) {
+                              showToast({
+                                type: 'info',
+                                message: 'Đang chuyển hướng sang cổng thanh toán ZaloPay...',
+                              });
+                              window.location.assign(next.redirectUrl);
+                            }
+                          },
+                          onError: (err) => {
+                            showToast({
+                              type: 'error',
+                              message: err.message || 'Không thể đổi phương thức.',
+                            });
+                          },
+                        },
+                      );
+                    }}
+                    className="shadow-xs inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50/70 px-4 text-xs font-bold text-[#0068FF] transition-colors hover:bg-sky-100"
+                  >
+                    <ZaloPayIcon className="h-4 w-4" />
+                    Đổi sang ZaloPay
                   </button>
                 </>
               )}

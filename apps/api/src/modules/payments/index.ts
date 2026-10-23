@@ -15,17 +15,6 @@ export type {
   VerifiedWebhookEvent,
   VerifyWebhookInput,
 } from './ports/payment-gateway.port.js';
-export { MomoGatewayAdapter } from './providers/momo/momo-gateway.adapter.js';
-export {
-  buildCreatePaymentRawData,
-  buildIpnRawData,
-  buildQueryRawData,
-  buildRefundRawData,
-  signHmacSha256,
-  verifyIpnSignature,
-} from './providers/momo/momo-signature.util.js';
-export { loadMomoConfig } from './providers/momo/momo.config.js';
-export type { MomoProviderConfig } from './providers/momo/momo.config.js';
 export { PayosGatewayAdapter } from './providers/payos/payos-gateway.adapter.js';
 export { VnpayGatewayAdapter } from './providers/vnpay/vnpay-gateway.adapter.js';
 export {
@@ -36,4 +25,15 @@ export {
   verifyVnpaySignature,
 } from './providers/vnpay/vnpay-signature.util.js';
 export { loadVnpayConfig } from './providers/vnpay/vnpay.config.js';
+export { ZalopayGatewayAdapter } from './providers/zalopay/zalopay-gateway.adapter.js';
+export {
+  buildZalopayAppTransId,
+  createZalopayOrderMac,
+  createZalopayQueryMac,
+  formatZalopayDateGmt7,
+  parseZalopayAppTransId,
+  verifyZalopayRedirectChecksum,
+  verifyZalopayWebhookMac,
+} from './providers/zalopay/zalopay-signature.util.js';
+export { loadZalopayConfig } from './providers/zalopay/zalopay.config.js';
 export { PaymentGatewayRegistry } from './registry/payment-gateway.registry.js';

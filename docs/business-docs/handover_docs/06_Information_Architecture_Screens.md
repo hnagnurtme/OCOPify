@@ -54,26 +54,26 @@ _(Tài liệu Handover Document - Enterprise Grade)_
 **6. Màn hình Thanh toán (Checkout)**
 
 - **Tên màn hình:** Thanh toán Đơn hàng
-- **Dữ liệu tối thiểu (Data Fields):** Địa chỉ nhận hàng, Chi tiết các đơn con (Sub-orders), Phí vận chuyển từng đơn, Voucher đã áp dụng (phân bổ theo tỷ lệ), Tổng tiền cuối cùng, Các hình thức thanh toán online (VietQR, Ví điện tử, Thẻ), **Thông báo cảnh báo nổi bật: "Không hỗ trợ thanh toán khi nhận hàng (No-COD)"**, **Đồng hồ đếm ngược 15 phút giữ chỗ tồn kho**.
-- **Các nút bấm tối thiểu (Call to Action):** [Chọn Voucher], [Xác nhận Thanh toán].
+- **Dữ liệu tối thiểu (Data Fields):** Địa chỉ nhận hàng, Chi tiết các đơn con (Sub-orders), Phí vận chuyển từng đơn, Voucher đã áp dụng (phân bổ theo tỷ lệ), Tổng tiền cuối cùng, Danh sách phương thức thanh toán: Online (VietQR, MoMo, ZaloPay, VNPay) hoặc **Thanh toán khi nhận hàng (COD)**, **Tooltip cảnh báo thông minh tự động khóa COD nếu giỏ hàng có hàng tươi sống giao xa liên vùng (bảo vệ HTX)**, Đồng hồ đếm ngược giữ chỗ tồn kho (áp dụng cho đơn Online).
+- **Các nút bấm tối thiểu (Call to Action):** [Chọn Voucher], [Xác nhận Đặt hàng / Thanh toán].
 
 **7. Màn hình Quản lý Đơn hàng (Order Management - Danh sách)**
 
 - **Tên màn hình:** Đơn hàng của tôi
-- **Dữ liệu tối thiểu (Data Fields):** Danh sách đơn con, Trạng thái (Chờ xác nhận, Đang giao, Thành công).
+- **Dữ liệu tối thiểu (Data Fields):** Danh sách đơn con, Trạng thái (Chờ xác nhận, Đang giao, Thành công), Nhãn phương thức (COD / VietQR / VNPay), Số tiền COD cần thanh toán khi nhận.
 - **Các nút bấm tối thiểu (Call to Action):** [Tra cứu hành trình], [Xem chi tiết đơn].
 
 **8. Màn hình Chi tiết Đơn hàng (Order Details)**
 
 - **Tên màn hình:** Chi tiết Đơn hàng
-- **Dữ liệu tối thiểu (Data Fields):** Chi tiết sản phẩm mua, Lộ trình vận chuyển (tracking), **Đồng hồ đếm ngược Escrow 72h**, **Số điện thoại bưu tá**.
-- **Các nút bấm tối thiểu (Call to Action):** [Hủy đơn] (nếu chưa lấy hàng), [Đã nhận và hài lòng], [Mở khiếu nại], [Liên hệ Bưu tá].
+- **Dữ liệu tối thiểu (Data Fields):** Chi tiết sản phẩm mua, Mã vận đơn bưu chính & Lộ trình vận chuyển (tracking), Tình trạng thu tiền COD (`UNCOLLECTED` / `COLLECTED`), **Đồng hồ đếm ngược Escrow 72h**, **Số điện thoại bưu tá**.
+- **Các nút bấm tối thiểu (Call to Action):** [Hủy đơn] (nếu chưa lấy hàng), [Đã nhận và hài lòng], [Yêu cầu Trả hàng / Hoàn tiền], [Liên hệ Bưu tá].
 
 **9. Màn hình Khiếu nại & Đổi trả (Dispute Request)**
 
-- **Tên màn hình:** Yêu cầu Hoàn tiền
-- **Dữ liệu tối thiểu (Data Fields):** Thông tin đơn hàng (Giá trị ≤150k hoặc >150k), Lý do khiếu nại (bể vỡ, hết date, sai hàng), Khung tải ảnh chứng minh (mã vận đơn, vị trí lỗi), **Hạn mức số lần hoàn tiền không cần trả hàng còn lại (Tối đa 2 lần/12 tháng)**, **Cảnh báo thu hồi hàng nếu giá trị > 150k**.
-- **Các nút bấm tối thiểu (Call to Action):** [Tải ảnh lên], [Gửi yêu cầu].
+- **Tên màn hình:** Yêu cầu Trả hàng / Hoàn tiền
+- **Dữ liệu tối thiểu (Data Fields):** Thông tin đơn con, Lý do khiếu nại (dập nát, hỏng thối, sai hàng, cận date), Khung tải ảnh/video chứng minh, Phân nhánh xử lý: _Refund Only_ (Hàng tươi hỏng tiêu hủy tại chỗ) vs _Return & Refund_ (Hàng khô thu hồi về kho), **Form chọn hoặc nhập trực tiếp STK ngân hàng thụ hưởng (kèm checkbox tự lưu vào Hồ sơ ngân hàng)** hoặc tùy chọn nhận Voucher OCOPify 100%.
+- **Các nút bấm tối thiểu (Call to Action):** [Tải ảnh/video], [Xác nhận Gửi yêu cầu].
 
 **10. Màn hình Truy xuất QR (QR Traceability - Dành cho Guest/Khách)**
 
@@ -166,3 +166,9 @@ _(Tài liệu Handover Document - Enterprise Grade)_
 - **Tên màn hình:** Chế tài Người bán
 - **Dữ liệu tối thiểu (Data Fields):** Tỷ lệ hủy đơn của từng HTX, Cảnh báo 5-10%, Danh sách HTX vượt 10% hủy đơn.
 - **Các nút bấm tối thiểu (Call to Action):** [Gửi cảnh cáo Zalo], [Tạm khóa gian hàng 7 ngày].
+
+**8. Màn hình Giả lập Bưu chính & Đối soát COD (`/dev/shipper-simulator`)**
+
+- **Tên màn hình:** Trung tâm Điều hành Bưu chính & Đối soát COD Ảo (Developer Simulator)
+- **Dữ liệu tối thiểu (Data Fields):** Danh sách vận đơn đang xử lý, Trạng thái vận chuyển bưu tá, Trạng thái thu tiền mặt COD, Bảng kê các vận đơn chưa đối soát bưu cục, Đồng hồ Escrow 72h.
+- **Các nút bấm tối thiểu (Call to Action):** [Bưu tá lấy hàng], [Đang phát hàng], [Giao thành công & Thu tiền COD 250k], [Giao thất bại / Bom hàng], [Chốt bảng kê đối soát bưu cục (Settled)], [Tua nhanh 72 giờ (Fast-Forward Payout)].

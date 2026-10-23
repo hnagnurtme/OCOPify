@@ -23,11 +23,11 @@
     "db:studio": "turbo run db:studio --filter=@repo/api",
     "contract:generate": "turbo run export:openapi --filter=@repo/api && pnpm --filter @repo/api-contract generate",
     "secrets:scan": "if ! command -v gitleaks >/dev/null 2>&1; then echo 'gitleaks is required. Install it from https://github.com/gitleaks/gitleaks.' >&2; exit 1; fi; gitleaks detect --config .gitleaks.toml --no-banner --redact",
-    "momo:mock-payment": "tsx scripts/mock-momo-payment.ts",
     "audit:ci": "node scripts/audit.mjs",
     "prepare": "husky",
     "lint:ui": "node scripts/check-ui-conventions.mjs",
     "lint:dr": "node scripts/check-decision-records.mjs",
+    "zalopay:mock-payment": "tsx scripts/mock-zalopay-payment.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },

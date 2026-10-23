@@ -50,30 +50,30 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
   };
 
   return (
-    <div className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="border-border w-full max-w-lg rounded-2xl border bg-white p-6 shadow-2xl sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="border-border/80 w-full max-w-lg rounded-xl border bg-white p-6 shadow-xl sm:p-7">
         {/* Header */}
-        <div className="border-border flex items-center justify-between border-b pb-4">
+        <div className="border-border/40 flex items-center justify-between border-b pb-4">
           <h2 className="text-foreground text-lg font-bold">{t('banks.modalAddCardTitle')}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground rounded-lg p-1 hover:bg-slate-100"
+            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Security Banner matching Figma 491:35179 */}
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-[#F0FDF4] p-3 text-xs text-emerald-800">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+        <div className="border-primary/20 bg-primary/5 text-primary mt-4 flex items-start gap-2.5 rounded-xl border p-3 text-xs">
+          <ShieldCheck className="text-primary mt-0.5 h-5 w-5 shrink-0" />
           <p className="leading-relaxed">{t('banks.modalCardSecurityNote')}</p>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.cardDetails')}
             </label>
             <input
@@ -84,7 +84,7 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                 setCardNumber(e.target.value);
               }}
               placeholder={t('banks.cardNumberPlaceholder')}
-              className="w-full rounded-t-md border border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-t-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
             <div className="grid grid-cols-2">
               <input
@@ -95,7 +95,7 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                   setExpiryDate(e.target.value);
                 }}
                 placeholder={t('banks.expiryPlaceholder')}
-                className="rounded-bl-md border-x border-b border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 rounded-bl-lg border-x border-b bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               />
               <input
                 type="password"
@@ -106,13 +106,13 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                   setCvv(e.target.value);
                 }}
                 placeholder={t('banks.cvvPlaceholder')}
-                className="rounded-br-md border-b border-r border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 rounded-br-lg border-b border-r bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.cardholderName')}
             </label>
             <input
@@ -123,12 +123,12 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                 setCardholderName(e.target.value.toUpperCase());
               }}
               placeholder={t('banks.cardholderPlaceholder')}
-              className="w-full rounded-md border border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-gray-700">
+            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
               {t('banks.billingAddress')}
             </label>
             <input
@@ -138,22 +138,22 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                 setBillingAddress(e.target.value);
               }}
               placeholder={t('banks.billingAddressPlaceholder')}
-              className="w-full rounded-md border border-gray-200 px-3.5 py-2 text-sm text-gray-900 outline-none transition-colors focus:border-[#1E4D2B] focus:ring-1 focus:ring-[#1E4D2B]"
+              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+          <div className="border-border/40 flex items-center justify-end gap-3 border-t pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-gray-300 px-6 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border px-6 py-2.5 text-sm font-medium transition-colors"
             >
               {t('banks.back')}
             </button>
             <button
               type="submit"
               disabled={addCardMutation.isPending}
-              className="rounded-md bg-[#1E4D2B] px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534] disabled:opacity-50"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
             >
               {addCardMutation.isPending ? '...' : t('banks.finish')}
             </button>

@@ -861,10 +861,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Endpoint nhận Webhook IPN GET từ VNPay / MoMo (Trả JSON phẳng chuẩn RspCode) */
+        get: operations["PaymentWebhookController_receiveWebhookGet_v1"];
         put?: never;
-        /** Endpoint nhận Webhook IPN từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS) */
-        post: operations["PaymentWebhookController_receiveWebhook_v1"];
+        /** Endpoint nhận Webhook IPN POST từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS) */
+        post: operations["PaymentWebhookController_receiveWebhookPost_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3360,10 +3361,12 @@ export interface components {
                 defaultVariantId: string;
                 defaultVariantName: string;
                 priceMinor: number;
+                originalPriceMinor?: number | unknown;
                 currencyCode: string;
                 soldCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                tags?: string[];
             }[];
             meta: {
                 page: number;
@@ -3399,10 +3402,12 @@ export interface components {
                 defaultVariantId: string;
                 defaultVariantName: string;
                 priceMinor: number;
+                originalPriceMinor?: number | unknown;
                 currencyCode: string;
                 soldCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                tags?: string[];
                 description: string;
                 category: {
                     id: string;
@@ -3962,10 +3967,12 @@ export interface components {
                 defaultVariantId: string;
                 defaultVariantName: string;
                 priceMinor: number;
+                originalPriceMinor?: number | unknown;
                 currencyCode: string;
                 soldCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                tags?: string[];
             }[];
             meta: {
                 page: number;
@@ -8846,7 +8853,10 @@ export interface operations {
     };
     CheckoutController_listMyOrders_v1: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Lọc danh sách đơn mua theo trạng thái */
+                status?: "ALL" | "PENDING_PAYMENT" | "PROCESSING" | "COMPLETED" | "CANCELLED";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9004,7 +9014,24 @@ export interface operations {
             };
         };
     };
-    PaymentWebhookController_receiveWebhook_v1: {
+    PaymentWebhookController_receiveWebhookGet_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentWebhookController_receiveWebhookPost_v1: {
         parameters: {
             query?: never;
             header?: never;
@@ -12281,7 +12308,9 @@ export interface operations {
                 categorySlug?: string;
                 regionCode?: string;
                 provinceCode?: string;
+                provinceCodes?: string | string[];
                 ocopStarRating?: string;
+                ocopStarRatings?: string | string[];
                 isFeatured?: string;
                 minPriceMinor?: number;
                 maxPriceMinor?: number;
@@ -12672,7 +12701,9 @@ export interface operations {
                 categorySlug?: string;
                 regionCode?: string;
                 provinceCode?: string;
+                provinceCodes?: string | string[];
                 ocopStarRating?: string;
+                ocopStarRatings?: string | string[];
                 isFeatured?: string;
                 minPriceMinor?: number;
                 maxPriceMinor?: number;
