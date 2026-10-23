@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type CacheService } from '@/core/cache/index.js';
+import { passThroughCache } from '@/core/cache/__tests__/cache.test-double.js';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
@@ -14,20 +14,6 @@ import { type ProductPublicationService } from '@/modules/products/product-publi
 import type { ProductsPublicRepository } from '@/modules/products/products-public.repository.js';
 import { type ProductsRepository } from '@/modules/products/products.repository.js';
 import { ProductsService } from '@/modules/products/products.service.js';
-
-/**
- * A cache that always misses. These tests assert what the service reads out of
- * the database, so the loader has to run every time; CacheService has its own
- * tests for the hit path.
- */
-function passThroughCache(): CacheService {
-  return {
-    getOrSet: vi.fn(
-      async (_namespace: unknown, _keyParts: unknown, loader: () => Promise<unknown>) => loader(),
-    ),
-    invalidateCatalog: vi.fn().mockResolvedValue(undefined),
-  } as unknown as CacheService;
-}
 
 describe('ProductsService', () => {
   let service: ProductsService;

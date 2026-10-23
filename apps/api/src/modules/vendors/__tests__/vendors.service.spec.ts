@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { passThroughCache } from '@/core/cache/__tests__/cache.test-double.js';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
@@ -54,6 +55,7 @@ describe('VendorsService', () => {
       mockTxManager as TransactionManager,
       mockStorage as StorageProvider,
       { requirePublicImages: vi.fn() } as unknown as MediaService,
+      passThroughCache(),
     );
   });
 

@@ -20,6 +20,8 @@ export const CACHE_NAMESPACE = {
   publicProductDetail: 'public-product-detail',
   vendorPublicProducts: 'vendor-public-products',
   vendorLiveCounts: 'vendor-live-counts',
+  publicVendors: 'public-vendors',
+  publicVendorDetail: 'public-vendor-detail',
 } as const;
 
 export type CacheNamespace = (typeof CACHE_NAMESPACE)[keyof typeof CACHE_NAMESPACE];
