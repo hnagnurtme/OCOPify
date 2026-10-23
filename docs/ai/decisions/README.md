@@ -55,4 +55,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 
 | [DR-0035](0035-chi-phi-kiem-dieu-kien-cong-khai-san-pham.md) | Materialize điều kiện công khai sản phẩm thành một cờ tĩnh cộng một khung thời gian chứng nhận; `catalog_product_is_public` còn lại làm nguồn chân lý | `contract` | Đã chốt | 2026-10-23 |
 
+| [DR-0036](0036-policy-gio-hang-va-dia-chi-ap-cho-vai-owner.md) | Mười sáu policy của giỏ hàng, sổ địa chỉ và đơn hàng áp cho cả `boilerplate_owner` | `contract` | Đã chốt | 2026-10-23 |
+
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
