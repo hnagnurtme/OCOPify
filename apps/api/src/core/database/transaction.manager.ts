@@ -53,13 +53,21 @@ export class TransactionManager {
 
     const visitorId = context.accessMode === 'visitor' ? context.visitorId : '';
 
-    return this.db.transaction(async (tx) => {
-      if (context.accessMode === 'public') {
-        await tx.execute(sql`SET TRANSACTION READ ONLY`);
-      }
+    // `transaction_read_only` is the setting behind `SET TRANSACTION READ ONLY`,
+    // so declaring it here folds what used to be a second statement into the one
+    // that already sets the access context — one network round trip saved on
+    // every public request. Nothing is emitted for the other access modes: the
+    // transaction is read-write by default, and setting the flag back to `off`
+    // explicitly would fail on a read-only connection.
+    const readOnly =
+      context.accessMode === 'public'
+        ? sql`set_config('transaction_read_only', 'on', true),`
+        : sql.empty();
 
+    return this.db.transaction(async (tx) => {
       await tx.execute(
         sql`SELECT
+        ${readOnly}
         set_config(${ACCESS_MODE_SETTING}, ${context.accessMode}, true),
         set_config(${VENDOR_SETTING}, ${vendorId}, true),
         set_config(${USER_SETTING}, ${userId}, true),

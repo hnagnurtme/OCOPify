@@ -74,8 +74,8 @@ describe('Promotions RLS & Database Constraints Integration', () => {
     // File PDF chứng nhận để status = 'VERIFIED'
     await ownerPool.query(
       `INSERT INTO media_assets (id, storage_key, original_file_name, mime_type, size_bytes, width, height, visibility, status, created_by_user_id)
-       VALUES ($1, 'public/banner.jpg', 'banner.jpg', 'image/jpeg', 1024, 800, 600, 'PUBLIC', 'PUBLISHED', $3),
-              ($2, 'private/cert.pdf', 'cert.pdf', 'application/pdf', 2048, NULL, NULL, 'PRIVATE', 'VERIFIED', $3)`,
+       VALUES ($1, 'public/' || $1::uuid::text || '-banner.jpg', 'banner.jpg', 'image/jpeg', 1024, 800, 600, 'PUBLIC', 'PUBLISHED', $3),
+              ($2, 'private/' || $2::uuid::text || '-cert.pdf', 'cert.pdf', 'application/pdf', 2048, NULL, NULL, 'PRIVATE', 'VERIFIED', $3)`,
       [ids.imageAsset, ids.documentAsset, ids.adminUser],
     );
 

@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import type { PaginationMeta } from '@repo/shared-types';
 
+import { CACHE_NAMESPACE, CacheService, type Cacheable } from '@/core/cache/index.js';
+import type { Tx } from '@/core/database/drizzle.module.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { ResourceConflictError } from '@/core/errors/app.error.js';
 import {
@@ -41,6 +43,20 @@ export interface PaginatedResult<T> {
   meta: PaginationMeta;
 }
 
+/**
+ * Every field of `QueryPublicVendorsDto`, in a fixed order, as a cache key.
+ *
+ * Destructured rather than hashed as an object, for the same reason as
+ * `publicProductsCacheKey`: a filter added to the schema but not to this list
+ * would make two different result sets share one key, and destructuring turns
+ * that omission into a compile error.
+ */
+function publicVendorsCacheKey(dto: QueryPublicVendorsDto): Cacheable[] {
+  const { page, limit, isFeatured, provinceCode, search } = dto;
+
+  return [page, limit, isFeatured ?? null, provinceCode ?? null, search ?? null];
+}
+
 @Injectable()
 export class VendorsService {
   constructor(
@@ -48,7 +64,26 @@ export class VendorsService {
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @Inject(MediaService) private readonly media: MediaService,
+    @Inject(CacheService) private readonly cache: CacheService,
   ) {}
+
+  /**
+   * An admin write on a shop, followed by retiring the cached catalog.
+   *
+   * A shop's operational status is one of the conditions inside
+   * `catalog_product_is_public`, and its name and logo are printed on every
+   * product card, so a write here can change what any cached listing should
+   * say — not only the shop's own entry. Same contract as
+   * `ProductsService.runAsAdminThenInvalidate`: after the commit, never inside.
+   */
+  private async runAsAdminThenInvalidate<T>(
+    userId: string,
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+    const result = await this.txManager.runAsAdmin(userId, fn);
+    await this.cache.invalidateCatalog();
+    return result;
+  }
 
   private resolveUrls(row: VendorQueryResult): {
     logoUrl?: string | undefined;
@@ -67,6 +102,14 @@ export class VendorsService {
 
   /** Lấy danh sách Vendor công khai trên trang chủ (StoreFront) */
   async getPublicVendors(dto: QueryPublicVendorsDto): Promise<PaginatedResult<VendorCard>> {
+    return this.cache.getOrSet(CACHE_NAMESPACE.publicVendors, publicVendorsCacheKey(dto), () =>
+      this.loadPublicVendors(dto),
+    );
+  }
+
+  private async loadPublicVendors(
+    dto: QueryPublicVendorsDto,
+  ): Promise<PaginatedResult<VendorCard>> {
     return this.txManager.runAsPublic(async (tx) => {
       const { items, total } = await this.repo.findPublicVendors(dto, tx);
       const data = items.map((row) => {
@@ -87,6 +130,12 @@ export class VendorsService {
 
   /** Xem chi tiết gian hàng HTX theo Slug (Storefront) */
   async getPublicVendorBySlug(slug: string): Promise<VendorCard> {
+    return this.cache.getOrSet(CACHE_NAMESPACE.publicVendorDetail, [slug], () =>
+      this.loadPublicVendorBySlug(slug),
+    );
+  }
+
+  private async loadPublicVendorBySlug(slug: string): Promise<VendorCard> {
     return this.txManager.runAsPublic(async (tx) => {
       const row = await this.repo.findPublicBySlug(slug, tx);
       if (!row) {
@@ -138,7 +187,7 @@ export class VendorsService {
     userId: string,
     dto: UpdateVendorProfileDto,
   ): Promise<AdminVendorDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lock(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) {
@@ -180,7 +229,7 @@ export class VendorsService {
     userId: string,
     dto: UpdateVendorOperationDto,
   ): Promise<AdminVendorDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lock(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) {
@@ -219,7 +268,7 @@ export class VendorsService {
     userId: string,
     dto: UpdateVendorFeaturedDto,
   ): Promise<AdminVendorDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lock(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) {

@@ -282,8 +282,16 @@ export class ProductsPublicRepository {
     const baseConditions = this.buildPublicEligibilityConditions(now);
     baseConditions.push(eq(products.vendorId, vendorId));
 
-    const [pubResult] = await tx
-      .select({ val: count() })
+    /* Hai con số đếm trên cùng một tập dòng, chỉ khác điều kiện năm sao, nên
+       `FILTER` gộp được vào một câu. Hai câu rời nhau tốn hai lượt đi mạng —
+       một transaction là một connection, `node-postgres` chạy chúng nối tiếp —
+       và bắt Postgres chạy `catalog_product_is_public` hai lần trên mọi sản
+       phẩm của gian hàng. */
+    const [result] = await tx
+      .select({
+        publishedCount: count(),
+        fiveStarCount: sql<number>`count(*) FILTER (WHERE ${eq(productCertifications.starRating, 5)})::int`,
+      })
       .from(products)
       .innerJoin(vendors, eq(products.vendorId, vendors.id))
       .innerJoin(categories, eq(products.categoryId, categories.id))
@@ -293,20 +301,9 @@ export class ProductsPublicRepository {
       .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
       .where(and(...baseConditions));
 
-    const [fiveStarResult] = await tx
-      .select({ val: count() })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(and(...baseConditions, eq(productCertifications.starRating, 5)));
-
     return {
-      publishedCount: pubResult?.val ?? 0,
-      fiveStarCount: fiveStarResult?.val ?? 0,
+      publishedCount: result?.publishedCount ?? 0,
+      fiveStarCount: result?.fiveStarCount ?? 0,
     };
   }
 

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import type { PaginationMeta } from '@repo/shared-types';
 
+import { CACHE_NAMESPACE, CacheService, type Cacheable } from '@/core/cache/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { ResourceNotFoundError } from '@/core/errors/app.error.js';
@@ -49,6 +50,47 @@ export interface PaginatedResult<T> {
   meta: PaginationMeta;
 }
 
+/**
+ * Every field of `QueryProductsDto`, in a fixed order, as the cache key of a
+ * public product listing.
+ *
+ * Written out field by field rather than hashing the DTO object: a filter added
+ * to the schema but not to this list would silently make two different result
+ * sets share one key, and the listing is destructured so that omission is a
+ * compile error instead.
+ */
+function publicProductsCacheKey(dto: QueryProductsDto): Cacheable[] {
+  const {
+    page,
+    limit,
+    search,
+    categorySlug,
+    regionCode,
+    provinceCode,
+    ocopStarRating,
+    isFeatured,
+    minPriceMinor,
+    maxPriceMinor,
+    sortBy,
+    sortOrder,
+  } = dto;
+
+  return [
+    page,
+    limit,
+    search ?? null,
+    categorySlug ?? null,
+    regionCode ?? null,
+    provinceCode ?? null,
+    ocopStarRating ?? null,
+    isFeatured ?? null,
+    minPriceMinor ?? null,
+    maxPriceMinor ?? null,
+    sortBy,
+    sortOrder,
+  ];
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -61,6 +103,7 @@ export class ProductsService {
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
     @Inject(MediaService) private readonly media: MediaService,
     @Inject(ProductsPublicRepository) private readonly publicRepo: ProductsPublicRepository,
+    @Inject(CacheService) private readonly cache: CacheService,
     @Inject(ReviewsRepository) private readonly reviewsRepo?: ReviewsRepository,
   ) {}
 
@@ -123,6 +166,16 @@ export class ProductsService {
 
   /** Lấy danh sách sản phẩm công khai trên Storefront (Trang chủ / Danh mục / Bộ lọc) */
   async getPublicProducts(dto: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
+    /* The DTO is the whole cache key: two requests differing by one filter are
+       two different result sets. It is spread field by field rather than passed
+       as an object so that adding a filter to the DTO without adding it here
+       becomes a type error instead of a wrong cache hit. */
+    return this.cache.getOrSet(CACHE_NAMESPACE.publicProducts, publicProductsCacheKey(dto), () =>
+      this.loadPublicProducts(dto),
+    );
+  }
+
+  private async loadPublicProducts(dto: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
     return this.txManager.runAsPublic(async (tx) => {
       const { items, total } = await this.publicRepo.findPublicProducts(dto, tx);
 
@@ -147,6 +200,12 @@ export class ProductsService {
 
   /** Xem chi tiết sản phẩm công khai theo Slug */
   async getPublicProductBySlug(slug: string): Promise<ProductDetail> {
+    return this.cache.getOrSet(CACHE_NAMESPACE.publicProductDetail, [slug], () =>
+      this.loadPublicProductBySlug(slug),
+    );
+  }
+
+  private async loadPublicProductBySlug(slug: string): Promise<ProductDetail> {
     return this.txManager.runAsPublic(async (tx) => {
       const row = await this.publicRepo.findPublicBySlug(slug, tx);
       if (!row) {
@@ -206,6 +265,17 @@ export class ProductsService {
     vendorSlug: string,
     dto: QueryProductsDto,
   ): Promise<PaginatedResult<ProductCard>> {
+    return this.cache.getOrSet(
+      CACHE_NAMESPACE.vendorPublicProducts,
+      [vendorSlug, ...publicProductsCacheKey(dto)],
+      () => this.loadVendorPublicProducts(vendorSlug, dto),
+    );
+  }
+
+  private async loadVendorPublicProducts(
+    vendorSlug: string,
+    dto: QueryProductsDto,
+  ): Promise<PaginatedResult<ProductCard>> {
     return this.txManager.runAsPublic(async (tx) => {
       if (!(await this.publicRepo.findPublicVendorBySlug(vendorSlug, tx)))
         throw new ResourceNotFoundError('Vendor', vendorSlug);
@@ -232,6 +302,14 @@ export class ProductsService {
 
   /** Hàm phục vụ liên module: Lấy số lượng sản phẩm thật của HTX */
   async getVendorLiveProductCounts(
+    vendorId: string,
+  ): Promise<{ publishedProductCount: number; fiveStarProductCount: number }> {
+    return this.cache.getOrSet(CACHE_NAMESPACE.vendorLiveCounts, [vendorId], () =>
+      this.loadVendorLiveProductCounts(vendorId),
+    );
+  }
+
+  private async loadVendorLiveProductCounts(
     vendorId: string,
   ): Promise<{ publishedProductCount: number; fiveStarProductCount: number }> {
     return this.txManager.runAsPublic(async (tx) => {
@@ -287,7 +365,7 @@ export class ProductsService {
     dto: CreateProductDto,
     userId: string,
   ): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       const existing = await this.repo.findBySlug(dto.slug, tx);
       if (existing) {
         throw new ProductSlugConflictError(dto.slug);
@@ -306,7 +384,7 @@ export class ProductsService {
     dto: UpdateProductDto,
     userId: string,
   ): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lockProduct(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) throw new ProductNotFoundError(id);
@@ -330,7 +408,7 @@ export class ProductsService {
 
   /** Admin lưu kho / xóa mềm sản phẩm */
   async archiveProduct(id: string, userId: string): Promise<void> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lockProduct(id, tx);
       const current = await this.repo.findById(id, tx);
       if (!current) throw new ProductNotFoundError(id);
@@ -346,7 +424,7 @@ export class ProductsService {
     dto: CreateProductVariantDto,
     userId: string,
   ): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lockProduct(productId, tx);
       const product = await this.repo.findById(productId, tx);
       if (!product) throw new ProductNotFoundError(productId);
@@ -363,7 +441,7 @@ export class ProductsService {
     dto: UpdateProductVariantDto,
     userId: string,
   ): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       const current = await this.repo.findVariantById(variantId, tx);
       if (!current) throw new ProductVariantNotFoundError(variantId);
 
@@ -375,7 +453,7 @@ export class ProductsService {
 
   /** Admin xóa biến thể */
   async archiveVariant(variantId: string, userId: string): Promise<void> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       const current = await this.repo.findVariantById(variantId, tx);
       if (!current) throw new ProductVariantNotFoundError(variantId);
 
@@ -391,7 +469,7 @@ export class ProductsService {
     dto: UpdateProductImagesDto,
     userId: string,
   ): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lockProduct(productId, tx);
       const product = await this.repo.findById(productId, tx);
       if (!product) throw new ProductNotFoundError(productId);
@@ -412,7 +490,7 @@ export class ProductsService {
     dto: CreateProductCertificationDto,
     userId: string,
   ): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.repo.lockProduct(productId, tx);
       await this.certificationService.createCertification(productId, dto, tx);
       await this.repo.auditMutation(userId, productId, 'PRODUCT_CERTIFICATION_CREATED', tx);
@@ -426,28 +504,28 @@ export class ProductsService {
     dto: UpdateProductCertificationDto,
     userId: string,
   ): Promise<void> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.certificationService.updateCertification(certId, dto, tx);
     });
   }
 
   /** Admin duyệt chứng nhận OCOP */
   async verifyCertification(certId: string, userId: string): Promise<void> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.certificationService.verifyCertification(certId, userId, tx);
     });
   }
 
   /** Admin thu hồi chứng nhận OCOP */
   async revokeCertification(certId: string, userId: string): Promise<void> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.certificationService.revokeCertification(certId, userId, tx);
     });
   }
 
   /** Admin duyệt xuất bản sản phẩm (PUBLISHED) */
   async publishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.publicationService.publishProduct(productId, tx);
       await this.repo.auditMutation(userId, productId, 'PRODUCT_PUBLISHED', tx);
       return this.readAdminDetail(productId, tx);
@@ -456,10 +534,38 @@ export class ProductsService {
 
   /** Admin rút sản phẩm về bản thảo (DRAFT) */
   async unpublishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
-    return this.txManager.runAsAdmin(userId, async (tx) => {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.publicationService.unpublishProduct(productId, tx);
       await this.repo.auditMutation(userId, productId, 'PRODUCT_UNPUBLISHED', tx);
       return this.readAdminDetail(productId, tx);
     });
+  }
+
+  /**
+   * An admin write, followed by retiring the cached catalog.
+   *
+   * Every mutating method here goes through this instead of calling
+   * `runAsAdmin` directly, because the alternative is remembering to invalidate
+   * at thirteen call sites. Revoking a certification is what proved the point:
+   * it unpublishes the product deep inside `ProductCertificationService`, so a
+   * hand-placed bump on publish and unpublish alone left the storefront serving
+   * a product that had just lost its certificate.
+   *
+   * The bump lands after the commit, never inside it. Issued while the
+   * transaction is still open, a concurrent reader could repopulate the new
+   * generation from rows nobody can see yet and pin that stale answer for a
+   * whole TTL.
+   *
+   * Some of these writes — a variant's stock, an image's alt text — cannot
+   * change what the storefront shows. They invalidate anyway: an unnecessary
+   * bump costs cache misses, a missing one serves wrong data.
+   */
+  private async runAsAdminThenInvalidate<T>(
+    userId: string,
+    fn: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
+    const result = await this.txManager.runAsAdmin(userId, fn);
+    await this.cache.invalidateCatalog();
+    return result;
   }
 }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthContext } from '@/common/index.js';
+import { passThroughCache } from '@/core/cache/__tests__/cache.test-double.js';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
@@ -135,6 +136,7 @@ describe('VendorProductsService', () => {
       repo as ProductsRepository,
       txManager as TransactionManager,
       storage as StorageProvider,
+      passThroughCache(),
     );
   });
 

@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { getEnv } from '@/config/index.js';
+import { CacheService } from '@/core/cache/index.js';
 import { DATABASE } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -167,6 +168,8 @@ beforeAll(async () => {
       { provide: MediaService, useValue: {} },
       { provide: ProductsPublicRepository, useValue: {} },
       { provide: ReviewsRepository, useValue: {} },
+      // The admin queue is not a cached read path.
+      { provide: CacheService, useValue: {} },
     ],
   }).compile();
 
