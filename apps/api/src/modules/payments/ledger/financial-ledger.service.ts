@@ -20,7 +20,7 @@ export interface AppendFinancialLedgerInput {
   vendorId?: string | null;
   buyerId?: string | null;
   webhookEventId?: string | null;
-  provider?: schema.PaymentProviderCode | null;
+  provider?: schema.PaymentProviderCode | 'COD_BANK_PAYOUT' | 'VOUCHER' | null;
   providerTxnId?: string | null;
   bankReferenceCode?: string | null;
   counterpartySnapshot?: schema.PaymentStatementCounterparty | null;
@@ -420,6 +420,189 @@ export class FinancialLedgerService {
       provider: params.refund.provider,
       description: `Hoàn tiền cho khách hàng mã ${params.refund.refundCode} đơn ${params.order.orderCode}`,
       dedupeKey: `CUSTOMER_REFUND_CREDIT:REFUND:${params.refund.id}`,
+    });
+  }
+
+  async recordCodCollectedByCarrier(
+    tx: Tx,
+    params: {
+      order: schema.Order;
+      subOrder: schema.SubOrder;
+      shipment: schema.Shipment;
+      codAmountMinor: number;
+    },
+  ): Promise<void> {
+    if (params.codAmountMinor <= 0) return;
+
+    // Ghi Nợ (DEBIT) CARRIER_RECEIVABLE - Phải thu từ đơn vị vận chuyển
+    await this.appendFinancialEntry(tx, {
+      entryType: 'COD_COLLECTED_BY_CARRIER',
+      direction: 'DEBIT',
+      accountBucket: 'CARRIER_RECEIVABLE',
+      amountMinor: params.codAmountMinor,
+      orderId: params.order.id,
+      subOrderId: params.subOrder.id,
+      buyerId: params.order.buyerId,
+      vendorId: params.subOrder.vendorId,
+      description: `Bưu tá đã thu tiền COD kiện ${params.shipment.trackingCode} (Đơn ${params.order.orderCode})`,
+      dedupeKey: `COD_COLLECTED_DEBIT:SHIPMENT:${params.shipment.id}`,
+    });
+
+    // Ghi Có (CREDIT) COD_CLEARING - Trung gian thanh toán COD chờ đối soát
+    await this.appendFinancialEntry(tx, {
+      entryType: 'COD_COLLECTED_BY_CARRIER',
+      direction: 'CREDIT',
+      accountBucket: 'COD_CLEARING',
+      amountMinor: params.codAmountMinor,
+      orderId: params.order.id,
+      subOrderId: params.subOrder.id,
+      buyerId: params.order.buyerId,
+      vendorId: params.subOrder.vendorId,
+      description: `Tạm treo doanh thu COD kiện ${params.shipment.trackingCode} vào tài khoản chờ đối soát`,
+      dedupeKey: `COD_COLLECTED_CREDIT:SHIPMENT:${params.shipment.id}`,
+    });
+  }
+
+  async recordCarrierReconciliationSettlement(
+    tx: Tx,
+    params: {
+      reconciliation: schema.CarrierReconciliation;
+      shipments: {
+        shipment: schema.Shipment;
+        subOrder: schema.SubOrder;
+        order: schema.Order;
+      }[];
+    },
+  ): Promise<void> {
+    const { reconciliation, shipments } = params;
+    const receivedAmount =
+      reconciliation.actualReceivedAmountMinor > 0
+        ? reconciliation.actualReceivedAmountMinor
+        : reconciliation.netExpectedPayoutMinor;
+
+    // 1. Tiền về tài khoản ngân hàng sàn (PLATFORM_BANK - DEBIT)
+    if (receivedAmount > 0) {
+      await this.appendFinancialEntry(tx, {
+        entryType: 'CARRIER_RECONCILIATION_SETTLED',
+        direction: 'DEBIT',
+        accountBucket: 'PLATFORM_BANK',
+        amountMinor: receivedAmount,
+        bankReferenceCode: reconciliation.bankTransferReference,
+        description: `Nhận tiền chuyển khoản đối soát COD từ ${reconciliation.carrierCode} kỳ ${reconciliation.reconciliationCode}`,
+        dedupeKey: `RECONCILIATION_SETTLED_BANK:RECON:${reconciliation.id}`,
+      });
+    }
+
+    // 2. Cấn trừ cước phí vận chuyển mà nhà xe đã khấu trừ (nếu có)
+    if (reconciliation.totalShippingFeeDeductedMinor > 0) {
+      await this.appendFinancialEntry(tx, {
+        entryType: 'SHIPPING_CLEARING',
+        direction: 'DEBIT',
+        accountBucket: 'PLATFORM_SHIPPING_CLEARING',
+        amountMinor: reconciliation.totalShippingFeeDeductedMinor,
+        description: `Khấu trừ cước vận chuyển đối soát từ ${reconciliation.carrierCode} kỳ ${reconciliation.reconciliationCode}`,
+        dedupeKey: `RECONCILIATION_SHIPPING_FEE:RECON:${reconciliation.id}`,
+      });
+    }
+
+    // 3. Giảm công nợ phải thu của nhà xe (CARRIER_RECEIVABLE - CREDIT)
+    if (reconciliation.totalCodCollectedMinor > 0) {
+      await this.appendFinancialEntry(tx, {
+        entryType: 'CARRIER_RECONCILIATION_SETTLED',
+        direction: 'CREDIT',
+        accountBucket: 'CARRIER_RECEIVABLE',
+        amountMinor: reconciliation.totalCodCollectedMinor,
+        bankReferenceCode: reconciliation.bankTransferReference,
+        description: `Tất toán công nợ COD bưu tá thu kỳ ${reconciliation.reconciliationCode}`,
+        dedupeKey: `RECONCILIATION_CARRIER_RECEIVABLE_CREDIT:RECON:${reconciliation.id}`,
+      });
+    }
+
+    // 4. Kết chuyển từng đơn từ COD_CLEARING sang PLATFORM_ESCROW để sẵn sàng giải ngân
+    for (const item of shipments) {
+      if (item.shipment.codAmountMinor <= 0) continue;
+
+      await this.appendFinancialEntry(tx, {
+        entryType: 'COD_ESCROW_ALLOCATED',
+        direction: 'DEBIT',
+        accountBucket: 'COD_CLEARING',
+        amountMinor: item.shipment.codAmountMinor,
+        orderId: item.order.id,
+        subOrderId: item.subOrder.id,
+        vendorId: item.subOrder.vendorId,
+        buyerId: item.order.buyerId,
+        description: `Chuyển tiền COD đã đối soát kiện ${item.shipment.trackingCode} khỏi tài khoản chờ`,
+        dedupeKey: `COD_ESCROW_ALLOC_DEBIT:SHIPMENT:${item.shipment.id}`,
+      });
+
+      await this.appendFinancialEntry(tx, {
+        entryType: 'COD_ESCROW_ALLOCATED',
+        direction: 'CREDIT',
+        accountBucket: 'PLATFORM_ESCROW',
+        amountMinor: item.shipment.codAmountMinor,
+        orderId: item.order.id,
+        subOrderId: item.subOrder.id,
+        vendorId: item.subOrder.vendorId,
+        buyerId: item.order.buyerId,
+        description: `Nhập quỹ bảo chứng Escrow tiền COD kiện ${item.shipment.trackingCode} sau đối soát`,
+        dedupeKey: `COD_ESCROW_ALLOC_CREDIT:SHIPMENT:${item.shipment.id}`,
+      });
+    }
+  }
+
+  async recordVendorPayout(
+    tx: Tx,
+    params: {
+      subOrder: schema.SubOrder;
+      bankTransferRef?: string | null;
+      recipientBankSnapshot?: Record<string, unknown> | null;
+    },
+  ): Promise<void> {
+    const { subOrder, bankTransferRef } = params;
+    if (subOrder.vendorNetEarningMinor <= 0) return;
+
+    // Giảm công nợ phải trả HTX (VENDOR_PAYABLE - DEBIT)
+    await this.appendFinancialEntry(tx, {
+      entryType: 'PAYOUT_OUT',
+      direction: 'DEBIT',
+      accountBucket: 'VENDOR_PAYABLE',
+      amountMinor: subOrder.vendorNetEarningMinor,
+      orderId: subOrder.orderId,
+      subOrderId: subOrder.id,
+      vendorId: subOrder.vendorId,
+      bankReferenceCode: bankTransferRef ?? null,
+      description: `Tất toán công nợ thanh toán doanh thu cho HTX đơn hàng con ${subOrder.subOrderCode}`,
+      dedupeKey: `VENDOR_PAYOUT_DEBIT:SUB_ORDER:${subOrder.id}`,
+    });
+
+    // Giảm tiền gửi ngân hàng sàn (PLATFORM_BANK - CREDIT)
+    await this.appendFinancialEntry(tx, {
+      entryType: 'PAYOUT_OUT',
+      direction: 'CREDIT',
+      accountBucket: 'PLATFORM_BANK',
+      amountMinor: subOrder.vendorNetEarningMinor,
+      orderId: subOrder.orderId,
+      subOrderId: subOrder.id,
+      vendorId: subOrder.vendorId,
+      bankReferenceCode: bankTransferRef ?? null,
+      description: `Chuyển khoản thanh toán doanh thu đơn ${subOrder.subOrderCode} tới tài khoản ngân hàng HTX`,
+      dedupeKey: `VENDOR_PAYOUT_CREDIT:SUB_ORDER:${subOrder.id}`,
+    });
+
+    // Ghi vào sổ phụ HTX
+    await this.appendVendorEntry(tx, {
+      vendorId: subOrder.vendorId,
+      orderId: subOrder.orderId,
+      subOrderId: subOrder.id,
+      entryType: 'PAYOUT',
+      direction: 'DEBIT',
+      amountMinor: subOrder.vendorNetEarningMinor,
+      dedupeKey: `VENDOR_PAYOUT_RECORD:SUB_ORDER:${subOrder.id}`,
+      description: `Rút tiền / Nhận quyết toán doanh thu đơn hàng ${subOrder.subOrderCode}`,
+      metadata: {
+        bankTransferRef: bankTransferRef ?? null,
+        recipientBankSnapshot: params.recipientBankSnapshot ?? null,
+      },
     });
   }
 

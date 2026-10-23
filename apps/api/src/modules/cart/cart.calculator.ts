@@ -25,6 +25,8 @@ export interface CalculatedItemQuote {
   stockQuantity: number;
   lineTotalMinor: number;
   isSelected: boolean;
+  isPerishable: boolean;
+  shelfLifeDays: number | null;
   availabilityStatus: 'AVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK' | 'UNAVAILABLE';
 }
 
@@ -32,6 +34,8 @@ export interface CalculatedSubOrderQuote {
   rawSubtotalMinor: number;
   estimatedShippingFeeMinor: number;
   totalWeightGrams: number;
+  isCodEligible: boolean;
+  codIneligibilityReason: string | null;
   appliedVendorVoucher: {
     id: string;
     code: string;
@@ -63,6 +67,8 @@ export interface CalculatedCartSummary {
   totalPlatformDiscountMinor: number;
   totalShippingDiscountMinor: number;
   totalDiscountMinor: number;
+  isCodEligible: boolean;
+  codIneligibilityReason: string | null;
   appliedPlatformVoucher: {
     id: string;
     code: string;
@@ -154,6 +160,10 @@ export class CartFinancialCalculator {
           ? attrs.shipping.weightGrams
           : 500;
 
+      const shelfLifeDays = raw.shelfLifeDays ?? null;
+      const isPerishable =
+        raw.isPerishable === true || (shelfLifeDays !== null && shelfLifeDays <= 14);
+
       let formattedVariantAttributes = '';
       if (attrs.customAttributes && attrs.customAttributes.length > 0) {
         formattedVariantAttributes = attrs.customAttributes
@@ -190,6 +200,8 @@ export class CartFinancialCalculator {
         stockQuantity: raw.variantStockQuantity,
         lineTotalMinor: effectiveUnitPriceMinor * raw.quantity,
         isSelected: raw.isSelected,
+        isPerishable,
+        shelfLifeDays,
         availabilityStatus,
       };
 
@@ -278,6 +290,18 @@ export class CartFinancialCalculator {
       grandTotalShippingFee += estimatedShippingFee;
       grandTotalVendorDiscount += vendorDiscountAmount;
 
+      const hasSelectedPerishableItem = group.items.some(
+        (item) => item.isSelected && item.isPerishable && item.availabilityStatus === 'AVAILABLE',
+      );
+
+      const codEligibility = this.evaluateCodEligibility({
+        vendorProvinceId: group.vendorInfo.provinceId,
+        vendorRegionId: group.vendorInfo.regionId,
+        customerProvinceId: deliveryAddress?.provinceId ?? null,
+        customerRegionId: deliveryAddress?.regionId ?? null,
+        hasPerishableItem: hasSelectedPerishableItem,
+      });
+
       vendorGroups.push({
         vendor: {
           id: group.vendorInfo.id,
@@ -291,6 +315,8 @@ export class CartFinancialCalculator {
           rawSubtotalMinor: subOrderRawSubtotal,
           estimatedShippingFeeMinor: estimatedShippingFee,
           totalWeightGrams: subOrderTotalWeightGrams,
+          isCodEligible: codEligibility.isCodEligible,
+          codIneligibilityReason: codEligibility.ineligibilityReason,
           appliedVendorVoucher: appliedVendorVoucherInfo,
           subOrderValueAfterVendorVoucherMinor: subOrderValueAfterVendorVoucher,
           allocatedPlatformDiscountMinor: 0,
@@ -403,6 +429,14 @@ export class CartFinancialCalculator {
         g.items.every((i) => !i.isSelected || i.availabilityStatus === 'AVAILABLE'),
       );
 
+    const firstCodIneligibleGroup = vendorGroups.find(
+      (g) => g.items.some((i) => i.isSelected) && !g.subOrderQuote.isCodEligible,
+    );
+    const isCartCodEligible = !firstCodIneligibleGroup;
+    const cartCodIneligibilityReason = firstCodIneligibleGroup
+      ? firstCodIneligibleGroup.subOrderQuote.codIneligibilityReason
+      : null;
+
     return {
       vendorGroups,
       summary: {
@@ -414,12 +448,65 @@ export class CartFinancialCalculator {
         totalDiscountMinor: totalDiscount,
         appliedPlatformVoucher: appliedPlatformVoucherInfo,
         totalPayableMinor: totalPayable,
+        isCodEligible: isCartCodEligible,
+        codIneligibilityReason: cartCodIneligibilityReason,
         canCheckout,
       },
       totalDistinctItems,
       selectedItemCount,
       selectedTotalQuantity,
       allSelected: totalDistinctItems > 0 && selectedItemCount === totalDistinctItems,
+    };
+  }
+
+  /**
+   * Bộ Điều Hướng COD Thông Minh (Location & Perishability Matching Engine):
+   * 1. Hàng khô/chế biến (shelfLifeDays > 14 ngày hoặc không có hạn ngắn): Luôn cho phép COD toàn quốc.
+   * 2. Hàng tươi sống (shelfLifeDays <= 14 ngày):
+   *    - Tuyến nội tỉnh (cùng tỉnh): Cho phép COD (giao xe máy 1-3h).
+   *    - Tuyến nội vùng (cùng vùng kinh tế < 100km): Cho phép COD (giao trong ngày bằng thùng xốp đá gel).
+   *    - Tuyến liên vùng / khoảng cách xa: KHÓA CHẶT COD, bắt buộc chuyển khoản trực tuyến để bảo vệ HTX.
+   */
+  public static evaluateCodEligibility(params: {
+    vendorProvinceId: string | null;
+    vendorRegionId: string | null;
+    customerProvinceId: string | null;
+    customerRegionId: string | null;
+    hasPerishableItem: boolean;
+  }): { isCodEligible: boolean; ineligibilityReason: string | null } {
+    const {
+      vendorProvinceId,
+      vendorRegionId,
+      customerProvinceId,
+      customerRegionId,
+      hasPerishableItem,
+    } = params;
+
+    // Rule 1: Nếu không có sản phẩm tươi sống nào (hàng khô, chế biến, thủ công...)
+    if (!hasPerishableItem) {
+      return { isCodEligible: true, ineligibilityReason: null };
+    }
+
+    // Rule 2: Chưa chọn địa chỉ giao hàng -> tạm thời cho phép
+    if (!customerProvinceId && !customerRegionId) {
+      return { isCodEligible: true, ineligibilityReason: null };
+    }
+
+    // Tuyến nội tỉnh: Cùng tỉnh/thành phố
+    if (vendorProvinceId && customerProvinceId && vendorProvinceId === customerProvinceId) {
+      return { isCodEligible: true, ineligibilityReason: null };
+    }
+
+    // Tuyến nội vùng: Cùng vùng kinh tế (Bắc - Trung - Nam)
+    if (vendorRegionId && customerRegionId && vendorRegionId === customerRegionId) {
+      return { isCodEligible: true, ineligibilityReason: null };
+    }
+
+    // Tuyến liên vùng giao xa: Khóa COD
+    return {
+      isCodEligible: false,
+      ineligibilityReason:
+        'Kiện hàng chứa nông sản tươi sống giao xa liên vùng nên không hỗ trợ COD để bảo đảm chất lượng. Vui lòng chọn thanh toán trực tuyến.',
     };
   }
 

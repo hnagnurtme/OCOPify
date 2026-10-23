@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronRight, ShieldCheck, Ticket, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Ticket, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -180,12 +180,6 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
           {t('summary.hasOutOfStockSelected')}
         </p>
       )}
-
-      {/* Guarantee Notice */}
-      <div className="text-caption text-muted-foreground mt-4 flex items-center justify-center gap-1.5">
-        <ShieldCheck className="text-primary size-3.5 shrink-0" />
-        <span>{t('summary.checkoutNotice')}</span>
-      </div>
 
       <PlatformVoucherModal
         isOpen={isVoucherModalOpen}

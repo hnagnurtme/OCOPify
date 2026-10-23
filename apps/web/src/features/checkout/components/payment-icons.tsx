@@ -189,3 +189,22 @@ export function InternationalCardIcon({ className = 'h-6 w-6' }: { className?: s
     </svg>
   );
 }
+
+export function CodIcon({ className = 'h-6 w-6' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <rect width="40" height="40" rx="8" fill="#F0FDF4" stroke="#86EFAC" strokeWidth="1" />
+      <path
+        d="M12 16L20 12L28 16M12 16L20 20M12 16V24L20 28M28 16L20 20M28 16V24L20 28M20 20V28"
+        stroke="#16A34A"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="27" cy="25" r="5" fill="#15803D" />
+      <text x="27" y="27.5" fill="white" fontSize="6.5" fontWeight="bold" textAnchor="middle">
+        ₫
+      </text>
+    </svg>
+  );
+}

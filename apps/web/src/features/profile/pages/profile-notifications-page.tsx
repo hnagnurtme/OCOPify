@@ -1,7 +1,6 @@
 import { Bell, Gift, Truck } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useUserNotifications } from '@/features/profile/api';
 import type { UserNotificationItem } from '@/features/profile/types';
@@ -11,7 +10,26 @@ type NotificationCategory = 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM';
 
 export function ProfileNotificationsPage() {
   const { t } = useTranslation('profile');
-  const [activeTab, setActiveTab] = useState<NotificationCategory>('ALL');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs: NotificationCategory[] = ['ALL', 'ORDER', 'PROMOTION', 'SYSTEM'];
+  const tabParam = searchParams.get('tab') as NotificationCategory | null;
+  const activeTab: NotificationCategory =
+    tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
+
+  const handleTabChange = (tab: NotificationCategory) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'ALL') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const { data: notifications = [], isLoading } = useUserNotifications(activeTab);
 
@@ -61,7 +79,7 @@ export function ProfileNotificationsPage() {
             key={tab.key}
             type="button"
             onClick={() => {
-              setActiveTab(tab.key);
+              handleTabChange(tab.key);
             }}
             className={cn(
               'text-body mr-8 border-b-2 py-3 font-medium transition-colors',

@@ -165,7 +165,13 @@ export type {
 } from './orders.js';
 
 export { subOrders } from './sub-orders.js';
-export type { EscrowStatus, NewSubOrder, SubOrder, SubOrderStatus } from './sub-orders.js';
+export type {
+  EscrowStatus,
+  NewSubOrder,
+  PayoutStatus,
+  SubOrder,
+  SubOrderStatus,
+} from './sub-orders.js';
 
 export { orderItems } from './order-items.js';
 export type { NewOrderItem, OrderItem } from './order-items.js';
@@ -219,9 +225,26 @@ export type {
   NewRefund,
   Refund,
   RefundBankDestinationSnapshot,
+  RefundDestinationType,
   RefundReasonCode,
   RefundStatus,
 } from './refunds.js';
+
+export { carrierReconciliations } from './carrier-reconciliations.js';
+export type {
+  CarrierReconciliation,
+  NewCarrierReconciliation,
+  ReconciliationStatus,
+} from './carrier-reconciliations.js';
+
+export { shipments } from './shipments.js';
+export type {
+  CodCollectionStatus,
+  NewShipment,
+  Shipment,
+  ShipmentAddressSnapshot,
+  ShippingStatus,
+} from './shipments.js';
 
 export { outboxEvents } from './outbox-events.js';
 export type {

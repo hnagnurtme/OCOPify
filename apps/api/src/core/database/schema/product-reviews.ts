@@ -18,7 +18,7 @@ import { users } from './users.js';
 export interface ReviewMediaItem {
   type: 'IMAGE' | 'VIDEO';
   url: string;
-  thumbnailUrl?: string;
+  thumbnailUrl?: string | undefined;
 }
 
 export const productReviews = pgTable(

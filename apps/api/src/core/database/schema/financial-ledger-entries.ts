@@ -30,7 +30,10 @@ export type FinancialLedgerEntryType =
   | 'VOUCHER_SUBSIDY'
   | 'SHIPPING_CLEARING'
   | 'REFUND_OUT'
-  | 'PAYOUT_OUT';
+  | 'PAYOUT_OUT'
+  | 'COD_COLLECTED_BY_CARRIER'
+  | 'CARRIER_RECONCILIATION_SETTLED'
+  | 'COD_ESCROW_ALLOCATED';
 
 export type LedgerDirection = 'CREDIT' | 'DEBIT';
 
@@ -40,7 +43,10 @@ export type FinancialAccountBucket =
   | 'PLATFORM_REVENUE'
   | 'PLATFORM_PROMOTION_EXPENSE'
   | 'PLATFORM_SHIPPING_CLEARING'
-  | 'CUSTOMER_REFUND';
+  | 'CUSTOMER_REFUND'
+  | 'CARRIER_RECEIVABLE'
+  | 'COD_CLEARING'
+  | 'PLATFORM_BANK';
 
 export const financialLedgerEntries = pgTable(
   'financial_ledger_entries',
@@ -83,7 +89,7 @@ export const financialLedgerEntries = pgTable(
       onDelete: 'restrict',
     }),
 
-    provider: text('provider').$type<PaymentProviderCode>(),
+    provider: text('provider').$type<PaymentProviderCode | 'COD_BANK_PAYOUT' | 'VOUCHER'>(),
 
     providerTxnId: text('provider_txn_id'),
 
@@ -106,12 +112,12 @@ export const financialLedgerEntries = pgTable(
   (table) => [
     check(
       'ck_financial_ledger_entry_type',
-      sql`${table.entryType} IN ('PAYMENT_IN_ESCROW', 'ESCROW_RELEASE_TO_VENDOR', 'PLATFORM_COMMISSION', 'VOUCHER_SUBSIDY', 'SHIPPING_CLEARING', 'REFUND_OUT', 'PAYOUT_OUT')`,
+      sql`${table.entryType} IN ('PAYMENT_IN_ESCROW', 'ESCROW_RELEASE_TO_VENDOR', 'PLATFORM_COMMISSION', 'VOUCHER_SUBSIDY', 'SHIPPING_CLEARING', 'REFUND_OUT', 'PAYOUT_OUT', 'COD_COLLECTED_BY_CARRIER', 'CARRIER_RECONCILIATION_SETTLED', 'COD_ESCROW_ALLOCATED')`,
     ),
     check('ck_financial_ledger_direction', sql`${table.direction} IN ('CREDIT', 'DEBIT')`),
     check(
       'ck_financial_ledger_bucket',
-      sql`${table.accountBucket} IN ('PLATFORM_ESCROW', 'VENDOR_PAYABLE', 'PLATFORM_REVENUE', 'PLATFORM_PROMOTION_EXPENSE', 'PLATFORM_SHIPPING_CLEARING', 'CUSTOMER_REFUND')`,
+      sql`${table.accountBucket} IN ('PLATFORM_ESCROW', 'VENDOR_PAYABLE', 'PLATFORM_REVENUE', 'PLATFORM_PROMOTION_EXPENSE', 'PLATFORM_SHIPPING_CLEARING', 'CUSTOMER_REFUND', 'CARRIER_RECEIVABLE', 'COD_CLEARING', 'PLATFORM_BANK')`,
     ),
     check('ck_financial_ledger_amount_positive', sql`${table.amountMinor} > 0`),
     uniqueIndex('uq_financial_ledger_sequence_no').on(table.sequenceNo),

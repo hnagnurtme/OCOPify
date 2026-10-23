@@ -1,7 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
-export const CheckoutPaymentMethodEnum = z.enum(['VIETQR', 'VNPAY', 'MOMO', 'ZALOPAY']);
+export const CheckoutPaymentMethodEnum = z.enum(['VIETQR', 'VNPAY', 'MOMO', 'ZALOPAY', 'COD']);
 
 export const PlaceOrderSchema = z.object({
   addressId: z.string().uuid({ message: 'addressId phải là định dạng UUID hợp lệ' }).optional(),

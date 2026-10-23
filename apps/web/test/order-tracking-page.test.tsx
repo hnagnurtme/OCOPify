@@ -108,6 +108,7 @@ const sampleOrder: OrderDetailResponse = {
       packageIndex: 1,
       status: 'PENDING_PAYMENT',
       escrowStatus: 'HOLDING',
+      payoutStatus: 'HOLDING',
       rawSubtotalMinor: 1500000,
       vendorVoucherCodeSnapshot: null,
       vendorDiscountMinor: 0,
@@ -205,11 +206,8 @@ describe('OrderTrackingPage (Figma 196:12169)', () => {
     expect(screen.getByTestId('countdown-active-banner')).toBeInTheDocument();
 
     // Check SubOrder package
-    expect(screen.getByText('Lộ trình tách đơn theo cửa hàng (1 cửa hàng)')).toBeInTheDocument();
+    expect(screen.getByText('Lộ trình của đơn hàng (1 cửa hàng)')).toBeInTheDocument();
     expect(screen.getByTestId('sub-order-package-SUB-82746-1')).toBeInTheDocument();
-
-    // Check Escrow card
-    expect(screen.getByTestId('escrow-protection-card')).toBeInTheDocument();
 
     // Check Recipient
     expect(screen.getByText('Nguyễn Văn An')).toBeInTheDocument();
@@ -227,15 +225,5 @@ describe('OrderTrackingPage (Figma 196:12169)', () => {
 
     expect(screen.getByTestId('vietqr-modal-overlay')).toBeInTheDocument();
     expect(screen.getByText('Thanh toán đơn hàng qua VietQR')).toBeInTheDocument();
-  });
-
-  it('opens SHA-256 Ledger Statement modal when clicking "Xem Sao kê Sổ cái" button', () => {
-    renderPage(<OrderTrackingPage />);
-
-    const openStatementBtn = screen.getByTestId('open-statement-modal-btn');
-    fireEvent.click(openStatementBtn);
-
-    expect(screen.getByTestId('ledger-statement-modal-overlay')).toBeInTheDocument();
-    expect(screen.getByText('Sao kê Sổ cái Bất biến & Bằng chứng Đối soát')).toBeInTheDocument();
   });
 });

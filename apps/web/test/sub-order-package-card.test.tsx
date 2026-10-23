@@ -9,10 +9,22 @@ import type { SubOrderPackage } from '@/features/checkout/types';
 import { ToastProvider } from '@/shared/ui';
 
 const mockConfirmDeliveryMutate = vi.fn();
+const mockRequestRefundMutate = vi.fn();
 
 vi.mock('@/features/checkout/api', () => ({
   useConfirmDelivery: () => ({
     mutate: mockConfirmDeliveryMutate,
+    isPending: false,
+  }),
+  useRequestRefund: () => ({
+    mutate: mockRequestRefundMutate,
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/features/checkout/api/use-request-refund', () => ({
+  useRequestRefund: () => ({
+    mutate: mockRequestRefundMutate,
     isPending: false,
   }),
 }));
@@ -26,6 +38,7 @@ const mockPackageData: SubOrderPackage = {
   packageIndex: 1,
   status: 'DELIVERED',
   escrowStatus: 'HOLDING',
+  payoutStatus: 'HOLDING',
   rawSubtotalMinor: 520000,
   vendorVoucherCodeSnapshot: null,
   vendorDiscountMinor: 0,
@@ -112,12 +125,12 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
 
     const releaseBtn = screen.getByTestId('release-escrow-trigger-btn');
     expect(releaseBtn).toBeInTheDocument();
-    expect(releaseBtn).toHaveTextContent('Đã Nhận Và Hài Lòng (Giải Ngân)');
+    expect(releaseBtn).toHaveTextContent('Đã Nhận Hàng');
 
     // Click to open modal
     fireEvent.click(releaseBtn);
     expect(screen.getByTestId('confirm-escrow-modal-overlay')).toBeInTheDocument();
-    expect(screen.getByText('Xác nhận nhận hàng & Giải ngân')).toBeInTheDocument();
+    expect(screen.getByText('Xác nhận đã nhận hàng')).toBeInTheDocument();
 
     // Confirm button in modal
     const submitBtn = screen.getByTestId('submit-release-escrow-btn');
@@ -138,5 +151,65 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
     expect(screen.getByTestId('escrow-released-badge')).toBeInTheDocument();
     expect(screen.getByText('Đã hoàn tất thanh toán cho cửa hàng')).toBeInTheDocument();
     expect(screen.queryByTestId('release-escrow-trigger-btn')).not.toBeInTheDocument();
+  });
+
+  it('does NOT show release button when status is SHIPPING or other non-DELIVERED statuses', () => {
+    const shippingPackage: SubOrderPackage = {
+      ...mockPackageData,
+      status: 'SHIPPING',
+      escrowStatus: 'HOLDING',
+    };
+
+    renderCard(<SubOrderPackageCard packageData={shippingPackage} totalPackages={3} />);
+    expect(screen.queryByTestId('release-escrow-trigger-btn')).not.toBeInTheDocument();
+  });
+
+  it('shows Yêu cầu Trả hàng / Hoàn tiền button when DELIVERED, opens modal, and submits refund request', () => {
+    renderCard(<SubOrderPackageCard packageData={mockPackageData} totalPackages={3} />);
+
+    const refundBtn = screen.getByTestId('request-refund-trigger-btn');
+    expect(refundBtn).toBeInTheDocument();
+    expect(refundBtn).toHaveTextContent('Yêu cầu Trả hàng / Hoàn tiền');
+
+    // Click to open modal
+    fireEvent.click(refundBtn);
+    expect(screen.getByTestId('refund-request-modal-overlay')).toBeInTheDocument();
+    expect(screen.getByText('Bảo vệ Quỹ Escrow:')).toBeInTheDocument();
+
+    // Fill details
+    const descInput = screen.getByPlaceholderText(/Quả bưởi bị dập nát/i);
+    fireEvent.change(descInput, { target: { value: 'Hàng bị hư hỏng dập nát khi nhận hàng' } });
+
+    const accInput = screen.getByPlaceholderText(/1029384756/i);
+    fireEvent.change(accInput, { target: { value: '0987654321' } });
+
+    const nameInput = screen.getByPlaceholderText(/NGUYEN VAN A/i);
+    fireEvent.change(nameInput, { target: { value: 'NGUYEN VAN B' } });
+
+    const submitBtn = screen.getByTestId('submit-refund-btn');
+    fireEvent.click(submitBtn);
+
+    expect(mockRequestRefundMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subOrderId: 'sub-order-1',
+        description: 'Hàng bị hư hỏng dập nát khi nhận hàng',
+      }),
+      expect.any(Object),
+    );
+  });
+
+  it('displays escrow frozen badge when status is DISPUTED or escrowStatus is FROZEN and hides release button', () => {
+    const disputedPackage: SubOrderPackage = {
+      ...mockPackageData,
+      status: 'DISPUTED',
+      escrowStatus: 'FROZEN',
+    };
+
+    renderCard(<SubOrderPackageCard packageData={disputedPackage} totalPackages={3} />);
+
+    expect(screen.getByTestId('escrow-frozen-badge')).toBeInTheDocument();
+    expect(screen.getByText(/Đang khiếu nại - Quỹ Escrow đã đóng băng/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('release-escrow-trigger-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('request-refund-trigger-btn')).not.toBeInTheDocument();
   });
 });
