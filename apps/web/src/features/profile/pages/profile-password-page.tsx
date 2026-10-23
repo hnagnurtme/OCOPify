@@ -80,7 +80,7 @@ export function ProfilePasswordPage() {
               {t('password.currentPassword')}
             </label>
             <div className="sm:pl-6">
-              <div className="relative w-full max-w-[380px]">
+              <div className="max-w-field relative w-full">
                 <input
                   id="currentPasswordInput"
                   type={showCurrent ? 'text' : 'password'}
@@ -99,7 +99,7 @@ export function ProfilePasswordPage() {
                   }}
                   className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showCurrent ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
               <div className="mt-1">
@@ -125,7 +125,7 @@ export function ProfilePasswordPage() {
               {t('password.newPassword')}
             </label>
             <div className="sm:pl-6">
-              <div className="relative w-full max-w-[380px]">
+              <div className="max-w-field relative w-full">
                 <input
                   id="newPasswordInput"
                   type={showNew ? 'text' : 'password'}
@@ -145,7 +145,7 @@ export function ProfilePasswordPage() {
                   }}
                   className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showNew ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
             </div>
@@ -160,7 +160,7 @@ export function ProfilePasswordPage() {
               {t('password.confirmPassword')}
             </label>
             <div className="sm:pl-6">
-              <div className="relative w-full max-w-[380px]">
+              <div className="max-w-field relative w-full">
                 <input
                   id="confirmPasswordInput"
                   type={showConfirm ? 'text' : 'password'}
@@ -179,7 +179,7 @@ export function ProfilePasswordPage() {
                   }}
                   className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
                 >
-                  {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
             </div>

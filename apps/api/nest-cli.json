@@ -4,6 +4,11 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "builder": "swc",
-    "typeCheck": true
+    "typeCheck": true,
+    "watchAssets": true,
+    "assets": [
+      { "include": "core/mail/templates/**/*.html", "watchAssets": true },
+      { "include": "core/mail/assets/**/*.png", "watchAssets": true }
+    ]
   }
 }

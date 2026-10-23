@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { broadcastLogout, useAuthStore } from '@/entities/session';
+import { broadcastLogout, selectHasActiveVendor, useAuthStore } from '@/entities/session';
 import { AUTH_ENDPOINTS } from '@/features/auth';
 import { useCartCount } from '@/features/cart';
 import { useCategories, useRegions } from '@/features/home/api';
@@ -44,6 +44,13 @@ export function StorefrontHeader() {
   const { data: regions = [] } = useRegions();
   const { data: cartCount } = useCartCount();
   const totalCartItems = cartCount?.totalDistinctItems ?? 0;
+
+  /*
+   * The same question `RouteGuard` asks before `/vendor`. Asking
+   * `can('manage', 'Product')` instead is the type-level trap in rule 07 §B2,
+   * and asking the role column shows the link to people the guard bounces.
+   */
+  const isVendor = useAuthStore(selectHasActiveVendor);
 
   const handleLogout = () => {
     void apiClient.post(AUTH_ENDPOINTS.LOGOUT).catch(() => undefined);
@@ -286,11 +293,21 @@ export function StorefrontHeader() {
                 are the token ones, because the raw Tailwind size, radius and
                 type-step utilities are three lint-ui violations in one line. */}
             {totalCartItems > 0 ? (
-              <span className="bg-primary rounded-pill text-caption absolute right-1.5 top-1.5 flex size-4 min-w-4 items-center justify-center px-1 font-bold text-white">
+              <span className="bg-primary rounded-pill text-caption text-primary-foreground absolute right-1.5 top-1.5 flex size-4 min-w-4 items-center justify-center px-1 font-bold">
                 {totalCartItems > 99 ? '99+' : totalCartItems}
               </span>
             ) : null}
           </Link>
+
+          {isVendor ? (
+            <Link
+              to="/vendor"
+              className="text-primary hover:bg-primary-light border-primary/20 rounded-pill text-label hidden items-center gap-1.5 border px-3 py-1.5 font-bold transition-colors md:flex"
+            >
+              <Store className="size-4" />
+              <span>{t('header.vendorPortal')}</span>
+            </Link>
+          ) : null}
 
           {/* User Profile / Login & Register */}
           {isAuthenticated && user ? (
@@ -302,7 +319,7 @@ export function StorefrontHeader() {
                 }}
                 className="text-foreground rounded-overlay hover:bg-muted flex cursor-pointer items-center gap-2 p-1.5 transition-colors"
               >
-                <div className="shadow-2xs flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-8 items-center justify-center overflow-hidden border font-bold">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -330,8 +347,8 @@ export function StorefrontHeader() {
                     setIsUserMenuOpen(false);
                   }}
                 >
-                  <div className="border-border/60 flex items-center gap-3 border-b px-3 py-2 text-xs">
-                    <div className="shadow-2xs flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-[#E8F5E9] text-sm font-bold text-[#1E4D2B]">
+                  <div className="border-border/60 text-label flex items-center gap-3 border-b px-3 py-2">
+                    <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-10 shrink-0 items-center justify-center overflow-hidden border font-bold">
                       {avatarUrl ? (
                         <img
                           src={avatarUrl}
@@ -374,7 +391,7 @@ export function StorefrontHeader() {
                     </Link>
                   )}
 
-                  {ability.can('manage', 'Product') && (
+                  {isVendor && (
                     <Link
                       to="/vendor"
                       onClick={() => {
@@ -387,18 +404,17 @@ export function StorefrontHeader() {
                     </Link>
                   )}
 
-                  {!ability.can('manage', 'Product') && !ability.can('manage', 'all') && (
-                    <button
-                      type="button"
+                  {!isVendor && !ability.can('manage', 'all') && (
+                    <Link
+                      to="/vendor/apply"
                       onClick={() => {
                         setIsUserMenuOpen(false);
-                        // Tạm thời để trống cho team của user triển khai
                       }}
-                      className="text-foreground hover:bg-primary-light hover:text-primary flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors"
+                      className="text-foreground hover:bg-primary-light hover:text-primary rounded-overlay text-label flex items-center gap-2 px-3 py-2 font-medium transition-colors"
                     >
-                      <Store className="h-4 w-4" />
+                      <Store className="size-4" />
                       <span>{t('header.becomeVendor')}</span>
-                    </button>
+                    </Link>
                   )}
 
                   <button

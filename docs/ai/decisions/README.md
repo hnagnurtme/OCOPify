@@ -2,7 +2,7 @@
 title: Decision Record đã ghi
 description: Mục lục DR của các phiên agent
 status: stable
-updated: 2026-10-16
+updated: 2026-10-22
 owner: Solution Architecture
 ---
 
@@ -26,11 +26,31 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0011](0011-pham-vi-man-quan-ly-nguoi-dung.md) | `/admin/users` ship nửa đọc cộng ba hành động đảo được | `admin-users` | Đã chốt | 2026-10-17 |
 | [DR-0012](0012-quyen-tren-san-pham-cua-gian-hang.md) | Gian hàng gửi duyệt, sàn xuất bản; RLS `vendor` cho bốn bảng sản phẩm | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
 | [DR-0013](0013-pham-vi-man-quan-gian-hang.md) | `/admin/vendors` ship danh sách cộng ba hành động; `OFFLINE` là công tắc hiển thị | `admin-vendors` | Đã chốt | 2026-10-17 |
-| [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả `id`, nếu không không màn nào tạo được sản phẩm | `contract` | Đã chốt | 2026-10-17 |
 | [DR-0016](0016-man-kiem-duyet-san-pham-cua-san.md) | `/admin/products` là màn Kiểm duyệt Sản phẩm; `/vendor/products` đòi phiên gắn gian hàng | `vendor-catalog` + `ui-foundation` | Đã chốt | 2026-10-17 |
 | [DR-0014](0014-be-mat-quan-san-pham-cua-gian-hang.md) | Một route `/vendor/products`, bảng sửa tồn kho tại chỗ, tab thứ năm `Tất cả` làm mặc định | `vendor-catalog` | Đã chốt | 2026-10-17 |
 | [DR-0015](0015-provincesummary-thieu-id.md) | `ProvinceSummary` trả thêm `id`, để màn hình đặt được `originProvinceId` | `vendor-catalog` + `contract` | Đã chốt | 2026-10-17 |
 | [DR-0017](0017-vo-ngoai-sidebar-va-app-bar.md) | Sidebar có dải workspace, chân cố định; app bar mang breadcrumb, công tắc giao diện và ngôn ngữ | `ui-foundation` | Đã chốt | 2026-10-17 |
 | [DR-0019](0019-rls-cho-gio-hang-va-so-dia-chi.md) | `carts`, `platform_vouchers` và `user_addresses` được bật RLS | `contract` | Đã chốt | 2026-10-17 |
+| [DR-0020](0020-vo-ngoai-wizard-dang-ky-htx.md) | Wizard đăng ký HTX dùng khung thương hiệu đặt giữa, StepRail và một Card cho mỗi bước | `vendor` | Đã chốt, thay một phần bởi DR-0021 | 2026-10-20 |
+| [DR-0021](0021-sua-lech-giao-dien-luong-dang-ky-htx.md) | Wizard HTX đặt nút trong Card trên desktop, thanh nút cố định trên mobile; bước 1 luôn đã xong; logo có biến thể xếp dọc | `vendor` | Đã chốt | 2026-10-22 |
+| [DR-0022](0022-anh-tai-lieu-ho-so-va-xac-nhan-mat-khau.md) | Tài liệu hồ sơ HTX trả signedUrl sống 10 phút cho chủ hồ sơ; /register có ô xác nhận mật khẩu chỉ kiểm ở trình duyệt | `vendor` | Đã chốt | 2026-10-22 |
+| [DR-0023](0023-ban-chup-quyet-dinh-ocop-va-bucket-private.md) | Mỗi chứng nhận OCOP mang bản chụp quyết định; tài liệu hồ sơ HTX nằm trong bucket private | `vendor` | Đã chốt | 2026-10-22 |
+| [DR-0018](0018-be-mat-man-kiem-duyet-san-pham.md) | Bề mặt màn kiểm duyệt sản phẩm của sàn | `vendor-catalog` | Đã chốt | 2026-10-17 |
+| [DR-0024](0024-be-mat-tu-phuc-vu-cua-gian-hang.md) | Voucher gian hàng thuộc quyền OWNER và ADMIN; huy hiệu cạnh tên gian hàng nói trạng thái hoạt động | `vendor-ops` | Đã chốt | 2026-10-22 |
+| [DR-0025](0025-media-gian-hang-chung-nhan-attp-va-phieu-ho-tro.md) | `media_assets` mang `vendor_id`; logo không qua duyệt còn tài liệu chứng nhận thì có; phiếu hỗ trợ đòi đăng nhập | `vendor-ops` | Đã chốt | 2026-10-22 |
+| [DR-0026](0026-be-mat-thi-cong-dot-bon.md) | Tiền tố key ảnh giữ theo R2; một endpoint cho cả trả lại lẫn thu hồi chứng nhận; thao tác theo lô chạy bằng n request | `vendor-ops` | Đã chốt | 2026-10-22 |
+
+| [DR-0027](0027-node-id-vendor-va-nguyen-nhan-lech-figma.md) | Mọi màn section `Vendor` đều có node id thật; bề mặt vendor lệch Figma vì dựng từ plan thay vì từ node | `vendor-ops` | Đã chốt | 2026-10-22 |
+
+| [DR-0028](0028-vo-trang-vendor-va-man-ho-so-theo-figma.md) | Vỏ trang vendor dùng dải tiêu đề cố định của `PageShell`; màn Hồ sơ sao & ATTP về đúng ba khối Figma | `vendor-ops` | Đã chốt | 2026-10-22 |
+
+| [DR-0029](0029-man-san-pham-gian-hang-theo-figma.md) | `/vendor/products` về ba khối Figma: tab pill có số đếm cùng hàng nút tạo, hộp bộ lọc riêng, thêm cột Quy cách | `vendor-catalog` | Đã chốt | 2026-10-22 |
+| [DR-0030](0030-bon-man-vendor-con-lai-theo-figma.md) | Bốn màn vendor còn lại theo Figma: thiết lập cửa hàng hai cột, dải số liệu chứng nhận, hộp cơ chế voucher, trang đăng sản phẩm | `vendor-ops` + `vendor-catalog` | Đã chốt | 2026-10-22 |
+
+| [DR-0031](0031-anh-dai-dien-trong-danh-sach-san-pham-gian-hang.md) | `VendorProductSummary` mang thêm `primaryImage`, lấy bằng một truy vấn gom theo `productIds` | `contract` + `vendor-catalog` | Đã chốt | 2026-10-22 |
+| [DR-0032](0032-bang-san-pham-gian-hang-va-mot-man-sua-duy-nhat.md) | Bảng `/vendor/products` còn chín cột Figma, bỏ dải KPI; mọi lối sửa đi tới `/vendor/products/:id/edit`, panel sửa nhanh bị xoá | `vendor-catalog` | Đã chốt | 2026-10-22 |
+
+| [DR-0033](0033-man-dang-va-sua-san-pham-theo-figma.md) | Màn đăng/sửa sản phẩm theo sáu nhóm Figma; ô bắt buộc mang dấu `*`, mô tả có bộ đếm, khoá khi đã phát hành nói thành câu | `vendor-catalog` | Đã chốt | 2026-10-23 |
+| [DR-0034](0034-ban-chup-chung-nhan-trong-chi-tiet-san-pham.md) | Chi tiết sản phẩm trả `certifications[].documentUrl`, link ký sống 10 phút cho tệp private | `contract` + `vendor-catalog` | Đã chốt | 2026-10-23 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

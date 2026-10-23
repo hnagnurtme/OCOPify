@@ -106,6 +106,26 @@ export type { ProductReview, NewProductReview, ReviewMediaItem } from './product
 export { vendorVouchers } from './vendor-vouchers.js';
 export type { NewVendorVoucher, VendorVoucher, VoucherDiscountType } from './vendor-vouchers.js';
 
+export { vendorCertifications } from './vendor-certifications.js';
+export type {
+  NewVendorCertification,
+  VendorCertification,
+  VendorCertificationStatus,
+  VendorCertificationType,
+} from './vendor-certifications.js';
+
+export { supportTickets, supportTicketMessages } from './support-tickets.js';
+export type {
+  NewSupportTicket,
+  NewSupportTicketMessage,
+  SupportTicket,
+  SupportTicketAuthorSide,
+  SupportTicketCategory,
+  SupportTicketMediaItem,
+  SupportTicketMessage,
+  SupportTicketStatus,
+} from './support-tickets.js';
+
 export { vendorCollections, vendorCollectionProducts } from './vendor-collections.js';
 export type {
   NewVendorCollection,

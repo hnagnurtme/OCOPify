@@ -50,7 +50,10 @@ export function DataTableHeader<T>({
               // sort state reads to a screen reader as plain text.
               aria-sort={isSortable ? (isSorted ? ARIA_SORT[sort.direction] : 'none') : undefined}
               className={cn(
-                'text-caption px-4 uppercase',
+                // `whitespace-nowrap`: a two-word header wrapped onto two lines
+                // makes the header band taller than the rows it labels, and the
+                // column it names no narrower.
+                'text-caption whitespace-nowrap px-3 uppercase',
                 COLUMN_ALIGN_CLASS[align],
                 COLUMN_WIDTH_CLASS[column.width ?? 'fill'],
                 columnPriorityClass(column),

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { RegisterFormHeader } from '@/features/auth/components/register-form-header';
 import { useRegisterForm } from '@/features/auth/hooks/use-register-form';
 import { GoogleIcon } from '@/shared/icons';
-import { Button, CheckboxField, DividerLabel, Input } from '@/shared/ui';
+import { Button, CheckboxField, DividerLabel, IconButton, Input } from '@/shared/ui';
 
 export interface RegisterFormProps {
   onRegisterSuccess?: ((email: string) => void) | undefined;
@@ -27,105 +27,83 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       <RegisterFormHeader />
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
-        {/* Field fullName */}
-        <div className="space-y-1.5">
-          <label htmlFor="register-fullName" className="text-foreground text-body font-medium">
-            {t('register.fullNameLabel', 'Họ và tên')}
-          </label>
-          <div className="relative">
-            <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-              <User className="size-4" />
-            </span>
-            <Input
-              id="register-fullName"
-              {...register('fullName')}
-              type="text"
-              autoComplete="name"
-              placeholder="Nguyễn Văn A"
-              error={errors.fullName?.message}
-              className="rounded-overlay h-11 pl-10"
-            />
-          </div>
-        </div>
+        {/*
+          One field per row and the icon in `Input`'s own slot (Figma 268:10583).
+          The icon used to sit in a span placed before the input, and the input's
+          own background, painted later, covered it: the padding stayed and the
+          icon was gone.
+        */}
+        <Input
+          id="register-fullName"
+          {...register('fullName')}
+          label={t('register.fullNameLabel', 'Họ và tên')}
+          size="lg"
+          type="text"
+          autoComplete="name"
+          placeholder="Nguyễn Văn A"
+          startIcon={<User className="size-4" />}
+          error={errors.fullName?.message}
+        />
 
-        {/* Row with 2-column grid */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {/* Field phoneNumber */}
-          <div className="space-y-1.5">
-            <label htmlFor="register-phoneNumber" className="text-foreground text-body font-medium">
-              {t('register.phoneLabel', 'Số điện thoại')}
-            </label>
-            <div className="relative">
-              <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-                <Phone className="size-4" />
-              </span>
-              <Input
-                id="register-phoneNumber"
-                {...register('phoneNumber')}
-                type="tel"
-                autoComplete="tel"
-                placeholder="09xx xxx xxx"
-                error={errors.phoneNumber?.message}
-                className="rounded-overlay h-11 pl-10"
-              />
-            </div>
-          </div>
+        <Input
+          id="register-phoneNumber"
+          {...register('phoneNumber')}
+          label={t('register.phoneLabel', 'Số điện thoại')}
+          size="lg"
+          type="tel"
+          autoComplete="tel"
+          placeholder="09xx xxx xxx"
+          startIcon={<Phone className="size-4" />}
+          error={errors.phoneNumber?.message}
+        />
 
-          {/* Field email */}
-          <div className="space-y-1.5">
-            <label htmlFor="register-email" className="text-foreground text-body font-medium">
-              {t('register.emailLabel', 'Email')}
-            </label>
-            <div className="relative">
-              <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-                <Mail className="size-4" />
-              </span>
-              <Input
-                id="register-email"
-                {...register('email')}
-                type="email"
-                autoComplete="email"
-                placeholder="email@ocop.vn"
-                error={errors.email?.message}
-                className="rounded-overlay h-11 pl-10"
-              />
-            </div>
-          </div>
-        </div>
+        <Input
+          id="register-email"
+          {...register('email')}
+          label={t('register.emailLabel', 'Email')}
+          size="lg"
+          type="email"
+          autoComplete="email"
+          placeholder="email@ocop.vn"
+          startIcon={<Mail className="size-4" />}
+          error={errors.email?.message}
+        />
 
-        {/* Field password */}
-        <div className="space-y-1.5">
-          <label htmlFor="register-password" className="text-foreground text-body font-medium">
-            {t('register.passwordLabel', 'Mật khẩu')}
-          </label>
-          <div className="relative">
-            <span className="text-muted-foreground pointer-events-none absolute left-0 top-0 flex h-11 items-center pl-3">
-              <Lock className="size-4" />
-            </span>
-            <Input
-              id="register-password"
-              {...register('password')}
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              placeholder="Tạo mật khẩu"
-              error={errors.password?.message}
-              className="rounded-overlay h-11 pl-10 pr-10"
-            />
-            <button
-              type="button"
-              aria-label={
+        <Input
+          id="register-password"
+          {...register('password')}
+          label={t('register.passwordLabel', 'Mật khẩu')}
+          size="lg"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          placeholder="Tạo mật khẩu"
+          startIcon={<Lock className="size-4" />}
+          endAction={
+            <IconButton
+              variant="ghost"
+              label={
                 showPassword
                   ? t('form.hidePassword', 'Ẩn mật khẩu')
                   : t('form.showPassword', 'Hiện mật khẩu')
               }
+              icon={showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               onClick={togglePasswordVisibility}
-              className="text-muted-foreground hover:text-foreground absolute right-0 top-0 flex h-11 cursor-pointer items-center pr-3"
-              tabIndex={-1}
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
-        </div>
+            />
+          }
+          error={errors.password?.message}
+        />
+
+        <Input
+          id="register-confirmPassword"
+          {...register('confirmPassword')}
+          label={t('register.confirmPasswordLabel', 'Xác nhận mật khẩu')}
+          size="lg"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="new-password"
+          placeholder={t('register.confirmPasswordPlaceholder', 'Nhập lại mật khẩu')}
+          startIcon={<Lock className="size-4" />}
+          error={errors.confirmPassword?.message}
+        />
 
         {/* Checkbox agreeTerms */}
         <CheckboxField
@@ -160,12 +138,7 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
         />
 
         {/* Submit Button */}
-        <Button
-          type="submit"
-          variant="primary"
-          isLoading={isSubmitting}
-          className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-overlay flex h-11 w-full items-center justify-center gap-2 font-semibold"
-        >
+        <Button type="submit" variant="primary" size="lg" isFullWidth isLoading={isSubmitting}>
           {isSubmitting ? (
             <span>Đang xử lý...</span>
           ) : (
@@ -181,11 +154,9 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       <DividerLabel label={t('register.orDivider') || 'Hoặc'} />
 
       {/* Google Auth Button */}
-      <Button
-        type="button"
-        variant="secondary"
-        className="border-border rounded-overlay h-11 w-full gap-2 border"
-      >
+      {/* White with a border, as Figma draws it: the green secondary fill made
+          a second sign-in path read as the form's main action. */}
+      <Button type="button" variant="outline" size="lg" isFullWidth>
         <GoogleIcon className="size-4" />
         <span>Đăng nhập bằng Google</span>
       </Button>

@@ -64,7 +64,7 @@ export function ProfileAddressesPage() {
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+        <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
       </div>
     );
   }
@@ -77,9 +77,9 @@ export function ProfileAddressesPage() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1E4D2B] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534]"
+          className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover inline-flex items-center gap-1.5 px-4 py-2 font-medium transition-colors"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="size-4" />
           <span>{t('addresses.addNewAddress')}</span>
         </button>
       </div>

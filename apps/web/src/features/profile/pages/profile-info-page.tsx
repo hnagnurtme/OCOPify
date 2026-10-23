@@ -135,7 +135,7 @@ export function ProfileInfoPage() {
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+        <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
       </div>
     );
   }
@@ -369,8 +369,8 @@ export function ProfileInfoPage() {
 
             {uploadAvatarMutation.isPending && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 text-white">
-                <Loader2 className="h-6 w-6 animate-spin text-white" />
-                <span className="mt-1 text-xs font-semibold">{uploadProgress}%</span>
+                <Loader2 className="size-6 animate-spin text-white" />
+                <span className="text-label mt-1 font-semibold">{uploadProgress}%</span>
               </div>
             )}
           </div>

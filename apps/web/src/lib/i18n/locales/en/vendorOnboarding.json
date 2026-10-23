@@ -28,7 +28,8 @@
     "loadFailed": "Could not load the application",
     "retry": "Retry",
     "close": "Close",
-    "submitFailed": "The application could not be submitted. Please try again shortly."
+    "submitFailed": "The application could not be submitted. Please try again shortly.",
+    "appBarTitle": "Cooperative sign-up"
   },
   "legal": {
     "title": "Legal entity & representative",
@@ -67,7 +68,7 @@
     "addressDetailPlaceholder": "House number, street, hamlet"
   },
   "certification": {
-    "title": "OCOP certification",
+    "title": "OCOP certification details",
     "subtitle": "Provide the decision recognising the product as OCOP-certified.",
     "cardTitle": "Certificate #{{index}}",
     "productName": "Certified product name",
@@ -82,7 +83,12 @@
     "emptyHint": "At least one OCOP product of 3 stars or more is required.",
     "productNameRequired": "The product name needs at least 2 characters",
     "dateRequired": "Choose a date",
-    "expiryAfterIssue": "The expiry must fall after the issue date"
+    "expiryAfterIssue": "The expiry must fall after the issue date",
+    "productNamePlaceholder": "e.g. Pure ground coffee...",
+    "documentRequired": "Attach the OCOP decision for this product",
+    "noDocument": "No OCOP decision attached",
+    "cancel": "Cancel",
+    "save": "Save certificate"
   },
   "storefront": {
     "title": "Operations & payout",
@@ -134,7 +140,10 @@
       "review": "Under review",
       "decision": "Decision",
       "store": "Storefront open"
-    }
+    },
+    "thanks": "Thank you for applying to sell on OCOPify. Your application was sent and is now under review.",
+    "commitmentLead": "OCOPify commits to replying within",
+    "commitmentWindow": "24 working hours"
   },
   "upload": {
     "retry": "Retry",
@@ -144,6 +153,9 @@
     "confirmFailed": "Uploaded but not recorded yet. Select retry to finish.",
     "choose": "Upload a file",
     "replace": "Replace file",
-    "hint": "PNG, JPG, WEBP or PDF, up to {{limit}}"
+    "hint": "PNG, JPG, WEBP or PDF, up to {{limit}}",
+    "dropTitle": "Click to upload, or drag and drop here",
+    "pending": "Chosen, uploads when the application is saved",
+    "previewAlt": "Preview of {{label}}"
   }
 }

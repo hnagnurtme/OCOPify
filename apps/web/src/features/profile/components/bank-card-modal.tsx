@@ -60,7 +60,7 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
             onClick={onClose}
             className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" />
           </button>
         </div>
 

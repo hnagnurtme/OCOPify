@@ -42,6 +42,7 @@ export function useRegisterForm(
       phoneNumber: '',
       email: '',
       password: '',
+      confirmPassword: '',
       agreeTerms: false,
     },
   });

@@ -124,7 +124,7 @@ export function ProfileVouchersPage() {
               setActiveTab(tab.key);
             }}
             className={cn(
-              'mr-8 border-b-2 py-3 text-sm font-medium transition-colors',
+              'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
                 ? 'border-primary text-primary font-semibold'
                 : 'text-muted-foreground hover:text-foreground border-transparent',

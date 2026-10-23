@@ -75,3 +75,14 @@ export function selectUserContext(state: SessionSlice): UserContext | null {
     memberships: state.sessionContext?.memberships ?? [],
   };
 }
+
+/**
+ * Whether the session is bound to one gian hàng — the same question
+ * `RouteGuard` asks before it lets anyone into `/vendor`. Neither the role
+ * column nor `user.vendorId` answers it: an approved applicant keeps
+ * `CUSTOMER` until their next login, and a `VENDOR_ADMIN` row with no ACTIVE
+ * membership is bounced from `/vendor` straight back to `/`.
+ */
+export function selectHasActiveVendor(state: SessionSlice): boolean {
+  return state.sessionContext?.activeVendorId != null;
+}

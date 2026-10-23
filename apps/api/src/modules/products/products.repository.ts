@@ -775,6 +775,31 @@ export class ProductsRepository {
   }
 
   /**
+   * Ảnh đại diện của nhiều sản phẩm trong một truy vấn (tránh N+1)
+   *
+   * One row per product — the album's first image by `sortOrder`, the same one
+   * the detail screen shows first. `DISTINCT ON` keeps the pick in the
+   * database: fetching every image of twenty products to use twenty of them is
+   * twenty times the rows for the same column.
+   */
+  async findPrimaryImagesByProductIds(
+    productIds: string[],
+    tx: Tx,
+  ): Promise<{ productId: string; altText: string | null; asset: MediaAssetEntity | null }[]> {
+    if (productIds.length === 0) return [];
+    return tx
+      .selectDistinctOn([productImages.productId], {
+        productId: productImages.productId,
+        altText: productImages.altText,
+        asset: mediaAssets,
+      })
+      .from(productImages)
+      .leftJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
+      .where(and(inArray(productImages.productId, productIds), isNull(productImages.deletedAt)))
+      .orderBy(asc(productImages.productId), asc(productImages.sortOrder), asc(productImages.id));
+  }
+
+  /**
    * Ba thẻ số đầu trang, đếm trên toàn bộ gian hàng.
    *
    * Counted over every SKU the shop owns, not over the current page: a

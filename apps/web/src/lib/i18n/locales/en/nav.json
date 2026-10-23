@@ -12,10 +12,15 @@
   "vendorDashboard": "Overview",
   "vendorProducts": "Products",
   "vendorOrders": "Orders",
+  "vendorPromotions": "Promotions",
+  "vendorReviews": "Customer care",
+  "vendorSettings": "Shop profile",
+  "vendorCertifications": "OCOP stars & food safety",
   "adminApplications": "Application review",
   "adminProducts": "Product review",
   "adminVendors": "Storefronts",
   "adminUsers": "Users",
+  "adminCertifications": "Certificate review",
   "userMenu": {
     "label": "Account",
     "logout": "Sign out"
@@ -41,5 +46,7 @@
     "switchTo": "Switch to {{language}}",
     "vi": "Vietnamese",
     "en": "English"
-  }
+  },
+  "shopActive": "Shop active",
+  "shopInactive": "Shop paused"
 }

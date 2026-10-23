@@ -48,6 +48,15 @@ describe('useWizardStep', () => {
     expect(result.current.isFirst).toBe(true);
   });
 
+  it('sends step 1 to step 2, because the account is made on /register', () => {
+    const { result } = renderHook(() => useWizardStep(), {
+      wrapper: withRouter('/vendor/apply?step=1'),
+    });
+
+    expect(result.current.step).toBe(2);
+    expect(result.current.isFirst).toBe(true);
+  });
+
   it('moves forward and back without running off either end', () => {
     const { result } = renderHook(() => useWizardStep(), {
       wrapper: withRouter('/vendor/apply?step=4'),
@@ -145,6 +154,8 @@ describe('missing-item targets', () => {
     render(
       <CertificationStep
         products={[]}
+        documents={[]}
+        onUploadDecision={() => undefined}
         draft={undefined}
         draftErrors={{}}
         isReadOnly={false}
@@ -267,6 +278,61 @@ describe('useUploadDocument', () => {
     // The two numbers that matter: one presign, one PUT, whatever the retry did.
     expect(presignCalls).toBe(1);
     expect(FakeXhr.instances).toHaveLength(1);
+  });
+
+  it('uploads to the id it is given when the applicant had no draft yet', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        urls.push(url);
+        if (url.includes('/documents/presigned-url')) {
+          return jsonResponse({ uploadUrl: 'https://bucket.test/put', storageKey: 'key-1' });
+        }
+        if (url.includes('/documents/confirm')) {
+          return jsonResponse({ id: 'doc-1', fileName: 'gpkd.pdf' });
+        }
+        throw new Error(`Unmocked fetch call to ${url}`);
+      }),
+    );
+
+    // No application when the hook was created: the draft is made on upload.
+    const { result } = renderHook(() => useUploadDocument(undefined), {
+      wrapper: makeWrapper(),
+    });
+
+    const file = new File(['bytes'], 'gpkd.pdf', { type: 'application/pdf' });
+
+    await act(async () => {
+      await result.current.upload(file, 'BUSINESS_LICENSE', 'new-draft');
+    });
+
+    await waitFor(() => {
+      expect(result.current.state.status).toBe('done');
+    });
+    expect(urls.every((url) => url.includes('/vendor-applications/new-draft/'))).toBe(true);
+    expect(urls).toHaveLength(2);
+  });
+
+  it('says so when there is no application to upload to, rather than doing nothing', async () => {
+    const fetchMock = vi.fn(() => {
+      throw new Error('no request should be made');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useUploadDocument(undefined), {
+      wrapper: makeWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.upload(
+        new File(['bytes'], 'gpkd.pdf', { type: 'application/pdf' }),
+        'BUSINESS_LICENSE',
+      );
+    });
+
+    expect(result.current.state.status).toBe('error');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('refuses a file the server would reject, before any request goes out', async () => {

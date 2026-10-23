@@ -13,6 +13,7 @@ import enProfile from '@/lib/i18n/locales/en/profile.json';
 import enVendor from '@/lib/i18n/locales/en/vendor.json';
 import enVendorCatalog from '@/lib/i18n/locales/en/vendorCatalog.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
+import enVendorOps from '@/lib/i18n/locales/en/vendorOps.json';
 import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
@@ -25,6 +26,7 @@ import viProfile from '@/lib/i18n/locales/vi/profile.json';
 import viVendor from '@/lib/i18n/locales/vi/vendor.json';
 import viVendorCatalog from '@/lib/i18n/locales/vi/vendorCatalog.json';
 import viVendorOnboarding from '@/lib/i18n/locales/vi/vendorOnboarding.json';
+import viVendorOps from '@/lib/i18n/locales/vi/vendorOps.json';
 
 export const defaultNS = 'auth';
 
@@ -42,6 +44,7 @@ export const resources = {
     vendor: viVendor,
     vendorCatalog: viVendorCatalog,
     vendorOnboarding: viVendorOnboarding,
+    vendorOps: viVendorOps,
   },
   en: {
     adminProducts: enAdminProducts,
@@ -56,6 +59,7 @@ export const resources = {
     vendor: enVendor,
     vendorCatalog: enVendorCatalog,
     vendorOnboarding: enVendorOnboarding,
+    vendorOps: enVendorOps,
   },
 } as const;
 

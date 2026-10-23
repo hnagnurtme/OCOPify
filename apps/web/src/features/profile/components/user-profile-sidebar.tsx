@@ -78,7 +78,7 @@ export function UserProfileSidebar() {
             to="/profile"
             className="text-muted-foreground hover:text-primary mt-0.5 flex items-center gap-1 text-xs transition-colors"
           >
-            <Edit2 className="h-3 w-3" />
+            <Edit2 className="size-3" />
             <span>{t('sidebar.editProfile')}</span>
           </Link>
         </div>
@@ -102,9 +102,9 @@ export function UserProfileSidebar() {
           >
             <span>{t('sidebar.myAccount')}</span>
             {isAccountOpen ? (
-              <ChevronDown className="h-4 w-4 opacity-70" />
+              <ChevronDown className="size-4 opacity-70" />
             ) : (
-              <ChevronRight className="h-4 w-4 opacity-70" />
+              <ChevronRight className="size-4 opacity-70" />
             )}
           </button>
 
@@ -113,7 +113,7 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile'
                     ? 'bg-primary-light text-primary font-medium'
                     : 'text-muted-foreground hover:bg-muted/30 hover:text-foreground',
@@ -124,7 +124,7 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile/banks"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile/banks'
                     ? 'bg-primary-light text-primary font-medium'
                     : 'text-muted-foreground hover:bg-muted/30 hover:text-foreground',
@@ -135,7 +135,7 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile/addresses"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile/addresses'
                     ? 'bg-primary-light text-primary font-medium'
                     : 'text-muted-foreground hover:bg-muted/30 hover:text-foreground',
@@ -146,7 +146,7 @@ export function UserProfileSidebar() {
               <Link
                 to="/profile/password"
                 className={cn(
-                  'block rounded-lg px-3.5 py-1.5 text-sm transition-colors',
+                  'rounded-surface text-body block px-3.5 py-1.5 transition-colors',
                   currentPath === '/profile/password'
                     ? 'bg-primary-light text-primary font-medium'
                     : 'text-muted-foreground hover:bg-muted/30 hover:text-foreground',

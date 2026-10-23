@@ -1,10 +1,14 @@
 import {
+  BadgeCheck,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
+  MessageSquareHeart,
   Package,
+  ShieldCheck,
   ShoppingBag,
   Store,
+  Tag,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -126,6 +130,55 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     requiresActiveVendor: true,
   },
 
+  {
+    path: '/vendor/promotions',
+    labelKey: 'vendorPromotions',
+    icon: Tag,
+    /*
+     * `update Vendor`, the ability `ability.ts:84-86` gives to OWNER and ADMIN
+     * only: a voucher commits the cooperative's money, so it sits with the
+     * shop record rather than with daily product work (DR-0024 Q21).
+     */
+    can: { action: 'update', subject: 'Vendor' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/reviews',
+    labelKey: 'vendorReviews',
+    icon: MessageSquareHeart,
+    // Answering a customer is daily work, so STAFF holds it too.
+    can: { action: 'manage', subject: 'Product' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/certifications',
+    labelKey: 'vendorCertifications',
+    icon: BadgeCheck,
+    can: { action: 'update', subject: 'Vendor' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/settings',
+    labelKey: 'vendorSettings',
+    icon: Store,
+    /*
+     * `read Vendor` is held by every signed-in shopper — that is how the
+     * storefront works — so `requiresActiveVendor` is what actually keeps this
+     * row out of a customer's sidebar. Asking `update Vendor` instead would
+     * hide the page from STAFF, who have to be able to look the hotline up.
+     */
+    can: { action: 'read', subject: 'Vendor' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+
   /* ── Quản trị sàn ─────────────────────────────────────────────────────── */
   {
     path: '/admin/vendor-applications',
@@ -165,6 +218,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'adminUsers',
     icon: Users,
     can: { action: 'manage', subject: 'User' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/vendor-certifications',
+    labelKey: 'adminCertifications',
+    icon: ShieldCheck,
+    // `manage all`: the platform's queue over every cooperative's papers, and
+    // the one question only PLATFORM_ADMIN answers yes to (DR-0018).
+    can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
   },

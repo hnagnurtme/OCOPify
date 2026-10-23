@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { StockDraft } from '@/features/vendor-catalog/api/use-stock-mutations';
 import type { VendorProductVariant } from '@/features/vendor-catalog/types';
-import { CheckboxField, EmptyCell, NumberField } from '@/shared/ui';
+import { EmptyCell, NumberField } from '@/shared/ui';
 
 export interface StockCellProps {
   /** Goes into the hidden label, so twenty identical boxes are tellable apart. */
@@ -46,12 +46,14 @@ export function StockCell({ productName, variant, draft, error, onChange }: Stoc
   const isDirty = draft !== undefined;
 
   return (
-    <div className="flex min-w-32 flex-col items-end gap-1">
+    <div className="flex w-24 flex-col items-end gap-1">
+      {/* No unit suffix: the column header already says `Tồn kho`, and the
+          suffix cost the box the room three digits need (Figma `214:7145`
+          prints the bare number too). */}
       <NumberField
         size="sm"
         min={0}
         step={1}
-        unit={t('stock.unit')}
         value={String(current.stockQuantity)}
         aria-label={t('stock.fieldLabel', { name: productName })}
         error={error}
@@ -66,56 +68,6 @@ export function StockCell({ productName, variant, draft, error, onChange }: Stoc
         }}
       />
       {isDirty ? <span className="text-warning text-caption">{t('stock.unsaved')}</span> : null}
-    </div>
-  );
-}
-
-export interface OutOfStockCellProps {
-  productName: string;
-  variant: VendorProductVariant | null;
-  draft: StockDraft | undefined;
-  /** The default variant of a product on sale cannot be switched off (409). */
-  isLocked: boolean;
-  onChange: (next: StockDraft) => void;
-}
-
-/**
- * "Tạm hết hàng" is the inverse of `variant.isActive`, which is why the cell
- * owns the inversion rather than the caller: a column that writes `!checked`
- * at three call sites eventually writes it at two.
- *
- * A `CheckboxField`, not a switch. `shared/ui` has no switch primitive, and a
- * clickable `div` with `role="switch"` built here to match the Figma toggle is
- * exactly what rule 11 §G3 refuses. The state word beside the box is also the
- * click target — a bare 16px box is below the touch minimum.
- */
-export function OutOfStockCell({
-  productName,
-  variant,
-  draft,
-  isLocked,
-  onChange,
-}: OutOfStockCellProps) {
-  const { t } = useTranslation('vendorCatalog');
-
-  if (variant === null) return <EmptyCell />;
-
-  const current = draftOf(variant, draft);
-  const isOutOfStock = !current.isActive;
-
-  return (
-    <div className="flex min-h-11 items-center justify-center">
-      <CheckboxField
-        id={`out-of-stock-${variant.id}`}
-        checked={isOutOfStock}
-        disabled={isLocked}
-        {...(isLocked ? { title: t('stock.defaultLocked') } : {})}
-        aria-label={t('stock.outOfStockLabel', { name: productName })}
-        label={isOutOfStock ? t('stock.toggleOn') : t('stock.toggleOff')}
-        onChange={(event) => {
-          onChange({ ...current, isActive: !event.target.checked });
-        }}
-      />
     </div>
   );
 }

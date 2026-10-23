@@ -25,12 +25,12 @@ export function ProfileNotificationsPage() {
   const getCategoryIcon = (category: UserNotificationItem['category']) => {
     switch (category) {
       case 'ORDER':
-        return <Truck className="h-5 w-5 text-blue-600" />;
+        return <Truck className="text-info size-5" />;
       case 'PROMOTION':
-        return <Gift className="h-5 w-5 text-emerald-600" />;
+        return <Gift className="text-primary size-5" />;
       case 'SYSTEM':
       default:
-        return <Bell className="h-5 w-5 text-indigo-600" />;
+        return <Bell className="text-info size-5" />;
     }
   };
 
@@ -64,7 +64,7 @@ export function ProfileNotificationsPage() {
               setActiveTab(tab.key);
             }}
             className={cn(
-              'mr-8 border-b-2 py-3 text-sm font-medium transition-colors',
+              'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
                 ? 'border-primary text-primary font-semibold'
                 : 'text-muted-foreground hover:text-foreground border-transparent',

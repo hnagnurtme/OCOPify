@@ -22,7 +22,7 @@ export function DataTableSkeletonRows<T>({ columns, rowCount }: DataTableSkeleto
             <td
               key={column.id}
               className={cn(
-                'px-4',
+                'px-3',
                 COLUMN_WIDTH_CLASS[column.width ?? 'fill'],
                 columnPriorityClass(column),
               )}
@@ -34,6 +34,8 @@ export function DataTableSkeletonRows<T>({ columns, rowCount }: DataTableSkeleto
                 </div>
               ) : column.kind === 'status' || column.kind === 'badge' ? (
                 <Skeleton className="h-5 w-16" />
+              ) : column.kind === 'image' ? (
+                <Skeleton className="rounded-control size-14" />
               ) : column.kind === 'actions' ? (
                 <Skeleton className="ml-auto h-5 w-12" />
               ) : (
