@@ -2,7 +2,7 @@
 title: Decision Record đã ghi
 description: Mục lục DR của các phiên agent
 status: stable
-updated: 2026-10-22
+updated: 2026-10-23
 owner: Solution Architecture
 ---
 
@@ -52,5 +52,7 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 
 | [DR-0033](0033-man-dang-va-sua-san-pham-theo-figma.md) | Màn đăng/sửa sản phẩm theo sáu nhóm Figma; ô bắt buộc mang dấu `*`, mô tả có bộ đếm, khoá khi đã phát hành nói thành câu | `vendor-catalog` | Đã chốt | 2026-10-23 |
 | [DR-0034](0034-ban-chup-chung-nhan-trong-chi-tiet-san-pham.md) | Chi tiết sản phẩm trả `certifications[].documentUrl`, link ký sống 10 phút cho tệp private | `contract` + `vendor-catalog` | Đã chốt | 2026-10-23 |
+
+| [DR-0035](0035-chi-phi-kiem-dieu-kien-cong-khai-san-pham.md) | Materialize điều kiện công khai sản phẩm thành một cờ tĩnh cộng một khung thời gian chứng nhận; `catalog_product_is_public` còn lại làm nguồn chân lý | `contract` | Đã chốt | 2026-10-23 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
