@@ -82,10 +82,10 @@ describe('Content (Banners & Stories) RLS & Integration Tests', () => {
     // 2. Media Assets (PUBLIC/PUBLISHED)
     await ownerPool.query(
       `INSERT INTO media_assets (id, storage_key, original_file_name, mime_type, size_bytes, width, height, visibility, status, created_by_user_id)
-       VALUES ($1, 'public/cover.jpg', 'cover.jpg', 'image/jpeg', 1024, 800, 600, 'PUBLIC', 'PUBLISHED', $4),
-              ($2, 'public/desktop.jpg', 'desktop.jpg', 'image/jpeg', 1024, 1920, 600, 'PUBLIC', 'PUBLISHED', $4),
-              ($3, 'public/mobile.jpg', 'mobile.jpg', 'image/jpeg', 1024, 600, 800, 'PUBLIC', 'PUBLISHED', $4),
-              ($5, 'private/cert.pdf', 'cert.pdf', 'application/pdf', 2048, NULL, NULL, 'PRIVATE', 'VERIFIED', $4)`,
+       VALUES ($1, 'public/' || $1::uuid::text || '-cover.jpg', 'cover.jpg', 'image/jpeg', 1024, 800, 600, 'PUBLIC', 'PUBLISHED', $4),
+              ($2, 'public/' || $2::uuid::text || '-desktop.jpg', 'desktop.jpg', 'image/jpeg', 1024, 1920, 600, 'PUBLIC', 'PUBLISHED', $4),
+              ($3, 'public/' || $3::uuid::text || '-mobile.jpg', 'mobile.jpg', 'image/jpeg', 1024, 600, 800, 'PUBLIC', 'PUBLISHED', $4),
+              ($5, 'private/' || $5::uuid::text || '-cert.pdf', 'cert.pdf', 'application/pdf', 2048, NULL, NULL, 'PRIVATE', 'VERIFIED', $4)`,
       [
         ids.coverAssetPublic,
         ids.desktopAssetPublic,

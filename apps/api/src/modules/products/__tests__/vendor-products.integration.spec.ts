@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { AuthContext } from '@/common/index.js';
 import { getEnv } from '@/config/index.js';
+import { passThroughCache } from '@/core/cache/__tests__/cache.test-double.js';
+import { CacheService } from '@/core/cache/index.js';
 import { DATABASE } from '@/core/database/drizzle.module.js';
 import { CLS_KEYS, type AppClsStore } from '@/core/database/request-context.js';
 import * as schema from '@/core/database/schema/index.js';
@@ -185,6 +187,9 @@ beforeAll(async () => {
           getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.test/x.png'),
         },
       },
+      // No Redis in this module; the writes under test only have to reach the
+      // database, and the cache's own behaviour is covered by cache.service.spec.ts.
+      { provide: CacheService, useValue: passThroughCache() },
     ],
   }).compile();
 
