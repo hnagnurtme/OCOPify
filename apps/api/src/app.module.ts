@@ -17,6 +17,7 @@ import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
 import { UserProfileModule } from './modules/user-profile/index.js';
 import { VendorApplicationsModule } from './modules/vendor-applications/vendor-applications.module.js';
+import { VendorOrdersModule } from './modules/vendor-orders/index.js';
 import { VendorsModule } from './modules/vendors/vendors.module.js';
 
 @Module({
@@ -38,6 +39,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     RecommendationsModule,
     UserProfileModule,
     VendorApplicationsModule,
+    VendorOrdersModule,
     VendorsModule,
   ],
 })

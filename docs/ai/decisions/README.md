@@ -57,4 +57,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 
 | [DR-0036](0036-policy-gio-hang-va-dia-chi-ap-cho-vai-owner.md) | Mười sáu policy của giỏ hàng, sổ địa chỉ và đơn hàng áp cho cả `boilerplate_owner` | `contract` | Đã chốt | 2026-10-23 |
 
+| [DR-0037](0037-be-mat-don-hang-cua-gian-hang.md) | Bề mặt đơn hàng của gian hàng dựng trên sub-order, bốn bước, hai trang | `vendor-orders` | Đã chốt | 2026-10-27 |
+
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
