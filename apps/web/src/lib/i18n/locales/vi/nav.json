@@ -12,10 +12,16 @@
   "vendorDashboard": "Tổng quan",
   "vendorProducts": "Sản phẩm",
   "vendorOrders": "Đơn hàng",
+  "vendorFinance": "Doanh số",
+  "vendorPromotions": "Ưu đãi",
+  "vendorReviews": "Chăm sóc khách hàng",
+  "vendorSettings": "Thông tin cửa hàng",
+  "vendorCertifications": "Hồ sơ sao & ATTP",
   "adminApplications": "Xét duyệt hồ sơ",
   "adminProducts": "Kiểm duyệt sản phẩm",
   "adminVendors": "Gian hàng",
   "adminUsers": "Người dùng",
+  "adminCertifications": "Thẩm định chứng nhận",
   "userMenu": {
     "label": "Tài khoản",
     "logout": "Đăng xuất"
@@ -41,5 +47,7 @@
     "switchTo": "Chuyển sang {{language}}",
     "vi": "Tiếng Việt",
     "en": "Tiếng Anh"
-  }
+  },
+  "shopActive": "Cửa hàng Hoạt động",
+  "shopInactive": "Cửa hàng Tạm dừng"
 }

@@ -106,6 +106,26 @@ export type { ProductReview, NewProductReview, ReviewMediaItem } from './product
 export { vendorVouchers } from './vendor-vouchers.js';
 export type { NewVendorVoucher, VendorVoucher, VoucherDiscountType } from './vendor-vouchers.js';
 
+export { vendorCertifications } from './vendor-certifications.js';
+export type {
+  NewVendorCertification,
+  VendorCertification,
+  VendorCertificationStatus,
+  VendorCertificationType,
+} from './vendor-certifications.js';
+
+export { supportTickets, supportTicketMessages } from './support-tickets.js';
+export type {
+  NewSupportTicket,
+  NewSupportTicketMessage,
+  SupportTicket,
+  SupportTicketAuthorSide,
+  SupportTicketCategory,
+  SupportTicketMediaItem,
+  SupportTicketMessage,
+  SupportTicketStatus,
+} from './support-tickets.js';
+
 export { vendorCollections, vendorCollectionProducts } from './vendor-collections.js';
 export type {
   NewVendorCollection,
@@ -134,3 +154,102 @@ export type { UserBankAccount, NewUserBankAccount } from './user-bank-accounts.j
 
 export { userPaymentCards } from './user-payment-cards.js';
 export type { UserPaymentCard, NewUserPaymentCard } from './user-payment-cards.js';
+
+export { orders } from './orders.js';
+export type {
+  CheckoutPaymentMethodCode,
+  NewOrder,
+  Order,
+  OrderDeliveryAddressSnapshot,
+  OrderStatus,
+} from './orders.js';
+
+export { subOrders } from './sub-orders.js';
+export type {
+  EscrowStatus,
+  NewSubOrder,
+  PayoutStatus,
+  SubOrder,
+  SubOrderStatus,
+} from './sub-orders.js';
+
+export { orderItems } from './order-items.js';
+export type { NewOrderItem, OrderItem } from './order-items.js';
+
+export { stockReservations } from './stock-reservations.js';
+export type {
+  NewStockReservation,
+  StockReservation,
+  StockReservationStatus,
+} from './stock-reservations.js';
+
+export { payments } from './payments.js';
+export type {
+  NewPayment,
+  Payment,
+  PaymentBankTransferSnapshot,
+  PaymentProviderCode,
+  PaymentStatementCounterparty,
+  PaymentStatus,
+} from './payments.js';
+
+export { webhookEvents } from './webhook-events.js';
+export type { NewWebhookEvent, WebhookEvent, WebhookProcessStatus } from './webhook-events.js';
+
+export { financialLedgerEntries } from './financial-ledger-entries.js';
+export type {
+  FinancialAccountBucket,
+  FinancialLedgerEntry,
+  FinancialLedgerEntryType,
+  LedgerDirection,
+  NewFinancialLedgerEntry,
+} from './financial-ledger-entries.js';
+
+export { vendorLedgerEntries } from './vendor-ledger-entries.js';
+export type {
+  NewVendorLedgerEntry,
+  VendorLedgerEntry,
+  VendorLedgerEntryType,
+} from './vendor-ledger-entries.js';
+
+export { orderStateHistory } from './order-state-history.js';
+export type {
+  NewOrderStateHistory,
+  OrderHistoryActorType,
+  OrderHistoryEntityType,
+  OrderStateHistory,
+} from './order-state-history.js';
+
+export { refunds } from './refunds.js';
+export type {
+  NewRefund,
+  Refund,
+  RefundBankDestinationSnapshot,
+  RefundDestinationType,
+  RefundReasonCode,
+  RefundStatus,
+} from './refunds.js';
+
+export { carrierReconciliations } from './carrier-reconciliations.js';
+export type {
+  CarrierReconciliation,
+  NewCarrierReconciliation,
+  ReconciliationStatus,
+} from './carrier-reconciliations.js';
+
+export { shipments } from './shipments.js';
+export type {
+  CodCollectionStatus,
+  NewShipment,
+  Shipment,
+  ShipmentAddressSnapshot,
+  ShippingStatus,
+} from './shipments.js';
+
+export { outboxEvents } from './outbox-events.js';
+export type {
+  NewOutboxEvent,
+  OutboxEvent,
+  OutboxEventStatus,
+  OutboxEventType,
+} from './outbox-events.js';

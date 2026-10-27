@@ -7,6 +7,7 @@ import {
   eq,
   gt,
   ilike,
+  inArray,
   isNull,
   lte,
   ne,
@@ -43,6 +44,9 @@ import {
   type UpdateVendorProfileDto,
 } from './dto/index.js';
 import { type VendorEntity, type VendorQueryResult } from './vendor.mapper.js';
+
+/** How many product thumbnails a collection card previews. */
+const COLLECTION_PREVIEW_THUMBNAILS = 4;
 
 @Injectable()
 export class VendorsRepository {
@@ -364,37 +368,73 @@ export class VendorsRepository {
       .limit(limit)
       .offset(offset);
 
-    const items = await Promise.all(
-      collections.map(async (row) => {
-        const prodThumbnails = await tx
-          .select({ storageKey: mediaAssets.storageKey })
-          .from(vendorCollectionProducts)
-          .innerJoin(products, eq(vendorCollectionProducts.productId, products.id))
-          .innerJoin(productImages, eq(products.id, productImages.productId))
-          .innerJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
-          .where(
-            and(
-              eq(vendorCollectionProducts.collectionId, row.collection.id),
-              eq(productImages.sortOrder, 0),
-              isNull(productImages.deletedAt),
-              eq(mediaAssets.visibility, 'PUBLIC'),
-              eq(mediaAssets.status, 'PUBLISHED'),
-              isNull(mediaAssets.deletedAt),
-            ),
-          )
-          .orderBy(asc(vendorCollectionProducts.sortOrder))
-          .limit(4);
-
-        return {
-          collection: row.collection,
-          coverAsset: row.coverAsset,
-          productCount: row.productCount,
-          previewThumbnailKeys: prodThumbnails.map((t) => t.storageKey),
-        };
-      }),
+    const thumbnailKeysByCollection = await this.findCollectionPreviewThumbnails(
+      collections.map((row) => row.collection.id),
+      tx,
     );
 
+    const items = collections.map((row) => ({
+      collection: row.collection,
+      coverAsset: row.coverAsset,
+      productCount: row.productCount,
+      previewThumbnailKeys: thumbnailKeysByCollection.get(row.collection.id) ?? [],
+    }));
+
     return { items, total };
+  }
+
+  /**
+   * Lấy ảnh preview cho nhiều bộ sưu tập trong một truy vấn.
+   *
+   * `row_number()` cắt lấy `COLLECTION_PREVIEW_THUMBNAILS` ảnh đầu của từng bộ
+   * sưu tập ngay trong Postgres, thay cho một truy vấn `LIMIT 4` cho mỗi dòng.
+   * Một trang 12 bộ sưu tập vì thế tốn một lượt đi mạng thay vì mười hai.
+   */
+  private async findCollectionPreviewThumbnails(
+    collectionIds: string[],
+    tx: Tx,
+  ): Promise<Map<string, string[]>> {
+    const keysByCollection = new Map<string, string[]>();
+    if (collectionIds.length === 0) return keysByCollection;
+
+    const ranked = tx
+      .select({
+        collectionId: vendorCollectionProducts.collectionId,
+        storageKey: mediaAssets.storageKey,
+        position: sql<number>`row_number() OVER (
+          PARTITION BY ${vendorCollectionProducts.collectionId}
+          ORDER BY ${vendorCollectionProducts.sortOrder} ASC
+        )`.as('position'),
+      })
+      .from(vendorCollectionProducts)
+      .innerJoin(products, eq(vendorCollectionProducts.productId, products.id))
+      .innerJoin(productImages, eq(products.id, productImages.productId))
+      .innerJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
+      .where(
+        and(
+          inArray(vendorCollectionProducts.collectionId, collectionIds),
+          eq(productImages.sortOrder, 0),
+          isNull(productImages.deletedAt),
+          eq(mediaAssets.visibility, 'PUBLIC'),
+          eq(mediaAssets.status, 'PUBLISHED'),
+          isNull(mediaAssets.deletedAt),
+        ),
+      )
+      .as('ranked');
+
+    const rows = await tx
+      .select({ collectionId: ranked.collectionId, storageKey: ranked.storageKey })
+      .from(ranked)
+      .where(lte(ranked.position, COLLECTION_PREVIEW_THUMBNAILS))
+      .orderBy(asc(ranked.collectionId), asc(ranked.position));
+
+    for (const row of rows) {
+      const bucket = keysByCollection.get(row.collectionId) ?? [];
+      bucket.push(row.storageKey);
+      keysByCollection.set(row.collectionId, bucket);
+    }
+
+    return keysByCollection;
   }
 
   /** Lấy chi tiết bộ sưu tập kèm danh sách sản phẩm phân trang và các bộ sưu tập khác */

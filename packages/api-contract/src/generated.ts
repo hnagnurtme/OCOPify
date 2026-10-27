@@ -701,6 +701,234 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vendor/media/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gian hàng xin URL tải tệp lên
+         * @description Client gửi `purpose`; máy chủ suy ra bucket, visibility và trạng thái. Giới hạn 10MB và bốn định dạng theo DR-0001.
+         */
+        post: operations["VendorMediaController_createUpload_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/media/{id}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gian hàng xác nhận tệp đã tải lên xong */
+        post: operations["VendorMediaController_confirmUpload_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gian hàng xem một asset của chính mình
+         * @description Asset PRIVATE trả kèm URL đọc đã ký, hiệu lực ngắn.
+         */
+        get: operations["VendorMediaController_getAsset_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đặt hàng nguyên tử (Atomic Transaction), tách đơn đa HTX, giữ kho 15 phút & tạo mã QR PayOS */
+        post: operations["CheckoutController_placeOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách đơn hàng của tôi */
+        get: operations["CheckoutController_listMyOrders_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy chi tiết đơn hàng tổng, danh sách kiện hàng HTX, mã QR & lịch sử trạng thái */
+        get: operations["CheckoutController_getOrderDetail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/verify-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đối soát chủ động trạng thái thanh toán với PayOS (Hỗ trợ quét QR thật ngay trên localhost không cần Ngrok) */
+        post: operations["CheckoutController_verifyPaymentActively_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/dev-confirm-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** [Dev/Test] Xác nhận thanh toán nhanh thông qua gói tin Webhook ký chuẩn HMAC-SHA256 */
+        post: operations["CheckoutController_confirmTransferInDev_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/switch-payment-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đổi phương thức thanh toán khi đơn hàng đang trong thời gian giữ kho 15 phút */
+        post: operations["CheckoutController_switchPaymentMethod_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy đơn hàng đang chờ thanh toán & hoàn trả tồn kho ngay lập tức */
+        post: operations["CheckoutController_cancelOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/sub-orders/{subOrderId}/confirm-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khách hàng xác nhận đã nhận kiện hàng HTX -> Giải ngân quỹ Escrow & ghi bút toán kép Sổ cái */
+        post: operations["CheckoutController_confirmDeliveryAndReleaseEscrow_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{orderCode}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trích xuất Sao kê Sổ cái bất biến (Append-Only Ledger) & Kiểm tra tính toàn vẹn chuỗi băm SHA-256 */
+        get: operations["CheckoutController_getStatementAndDisputeEvidence_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/payments/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Endpoint nhận Webhook IPN GET từ VNPay / MoMo (Trả JSON phẳng chuẩn RspCode) */
+        get: operations["PaymentWebhookController_receiveWebhookGet_v1"];
+        put?: never;
+        /** Endpoint nhận Webhook IPN POST từ PayOS / VNPay / MoMo / ZaloPay (Trả JSON phẳng không bọc envelope để tương thích chuẩn PayOS) */
+        post: operations["PaymentWebhookController_receiveWebhookPost_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/banners": {
         parameters: {
             query?: never;
@@ -883,6 +1111,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/logistics/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy danh sách các kiện hàng vận chuyển (Dành cho Shipper Simulator & Admin) */
+        get: operations["LogisticsController_listShipments_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/shipments/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cập nhật trạng thái vận đơn & Giả lập thu tiền COD */
+        post: operations["LogisticsController_updateShipmentStatus_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/sub-orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** HTX xác nhận đơn hàng (Dành cho Dev Simulator & Testing) */
+        post: operations["LogisticsController_confirmSubOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/sub-orders/{id}/cancel-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** HTX duyệt yêu cầu hủy đơn hàng (Đồng ý / Từ chối) */
+        post: operations["LogisticsController_reviewCancelRequest_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách các đợt đối soát COD của hãng vận chuyển */
+        get: operations["LogisticsController_listReconciliations_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết đợt đối soát kèm danh sách vận đơn */
+        get: operations["LogisticsController_getReconciliationDetail_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo bảng kê đối soát COD tự động cho hãng vận chuyển */
+        post: operations["LogisticsController_generateReconciliation_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/reconciliations/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận hãng vận chuyển tất toán chuyển khoản tiền COD về Sàn */
+        post: operations["LogisticsController_settleReconciliation_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/escrow/run-payout-cycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy chu kỳ 4-Gate Escrow Payout: kiểm tra DELIVERED, Đối soát COD, hết 72h và giải ngân HTX */
+        post: operations["LogisticsController_runPayoutCycle_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách các yêu cầu khiếu nại / hoàn tiền */
+        get: operations["LogisticsController_listRefunds_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/refunds/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khởi tạo yêu cầu hoàn tiền / trả hàng cho đơn con */
+        post: operations["LogisticsController_requestRefund_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/logistics/refunds/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin phân xử tranh chấp hoàn tiền (Chấp thuận / Từ chối) */
+        post: operations["LogisticsController_resolveDispute_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -951,6 +1383,23 @@ export interface paths {
         get: operations["ProductsController_getProductReviews_v1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khách hàng gửi đánh giá và chấm điểm sao cho sản phẩm đã mua */
+        post: operations["ProductsController_createProductReview_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1290,6 +1739,44 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng tra cứu đánh giá trên sản phẩm của chính mình */
+        get: operations["VendorReviewsController_listReviews_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/reviews/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Gian hàng trả lời một đánh giá
+         * @description Tạo mới hoặc sửa lời phản hồi — một thao tác idempotent, nên dùng PUT. Chỉ ghi hai cột `vendor_reply` và `vendor_reply_at`.
+         */
+        put: operations["VendorReviewsController_upsertReply_v1"];
+        post?: never;
+        /** Gian hàng gỡ lời phản hồi của mình */
+        delete: operations["VendorReviewsController_removeReply_v1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1939,6 +2426,226 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vendor/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gian hàng xem số dư, tiền đang giữ và doanh thu theo kỳ
+         * @description Bốn chỉ số của "Doanh số & Đối soát" cộng luật chi trả. Luật chi trả trả về dưới dạng dữ liệu (thời gian giữ, điều kiện đối soát COD, tạm dừng khi tranh chấp) chứ không phải mã kỳ: hệ thống chi trả theo từng đơn, không theo kỳ.
+         */
+        get: operations["VendorFinanceController_getSummary_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/finance/revenue-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chuỗi doanh thu theo thời gian của gian hàng
+         * @description Gom nhóm theo ngày, tuần hoặc tháng trên `sub_orders.created_at`. Đơn chưa thanh toán, đã huỷ và đã trả hàng không được tính.
+         */
+        get: operations["VendorFinanceController_getRevenueSeries_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/finance/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử chi trả của gian hàng
+         * @description Mỗi dòng là một đơn hàng con đã quyết toán, đọc từ `vendor_ledger_entries` với `entry_type = PAYOUT` và sắp theo `sequence_no`. Không có bản ghi kỳ chi trả nào để gom nhiều đơn thành một đợt chuyển khoản. Sao kê chi tiết của một dòng là chính đơn hàng con đó.
+         */
+        get: operations["VendorFinanceController_listPayouts_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/finance/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sổ cái của gian hàng
+         * @description Toàn bộ bút toán của gian hàng, lọc theo loại bút toán, sắp theo `sequence_no`. Chỉ đọc: RLS cấm gian hàng ghi vào sổ cái.
+         */
+        get: operations["VendorFinanceController_listLedger_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gian hàng tra cứu danh sách đơn hàng con của chính mình
+         * @description Lọc theo trạng thái, khoảng thời gian tạo đơn và mã đơn. Mọi truy vấn chạy trong phiên `vendor`, nên RLS `sub_orders` là lớp chặn cuối.
+         */
+        get: operations["VendorOrdersController_listOrders_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đếm đơn hàng con theo trạng thái cho nhãn tab và thẻ KPI
+         * @description Đếm trên toàn bộ gian hàng, không phải trên trang đang xem. `overdueConfirmationCount` là số đơn đã quá hạn `confirm_by_at` mà chưa xác nhận.
+         */
+        get: operations["VendorOrdersController_getStats_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders/{subOrderCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết một đơn hàng con của gian hàng
+         * @description Gồm danh sách mặt hàng, địa chỉ nhận lấy từ ảnh chụp trên vận đơn, vận đơn và lịch sử chuyển trạng thái.
+         */
+        get: operations["VendorOrdersController_getOrder_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders/{subOrderCode}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gian hàng xác nhận đơn hàng
+         * @description Chuyển `AWAITING_CONFIRMATION` sang `CONFIRMED` và ghi một dòng lịch sử.
+         */
+        post: operations["VendorOrdersController_confirmOrder_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders/{subOrderCode}/packing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gian hàng bắt đầu đóng gói
+         * @description Chuyển `CONFIRMED` sang `PACKING` và ghi một dòng lịch sử.
+         */
+        post: operations["VendorOrdersController_startPacking_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders/{subOrderCode}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gian hàng bàn giao kiện hàng cho đơn vị vận chuyển
+         * @description Chuyển `PACKING` sang `SHIPPING` và cập nhật vận đơn đã tạo từ lúc đặt hàng sang `PICKED`. Không tạo vận đơn mới.
+         */
+        post: operations["VendorOrdersController_handOver_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/orders/{subOrderCode}/cancel-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gian hàng duyệt hoặc từ chối yêu cầu huỷ đơn của khách
+         * @description Đồng ý thì hoàn tồn kho, hoàn lượt dùng mã giảm giá và huỷ vận đơn; từ chối thì ghi lý do và tiếp tục giao.
+         */
+        post: operations["VendorOrdersController_reviewCancellation_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendors": {
         parameters: {
             query?: never;
@@ -2149,6 +2856,287 @@ export interface paths {
         patch: operations["AdminVendorsController_updateFeatured_v1"];
         trace?: never;
     };
+    "/api/v1/vendor/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gian hàng tra cứu danh sách ưu đãi của chính mình
+         * @description Trạng thái hiển thị (SCHEDULED, RUNNING, PAUSED, EXHAUSTED, EXPIRED) là giá trị dẫn xuất từ mốc thời gian và số lượt đã dùng, không phải một cột trong bảng.
+         */
+        get: operations["VendorVouchersController_listVouchers_v1"];
+        put?: never;
+        /**
+         * Gian hàng tạo ưu đãi mới
+         * @description Mã trùng với một ưu đãi chưa xóa trả về 409.
+         */
+        post: operations["VendorVouchersController_createVoucher_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/vouchers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng xem chi tiết một ưu đãi của chính mình */
+        get: operations["VendorVouchersController_getVoucher_v1"];
+        put?: never;
+        post?: never;
+        /**
+         * Gian hàng xóa mềm một ưu đãi
+         * @description Xóa mềm; mã của ưu đãi đã xóa được dùng lại cho ưu đãi mới.
+         */
+        delete: operations["VendorVouchersController_deleteVoucher_v1"];
+        options?: never;
+        head?: never;
+        /**
+         * Gian hàng cập nhật ưu đãi
+         * @description Ưu đãi đã có lượt dùng thì khóa mã, loại giảm, giá trị giảm, mức giảm tối đa và đơn tối thiểu.
+         */
+        patch: operations["VendorVouchersController_updateVoucher_v1"];
+        trace?: never;
+    };
+    "/api/v1/vendor/vouchers/{id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gian hàng bật một ưu đãi */
+        post: operations["VendorVouchersController_activateVoucher_v1"];
+        /** Gian hàng tạm dừng một ưu đãi */
+        delete: operations["VendorVouchersController_pauseVoucher_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng xem hồ sơ cửa hàng của chính mình */
+        get: operations["VendorProfileController_getProfile_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Gian hàng cập nhật hồ sơ cửa hàng của chính mình
+         * @description Chỉ nhận đúng các trường được khai trong schema; một trường lạ trả về 400 thay vì bị bỏ qua.
+         */
+        patch: operations["VendorProfileController_updateProfile_v1"];
+        trace?: never;
+    };
+    "/api/v1/vendor/certifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng tra cứu hồ sơ chứng nhận của chính mình */
+        get: operations["VendorCertificationsController_listCertifications_v1"];
+        put?: never;
+        /**
+         * Gian hàng khai một hồ sơ chứng nhận mới
+         * @description Hồ sơ mới luôn vào ở trạng thái bản nháp (DRAFT).
+         */
+        post: operations["VendorCertificationsController_createCertification_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/certifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng xem một hồ sơ chứng nhận của chính mình */
+        get: operations["VendorCertificationsController_getCertification_v1"];
+        put?: never;
+        post?: never;
+        /** Gian hàng xóa mềm một hồ sơ bản nháp */
+        delete: operations["VendorCertificationsController_deleteCertification_v1"];
+        options?: never;
+        head?: never;
+        /**
+         * Gian hàng sửa hồ sơ chứng nhận
+         * @description Chỉ sửa được khi hồ sơ ở trạng thái DRAFT hoặc REJECTED.
+         */
+        patch: operations["VendorCertificationsController_updateCertification_v1"];
+        trace?: never;
+    };
+    "/api/v1/vendor/certifications/{id}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gian hàng nộp hồ sơ cho sàn thẩm định (DRAFT → PENDING) */
+        post: operations["VendorCertificationsController_submitCertification_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vendor-certifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sàn tra cứu hàng chờ thẩm định chứng nhận
+         * @description Không truyền `status` thì mặc định trả hồ sơ đang chờ (PENDING).
+         */
+        get: operations["AdminVendorCertificationsController_listCertifications_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vendor-certifications/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sàn duyệt một hồ sơ chứng nhận
+         * @description Hạ `is_current` của bản cũ cùng loại rồi nâng bản mới, trong cùng một transaction.
+         */
+        post: operations["AdminVendorCertificationsController_verifyCertification_v1"];
+        /**
+         * Sàn trả lại hoặc thu hồi một hồ sơ chứng nhận
+         * @description Hồ sơ đang chờ chuyển sang REJECTED; hồ sơ đã duyệt chuyển sang REVOKED và rời mặt tiền ngay. Lý do đi kèm để gian hàng biết phải sửa gì.
+         */
+        delete: operations["AdminVendorCertificationsController_revokeCertification_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/support-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng tra cứu phiếu hỗ trợ của chính mình */
+        get: operations["VendorSupportTicketsController_listTickets_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/support-tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gian hàng xem một phiếu hỗ trợ kèm hội thoại */
+        get: operations["VendorSupportTicketsController_getTicket_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/support-tickets/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gian hàng gửi tin nhắn trong một phiếu hỗ trợ */
+        post: operations["VendorSupportTicketsController_replyToTicket_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vendor/support-tickets/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Gian hàng chuyển trạng thái phiếu hỗ trợ
+         * @description Chuyển sai bảng trạng thái trả về 409. Phiếu ESCALATED chỉ sàn mới chuyển ra khỏi được.
+         */
+        patch: operations["VendorSupportTicketsController_updateTicketStatus_v1"];
+        trace?: never;
+    };
+    "/api/v1/support-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người mua tra cứu phiếu hỗ trợ của chính mình */
+        get: operations["SupportTicketsController_listMyTickets_v1"];
+        put?: never;
+        /** Người mua mở một phiếu hỗ trợ với gian hàng */
+        post: operations["SupportTicketsController_createTicket_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2258,6 +3246,9 @@ export interface components {
                     stockQuantity: number;
                     lineTotalMinor: number;
                     isSelected: boolean;
+                    /** @default false */
+                    isPerishable: boolean;
+                    shelfLifeDays?: number | null;
                     /** @enum {string} */
                     availabilityStatus: "AVAILABLE" | "OUT_OF_STOCK" | "INSUFFICIENT_STOCK" | "UNAVAILABLE";
                 }[];
@@ -2265,6 +3256,9 @@ export interface components {
                     rawSubtotalMinor: number;
                     estimatedShippingFeeMinor: number;
                     totalWeightGrams: number;
+                    /** @default true */
+                    isCodEligible: boolean;
+                    codIneligibilityReason?: string | null;
                     appliedVendorVoucher: {
                         /** Format: uuid */
                         id: string;
@@ -2285,6 +3279,9 @@ export interface components {
                 totalPlatformDiscountMinor: number;
                 totalShippingDiscountMinor: number;
                 totalDiscountMinor: number;
+                /** @default true */
+                isCodEligible: boolean;
+                codIneligibilityReason?: string | null;
                 appliedPlatformVoucher: {
                     /** Format: uuid */
                     id: string;
@@ -2540,6 +3537,7 @@ export interface components {
                     visibility: string;
                     status: string;
                     publicUrl?: string | unknown;
+                    signedUrl?: string | unknown;
                     createdAt: string;
                     updatedAt: string;
                 };
@@ -2562,9 +3560,268 @@ export interface components {
                 visibility: string;
                 status: string;
                 publicUrl?: string | unknown;
+                signedUrl?: string | unknown;
                 createdAt: string;
                 updatedAt: string;
             };
+        };
+        CreateVendorMediaUploadDto: {
+            /** @enum {string} */
+            purpose: "STORE_LOGO" | "STORE_COVER" | "PRODUCT_IMAGE" | "CERTIFICATION_DOCUMENT";
+            fileName: string;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
+            fileSizeBytes: number;
+        };
+        ConfirmVendorMediaUploadDto: Record<string, never>;
+        PlaceOrderDto: {
+            /** Format: uuid */
+            addressId?: string;
+            /**
+             * @default VIETQR
+             * @enum {string}
+             */
+            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
+            buyerNote?: string;
+            idempotencyKey: string;
+        };
+        OrderDetailResponseDto: {
+            /** Format: uuid */
+            id: string;
+            orderCode: string;
+            numericOrderCode: number;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "PARTIALLY_COMPLETED" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
+            merchandiseSubtotalMinor: number;
+            shippingTotalMinor: number;
+            vendorDiscountTotalMinor: number;
+            platformDiscountTotalMinor: number;
+            shippingDiscountTotalMinor: number;
+            totalDiscountMinor: number;
+            grandTotalMinor: number;
+            currency: string;
+            appliedPlatformVoucherCodeSnapshot: string | null;
+            deliveryAddressSnapshot: {
+                /** Format: uuid */
+                addressId: string;
+                recipientName: string;
+                recipientPhone: string;
+                addressLine: string;
+                wardCode: string;
+                wardName: string;
+                districtName?: string | null;
+                provinceCode: string;
+                provinceName: string;
+                fullAddressText: string;
+            };
+            buyerNote: string | null;
+            expiresAt: string;
+            paidAt: string | null;
+            cancelledAt: string | null;
+            cancelReason: string | null;
+            completedAt: string | null;
+            createdAt: string;
+            activePayment: {
+                /** Format: uuid */
+                id: string;
+                numericPaymentCode: number;
+                /** @enum {string} */
+                method: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
+                /** @enum {string} */
+                provider: "PAYOS" | "VNPAY" | "MOMO" | "ZALOPAY";
+                amountMinor: number;
+                currency: string;
+                /** @enum {string} */
+                status: "PENDING" | "SUCCEEDED" | "FAILED" | "EXPIRED" | "CANCELLED";
+                providerTxnId: string | null;
+                expiresAt: string;
+                paidAt: string | null;
+                nextAction: ({
+                    /** @enum {string} */
+                    type: "QR_CODE";
+                    qrPayload: string;
+                    qrImageUrl: string;
+                    bankName: string;
+                    accountNumber: string;
+                    accountHolderName: string;
+                    transferContent: string;
+                    amountMinor: number;
+                    expiresAt: string;
+                    checkoutUrl: string | null;
+                } | {
+                    /** @enum {string} */
+                    type: "REDIRECT";
+                    redirectUrl: string;
+                    expiresAt: string;
+                }) | null;
+                statementCounterparty: {
+                    bankReferenceCode?: string;
+                    counterAccountBankId?: string;
+                    counterAccountBankName?: string;
+                    counterAccountNumberMasked?: string;
+                    counterAccountName?: string;
+                    virtualAccountNumber?: string;
+                    transferDescription?: string;
+                } | null;
+            } | null;
+            subOrders: {
+                /** Format: uuid */
+                id: string;
+                subOrderCode: string;
+                /** Format: uuid */
+                vendorId: string;
+                vendorName: string;
+                vendorSlug: string;
+                packageIndex: number;
+                /** @enum {string} */
+                status: "PENDING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "DISPUTED" | "RETURNED";
+                /** @enum {string} */
+                escrowStatus: "HOLDING" | "FROZEN" | "RELEASED" | "REFUNDED";
+                /**
+                 * @default HOLDING
+                 * @enum {string}
+                 */
+                payoutStatus: "HOLDING" | "ELIGIBLE" | "PROCESSING" | "PAID" | "ON_HOLD";
+                shipment?: {
+                    /** Format: uuid */
+                    id: string;
+                    carrierCode: string;
+                    trackingCode: string;
+                    /** @enum {string} */
+                    shippingStatus: "READY_TO_PICK" | "PICKED" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNING" | "RETURNED" | "CANCELLED";
+                    /** @enum {string} */
+                    codStatus: "UNCOLLECTED" | "COLLECTED" | "FAILED";
+                    codAmountMinor: number;
+                    deliveredAt: string | null;
+                    codCollectedAt: string | null;
+                } | null;
+                rawSubtotalMinor: number;
+                vendorVoucherCodeSnapshot: string | null;
+                vendorDiscountMinor: number;
+                subOrderValueMinor: number;
+                platformDiscountAllocatedMinor: number;
+                shippingFeeMinor: number;
+                shippingDiscountAllocatedMinor: number;
+                payableMinor: number;
+                commissionRateBps: number;
+                commissionAmountMinor: number;
+                vendorNetEarningMinor: number;
+                totalWeightGrams: number;
+                confirmByAt: string | null;
+                deliveredAt: string | null;
+                completedAt: string | null;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    productId: string;
+                    /** Format: uuid */
+                    variantId: string;
+                    productNameSnapshot: string;
+                    productSlugSnapshot: string;
+                    variantNameSnapshot: string;
+                    skuSnapshot: string;
+                    unitLabelSnapshot: string;
+                    thumbnailUrlSnapshot: string | null;
+                    ocopStarRatingSnapshot: number | null;
+                    ocopCertificateNoSnapshot: string | null;
+                    weightGramsSnapshot: number;
+                    unitPriceMinor: number;
+                    originalUnitPriceMinor: number;
+                    isFlashSaleApplied: boolean;
+                    quantity: number;
+                    lineTotalMinor: number;
+                    hasReviewed?: boolean;
+                    userRating?: number;
+                    userReviewContent?: string;
+                }[];
+            }[];
+            stateHistory: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                entityType: "MASTER_ORDER" | "SUB_ORDER" | "PAYMENT" | "ESCROW";
+                /** Format: uuid */
+                subOrderId: string | null;
+                fromStatus: string | null;
+                toStatus: string;
+                /** @enum {string} */
+                actorType: "BUYER" | "VENDOR" | "ADMIN" | "SYSTEM_WEBHOOK" | "SYSTEM_CRON";
+                reason: string | null;
+                createdAt: string;
+            }[];
+        };
+        OrderListItemResponseDto: {
+            /** Format: uuid */
+            id: string;
+            orderCode: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PAID" | "PROCESSING" | "PARTIALLY_COMPLETED" | "COMPLETED" | "CANCELLED" | "REFUNDED";
+            /** @enum {string} */
+            selectedPaymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
+            grandTotalMinor: number;
+            subOrderCount: number;
+            totalItemQuantity: number;
+            firstItemThumbnailUrl: string | null;
+            firstItemProductName: string | null;
+            expiresAt: string;
+            paidAt: string | null;
+            createdAt: string;
+        };
+        SwitchPaymentMethodDto: {
+            /** @enum {string} */
+            paymentMethod: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
+        };
+        CancelOrderDto: {
+            reason?: string;
+        };
+        OrderStatementDisputeResponseDto: {
+            orderCode: string;
+            orderStatus: string;
+            grandTotalMinor: number;
+            ledgerIntegrityVerified: boolean;
+            totalLedgerEntries: number;
+            ledgerEntries: {
+                /** Format: uuid */
+                id: string;
+                sequenceNo: number;
+                transactionRef: string;
+                /** @enum {string} */
+                entryType: "PAYMENT_IN_ESCROW" | "ESCROW_RELEASE_TO_VENDOR" | "PLATFORM_COMMISSION" | "VOUCHER_SUBSIDY" | "SHIPPING_CLEARING" | "REFUND_OUT" | "PAYOUT_OUT" | "COD_COLLECTED_BY_CARRIER" | "CARRIER_RECONCILIATION_SETTLED" | "COD_ESCROW_ALLOCATED";
+                /** @enum {string} */
+                direction: "DEBIT" | "CREDIT";
+                /** @enum {string} */
+                accountBucket: "PLATFORM_ESCROW" | "VENDOR_PAYABLE" | "PLATFORM_REVENUE" | "PLATFORM_PROMOTION_EXPENSE" | "PLATFORM_SHIPPING_CLEARING" | "CUSTOMER_REFUND" | "CARRIER_RECEIVABLE" | "COD_CLEARING" | "PLATFORM_BANK";
+                amountMinor: number;
+                balanceBeforeMinor: number;
+                balanceAfterMinor: number;
+                provider: string | null;
+                providerTxnId: string | null;
+                bankReferenceCode: string | null;
+                counterpartySnapshot: {
+                    [key: string]: unknown;
+                } | null;
+                description: string;
+                prevEntryHash: string;
+                entryHash: string;
+                createdAt: string;
+            }[];
+            stateTimeline: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                entityType: "MASTER_ORDER" | "SUB_ORDER" | "PAYMENT" | "ESCROW";
+                /** Format: uuid */
+                subOrderId: string | null;
+                fromStatus: string | null;
+                toStatus: string;
+                /** @enum {string} */
+                actorType: "BUYER" | "VENDOR" | "ADMIN" | "SYSTEM_WEBHOOK" | "SYSTEM_CRON";
+                reason: string | null;
+                createdAt: string;
+            }[];
         };
         PublicBannersResponseDto: {
             data: {
@@ -2935,6 +4192,33 @@ export interface components {
             isFeatured?: boolean;
             featuredSortOrder?: number;
         };
+        ReviewCancelRequestDto: {
+            approved: boolean;
+            rejectionReason?: string;
+        };
+        RequestRefundDto: {
+            /** Format: uuid */
+            subOrderId: string;
+            /** @enum {string} */
+            reason: "USER_CANCEL" | "VENDOR_REJECT" | "SLA_TIMEOUT" | "LATE_IPN_NO_STOCK" | "DISPUTE_WON" | "PERISHABLE_DAMAGED" | "GOODS_RETURNED" | "QUALITY_DISPUTE";
+            /** @default false */
+            isReturnRequired: boolean;
+            /**
+             * @default BANK_ACCOUNT
+             * @enum {string}
+             */
+            refundDestinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+            bankAccount?: {
+                bankCode: string;
+                bankName: string;
+                accountNumber: string;
+                accountHolderName: string;
+                /** @default true */
+                saveForFuture: boolean;
+            };
+            description: string;
+            evidenceImages?: string[];
+        };
         ProductCardPageResponseDto: {
             data: {
                 id: string;
@@ -2962,10 +4246,12 @@ export interface components {
                 defaultVariantId: string;
                 defaultVariantName: string;
                 priceMinor: number;
+                originalPriceMinor?: number | unknown;
                 currencyCode: string;
                 soldCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                tags?: string[];
             }[];
             meta: {
                 page: number;
@@ -3001,10 +4287,12 @@ export interface components {
                 defaultVariantId: string;
                 defaultVariantName: string;
                 priceMinor: number;
+                originalPriceMinor?: number | unknown;
                 currencyCode: string;
                 soldCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                tags?: string[];
                 description: string;
                 category: {
                     id: string;
@@ -3077,6 +4365,21 @@ export interface components {
                 total: number;
                 totalPages: number;
             };
+        };
+        CreateProductReviewDto: {
+            orderCode: string;
+            /** Format: uuid */
+            variantId?: string;
+            rating: number;
+            content: string;
+            media?: {
+                /** @enum {string} */
+                type: "IMAGE" | "VIDEO";
+                /** Format: uri */
+                url: string;
+                /** Format: uri */
+                thumbnailUrl?: string;
+            }[];
         };
         AdminProductSummaryPageResponseDto: {
             data: {
@@ -3168,6 +4471,7 @@ export interface components {
                     issuedAt: string;
                     expiresAt: string;
                     documentAssetId: string;
+                    documentUrl: string | unknown;
                     status: string;
                     isCurrent: boolean;
                     verifiedByUserId: string | unknown;
@@ -3291,6 +4595,12 @@ export interface components {
                     createdAt: string;
                     updatedAt: string;
                 } | unknown;
+                primaryImage: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
                 publishedAt: string | unknown;
                 createdAt: string;
                 updatedAt: string;
@@ -3362,6 +4672,64 @@ export interface components {
                 limit: number;
                 total: number;
                 totalPages: number;
+            };
+        };
+        VendorReviewsResponseDto: {
+            data: {
+                id: string;
+                reviewerName: string;
+                reviewerAvatarUrl: string | unknown;
+                rating: number;
+                content: string;
+                media: {
+                    /** @enum {string} */
+                    type: "IMAGE" | "VIDEO";
+                    url: string;
+                    thumbnailUrl?: string;
+                }[];
+                variantName: string | unknown;
+                isVerifiedPurchase: boolean;
+                helpfulCount: number;
+                vendorReply: string | unknown;
+                vendorReplyAt: string | unknown;
+                createdAt: string;
+                productId: string;
+                productName: string;
+                productSlug: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+                awaitingReplyCount: number;
+            };
+        };
+        UpsertVendorReviewReplyDto: {
+            body: string;
+        };
+        VendorReviewResponseDto: {
+            data: {
+                id: string;
+                reviewerName: string;
+                reviewerAvatarUrl: string | unknown;
+                rating: number;
+                content: string;
+                media: {
+                    /** @enum {string} */
+                    type: "IMAGE" | "VIDEO";
+                    url: string;
+                    thumbnailUrl?: string;
+                }[];
+                variantName: string | unknown;
+                isVerifiedPurchase: boolean;
+                helpfulCount: number;
+                vendorReply: string | unknown;
+                vendorReplyAt: string | unknown;
+                createdAt: string;
+                productId: string;
+                productName: string;
+                productSlug: string;
             };
         };
         PublicCurrentFlashSaleResponseDto: {
@@ -3564,10 +4932,12 @@ export interface components {
                 defaultVariantId: string;
                 defaultVariantName: string;
                 priceMinor: number;
+                originalPriceMinor?: number | unknown;
                 currencyCode: string;
                 soldCount: number;
                 ratingAverage: number | unknown;
                 ratingCount: number;
+                tags?: string[];
             }[];
             meta: {
                 page: number;
@@ -3702,13 +5072,13 @@ export interface components {
         UserOrderItemDto: {
             id: string;
             orderCode: string;
-            /** Format: uuid */
+            subOrderId?: string;
             vendorId: string;
             vendorName: string;
             vendorSlug: string;
             shippingCarrier: string;
             /** @enum {string} */
-            status: "PENDING_PAYMENT" | "SHIPPING" | "DELIVERING" | "COMPLETED" | "CANCELLED";
+            status: "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED";
             statusLabel: string;
             items: {
                 id: string;
@@ -3717,6 +5087,9 @@ export interface components {
                 thumbnailUrl: string | null;
                 quantity: number;
                 priceMinor: number;
+                hasReviewed?: boolean;
+                userRating?: number;
+                userReviewContent?: string;
             }[];
             totalPayableMinor: number;
             createdAt: string;
@@ -3820,6 +5193,220 @@ export interface components {
         };
         RejectVendorApplicationDto: {
             reason: string;
+        };
+        VendorFinanceSummaryResponseDto: {
+            data: {
+                currencyCode: string;
+                period: {
+                    from: string;
+                    to: string;
+                };
+                availableBalanceMinor: number;
+                heldEarningsMinor: number;
+                periodRevenueMinor: number;
+                periodCommissionMinor: number;
+                periodNetEarningMinor: number;
+                periodSubOrderCount: number;
+                periodPaidOutMinor: number;
+                payoutPolicy: {
+                    holdHours: number;
+                    requiresCodReconciliation: boolean;
+                    pausedByDispute: boolean;
+                };
+            };
+        };
+        VendorRevenueSeriesResponseDto: {
+            data: {
+                currencyCode: string;
+                period: {
+                    from: string;
+                    to: string;
+                };
+                /** @enum {string} */
+                granularity: "day" | "week" | "month";
+                points: {
+                    bucket: string;
+                    revenueMinor: number;
+                    commissionMinor: number;
+                    netEarningMinor: number;
+                    subOrderCount: number;
+                }[];
+            };
+        };
+        VendorPayoutPageResponseDto: {
+            data: {
+                id: string;
+                sequenceNo: number;
+                subOrderId: string | unknown;
+                subOrderCode: string | unknown;
+                amountMinor: number;
+                balanceAfterMinor: number;
+                bankTransferRef: string | unknown;
+                description: string;
+                settledAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+                totalAmountMinor: number;
+            };
+        };
+        VendorLedgerPageResponseDto: {
+            data: {
+                id: string;
+                sequenceNo: number;
+                /** @enum {string} */
+                entryType: "SALE" | "COMMISSION" | "SHIPPING_DEBT_WEIGHT" | "SHIPPING_DEBT_RETURN" | "REFUND" | "PAYOUT";
+                /** @enum {string} */
+                direction: "CREDIT" | "DEBIT";
+                amountMinor: number;
+                balanceBeforeMinor: number;
+                balanceAfterMinor: number;
+                subOrderCode: string | unknown;
+                description: string;
+                createdAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        VendorOrderPageResponseDto: {
+            data: {
+                id: string;
+                subOrderCode: string;
+                /** @enum {string} */
+                status: "PENDING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "DISPUTED" | "RETURNED";
+                /** @enum {string} */
+                escrowStatus: "HOLDING" | "FROZEN" | "RELEASED" | "REFUNDED";
+                /** @enum {string} */
+                payoutStatus: "HOLDING" | "ELIGIBLE" | "PROCESSING" | "PAID" | "ON_HOLD";
+                itemCount: number;
+                totalQuantity: number;
+                payableMinor: number;
+                vendorNetEarningMinor: number;
+                currencyCode: string;
+                recipientName: string | unknown;
+                shippingStatus: ("READY_TO_PICK" | "PICKED" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNING" | "RETURNED" | "CANCELLED") | unknown;
+                trackingCode: string | unknown;
+                confirmByAt: string | unknown;
+                confirmedAt: string | unknown;
+                createdAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        VendorOrderStatsResponseDto: {
+            data: {
+                byStatus: {
+                    PENDING_PAYMENT: number;
+                    AWAITING_CONFIRMATION: number;
+                    CONFIRMED: number;
+                    PACKING: number;
+                    SHIPPING: number;
+                    DELIVERED: number;
+                    COMPLETED: number;
+                    CANCELLED: number;
+                    DISPUTED: number;
+                    RETURNED: number;
+                };
+                total: number;
+                overdueConfirmationCount: number;
+            };
+        };
+        VendorOrderDetailResponseDto: {
+            data: {
+                id: string;
+                subOrderCode: string;
+                /** @enum {string} */
+                status: "PENDING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "DISPUTED" | "RETURNED";
+                /** @enum {string} */
+                escrowStatus: "HOLDING" | "FROZEN" | "RELEASED" | "REFUNDED";
+                /** @enum {string} */
+                payoutStatus: "HOLDING" | "ELIGIBLE" | "PROCESSING" | "PAID" | "ON_HOLD";
+                itemCount: number;
+                totalQuantity: number;
+                payableMinor: number;
+                vendorNetEarningMinor: number;
+                currencyCode: string;
+                recipientName: string | unknown;
+                shippingStatus: ("READY_TO_PICK" | "PICKED" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNING" | "RETURNED" | "CANCELLED") | unknown;
+                trackingCode: string | unknown;
+                confirmByAt: string | unknown;
+                confirmedAt: string | unknown;
+                createdAt: string;
+                rawSubtotalMinor: number;
+                vendorDiscountMinor: number;
+                shippingFeeMinor: number;
+                commissionRateBps: number;
+                commissionAmountMinor: number;
+                vendorVoucherCode: string | unknown;
+                cancelReason: string | unknown;
+                shippedAt: string | unknown;
+                deliveredAt: string | unknown;
+                completedAt: string | unknown;
+                cancelledAt: string | unknown;
+                items: {
+                    id: string;
+                    productId: string;
+                    variantId: string;
+                    productName: string;
+                    productSlug: string;
+                    variantName: string;
+                    sku: string;
+                    unitLabel: string;
+                    thumbnailUrl: string | unknown;
+                    quantity: number;
+                    unitPriceMinor: number;
+                    lineTotalMinor: number;
+                }[];
+                shipment: {
+                    id: string;
+                    carrierCode: string;
+                    trackingCode: string;
+                    /** @enum {string} */
+                    shippingStatus: "READY_TO_PICK" | "PICKED" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "DELIVERY_FAILED" | "RETURNING" | "RETURNED" | "CANCELLED";
+                    /** @enum {string} */
+                    codStatus: "UNCOLLECTED" | "COLLECTED" | "FAILED";
+                    codAmountMinor: number;
+                    shippingFeeMinor: number;
+                    weightGrams: number;
+                    carrierNotes: string | unknown;
+                    deliveredAt: string | unknown;
+                    recipientAddress: {
+                        name: string;
+                        phone: string;
+                        addressLine: string;
+                        wardName: string;
+                        districtName: string | unknown;
+                        provinceName: string;
+                        fullAddressText: string;
+                    };
+                } | unknown;
+                history: {
+                    id: string;
+                    fromStatus: string | unknown;
+                    toStatus: string;
+                    actorType: string;
+                    reason: string | unknown;
+                    createdAt: string;
+                }[];
+            };
+        };
+        HandoverSubOrderDto: {
+            carrierNotes?: string;
+        };
+        ReviewVendorCancelDto: {
+            approved: boolean;
+            rejectionReason?: string;
         };
         VendorCardPageResponseDto: {
             data: {
@@ -4130,6 +5717,314 @@ export interface components {
             isFeatured: boolean;
             /** @default 0 */
             featuredSortOrder: number;
+        };
+        VendorVoucherPageResponseDto: {
+            data: {
+                id: string;
+                code: string;
+                title: string;
+                description: string | unknown;
+                /** @enum {string} */
+                discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+                discountValue: number;
+                minOrderValueMinor: number;
+                maxDiscountMinor: number | unknown;
+                usageLimit: number | unknown;
+                usedCount: number;
+                startsAt: string;
+                expiresAt: string;
+                isActive: boolean;
+                /** @enum {string} */
+                status: "SCHEDULED" | "RUNNING" | "PAUSED" | "EXHAUSTED" | "EXPIRED";
+                lockedFields: string[];
+                createdAt: string;
+                updatedAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        VendorVoucherDetailResponseDto: {
+            data: {
+                id: string;
+                code: string;
+                title: string;
+                description: string | unknown;
+                /** @enum {string} */
+                discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+                discountValue: number;
+                minOrderValueMinor: number;
+                maxDiscountMinor: number | unknown;
+                usageLimit: number | unknown;
+                usedCount: number;
+                startsAt: string;
+                expiresAt: string;
+                isActive: boolean;
+                /** @enum {string} */
+                status: "SCHEDULED" | "RUNNING" | "PAUSED" | "EXHAUSTED" | "EXPIRED";
+                lockedFields: string[];
+                createdAt: string;
+                updatedAt: string;
+            };
+        };
+        CreateVendorVoucherDto: {
+            code: string;
+            title: string;
+            description?: string | null;
+            /** @enum {string} */
+            discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+            discountValue: number;
+            /** @default 0 */
+            minOrderValueMinor: number;
+            maxDiscountMinor?: number | null;
+            usageLimit?: number | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @default true */
+            isActive: boolean;
+        };
+        UpdateVendorVoucherDto: {
+            code?: string;
+            title?: string;
+            description?: string | null;
+            /** @enum {string} */
+            discountType?: "PERCENTAGE" | "FIXED_AMOUNT";
+            discountValue?: number;
+            minOrderValueMinor?: number;
+            maxDiscountMinor?: number | null;
+            usageLimit?: number | null;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            isActive?: boolean;
+        };
+        VendorSelfProfileResponseDto: {
+            data: {
+                id: string;
+                slug: string;
+                name: string;
+                displayName: string | unknown;
+                hotline: string | unknown;
+                description: string | unknown;
+                addressProvince: string | unknown;
+                addressDistrict: string | unknown;
+                addressWard: string | unknown;
+                addressDetail: string | unknown;
+                logo: {
+                    assetId: string;
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                cover: {
+                    assetId: string;
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                } | unknown;
+                entityType: string | unknown;
+                taxId: string | unknown;
+                legalRepresentativeName: string | unknown;
+                /** @enum {string} */
+                operationalStatus: "ONBOARDING" | "READY_FOR_SALE" | "OFFLINE";
+                isActive: boolean;
+                isOperating: boolean;
+                ocopStarRating: number | unknown;
+                updatedAt: string;
+            };
+        };
+        UpdateVendorSelfProfileDto: {
+            displayName?: string;
+            hotline?: string | null;
+            description?: string | null;
+            addressProvince?: string | null;
+            addressDistrict?: string | null;
+            addressWard?: string | null;
+            addressDetail?: string | null;
+            /** Format: uuid */
+            logoAssetId?: string | null;
+            /** Format: uuid */
+            coverAssetId?: string | null;
+        };
+        VendorCertificationPageResponseDto: {
+            data: {
+                id: string;
+                vendorId: string;
+                vendorName: string | unknown;
+                /** @enum {string} */
+                certificationType: "FOOD_SAFETY" | "ORGANIC" | "VIETGAP" | "HACCP" | "ISO" | "OTHER";
+                certificateNumber: string;
+                issuingAuthority: string;
+                issuedAt: string;
+                expiresAt: string;
+                documentAssetId: string;
+                documentUrl: string | unknown;
+                documentMimeType: string | unknown;
+                /** @enum {string} */
+                status: "DRAFT" | "PENDING" | "VERIFIED" | "REJECTED" | "REVOKED";
+                isCurrent: boolean;
+                /** @enum {string} */
+                validityState: "VALID" | "EXPIRING_SOON" | "EXPIRED";
+                verifiedAt: string | unknown;
+                rejectionReason: string | unknown;
+                createdAt: string;
+                updatedAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+                expiringSoonCount?: number;
+            };
+        };
+        VendorCertificationResponseDto: {
+            data: {
+                id: string;
+                vendorId: string;
+                vendorName: string | unknown;
+                /** @enum {string} */
+                certificationType: "FOOD_SAFETY" | "ORGANIC" | "VIETGAP" | "HACCP" | "ISO" | "OTHER";
+                certificateNumber: string;
+                issuingAuthority: string;
+                issuedAt: string;
+                expiresAt: string;
+                documentAssetId: string;
+                documentUrl: string | unknown;
+                documentMimeType: string | unknown;
+                /** @enum {string} */
+                status: "DRAFT" | "PENDING" | "VERIFIED" | "REJECTED" | "REVOKED";
+                isCurrent: boolean;
+                /** @enum {string} */
+                validityState: "VALID" | "EXPIRING_SOON" | "EXPIRED";
+                verifiedAt: string | unknown;
+                rejectionReason: string | unknown;
+                createdAt: string;
+                updatedAt: string;
+            };
+        };
+        CreateVendorCertificationDto: {
+            /** @enum {string} */
+            certificationType: "FOOD_SAFETY" | "ORGANIC" | "VIETGAP" | "HACCP" | "ISO" | "OTHER";
+            certificateNumber: string;
+            issuingAuthority: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: uuid */
+            documentAssetId: string;
+        };
+        UpdateVendorCertificationDto: {
+            /** @enum {string} */
+            certificationType?: "FOOD_SAFETY" | "ORGANIC" | "VIETGAP" | "HACCP" | "ISO" | "OTHER";
+            certificateNumber?: string;
+            issuingAuthority?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            documentAssetId?: string;
+        };
+        RejectVendorCertificationDto: {
+            rejectionReason: string;
+        };
+        SupportTicketPageResponseDto: {
+            data: {
+                id: string;
+                vendorId: string;
+                customerUserId: string;
+                productId: string | unknown;
+                orderRef: string | unknown;
+                /** @enum {string} */
+                category: "COMPLAINT" | "RETURN" | "RTO" | "INQUIRY";
+                subject: string;
+                description: string;
+                /** @enum {string} */
+                status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "ESCALATED";
+                resolutionNote: string | unknown;
+                resolvedAt: string | unknown;
+                createdAt: string;
+                updatedAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+                counts: {
+                    COMPLAINT: number;
+                    RETURN: number;
+                    RTO: number;
+                    INQUIRY: number;
+                };
+            };
+        };
+        SupportTicketDetailResponseDto: {
+            data: {
+                id: string;
+                vendorId: string;
+                customerUserId: string;
+                productId: string | unknown;
+                orderRef: string | unknown;
+                /** @enum {string} */
+                category: "COMPLAINT" | "RETURN" | "RTO" | "INQUIRY";
+                subject: string;
+                description: string;
+                /** @enum {string} */
+                status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "ESCALATED";
+                resolutionNote: string | unknown;
+                resolvedAt: string | unknown;
+                createdAt: string;
+                updatedAt: string;
+                messages: {
+                    id: string;
+                    /** @enum {string} */
+                    authorSide: "CUSTOMER" | "VENDOR" | "PLATFORM";
+                    authorUserId: string | unknown;
+                    body: string;
+                    createdAt: string;
+                }[];
+                allowedTransitions: ("OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "ESCALATED")[];
+            };
+        };
+        CreateSupportTicketMessageDto: {
+            body: string;
+        };
+        SupportTicketMessageResponseDto: {
+            data: {
+                id: string;
+                /** @enum {string} */
+                authorSide: "CUSTOMER" | "VENDOR" | "PLATFORM";
+                authorUserId: string | unknown;
+                body: string;
+                createdAt: string;
+            };
+        };
+        UpdateSupportTicketStatusDto: {
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "ESCALATED";
+            resolutionNote?: string;
+        };
+        CreateSupportTicketDto: {
+            /** Format: uuid */
+            vendorId: string;
+            /** Format: uuid */
+            productId?: string;
+            orderRef?: string;
+            /** @enum {string} */
+            category: "COMPLAINT" | "RETURN" | "RTO" | "INQUIRY";
+            subject: string;
+            description: string;
         };
     };
     responses: never;
@@ -8423,6 +10318,802 @@ export interface operations {
             };
         };
     };
+    VendorMediaController_createUpload_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVendorMediaUploadDto"];
+            };
+        };
+        responses: {
+            /** @description URL tải lên */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignedUploadResponseResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorMediaController_confirmUpload_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmVendorMediaUploadDto"];
+            };
+        };
+        responses: {
+            /** @description Asset sau xác nhận */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorMediaController_getAsset_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thông tin asset */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAssetResponseResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CheckoutController_placeOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_listMyOrders_v1: {
+        parameters: {
+            query?: {
+                /** @description Lọc danh sách đơn mua theo trạng thái */
+                status?: "ALL" | "PENDING_PAYMENT" | "PROCESSING" | "COMPLETED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderListItemResponseDto"][];
+                };
+            };
+        };
+    };
+    CheckoutController_getOrderDetail_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_verifyPaymentActively_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_confirmTransferInDev_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_switchPaymentMethod_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchPaymentMethodDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_cancelOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_confirmDeliveryAndReleaseEscrow_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailResponseDto"];
+                };
+            };
+        };
+    };
+    CheckoutController_getStatementAndDisputeEvidence_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderStatementDisputeResponseDto"];
+                };
+            };
+        };
+    };
+    PaymentWebhookController_receiveWebhookGet_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentWebhookController_receiveWebhookPost_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BannersController_getBanners_v1: {
         parameters: {
             query?: {
@@ -11674,6 +14365,218 @@ export interface operations {
             };
         };
     };
+    LogisticsController_listShipments_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_updateShipmentStatus_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_confirmSubOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_reviewCancelRequest_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCancelRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_listReconciliations_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_getReconciliationDetail_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_generateReconciliation_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_settleReconciliation_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_runPayoutCycle_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_listRefunds_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_requestRefund_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LogisticsController_resolveDispute_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ProductsController_getProducts_v1: {
         parameters: {
             query?: {
@@ -11683,7 +14586,9 @@ export interface operations {
                 categorySlug?: string;
                 regionCode?: string;
                 provinceCode?: string;
+                provinceCodes?: string | string[];
                 ocopStarRating?: string;
+                ocopStarRatings?: string | string[];
                 isFeatured?: string;
                 minPriceMinor?: number;
                 maxPriceMinor?: number;
@@ -12074,7 +14979,9 @@ export interface operations {
                 categorySlug?: string;
                 regionCode?: string;
                 provinceCode?: string;
+                provinceCodes?: string | string[];
                 ocopStarRating?: string;
+                ocopStarRatings?: string | string[];
                 isFeatured?: string;
                 minPriceMinor?: number;
                 maxPriceMinor?: number;
@@ -12355,6 +15262,29 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    ProductsController_createProductReview_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -17365,6 +20295,584 @@ export interface operations {
             };
         };
     };
+    VendorReviewsController_listReviews_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                rating?: number;
+                productId?: string;
+                hasReply?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đánh giá kèm số đánh giá chưa trả lời */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorReviewsResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorReviewsController_upsertReply_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertVendorReviewReplyDto"];
+            };
+        };
+        responses: {
+            /** @description Đánh giá kèm lời phản hồi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorReviewResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorReviewsController_removeReply_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đánh giá sau khi gỡ phản hồi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorReviewResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     PromotionsController_getCurrent_v1: {
         parameters: {
             query?: never;
@@ -20320,7 +23828,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                status?: "ALL" | "PENDING_PAYMENT" | "SHIPPING" | "DELIVERING" | "COMPLETED" | "CANCELLED";
+                status?: "ALL" | "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED";
             };
             header?: never;
             path?: never;
@@ -21585,6 +25093,1866 @@ export interface operations {
                                 isActive: boolean;
                             };
                         };
+                    };
+                };
+            };
+        };
+    };
+    VendorFinanceController_getSummary_v1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tổng hợp dòng tiền của gian hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorFinanceSummaryResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorFinanceController_getRevenueSeries_v1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                granularity?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chuỗi doanh thu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorRevenueSeriesResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorFinanceController_listPayouts_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách lần chi trả */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorPayoutPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorFinanceController_listLedger_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                from?: string;
+                to?: string;
+                entryType?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sổ cái gian hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorLedgerPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_listOrders_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                from?: string;
+                to?: string;
+                search?: string;
+                sortOrder?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách đơn hàng con kèm phân trang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_getStats_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Số lượng đơn theo từng trạng thái */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderStatsResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_getOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subOrderCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết đơn hàng con */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_confirmOrder_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subOrderCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đơn hàng con sau khi xác nhận */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_startPacking_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subOrderCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đơn hàng con sau khi chuyển sang đóng gói */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_handOver_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subOrderCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverSubOrderDto"];
+            };
+        };
+        responses: {
+            /** @description Đơn hàng con sau khi bàn giao */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorOrdersController_reviewCancellation_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                subOrderCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewVendorCancelDto"];
+            };
+        };
+        responses: {
+            /** @description Đơn hàng con sau khi xét duyệt yêu cầu huỷ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorOrderDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
                     };
                 };
             };
@@ -23201,6 +28569,4608 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminVendorDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_listVouchers_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                sortBy?: string;
+                sortOrder?: string;
+                status?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách ưu đãi của gian hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_createVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVendorVoucherDto"];
+            };
+        };
+        responses: {
+            /** @description Ưu đãi vừa tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_getVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết ưu đãi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_deleteVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_updateVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorVoucherDto"];
+            };
+        };
+        responses: {
+            /** @description Ưu đãi sau khi cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_activateVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ưu đãi đang chạy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorVouchersController_pauseVoucher_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ưu đãi đã tạm dừng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorVoucherDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProfileController_getProfile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ cửa hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorSelfProfileResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorProfileController_updateProfile_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorSelfProfileDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ sau khi cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorSelfProfileResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorCertificationsController_listCertifications_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách hồ sơ chứng nhận */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorCertificationsController_createCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVendorCertificationDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ vừa tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorCertificationsController_getCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết hồ sơ chứng nhận */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorCertificationsController_deleteCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đã xóa */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorCertificationsController_updateCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVendorCertificationDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ sau khi sửa */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorCertificationsController_submitCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ đang chờ thẩm định */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorCertificationsController_listCertifications_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+                type?: string;
+                vendorId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách hồ sơ chứng nhận của mọi gian hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorCertificationsController_verifyCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ đã duyệt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorCertificationsController_revokeCertification_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectVendorCertificationDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ sau khi trả lại hoặc thu hồi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorSupportTicketsController_listTickets_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                category?: string;
+                status?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách phiếu hỗ trợ kèm số đếm theo loại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorSupportTicketsController_getTicket_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chi tiết phiếu hỗ trợ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorSupportTicketsController_replyToTicket_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupportTicketMessageDto"];
+            };
+        };
+        responses: {
+            /** @description Tin nhắn vừa gửi */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketMessageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    VendorSupportTicketsController_updateTicketStatus_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSupportTicketStatusDto"];
+            };
+        };
+        responses: {
+            /** @description Phiếu sau khi chuyển trạng thái */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    SupportTicketsController_listMyTickets_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                category?: string;
+                status?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách phiếu của người mua */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    SupportTicketsController_createTicket_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupportTicketDto"];
+            };
+        };
+        responses: {
+            /** @description Phiếu vừa mở */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicketDetailResponseDto"];
                 };
             };
             /** @description Malformed request */

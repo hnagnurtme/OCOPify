@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray, isNull, and } from 'drizzle-orm';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
 import { categories } from '@/core/database/schema/categories.js';
+import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { provinces } from '@/core/database/schema/provinces.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 import type { StorageProvider } from '@/integrations/storage/storage.interface.js';
@@ -9,6 +10,9 @@ import type { StorageProvider } from '@/integrations/storage/storage.interface.j
 import { ProductNotFoundError } from './errors/product.errors.js';
 import { toAdminProductDetail, type AdminProductDetail } from './product.mapper.js';
 import type { ProductsRepository } from './products.repository.js';
+
+/** Ten minutes, the same life DR-0022 gave the HTX application documents. */
+const CERT_LINK_TTL_SECONDS = 600;
 
 /**
  * Reads the full management view of one product inside a caller-supplied
@@ -61,6 +65,40 @@ export async function readProductDetail(
     .from(provinces)
     .where(eq(provinces.id, product.originProvinceId));
 
+  /*
+   * The decision scan behind each certificate. A `PUBLIC` asset keeps its plain
+   * URL; a `PRIVATE` one — which is what DR-0023 says the scans are — gets a
+   * ten-minute signed link, the same life the HTX application documents use
+   * (DR-0022). The link is minted per read rather than stored, so revoking the
+   * asset revokes the access on the next request.
+   */
+  const certificationUrls = new Map<string, string>();
+  // `document_asset_id` is NOT NULL in the schema, so an empty string is the
+  // only absent value worth filtering here.
+  const documentAssetIds = certifications
+    .map((certification) => certification.documentAssetId)
+    .filter((assetId) => assetId !== '');
+
+  if (documentAssetIds.length > 0) {
+    const assets = await tx
+      .select()
+      .from(mediaAssets)
+      .where(and(inArray(mediaAssets.id, documentAssetIds), isNull(mediaAssets.deletedAt)));
+    const assetById = new Map(assets.map((asset) => [asset.id, asset]));
+
+    for (const certification of certifications) {
+      const asset = assetById.get(certification.documentAssetId);
+      if (asset === undefined) continue;
+
+      certificationUrls.set(
+        certification.id,
+        asset.visibility === 'PUBLIC'
+          ? storage.getPublicUrl(asset.storageKey)
+          : await storage.generateSignedDownloadUrl(asset.storageKey, CERT_LINK_TTL_SECONDS),
+      );
+    }
+  }
+
   const mappedImages = images.map((img) => ({
     ...img,
     url:
@@ -77,5 +115,6 @@ export async function readProductDetail(
     variants,
     mappedImages,
     certifications,
+    certificationUrls,
   );
 }

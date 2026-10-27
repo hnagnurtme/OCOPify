@@ -109,7 +109,6 @@
     "totalPayable": "Total payable",
     "checkout": "Proceed to Checkout",
     "checkoutNavigating": "Proceeding to checkout confirmation & payment...",
-    "checkoutNotice": "Products are packaged and shipped directly from certified OCOP cooperatives.",
     "mustSelectItems": "Please select at least 1 in-stock item to proceed with checkout.",
     "hasOutOfStockSelected": "Some selected items are currently out of stock. Please uncheck them to proceed."
   },

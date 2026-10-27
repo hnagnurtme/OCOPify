@@ -1,7 +1,7 @@
-import { Store, Ticket, Truck } from 'lucide-react';
+import { Package, Store, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useUserVouchers } from '@/features/profile/api';
 import type { UserVoucherItem } from '@/features/profile/types';
@@ -10,10 +10,42 @@ import { useToast } from '@/shared/ui';
 
 type VoucherTab = 'ALL' | 'PLATFORM' | 'VENDOR';
 
+function formatVoucherExpiry(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = String(d.getFullYear());
+    return `${day}.${month}.${year}`;
+  } catch {
+    return dateStr;
+  }
+}
+
 export function ProfileVouchersPage() {
   const { t } = useTranslation('profile');
   const { showToast } = useToast();
-  const [activeTab, setActiveTab] = useState<VoucherTab>('ALL');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs: VoucherTab[] = ['ALL', 'PLATFORM', 'VENDOR'];
+  const tabParam = searchParams.get('tab') as VoucherTab | null;
+  const activeTab: VoucherTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
+
+  const handleTabChange = (tab: VoucherTab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'ALL') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const [voucherCodeInput, setVoucherCodeInput] = useState('');
 
   const { data: vouchers = [], isLoading } = useUserVouchers(activeTab);
@@ -35,31 +67,28 @@ export function ProfileVouchersPage() {
   const getVoucherTheme = (voucher: UserVoucherItem) => {
     if (voucher.voucherType === 'FREESHIP') {
       return {
-        bg: 'bg-emerald-600',
-        text: 'text-emerald-700',
-        border: 'border-emerald-200',
-        lightBg: 'bg-emerald-50',
-        icon: <Truck className="h-6 w-6 text-white" />,
+        bg: 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8]',
+        text: 'text-[#2563EB]',
+        icon: <Package className="h-6 w-6 text-white" />,
         tag: 'Freeship',
+        subtag: null,
       };
     }
     if (voucher.voucherType === 'VENDOR') {
       return {
-        bg: 'bg-amber-600',
-        text: 'text-amber-700',
-        border: 'border-amber-200',
-        lightBg: 'bg-amber-50',
+        bg: 'bg-gradient-to-br from-[#F97316] to-[#EA580C]',
+        text: 'text-[#EA580C]',
         icon: <Store className="h-6 w-6 text-white" />,
-        tag: voucher.vendorName ?? 'HTX',
+        tag: voucher.vendorName ?? 'Gian hàng HTX',
+        subtag: null,
       };
     }
     return {
-      bg: 'bg-[#15803D]',
-      text: 'text-[#15803D]',
-      border: 'border-emerald-200',
-      lightBg: 'bg-emerald-50',
+      bg: 'bg-gradient-to-br from-[#1E6915] to-[#14532D]',
+      text: 'text-[#166534]',
       icon: <Ticket className="h-6 w-6 text-white" />,
       tag: 'OCOPify',
+      subtag: 'Toàn Sàn',
     };
   };
 
@@ -67,7 +96,7 @@ export function ProfileVouchersPage() {
     <div>
       {/* 1. Header */}
       <div className="flex items-center justify-between pb-3">
-        <h1 className="text-xl font-bold text-gray-900">{t('vouchers.title')}</h1>
+        <h1 className="text-foreground text-xl font-bold">{t('vouchers.title')}</h1>
         <button
           type="button"
           onClick={() => {
@@ -76,14 +105,14 @@ export function ProfileVouchersPage() {
               message: 'Mã voucher được tự động áp dụng tại giỏ hàng khi đạt giá trị tối thiểu',
             });
           }}
-          className="text-sm text-gray-500 transition-colors hover:underline"
+          className="text-muted-foreground text-sm transition-colors hover:underline"
         >
           {t('vouchers.learnMore')}
         </button>
       </div>
 
       {/* 2. Voucher Input Box */}
-      <div className="my-4 bg-[#F8F9FA] p-3">
+      <div className="bg-muted/20 my-4 rounded-xl p-3.5">
         <form onSubmit={handleSaveCode} className="flex gap-3">
           <input
             type="text"
@@ -92,12 +121,12 @@ export function ProfileVouchersPage() {
               setVoucherCodeInput(e.target.value.toUpperCase());
             }}
             placeholder={t('vouchers.inputPlaceholder')}
-            className="flex-1 rounded-sm border border-gray-200 bg-white px-4 py-2 text-sm uppercase text-gray-900 outline-none placeholder:text-gray-400 focus:border-gray-300"
+            className="border-border/80 text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 flex-1 rounded-lg border bg-white px-4 py-2 text-sm uppercase outline-none transition-all focus:ring-1"
           />
           <button
             type="submit"
             disabled={!voucherCodeInput.trim()}
-            className="rounded-sm bg-gray-300 px-6 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-400 disabled:opacity-50"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground rounded-lg px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50"
           >
             {t('vouchers.saveBtn')}
           </button>
@@ -105,19 +134,19 @@ export function ProfileVouchersPage() {
       </div>
 
       {/* 3. Tabs */}
-      <div className="flex border-b border-gray-200">
+      <div className="border-border/60 flex border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => {
-              setActiveTab(tab.key);
+              handleTabChange(tab.key);
             }}
             className={cn(
-              'mr-8 border-b-2 py-3 text-sm font-medium transition-colors',
+              'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
-                ? 'border-[#1E4D2B] text-[#1E4D2B]'
-                : 'border-transparent text-gray-600 hover:text-gray-900',
+                ? 'border-primary text-primary font-semibold'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
             {tab.label}
@@ -128,10 +157,12 @@ export function ProfileVouchersPage() {
       {/* 4. Voucher Tickets Grid */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E4D2B] border-t-transparent" />
+          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
         </div>
       ) : vouchers.length === 0 ? (
-        <div className="py-16 text-center text-sm text-gray-500">{t('vouchers.noVouchers')}</div>
+        <div className="text-muted-foreground py-16 text-center text-sm">
+          {t('vouchers.noVouchers')}
+        </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {vouchers.map((v) => {
@@ -141,47 +172,72 @@ export function ProfileVouchersPage() {
             return (
               <div
                 key={v.id}
-                className="flex items-stretch overflow-hidden rounded-sm border border-gray-200 bg-white"
+                className="border-border/70 shadow-2xs hover:border-border-strong hover:shadow-xs relative flex items-stretch overflow-hidden rounded-xl border bg-white transition-all"
               >
                 {/* Left Ticket Stub */}
                 <div
                   className={cn(
-                    'flex w-28 shrink-0 flex-col items-center justify-center p-3 text-center text-white',
+                    'relative flex w-28 shrink-0 select-none flex-col items-center justify-center p-3 text-center text-white sm:w-32',
                     theme.bg,
                   )}
                 >
-                  {theme.icon}
-                  <span className="mt-1 line-clamp-2 px-1 text-[11px] font-bold leading-tight">
+                  <div className="backdrop-blur-xs shadow-xs flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+                    {theme.icon}
+                  </div>
+                  <span className="drop-shadow-xs mt-2 line-clamp-2 px-1 text-xs font-bold leading-tight">
                     {theme.tag}
                   </span>
+                  {theme.subtag && (
+                    <span className="mt-0.5 text-[10px] font-medium text-white/90">
+                      {theme.subtag}
+                    </span>
+                  )}
+
+                  {/* Dashed ticket separator line */}
+                  <div className="absolute bottom-0 right-0 top-0 border-r-2 border-dashed border-white/40" />
+
+                  {/* Top & bottom circular ticket notches */}
+                  <div className="border-border/60 absolute -right-2 -top-2 h-4 w-4 rounded-full border bg-white" />
+                  <div className="border-border/60 absolute -bottom-2 -right-2 h-4 w-4 rounded-full border bg-white" />
                 </div>
 
                 {/* Ticket Details */}
                 <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="line-clamp-1 text-sm font-bold text-gray-900">{v.title}</h3>
-                      <span className="rounded border border-emerald-600 px-1.5 py-0.5 text-[10px] text-emerald-600">
-                        {t('vouchers.limitedQuantity')}
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-foreground line-clamp-1 text-sm font-bold">{v.title}</h3>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                          v.isExpiringSoon
+                            ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                            : 'border-primary/40 bg-primary-light text-primary',
+                        )}
+                      >
+                        {v.badgeLabel ?? t('vouchers.limitedQuantity')}
                       </span>
                     </div>
                     {v.description && (
-                      <p className="mt-1 line-clamp-1 text-xs text-gray-500">{v.description}</p>
+                      <p className="text-muted-foreground mt-1 line-clamp-1 text-xs">
+                        {v.description}
+                      </p>
                     )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2">
-                    <span className="text-xs text-gray-400">
+                    <span className="text-muted-foreground text-xs">
                       {v.isExpiringSoon ? (
-                        <span className="text-red-500">Sắp hết hạn: {v.expiresAt}</span>
+                        <span className="text-destructive font-medium">
+                          Sắp hết hạn: {formatVoucherExpiry(v.expiresAt)}
+                        </span>
                       ) : (
-                        <span>Có hiệu lực đến {v.expiresAt}</span>
+                        <span>Có hiệu lực đến {formatVoucherExpiry(v.expiresAt)}</span>
                       )}
                     </span>
 
                     <Link
                       to={destinationUrl}
-                      className="rounded-sm bg-[#1E4D2B] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#166534]"
+                      className="bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors active:scale-95"
                     >
                       {t('vouchers.useNow')}
                     </Link>

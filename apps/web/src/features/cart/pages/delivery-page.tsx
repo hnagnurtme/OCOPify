@@ -1,27 +1,38 @@
 import { ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { useCart } from '@/features/cart/api';
 import {
   CartSkeleton,
   DeliveryOrderSummaryCard,
   DeliveryRecipientCard,
-  PAYMENT_METHOD_OPTIONS,
   PaymentMethodsCard,
   type PaymentMethodId,
 } from '@/features/cart/components';
+import {
+  StockReservationExplainer,
+  usePlaceOrder,
+  VietQrPaymentModal,
+  type OrderDetailResponse,
+} from '@/features/checkout';
 import { StorefrontFooter, StorefrontHeader } from '@/features/home';
 import { useToast } from '@/shared/ui';
 
 export function DeliveryPage() {
   const { t } = useTranslation('cart');
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const { data: cart, isLoading, isError, error, refetch } = useCart();
 
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethodId>('VIETQR');
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+
+  const [createdOrder, setCreatedOrder] = useState<OrderDetailResponse | null>(null);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+
+  const placeOrderMutation = usePlaceOrder();
 
   const handleConfirmPayment = () => {
     if (!cart || cart.selectedItemCount === 0 || !cart.summary.canCheckout) {
@@ -41,23 +52,67 @@ export function DeliveryPage() {
       return;
     }
 
-    const selectedOption =
-      PAYMENT_METHOD_OPTIONS.find((opt) => opt.id === selectedMethod) ?? PAYMENT_METHOD_OPTIONS[0];
+    const backendPaymentMethod = (() => {
+      switch (selectedMethod) {
+        case 'COD':
+          return 'COD';
+        case 'ZALOPAY':
+          return 'ZALOPAY';
+        case 'VNPAY':
+        case 'NAPAS_ATM':
+        case 'INTERNATIONAL_CARD':
+          return 'VNPAY';
+        case 'VIETQR':
+        default:
+          return 'VIETQR';
+      }
+    })();
 
-    showToast({
-      type: 'success',
-      message: t('delivery.orderSummary.confirmSuccess', {
-        method: selectedOption ? t(selectedOption.titleKey) : selectedMethod,
-      }),
-    });
+    placeOrderMutation.mutate(
+      {
+        addressId: cart.deliveryAddress.id,
+        paymentMethod: backendPaymentMethod,
+        idempotencyKey: crypto.randomUUID(),
+      },
+      {
+        onSuccess: (orderDetail) => {
+          showToast({
+            type: 'success',
+            message: 'Tạo đơn hàng thành công! Đang giữ tồn kho trong 15 phút.',
+          });
+
+          const nextAction = orderDetail.activePayment?.nextAction;
+          if (nextAction?.type === 'REDIRECT' && nextAction.redirectUrl) {
+            const gatewayName = backendPaymentMethod === 'ZALOPAY' ? 'ZaloPay' : 'VNPay';
+            showToast({
+              type: 'info',
+              message: `Đang chuyển hướng sang cổng thanh toán ${gatewayName}...`,
+            });
+            window.location.assign(nextAction.redirectUrl);
+            return;
+          }
+
+          if (backendPaymentMethod === 'VIETQR' && orderDetail.activePayment) {
+            setCreatedOrder(orderDetail);
+            setIsQrModalOpen(true);
+          } else {
+            void navigate(`/orders/${orderDetail.orderCode}`);
+          }
+        },
+        onError: (err) => {
+          showToast({
+            type: 'error',
+            message: err.message || 'Không thể tiến hành đặt hàng lúc này.',
+          });
+        },
+      },
+    );
   };
 
   return (
     <div className="bg-background flex min-h-screen flex-col">
-      {/* 1. Global Storefront Header */}
       <StorefrontHeader />
 
-      {/* 2. Main Delivery & Payment Content */}
       <main className="max-w-storefront mx-auto w-full flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {isLoading ? (
           <CartSkeleton />
@@ -97,17 +152,18 @@ export function DeliveryPage() {
             </Link>
           </div>
         ) : (
-          /* 2-Column Layout matching Figma 11:683 */
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-            {/* Left Column: Payment Methods (8 cols on desktop) */}
-            <div className="lg:col-span-8">
+            {/* Cột trái: Phương thức thanh toán (8 cột) */}
+            <div className="space-y-6 lg:col-span-8">
               <PaymentMethodsCard
                 selectedMethod={selectedMethod}
                 onSelectMethod={setSelectedMethod}
+                isCodEligible={cart.summary.isCodEligible}
+                codIneligibilityReason={cart.summary.codIneligibilityReason}
               />
             </div>
 
-            {/* Right Column: Order Summary + Delivery Address (4 cols on desktop) */}
+            {/* Cột phải: Tóm tắt đơn hàng, Thẻ giữ kho & Địa chỉ (4 cột) */}
             <div className="space-y-4 lg:col-span-4">
               <DeliveryOrderSummaryCard
                 vendorGroups={cart.vendorGroups}
@@ -115,6 +171,8 @@ export function DeliveryPage() {
                 selectedItemCount={cart.selectedItemCount}
                 onConfirmPayment={handleConfirmPayment}
               />
+
+              <StockReservationExplainer />
 
               <DeliveryRecipientCard
                 deliveryAddress={cart.deliveryAddress}
@@ -131,7 +189,22 @@ export function DeliveryPage() {
         )}
       </main>
 
-      {/* 3. Global Storefront Footer */}
+      {/* Modal quét mã QR sau khi đặt hàng */}
+      {createdOrder?.activePayment && (
+        <VietQrPaymentModal
+          isOpen={isQrModalOpen}
+          onClose={() => {
+            setIsQrModalOpen(false);
+            void navigate(`/orders/${createdOrder.orderCode}`);
+          }}
+          orderCode={createdOrder.orderCode}
+          activePayment={createdOrder.activePayment}
+          onPaymentSuccess={() => {
+            void navigate(`/orders/${createdOrder.orderCode}`);
+          }}
+        />
+      )}
+
       <StorefrontFooter />
     </div>
   );

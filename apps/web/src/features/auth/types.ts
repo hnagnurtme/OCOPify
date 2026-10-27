@@ -47,6 +47,8 @@ export interface RegisterFormValues {
   phoneNumber?: string | undefined;
   email: string;
   password: string;
+  /** Checked in the browser only; `RegisterDto` does not carry it. */
+  confirmPassword: string;
   agreeTerms: boolean;
 }
 

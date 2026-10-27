@@ -28,7 +28,9 @@ export class WizardPage {
   /** The URL carries the step, and the chain shows the same one. */
   async expectStep(step: number, label: string): Promise<void> {
     await expect(this.page).toHaveURL(new RegExp(`[?&]step=${String(step)}(\\b|$)`));
-    await expect(this.currentTab()).toHaveText(label);
+    // The accessible name, not the text: the number in the node is
+    // `aria-hidden` decoration, and the label is what the tab is called.
+    await expect(this.currentTab()).toHaveAccessibleName(label);
   }
 
   async reload(): Promise<void> {

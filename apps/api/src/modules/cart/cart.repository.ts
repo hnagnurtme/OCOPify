@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
@@ -76,6 +76,7 @@ export class CartRepository {
         variantIsActive: schema.productVariants.isActive,
         variantDeletedAt: schema.productVariants.deletedAt,
         variantAttributes: schema.productVariants.attributes,
+        shelfLifeDays: schema.productVariants.shelfLifeDays,
         vendorId: schema.vendors.id,
         vendorName: schema.vendors.name,
         vendorSlug: schema.vendors.slug,
@@ -119,7 +120,7 @@ export class CartRepository {
         ),
       )
       .where(eq(schema.cartItems.cartId, cartId))
-      .orderBy(asc(schema.cartItems.createdAt));
+      .orderBy(desc(schema.cartItems.createdAt));
 
     return rows.map((r) => ({
       ...r,

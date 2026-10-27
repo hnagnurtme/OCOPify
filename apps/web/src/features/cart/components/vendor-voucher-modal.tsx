@@ -1,5 +1,6 @@
 import { Check, Info, Search, Store, Tag, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useApplyVendorVoucher, useVendorVouchers } from '@/features/cart/api';
@@ -97,13 +98,13 @@ export function VendorVoucherModal({
     handleApplyCode(inputCode);
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="backdrop-blur-xs fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4"
     >
       <div className="rounded-overlay shadow-overlay relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden bg-white">
         {/* Header */}
@@ -214,7 +215,8 @@ export function VendorVoucherModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

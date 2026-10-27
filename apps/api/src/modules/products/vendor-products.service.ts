@@ -4,6 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { defineAbilityFor, type PaginationMeta } from '@repo/shared-types';
 
 import type { AuthContext } from '@/common/index.js';
+import { CacheService } from '@/core/cache/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import {
@@ -31,6 +32,7 @@ import {
 } from './errors/product.errors.js';
 import { readProductDetail } from './product-detail.reader.js';
 import {
+  buildPublicImage,
   toAdminProductVariant,
   toVendorProductCertification,
   toVendorProductSummary,
@@ -38,6 +40,7 @@ import {
   type AdminProductVariant,
   type ProductEntity,
   type ProductVariantEntity,
+  type PublicImage,
   type VendorCatalogStats,
   type VendorProductCertification,
   type VendorProductSummary,
@@ -105,7 +108,24 @@ export class VendorProductsService {
     @Inject(ProductsRepository) private readonly repo: ProductsRepository,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider,
+    @Inject(CacheService) private readonly cache: CacheService,
   ) {}
+
+  /**
+   * A vendor write, followed by retiring the cached catalog.
+   *
+   * Same contract as `ProductsService.runAsAdminThenInvalidate`: every mutating
+   * method goes through here so none can forget, and the bump lands after the
+   * commit so a concurrent reader cannot repopulate the new generation from
+   * rows that are not visible yet. `withdrawFromSale` is why this matters most
+   * — a shop pulling a product has to see it leave the storefront, not wait out
+   * a TTL.
+   */
+  private async runInRequestContextThenInvalidate<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const result = await this.txManager.runInRequestContext(fn);
+    await this.cache.invalidateCatalog();
+    return result;
+  }
 
   /** Gian hàng tra cứu danh sách sản phẩm của chính mình */
   async listProducts(
@@ -116,10 +136,9 @@ export class VendorProductsService {
 
     return this.txManager.runInRequestContext(async (tx) => {
       const { items, total } = await this.repo.findAllForVendor(vendorId, dto, tx);
-      const variants = await this.repo.findVariantsByProductIds(
-        items.map((row) => row.product.id),
-        tx,
-      );
+      const productIds = items.map((row) => row.product.id);
+      const variants = await this.repo.findVariantsByProductIds(productIds, tx);
+      const images = await this.repo.findPrimaryImagesByProductIds(productIds, tx);
       const stats = await this.repo.countVendorCatalogStats(vendorId, tx);
 
       const byProduct = new Map<string, ProductVariantEntity[]>();
@@ -129,8 +148,29 @@ export class VendorProductsService {
         byProduct.set(variant.productId, bucket);
       }
 
+      /* One signed URL per product, built here and not in the mapper: the
+         mapper has no storage provider, and a row without an asset keeps
+         `null` rather than an empty string. */
+      const imageByProduct = new Map<string, PublicImage | null>();
+      for (const image of images) {
+        imageByProduct.set(
+          image.productId,
+          buildPublicImage(
+            image.asset,
+            image.asset ? this.storage.getPublicUrl(image.asset.storageKey) : undefined,
+            image.altText ?? '',
+          ),
+        );
+      }
+
       return {
-        items: items.map((row) => toVendorProductSummary(row, byProduct.get(row.product.id) ?? [])),
+        items: items.map((row) =>
+          toVendorProductSummary(
+            row,
+            byProduct.get(row.product.id) ?? [],
+            imageByProduct.get(row.product.id) ?? null,
+          ),
+        ),
         meta: {
           page: dto.page,
           limit: dto.limit,
@@ -156,7 +196,7 @@ export class VendorProductsService {
   async createProduct(dto: CreateProductDto, user: AuthContext): Promise<AdminProductDetail> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       /*
        * In vendor mode this only sees the shop's own products, so a slug taken
        * by another cooperative is caught by `uq_products_slug` instead and
@@ -195,7 +235,7 @@ export class VendorProductsService {
   ): Promise<AdminProductDetail> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       await this.repo.lockProduct(id, tx);
       const current = await this.readOwnProduct(id, vendorId, user, tx);
 
@@ -229,7 +269,7 @@ export class VendorProductsService {
   ): Promise<AdminProductDetail> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       await this.repo.lockProduct(productId, tx);
       await this.readOwnProduct(productId, vendorId, user, tx);
 
@@ -253,7 +293,7 @@ export class VendorProductsService {
   ): Promise<AdminProductDetail> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       const variant = await this.readOwnVariant(variantId, vendorId, tx);
       const product = await this.readOwnProduct(variant.productId, vendorId, user, tx);
 
@@ -293,7 +333,7 @@ export class VendorProductsService {
   ): Promise<AdminProductVariant> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       const variant = await this.readOwnVariant(variantId, vendorId, tx);
       await this.readOwnProduct(variant.productId, vendorId, user, tx);
 
@@ -319,7 +359,7 @@ export class VendorProductsService {
   async archiveVariant(variantId: string, user: AuthContext): Promise<void> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       const variant = await this.readOwnVariant(variantId, vendorId, tx);
       await this.repo.lockProduct(variant.productId, tx);
       const product = await this.readOwnProduct(variant.productId, vendorId, user, tx);
@@ -352,7 +392,7 @@ export class VendorProductsService {
   async submitForReview(id: string, user: AuthContext): Promise<AdminProductDetail> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       await this.repo.lockProduct(id, tx);
       const current = await this.readOwnProduct(id, vendorId, user, tx);
 
@@ -384,7 +424,7 @@ export class VendorProductsService {
   async withdrawFromSale(id: string, user: AuthContext): Promise<AdminProductDetail> {
     const vendorId = this.requireVendorId(user);
 
-    return this.txManager.runInRequestContext(async (tx) => {
+    return this.runInRequestContextThenInvalidate(async (tx) => {
       await this.repo.lockProduct(id, tx);
       const current = await this.readOwnProduct(id, vendorId, user, tx);
 

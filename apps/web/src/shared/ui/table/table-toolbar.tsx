@@ -81,7 +81,12 @@ export function TableToolbar({
           />
         </div>
       )}
-      {filters}
+      {filters === undefined ? null : (
+        /* The filters keep a width of their own: a `Select` renders a `w-full`
+           wrapper, and as a direct flex child that wrapper takes the whole row
+           and squeezes the search box to nothing. */
+        <div className="flex shrink-0 flex-wrap items-center gap-2 [&>*]:w-44">{filters}</div>
+      )}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {columnsControl}
         {onReload === undefined ? null : (

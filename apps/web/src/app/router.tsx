@@ -22,6 +22,10 @@ const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
 );
 
+const SearchResultsPage = lazy(() =>
+  import('@/features/catalog').then((module) => ({ default: module.SearchResultsPage })),
+);
+
 const LoginPage = lazy(() =>
   import('@/features/auth').then((module) => ({ default: module.LoginPage })),
 );
@@ -36,6 +40,12 @@ const StatusPage = lazy(() =>
 
 const ProductDetailPage = lazy(() =>
   import('@/features/products').then((module) => ({ default: module.ProductDetailPage })),
+);
+
+const VendorApplyPage = lazy(() =>
+  import('@/features/vendor-onboarding').then((module) => ({
+    default: module.VendorApplyPage,
+  })),
 );
 
 const ApplicationStatusPage = lazy(() =>
@@ -53,6 +63,66 @@ const VendorDashboardPage = lazy(() =>
 const VendorProductsPage = lazy(() =>
   import('@/features/vendor-catalog').then((module) => ({
     default: module.VendorProductsPage,
+  })),
+);
+
+const VendorProductDetailPage = lazy(() =>
+  import('@/features/vendor-catalog').then((module) => ({
+    default: module.VendorProductDetailPage,
+  })),
+);
+
+const VendorProductFormPage = lazy(() =>
+  import('@/features/vendor-catalog').then((module) => ({
+    default: module.VendorProductFormPage,
+  })),
+);
+
+const VendorPromotionsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorPromotionsPage,
+  })),
+);
+
+const VendorReviewsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorReviewsPage,
+  })),
+);
+
+const VendorSettingsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorSettingsPage,
+  })),
+);
+
+const VendorCertificationsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.VendorCertificationsPage,
+  })),
+);
+
+const VendorOrdersPage = lazy(() =>
+  import('@/features/vendor-orders').then((module) => ({
+    default: module.VendorOrdersPage,
+  })),
+);
+
+const VendorOrderDetailPage = lazy(() =>
+  import('@/features/vendor-orders').then((module) => ({
+    default: module.VendorOrderDetailPage,
+  })),
+);
+
+const VendorFinancePage = lazy(() =>
+  import('@/features/vendor-finance').then((module) => ({
+    default: module.VendorFinancePage,
+  })),
+);
+
+const AdminVendorCertificationsPage = lazy(() =>
+  import('@/features/vendor-ops').then((module) => ({
+    default: module.AdminVendorCertificationsPage,
   })),
 );
 
@@ -90,6 +160,10 @@ const DeliveryPage = lazy(() =>
   import('@/features/cart').then((module) => ({ default: module.DeliveryPage })),
 );
 
+const OrderTrackingPage = lazy(() =>
+  import('@/features/checkout').then((module) => ({ default: module.OrderTrackingPage })),
+);
+
 const UserProfileLayout = lazy(() =>
   import('@/features/profile').then((module) => ({ default: module.UserProfileLayout })),
 );
@@ -122,6 +196,12 @@ const ProfileVouchersPage = lazy(() =>
   import('@/features/profile').then((module) => ({ default: module.ProfileVouchersPage })),
 );
 
+const ShipperSimulatorPage = lazy(() =>
+  import('@/features/logistics').then((module) => ({
+    default: module.ShipperSimulatorPage,
+  })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
@@ -129,9 +209,19 @@ export function AppRouter() {
         <Routes>
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/catalog" element={<SearchResultsPage />} />
+          <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<DeliveryPage />} />
           <Route path="/delivery" element={<DeliveryPage />} />
+          <Route
+            path="/orders/:orderCode"
+            element={
+              <RouteGuard>
+                <OrderTrackingPage />
+              </RouteGuard>
+            }
+          />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/vendors/:slug" element={<VendorDetailPage />} />
           <Route
@@ -141,6 +231,7 @@ export function AppRouter() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />
+          <Route path="/dev/shipper-simulator" element={<ShipperSimulatorPage />} />
 
           {/* User Profile, protected by RouteGuard and UserProfileLayout */}
           <Route
@@ -173,6 +264,7 @@ export function AppRouter() {
               </RouteGuard>
             }
           >
+            <Route path="/vendor/apply" element={<VendorApplyPage />} />
             <Route path="/vendor/apply/status" element={<ApplicationStatusPage />} />
           </Route>
 
@@ -197,6 +289,34 @@ export function AppRouter() {
               in this file (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
             */}
             <Route path="/vendor/products" element={<VendorProductsPage />} />
+            {/* "Đăng sản phẩm mới" is a page of its own, Figma `737:29934`:
+                a back link, its own title strip and an action card at the foot
+                are a destination, not an overlay (DR-0030). */}
+            <Route path="/vendor/products/new" element={<VendorProductFormPage />} />
+            <Route path="/vendor/products/:productId/edit" element={<VendorProductFormPage />} />
+            {/* "Xem chi tiết" is a page, not a side panel: the variants, the
+                certificates and the album never fit a 480px column, and the
+                row keeps the same shape as the edit screen (DR-0031). The
+                `:productId` route sits after `/new` so the literal wins. */}
+            <Route path="/vendor/products/:productId" element={<VendorProductDetailPage />} />
+            {/* Wave five: the shop's order desk (plan/08 §4.1, DR-0037). The
+                detail route is a page of its own rather than a panel, for the
+                reason DR-0031 gives for the product detail screen. */}
+            <Route path="/vendor/orders" element={<VendorOrdersPage />} />
+            <Route path="/vendor/orders/:subOrderCode" element={<VendorOrderDetailPage />} />
+            {/* "Doanh số & Đối soát", read-only (plan/08 §4.2, DR-0038). The
+                sidebar row is gated on `manage Payout`, which only OWNER
+                holds, and the page's endpoints refuse anybody else. */}
+            <Route path="/vendor/finance" element={<VendorFinancePage />} />
+            {/* Wave four: the shop's self-serve surface (plan/06, plan/07). */}
+            <Route path="/vendor/promotions" element={<VendorPromotionsPage />} />
+            <Route path="/vendor/reviews" element={<VendorReviewsPage />} />
+            <Route path="/vendor/certifications" element={<VendorCertificationsPage />} />
+            <Route path="/vendor/settings" element={<VendorSettingsPage />} />
+            <Route
+              path="/admin/vendor-certifications"
+              element={<AdminVendorCertificationsPage />}
+            />
             {/* The platform's half of the catalogue: a different surface, a
                 different set of endpoints and a different rule about who may
                 publish (DR-0016). */}

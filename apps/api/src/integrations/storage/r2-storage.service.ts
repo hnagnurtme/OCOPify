@@ -39,6 +39,17 @@ function isAwsNotFoundError(error: unknown): boolean {
   return false;
 }
 
+/** Keys under this prefix are vendor application documents (DR-0023). */
+export const PRIVATE_DOCUMENT_PREFIX = 'vendor-applications/';
+
+/**
+ * Scans of food-safety and OCOP certificates a cooperative uploads. Same
+ * reasoning as `vendor-applications/`: these are an organisation's legal
+ * papers, so they live in the private bucket and are only ever read through a
+ * signed URL (DR-0023, DR-0025 Q27).
+ */
+export const VENDOR_CERTIFICATION_PREFIX = 'vendor-certifications/';
+
 @Injectable()
 export class R2StorageService implements StorageProvider {
   private readonly logger = new Logger(R2StorageService.name);
@@ -71,6 +82,16 @@ export class R2StorageService implements StorageProvider {
       region: 'auto',
       endpoint: override ?? `https://${accountId ?? 'placeholder'}.r2.cloudflarestorage.com`,
       /*
+       * From v3.729 the SDK computes a CRC32 for every upload by default. A
+       * presigned PUT has no body at signing time, so it hashes an empty one
+       * and hangs `x-amz-checksum-crc32=AAAAAA==` off the URL. R2 ignores it —
+       * it is a query parameter, not one of the signed headers — so uploads
+       * work either way, but the parameter describes a body nobody sent and
+       * has already cost one debugging session. Emit a checksum only where an
+       * API requires one.
+       */
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      /*
        * MinIO serves `host/bucket/key`; R2 serves `bucket.host/key`. Without
        * this, a signed URL against MinIO resolves a bucket subdomain that has
        * no DNS entry and the upload fails with NoSuchBucket.
@@ -101,6 +122,32 @@ export class R2StorageService implements StorageProvider {
         'Storage credentials are not fully configured: set R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and either R2_ACCOUNT_ID or R2_ENDPOINT.',
       );
     }
+  }
+
+  /**
+   * Which bucket holds a key. Vendor application documents — ID cards, business
+   * licences, OCOP decisions — go to the private bucket by their prefix, in all
+   * four operations, so no caller has to remember to ask for it (DR-0023).
+   */
+  private bucketFor(storageKey: string): string {
+    if (storageKey.startsWith('media/private/')) return this.mediaBuckets().privateBucket;
+    if (storageKey.startsWith(PRIVATE_DOCUMENT_PREFIX)) return this.privateDocumentBucket();
+    if (storageKey.startsWith(VENDOR_CERTIFICATION_PREFIX)) return this.privateDocumentBucket();
+    return this.bucketName;
+  }
+
+  /*
+   * Fails rather than falling back: falling back to the shared bucket, which
+   * serves objects without a signature, is the leak this exists to stop.
+   */
+  private privateDocumentBucket(): string {
+    const { mediaPrivateBucketName } = this.config.storage;
+    if (!mediaPrivateBucketName || mediaPrivateBucketName === this.bucketName) {
+      throw new Error(
+        'R2_MEDIA_PRIVATE_BUCKET_NAME must name a private bucket distinct from R2_BUCKET_NAME before vendor documents can be stored.',
+      );
+    }
+    return mediaPrivateBucketName;
   }
 
   private mediaBuckets(): { privateBucket: string; publicBucket: string } {
@@ -206,7 +253,7 @@ export class R2StorageService implements StorageProvider {
     }
 
     const command = new PutObjectCommand({
-      Bucket: this.bucketName,
+      Bucket: this.bucketFor(storageKey),
       Key: storageKey,
       ContentType: options.mimeType,
       Metadata: {
@@ -232,9 +279,7 @@ export class R2StorageService implements StorageProvider {
   async generateSignedDownloadUrl(storageKey: string, expiresInSeconds = 900): Promise<string> {
     this.ensureConfigured();
     const command = new GetObjectCommand({
-      Bucket: storageKey.startsWith('media/private/')
-        ? this.mediaBuckets().privateBucket
-        : this.bucketName,
+      Bucket: this.bucketFor(storageKey),
       Key: storageKey,
     });
 
@@ -258,7 +303,7 @@ export class R2StorageService implements StorageProvider {
     try {
       await this.s3Client.send(
         new HeadObjectCommand({
-          Bucket: this.bucketName,
+          Bucket: this.bucketFor(storageKey),
           Key: storageKey,
         }),
       );
@@ -278,7 +323,7 @@ export class R2StorageService implements StorageProvider {
     this.ensureConfigured();
     await this.s3Client.send(
       new DeleteObjectCommand({
-        Bucket: this.bucketName,
+        Bucket: this.bucketFor(storageKey),
         Key: storageKey,
       }),
     );

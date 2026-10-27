@@ -22,10 +22,10 @@ export function DeleteBankModal({
   if (!isOpen) return null;
 
   return (
-    <div className="backdrop-blur-xs fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="border-border w-full max-w-md rounded-2xl border bg-white p-6 shadow-2xl sm:p-7">
-        <h2 className="text-base font-bold text-gray-900">{t('banks.modalDeleteBankTitle')}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-gray-600">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="border-border/80 w-full max-w-md rounded-xl border bg-white p-6 shadow-xl sm:p-7">
+        <h2 className="text-foreground text-base font-bold">{t('banks.modalDeleteBankTitle')}</h2>
+        <p className="text-foreground-secondary mt-3 text-sm leading-relaxed">
           {t('banks.modalDeleteBankConfirm', { bank: title, last4 })}
         </p>
 
@@ -33,7 +33,7 @@ export function DeleteBankModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-gray-300 px-6 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border px-6 py-2.5 text-sm font-medium transition-colors"
           >
             {t('banks.cancel')}
           </button>
@@ -41,7 +41,7 @@ export function DeleteBankModal({
             type="button"
             disabled={isPending}
             onClick={onConfirm}
-            className="rounded-md bg-[#DC2626] px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-lg px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
           >
             {isPending ? '...' : t('banks.confirmDelete')}
           </button>

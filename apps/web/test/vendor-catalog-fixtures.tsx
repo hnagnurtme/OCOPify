@@ -36,6 +36,12 @@ export interface ProductFixture {
   status: string;
   defaultVariant: VariantFixture | null;
   ocopStarRating: number | null;
+  /** The album's first picture, `null` for a product with no photo yet. */
+  primaryImageUrl: string | null;
+  /** The detail album; empty for a product whose photos are not uploaded. */
+  imageUrls: readonly string[];
+  /** The scan behind the current certificate; `undefined` means no certificate. */
+  certificateUrl?: string | null;
 }
 
 export function makeVariant(overrides: Partial<VariantFixture> = {}): VariantFixture {
@@ -60,6 +66,8 @@ export function makeProduct(overrides: Partial<ProductFixture> = {}): ProductFix
     status: 'PUBLISHED',
     defaultVariant: makeVariant(),
     ocopStarRating: 5,
+    primaryImageUrl: null,
+    imageUrls: [],
     ...overrides,
   };
 }
@@ -97,6 +105,10 @@ export function listEnvelope(products: readonly ProductFixture[]): Record<string
       variantCount: product.defaultVariant === null ? 0 : 1,
       defaultVariant:
         product.defaultVariant === null ? null : variantPayload(product.defaultVariant),
+      primaryImage:
+        product.primaryImageUrl === null
+          ? null
+          : { url: product.primaryImageUrl, altText: '', width: 800, height: 800 },
       publishedAt: product.status === 'PUBLISHED' ? '2026-09-01T00:00:00.000Z' : null,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-10-01T00:00:00.000Z',
@@ -130,8 +142,33 @@ export function detailEnvelope(product: ProductFixture): Record<string, unknown>
       category: { id: 'category-1', name: 'Trà', slug: 'tra' },
       originProvince: { id: 'province-1', code: '15', name: 'Yên Bái' },
       variants: product.defaultVariant === null ? [] : [variantPayload(product.defaultVariant)],
-      images: [],
-      certifications: [],
+      images: product.imageUrls.map((url, index) => ({
+        id: `image-${String(index + 1)}`,
+        assetId: `asset-${String(index + 1)}`,
+        altText: null,
+        sortOrder: index,
+        image: { url, altText: product.name, width: 800, height: 800 },
+      })),
+      certifications:
+        product.certificateUrl === undefined
+          ? []
+          : [
+              {
+                id: 'certification-1',
+                starRating: 5,
+                certificateNumber: '148/QĐ-UBND',
+                issuingAuthority: 'UBND tỉnh Yên Bái',
+                issuedAt: '2025-06-15T00:00:00.000Z',
+                expiresAt: '2099-06-15T00:00:00.000Z',
+                documentAssetId: 'asset-cert',
+                documentUrl: product.certificateUrl,
+                status: 'VERIFIED',
+                isCurrent: true,
+                verifiedByUserId: null,
+                verifiedAt: '2025-07-01T00:00:00.000Z',
+                createdAt: '2025-06-15T00:00:00.000Z',
+              },
+            ],
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-10-01T00:00:00.000Z',
     },
@@ -164,10 +201,15 @@ export function problemJson(status: number, detail: string): Response {
   );
 }
 
-/** Prints the current search string, so a test can read the URL it wrote. */
+/** Prints the current location, so a test can read the URL it wrote. */
 export function LocationProbe(): ReactElement {
   const location = useLocation();
-  return <output data-testid="search">{location.search}</output>;
+  return (
+    <>
+      <output data-testid="search">{location.search}</output>
+      <output data-testid="pathname">{location.pathname}</output>
+    </>
+  );
 }
 
 export function signInAsVendorOwner(): void {

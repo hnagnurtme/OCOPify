@@ -1,10 +1,15 @@
 import {
+  BadgeCheck,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
+  Landmark,
+  MessageSquareHeart,
   Package,
+  ShieldCheck,
   ShoppingBag,
   Store,
+  Tag,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -101,6 +106,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     requiresActiveVendor: true,
   },
   {
+    path: '/vendor/orders',
+    labelKey: 'vendorOrders',
+    icon: ShoppingBag,
+    // Daily work of the shop, so every ACTIVE member holds it, STAFF included.
+    can: { action: 'manage', subject: 'Order' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
     path: '/vendor/products',
     labelKey: 'vendorProducts',
     icon: Package,
@@ -110,18 +125,66 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     requiresActiveVendor: true,
   },
   {
-    path: '/vendor/orders',
-    labelKey: 'vendorOrders',
-    icon: ShoppingBag,
-    can: { action: 'manage', subject: 'Order' },
+    path: '/vendor/finance',
+    labelKey: 'vendorFinance',
+    icon: Landmark,
     /*
-     * Off, alone among the four unbuilt rows: there is no `orders` module in
-     * `apps/api/src/modules/` and no lane that covers one, so this is the only
-     * entry with nothing behind it to build. The entry stays in the registry so
-     * `guardFor` keeps answering for the path, and turning it back on is one
-     * line (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
+     * `manage Payout` is held by OWNER alone (`ability.ts:88-90`), and the
+     * type-level check is enough here precisely because nobody else holds the
+     * ability at all — unlike `manage Product`, which every member holds and
+     * whose `{ vendorId }` condition CASL would drop (DR-0018, DR-0038).
      */
-    inSidebar: false,
+    can: { action: 'manage', subject: 'Payout' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+
+  {
+    path: '/vendor/promotions',
+    labelKey: 'vendorPromotions',
+    icon: Tag,
+    /*
+     * `update Vendor`, the ability `ability.ts:84-86` gives to OWNER and ADMIN
+     * only: a voucher commits the cooperative's money, so it sits with the
+     * shop record rather than with daily product work (DR-0024 Q21).
+     */
+    can: { action: 'update', subject: 'Vendor' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/reviews',
+    labelKey: 'vendorReviews',
+    icon: MessageSquareHeart,
+    // Answering a customer is daily work, so STAFF holds it too.
+    can: { action: 'manage', subject: 'Product' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/certifications',
+    labelKey: 'vendorCertifications',
+    icon: BadgeCheck,
+    can: { action: 'update', subject: 'Vendor' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/settings',
+    labelKey: 'vendorSettings',
+    icon: Store,
+    /*
+     * `read Vendor` is held by every signed-in shopper — that is how the
+     * storefront works — so `requiresActiveVendor` is what actually keeps this
+     * row out of a customer's sidebar. Asking `update Vendor` instead would
+     * hide the page from STAFF, who have to be able to look the hotline up.
+     */
+    can: { action: 'read', subject: 'Vendor' },
+    inSidebar: true,
     group: 'vendor',
     requiresActiveVendor: true,
   },
@@ -165,6 +228,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'adminUsers',
     icon: Users,
     can: { action: 'manage', subject: 'User' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/vendor-certifications',
+    labelKey: 'adminCertifications',
+    icon: ShieldCheck,
+    // `manage all`: the platform's queue over every cooperative's papers, and
+    // the one question only PLATFORM_ADMIN answers yes to (DR-0018).
+    can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
   },

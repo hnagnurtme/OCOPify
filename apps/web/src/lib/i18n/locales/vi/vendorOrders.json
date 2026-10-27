@@ -1,0 +1,186 @@
+{
+  "common": {
+    "loadFailed": "Không tải được dữ liệu. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "none": "Chưa có"
+  },
+  "list": {
+    "title": "Quản lý đơn hàng",
+    "subtitle": "Xác nhận, đóng gói và bàn giao các đơn hàng của gian hàng.",
+    "tabsLabel": "Lọc đơn hàng theo trạng thái",
+    "tableCaption": "Danh sách đơn hàng của gian hàng",
+    "empty": "Gian hàng chưa có đơn hàng nào.",
+    "noResults": "Không có đơn hàng nào khớp bộ lọc hiện tại.",
+    "overdue": "Quá hạn",
+    "overdueAlert_one": "Có {{count}} đơn đã quá hạn xác nhận.",
+    "overdueAlert_other": "Có {{count}} đơn đã quá hạn xác nhận.",
+    "pageSummary": "Tổng {{total}} đơn hàng",
+    "reload": "Tải lại",
+    "columns": "Cột hiển thị",
+    "columnsReset": "Khôi phục mặc định",
+    "sla": {
+      "confirmed": "Đã xác nhận",
+      "remaining": "Còn {{left}}",
+      "duration": {
+        "minutes_one": "{{count}} phút",
+        "minutes_other": "{{count}} phút",
+        "hours_one": "{{count}} giờ",
+        "hours_other": "{{count}} giờ",
+        "days_one": "{{count}} ngày",
+        "days_other": "{{count}} ngày"
+      }
+    },
+    "search": {
+      "label": "Tìm theo mã đơn",
+      "placeholder": "Nhập mã đơn hàng",
+      "clear": "Xoá từ khoá"
+    },
+    "sort": {
+      "label": "Sắp xếp theo thời gian tạo",
+      "desc": "Mới nhất trước",
+      "asc": "Cũ nhất trước"
+    }
+  },
+  "tabs": {
+    "all": "Tất cả"
+  },
+  "columns": {
+    "code": "Mã đơn",
+    "customer": "Khách hàng",
+    "quantity": "SL",
+    "total": "Tổng tiền",
+    "status": "Trạng thái",
+    "sla": "Thời hạn SLA",
+    "netEarning": "Doanh thu thuần",
+    "tracking": "Mã vận đơn",
+    "createdAt": "Ngày tạo",
+    "actions": "Thao tác"
+  },
+  "status": {
+    "PENDING_PAYMENT": "Chờ thanh toán",
+    "AWAITING_CONFIRMATION": "Chờ xác nhận",
+    "CONFIRMED": "Đã xác nhận",
+    "PACKING": "Đang đóng gói",
+    "SHIPPING": "Đang giao",
+    "DELIVERED": "Đã giao",
+    "COMPLETED": "Hoàn tất",
+    "CANCELLED": "Đã huỷ",
+    "DISPUTED": "Đang khiếu nại",
+    "RETURNED": "Đã trả hàng"
+  },
+  "shippingStatus": {
+    "READY_TO_PICK": "Chờ lấy hàng",
+    "PICKED": "Đã lấy hàng",
+    "IN_TRANSIT": "Đang trung chuyển",
+    "OUT_FOR_DELIVERY": "Đang phát hàng",
+    "DELIVERED": "Đã giao",
+    "DELIVERY_FAILED": "Phát hàng thất bại",
+    "RETURNING": "Đang hoàn hàng",
+    "RETURNED": "Đã hoàn hàng",
+    "CANCELLED": "Đã huỷ vận đơn"
+  },
+  "codStatus": {
+    "UNCOLLECTED": "Chưa thu hộ",
+    "COLLECTED": "Đã thu hộ",
+    "FAILED": "Thu hộ thất bại"
+  },
+  "actor": {
+    "BUYER": "Khách hàng",
+    "VENDOR": "Gian hàng",
+    "ADMIN": "Quản trị sàn",
+    "SYSTEM_WEBHOOK": "Hệ thống",
+    "SYSTEM_CRON": "Hệ thống"
+  },
+  "progress": {
+    "confirmation": {
+      "title": "Xác nhận đơn",
+      "hint": "Nhận đơn và giữ hàng cho khách."
+    },
+    "packing": {
+      "title": "Đóng gói",
+      "hint": "Kiểm hàng, đóng thùng và dán nhãn vận đơn."
+    },
+    "handover": {
+      "title": "Bàn giao vận chuyển",
+      "hint": "Giao kiện hàng cho đơn vị vận chuyển."
+    },
+    "delivery": {
+      "title": "Giao thành công",
+      "hint": "Đơn vị vận chuyển xác nhận đã giao tới khách."
+    },
+    "state": {
+      "done": "Đã xong",
+      "current": "Đang làm",
+      "pending": "Chưa xong"
+    }
+  },
+  "actions": {
+    "confirmation": "Xác nhận đơn",
+    "packing": "Bắt đầu đóng gói",
+    "handover": "Bàn giao vận chuyển",
+    "detail": "Chi tiết",
+    "approveCancel": "Đồng ý huỷ đơn",
+    "rejectCancel": "Từ chối huỷ đơn"
+  },
+  "toast": {
+    "confirmation": "Đã xác nhận đơn {{code}}.",
+    "packing": "Đơn {{code}} đã chuyển sang đóng gói.",
+    "handover": "Đã bàn giao đơn {{code}} cho đơn vị vận chuyển.",
+    "cancelApproved": "Đã đồng ý huỷ đơn {{code}}.",
+    "cancelRejected": "Đã từ chối yêu cầu huỷ đơn {{code}}.",
+    "failed": "Không thực hiện được thao tác. Vui lòng thử lại."
+  },
+  "detail": {
+    "title": "Chi tiết đơn hàng {{code}}",
+    "subtitle": "Chi tiết đơn hàng con của gian hàng",
+    "backToList": "Về danh sách đơn hàng",
+    "loadFailed": "Không tải được chi tiết đơn hàng.",
+    "placedAt": "Đặt lúc {{at}}",
+    "overdue": "Đơn này đã quá hạn xác nhận.",
+    "overdueHint": "Quá hạn xác nhận ảnh hưởng điểm vận hành của gian hàng. Hãy xác nhận ngay.",
+    "slaTitle": "Hạn xác nhận còn {{left}}",
+    "slaHint": "Đơn phải được xác nhận trước {{deadline}}. Quá hạn sẽ ảnh hưởng điểm vận hành của gian hàng.",
+    "progress": "Tiến trình xử lý",
+    "progressHint": "Hoàn thành từng bước để kiện hàng đủ điều kiện bàn giao.",
+    "items": "Sản phẩm trong đơn",
+    "summary": "Tóm tắt đơn hàng",
+    "earnings": "Doanh thu gian hàng",
+    "history": "Lịch sử xử lý",
+    "noHistory": "Chưa có bước xử lý nào được ghi lại.",
+    "recipient": "Người nhận",
+    "shipment": "Vận đơn",
+    "shipmentHint": "Mã vận đơn do đơn vị vận chuyển cấp, gian hàng không tự nhập.",
+    "noShipment": "Đơn này chưa có vận đơn.",
+    "carrierNotes": "Ghi chú cho đơn vị vận chuyển",
+    "cancelRequested": "Khách đã gửi yêu cầu huỷ đơn",
+    "cancelReview": "Yêu cầu huỷ đơn",
+    "cancelReviewHint": "Đồng ý huỷ sẽ hoàn tồn kho và huỷ vận đơn. Từ chối thì đơn tiếp tục được giao.",
+    "rejectionReason": "Lý do từ chối huỷ"
+  },
+  "money": {
+    "rawSubtotal": "Tiền hàng ({{quantity}} sản phẩm)",
+    "vendorDiscount": "Ưu đãi của gian hàng",
+    "shippingFee": "Phí vận chuyển",
+    "paidByBuyer": "Khách đã thanh toán",
+    "payment": "Thanh toán",
+    "paid": "Đã thanh toán",
+    "unpaid": "Chưa thanh toán",
+    "commission": "Hoa hồng sàn ({{rate}}%)",
+    "netEarning": "Doanh thu thuần",
+    "voucher": "Mã giảm giá đã dùng"
+  },
+  "recipient": {
+    "name": "Họ tên",
+    "phone": "Số điện thoại",
+    "address": "Địa chỉ nhận hàng"
+  },
+  "shipment": {
+    "cod": "Tiền thu hộ",
+    "weight": "Khối lượng tính cước",
+    "grams": "{{grams}} g",
+    "deliveredAt": "Thời điểm giao thành công",
+    "notes": "Ghi chú vận chuyển"
+  }
+}

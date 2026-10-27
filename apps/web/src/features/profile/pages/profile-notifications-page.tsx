@@ -1,7 +1,6 @@
 import { Bell, Gift, Truck } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useUserNotifications } from '@/features/profile/api';
 import type { UserNotificationItem } from '@/features/profile/types';
@@ -11,7 +10,26 @@ type NotificationCategory = 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM';
 
 export function ProfileNotificationsPage() {
   const { t } = useTranslation('profile');
-  const [activeTab, setActiveTab] = useState<NotificationCategory>('ALL');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs: NotificationCategory[] = ['ALL', 'ORDER', 'PROMOTION', 'SYSTEM'];
+  const tabParam = searchParams.get('tab') as NotificationCategory | null;
+  const activeTab: NotificationCategory =
+    tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
+
+  const handleTabChange = (tab: NotificationCategory) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'ALL') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const { data: notifications = [], isLoading } = useUserNotifications(activeTab);
 
@@ -25,12 +43,12 @@ export function ProfileNotificationsPage() {
   const getCategoryIcon = (category: UserNotificationItem['category']) => {
     switch (category) {
       case 'ORDER':
-        return <Truck className="h-5 w-5 text-blue-600" />;
+        return <Truck className="text-info size-5" />;
       case 'PROMOTION':
-        return <Gift className="h-5 w-5 text-emerald-600" />;
+        return <Gift className="text-primary size-5" />;
       case 'SYSTEM':
       default:
-        return <Bell className="h-5 w-5 text-indigo-600" />;
+        return <Bell className="text-info size-5" />;
     }
   };
 
@@ -50,24 +68,24 @@ export function ProfileNotificationsPage() {
     <div>
       {/* 1. Header */}
       <div className="pb-3">
-        <h1 className="text-xl font-bold text-gray-900">{t('notifications.title')}</h1>
+        <h1 className="text-foreground text-xl font-bold">{t('notifications.title')}</h1>
       </div>
-      <div className="border-b border-gray-100" />
+      <div className="border-border/40 border-b" />
 
       {/* 2. Tabs */}
-      <div className="flex border-b border-gray-200">
+      <div className="border-border/60 flex border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => {
-              setActiveTab(tab.key);
+              handleTabChange(tab.key);
             }}
             className={cn(
-              'mr-8 border-b-2 py-3 text-sm font-medium transition-colors',
+              'text-body mr-8 border-b-2 py-3 font-medium transition-colors',
               activeTab === tab.key
-                ? 'border-[#1E4D2B] text-[#1E4D2B]'
-                : 'border-transparent text-gray-600 hover:text-gray-900',
+                ? 'border-primary text-primary font-semibold'
+                : 'text-muted-foreground hover:text-foreground border-transparent',
             )}
           >
             {tab.label}
@@ -78,39 +96,37 @@ export function ProfileNotificationsPage() {
       {/* 3. Notification List */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E4D2B] border-t-transparent" />
+          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
         </div>
       ) : notifications.length === 0 ? (
-        <div className="py-16 text-center text-sm text-gray-500">
+        <div className="text-muted-foreground py-16 text-center text-sm">
           {t('notifications.noNotifications')}
         </div>
       ) : (
-        <div className="divide-y divide-gray-100">
+        <div className="divide-border/20 divide-y">
           {notifications.map((item) => (
             <div
               key={item.id}
               className="flex flex-col justify-between gap-4 py-5 transition-colors sm:flex-row sm:items-center"
             >
               <div className="flex items-start gap-4">
-                <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100">
+                <div className="bg-muted/30 mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
                   {getCategoryIcon(item.category)}
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium text-gray-900">{item.title}</h3>
-                    {!item.isRead && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#1E4D2B]" />
-                    )}
+                    <h3 className="text-foreground text-sm font-medium">{item.title}</h3>
+                    {!item.isRead && <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />}
                   </div>
-                  <p className="text-xs leading-relaxed text-gray-500">{item.content}</p>
-                  <p className="text-[11px] text-gray-400">{item.createdAt}</p>
+                  <p className="text-muted-foreground text-xs leading-relaxed">{item.content}</p>
+                  <p className="text-muted-foreground/60 text-[11px]">{item.createdAt}</p>
                 </div>
               </div>
 
               <div className="pl-15 shrink-0 sm:pl-0">
                 <Link
                   to={item.actionLink}
-                  className="inline-block rounded-sm border border-gray-200 bg-white px-4 py-1.5 text-xs font-normal text-gray-700 transition-colors hover:bg-gray-50"
+                  className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground inline-block rounded-lg border bg-white px-4 py-1.5 text-xs font-medium transition-colors"
                 >
                   {getActionLabel(item.actionType)}
                 </Link>

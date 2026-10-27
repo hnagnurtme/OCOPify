@@ -29,3 +29,12 @@ export class InvalidMediaOperationError extends AppError {
     super(detail, { detail });
   }
 }
+
+export class VendorMediaAccessError extends AppError {
+  readonly code = ERROR_CODES.FORBIDDEN;
+  readonly status = HttpStatus.FORBIDDEN;
+
+  constructor() {
+    super('Phiên làm việc chưa gắn với gian hàng nào');
+  }
+}

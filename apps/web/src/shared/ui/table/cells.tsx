@@ -58,7 +58,7 @@ export interface IdentityCellProps {
 export function IdentityCell({ to, primary, secondary }: IdentityCellProps) {
   return (
     <div className="min-w-0">
-      <Link to={to} title={primary} className={cn(TEXT_LINK, 'block truncate font-medium')}>
+      <Link to={to} title={primary} className={cn(TEXT_LINK, 'block truncate font-semibold')}>
         {primary}
       </Link>
       {secondary === null || secondary === undefined || secondary === '' ? null : (
@@ -70,12 +70,60 @@ export function IdentityCell({ to, primary, secondary }: IdentityCellProps) {
   );
 }
 
+export interface ThumbnailCellProps {
+  src: string | null | undefined;
+  /**
+   * The alternative text. Empty when the row names itself in another cell: a
+   * photo repeated as "Trà Shan Tuyết Cổ Thụ" next to a name cell saying the
+   * same thing is the name read twice.
+   */
+  alt?: string;
+  /** Drawn in the empty square when there is no picture yet. */
+  fallbackIcon?: ReactNode;
+}
+
+/**
+ * A small square picture at the head of a row.
+ *
+ * Fixed size rather than `max-w`: rows of differing heights are what a table of
+ * product photos turns into otherwise. `object-cover` crops instead of
+ * distorting, and a missing picture keeps the square so the column does not
+ * collapse on the rows that have none.
+ */
+export function ThumbnailCell({ src, alt = '', fallbackIcon }: ThumbnailCellProps) {
+  if (src === null || src === undefined || src === '') {
+    return (
+      <div
+        aria-hidden="true"
+        className="bg-muted text-muted-foreground rounded-control flex size-14 items-center justify-center"
+      >
+        {fallbackIcon}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className="rounded-control bg-muted size-14 object-cover"
+    />
+  );
+}
+
 /** IDs, keys, slugs: monospace so two of them can be compared by eye. */
 export function CodeCell({ value }: { value: string | null | undefined }) {
   if (value === null || value === undefined || value === '') return <EmptyCell />;
 
   return (
-    <code title={value} className="text-caption bg-muted rounded-inner px-1.5 py-0.5 font-mono">
+    /* `max-w-full` plus `truncate`: a long code shortens with the full value on
+       hover rather than setting a floor under the column and pushing the last
+       columns out of the card. */
+    <code
+      title={value}
+      className="text-caption bg-muted rounded-inner inline-block max-w-full truncate px-1.5 py-0.5 align-middle font-mono"
+    >
       {value}
     </code>
   );

@@ -169,6 +169,34 @@
       "when": 1792187600000,
       "tag": "0024_user_profile_and_banks",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792200000000,
+      "tag": "0025_vendor_ops_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792334231955,
+      "tag": "0026_aromatic_warbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792400000000,
+      "tag": "0027_purge_browsing_data_guest_carts",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792700000000,
+      "tag": "0028_cod_shipments_and_carrier_reconciliations",
+      "breakpoints": true
     }
   ]
 }

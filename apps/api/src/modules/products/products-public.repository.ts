@@ -102,14 +102,42 @@ export class ProductsPublicRepository {
     if (selectedProductIds) conditions.push(inArray(products.id, selectedProductIds));
 
     if (dto.search) {
-      const searchPattern = `%${dto.search}%`;
-      const searchCondition = or(
-        ilike(products.name, searchPattern),
-        ilike(vendors.displayName, searchPattern),
-        ilike(provinces.name, searchPattern),
+      const trimmed = dto.search.trim();
+      const searchPattern = `%${trimmed}%`;
+      const words = trimmed.split(/\s+/).filter(Boolean);
+
+      // Search full pattern or token-based matching across accented and unaccented text
+      const fullPatternCondition = or(
+        sql`unaccent(${products.name}) ILIKE unaccent(${searchPattern})`,
+        sql`unaccent(${vendors.displayName}) ILIKE unaccent(${searchPattern})`,
+        sql`unaccent(${provinces.name}) ILIKE unaccent(${searchPattern})`,
+        sql`unaccent(${categories.name}) ILIKE unaccent(${searchPattern})`,
+        ilike(products.slug, searchPattern),
       );
-      if (searchCondition) {
-        conditions.push(searchCondition);
+
+      if (words.length > 1) {
+        const wordConditions = words.map((w) => {
+          const wp = `%${w}%`;
+          return or(
+            sql`unaccent(${products.name}) ILIKE unaccent(${wp})`,
+            sql`unaccent(${vendors.displayName}) ILIKE unaccent(${wp})`,
+            sql`unaccent(${provinces.name}) ILIKE unaccent(${wp})`,
+            sql`unaccent(${categories.name}) ILIKE unaccent(${wp})`,
+            ilike(products.slug, wp),
+          );
+        });
+
+        const multiWordCondition = and(...wordConditions);
+        if (fullPatternCondition && multiWordCondition) {
+          const combined = or(fullPatternCondition, multiWordCondition);
+          if (combined) {
+            conditions.push(combined);
+          }
+        } else if (fullPatternCondition) {
+          conditions.push(fullPatternCondition);
+        }
+      } else if (fullPatternCondition) {
+        conditions.push(fullPatternCondition);
       }
     }
     if (dto.categorySlug) {
@@ -118,10 +146,14 @@ export class ProductsPublicRepository {
     if (dto.regionCode) {
       conditions.push(eq(regions.code, dto.regionCode));
     }
-    if (dto.provinceCode) {
+    if (dto.provinceCodes && dto.provinceCodes.length > 0) {
+      conditions.push(inArray(provinces.code, dto.provinceCodes));
+    } else if (dto.provinceCode) {
       conditions.push(eq(provinces.code, dto.provinceCode));
     }
-    if (dto.ocopStarRating) {
+    if (dto.ocopStarRatings && dto.ocopStarRatings.length > 0) {
+      conditions.push(inArray(productCertifications.starRating, dto.ocopStarRatings));
+    } else if (dto.ocopStarRating) {
       conditions.push(eq(productCertifications.starRating, dto.ocopStarRating));
     }
     if (dto.isFeatured !== undefined) {
@@ -155,6 +187,8 @@ export class ProductsPublicRepository {
       primarySort = sortOrderFn(productVariants.priceMinor);
     } else if (dto.sortBy === 'featuredOrder') {
       primarySort = sortOrderFn(products.featuredSortOrder);
+    } else if (dto.sortBy === 'ocopRating') {
+      primarySort = sortOrderFn(productCertifications.starRating);
     } else {
       primarySort = sortOrderFn(products.publishedAt);
     }
@@ -248,8 +282,16 @@ export class ProductsPublicRepository {
     const baseConditions = this.buildPublicEligibilityConditions(now);
     baseConditions.push(eq(products.vendorId, vendorId));
 
-    const [pubResult] = await tx
-      .select({ val: count() })
+    /* Hai con số đếm trên cùng một tập dòng, chỉ khác điều kiện năm sao, nên
+       `FILTER` gộp được vào một câu. Hai câu rời nhau tốn hai lượt đi mạng —
+       một transaction là một connection, `node-postgres` chạy chúng nối tiếp —
+       và bắt Postgres chạy `catalog_product_is_public` hai lần trên mọi sản
+       phẩm của gian hàng. */
+    const [result] = await tx
+      .select({
+        publishedCount: count(),
+        fiveStarCount: sql<number>`count(*) FILTER (WHERE ${eq(productCertifications.starRating, 5)})::int`,
+      })
       .from(products)
       .innerJoin(vendors, eq(products.vendorId, vendors.id))
       .innerJoin(categories, eq(products.categoryId, categories.id))
@@ -259,20 +301,9 @@ export class ProductsPublicRepository {
       .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
       .where(and(...baseConditions));
 
-    const [fiveStarResult] = await tx
-      .select({ val: count() })
-      .from(products)
-      .innerJoin(vendors, eq(products.vendorId, vendors.id))
-      .innerJoin(categories, eq(products.categoryId, categories.id))
-      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
-      .innerJoin(regions, eq(provinces.regionId, regions.id))
-      .innerJoin(productVariants, eq(products.id, productVariants.productId))
-      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
-      .where(and(...baseConditions, eq(productCertifications.starRating, 5)));
-
     return {
-      publishedCount: pubResult?.val ?? 0,
-      fiveStarCount: fiveStarResult?.val ?? 0,
+      publishedCount: result?.publishedCount ?? 0,
+      fiveStarCount: result?.fiveStarCount ?? 0,
     };
   }
 

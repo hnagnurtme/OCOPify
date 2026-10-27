@@ -12,6 +12,12 @@ export const MediaAssetResponseSchema = z.object({
   visibility: z.string(),
   status: z.string(),
   publicUrl: z.union([z.string(), z.undefined()]).optional(),
+  /**
+   * Present only for a `PRIVATE` asset read by its owner: a short-lived signed
+   * URL, because a certificate scan must never be reachable without one
+   * (DR-0023).
+   */
+  signedUrl: z.union([z.string(), z.undefined()]).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

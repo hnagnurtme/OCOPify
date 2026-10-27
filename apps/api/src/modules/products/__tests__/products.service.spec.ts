@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { passThroughCache } from '@/core/cache/__tests__/cache.test-double.js';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
@@ -87,6 +88,7 @@ describe('ProductsService', () => {
       mockStorage as StorageProvider,
       { requirePublicImages: vi.fn() } as unknown as MediaService,
       mockPublicRepo as ProductsPublicRepository,
+      passThroughCache(),
     );
   });
 
@@ -255,5 +257,33 @@ describe('ProductsService', () => {
 
     expect(counts.publishedProductCount).toBe(12);
     expect(counts.fiveStarProductCount).toBe(3);
+  });
+
+  it('phải hỗ trợ lọc theo nhiều hạng sao OCOP và danh sách mã tỉnh thành', async () => {
+    (mockPublicRepo.findPublicProducts as ReturnType<typeof vi.fn>).mockResolvedValue({
+      items: [],
+      total: 0,
+    });
+
+    const result = await service.getPublicProducts({
+      page: 1,
+      limit: 20,
+      search: 'Trà Shan Tuyết',
+      provinceCodes: ['yen-bai', 'ha-giang'],
+      ocopStarRatings: [4, 5],
+      sortBy: 'ocopRating',
+      sortOrder: 'desc',
+    });
+
+    expect(mockPublicRepo.findPublicProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: 'Trà Shan Tuyết',
+        provinceCodes: ['yen-bai', 'ha-giang'],
+        ocopStarRatings: [4, 5],
+        sortBy: 'ocopRating',
+      }),
+      dummyTx,
+    );
+    expect(result.meta.total).toBe(0);
   });
 });

@@ -3,15 +3,22 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "baseUrl": ".",
+    /*
+     * `baseUrl` is `src`, not `.`, because tsc-alias rewrites an alias by
+     * mapping the baseUrl directory onto `outDir`. With `baseUrl: "."` it
+     * looked for `dist/src/config` — a path that does not exist, since
+     * `rootDir` is `src` — found nothing, and left `@/config` in the emitted
+     * JavaScript, so `node dist/...` died with ERR_MODULE_NOT_FOUND.
+     */
+    "baseUrl": "src",
     "paths": {
-      "@/config": ["src/config/index.ts"],
-      "@/config/*": ["src/config/*"],
-      "@/common": ["src/common/index.ts"],
-      "@/common/*": ["src/common/*"],
-      "@/core/*": ["src/core/*"],
-      "@/integrations/*": ["src/integrations/*"],
-      "@/modules/*": ["src/modules/*"]
+      "@/config": ["config/index.ts"],
+      "@/config/*": ["config/*"],
+      "@/common": ["common/index.ts"],
+      "@/common/*": ["common/*"],
+      "@/core/*": ["core/*"],
+      "@/integrations/*": ["integrations/*"],
+      "@/modules/*": ["modules/*"]
     }
   },
   "include": ["src/**/*.ts"],

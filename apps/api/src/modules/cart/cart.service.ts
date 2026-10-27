@@ -219,6 +219,7 @@ export class CartService {
             quantity: clampedQty,
             isSelected: true,
             unitPriceSnapshotMinor: variant.priceMinor,
+            createdAt: new Date(),
             updatedAt: new Date(),
           })
           .where(eq(schema.cartItems.id, existingItem.id));

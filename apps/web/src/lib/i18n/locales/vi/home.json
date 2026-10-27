@@ -31,7 +31,7 @@
     "trendingTitle": "XU HƯỚNG TÌM KIẾM OCOP HÔM NAY",
     "updatedBadge": "Cập nhật 15 phút trước",
     "categoriesTitle": "KHÁM PHÁ THEO DANH MỤC OCOP",
-    "tipPrefix": "💡 Mẹo:",
+    "tipPrefix": "Mẹo:",
     "tipContent": "Tìm theo Tỉnh thành (vd: Hà Giang, Sơn La, Bến Tre) để gom đơn cùng HTX tiết kiệm phí vận chuyển.",
     "hotkeyTab": "Tab chọn gợi ý",
     "hotkeyEnter": "Enter tìm",
@@ -91,7 +91,7 @@
     "title": "Câu Chuyện",
     "viewAll": "Đọc thêm ký sự nông sản",
     "readingTime": "{{minutes}} phút đọc",
-    "readMore": "Đọc câu chuyện →"
+    "readMore": "Đọc câu chuyện"
   },
   "product": {
     "defaultAlt": "Nông sản OCOP",

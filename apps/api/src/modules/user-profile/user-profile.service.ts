@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -477,7 +477,238 @@ export class UserProfileService {
   /** Lấy danh sách đơn mua của người dùng */
   async getOrders(_userId: string, status?: string, query?: string): Promise<UserOrderItemDto[]> {
     return this.txManager.run({ accessMode: 'admin', reason: 'get-user-orders' }, async (tx) => {
-      // Lấy 3 sản phẩm và gian hàng thực tế từ DB để làm dữ liệu đơn hàng sống động đúng chuẩn Figma
+      // 1. Kiểm tra đơn hàng thực tế từ database của người dùng
+      const conditions = [eq(schema.orders.buyerId, _userId)];
+      if (status && status !== 'ALL') {
+        const normalized = status.toUpperCase();
+        if (normalized === 'PENDING_PAYMENT') {
+          conditions.push(eq(schema.orders.status, 'PENDING_PAYMENT'));
+        } else if (normalized === 'SHIPPING' || normalized === 'PROCESSING') {
+          conditions.push(
+            inArray(schema.orders.status, ['PAID', 'PROCESSING', 'PARTIALLY_COMPLETED']),
+          );
+        } else if (normalized === 'DELIVERING' || normalized === 'DELIVERED') {
+          conditions.push(
+            inArray(schema.orders.status, [
+              'PAID',
+              'PROCESSING',
+              'PARTIALLY_COMPLETED',
+              'COMPLETED',
+            ]),
+          );
+        } else if (normalized === 'COMPLETED') {
+          conditions.push(inArray(schema.orders.status, ['COMPLETED', 'PARTIALLY_COMPLETED']));
+        } else if (normalized === 'CANCELLED') {
+          conditions.push(inArray(schema.orders.status, ['CANCELLED', 'REFUNDED']));
+        }
+      }
+
+      const dbOrders = await tx
+        .select()
+        .from(schema.orders)
+        .where(and(...conditions))
+        .orderBy(desc(schema.orders.createdAt))
+        .limit(50);
+
+      if (dbOrders.length > 0) {
+        const orderIds = dbOrders.map((o) => o.id);
+        const subOrdersList = await tx
+          .select({
+            id: schema.subOrders.id,
+            orderId: schema.subOrders.orderId,
+            vendorId: schema.subOrders.vendorId,
+            vendorName: schema.vendors.name,
+            vendorSlug: schema.vendors.slug,
+            status: schema.subOrders.status,
+          })
+          .from(schema.subOrders)
+          .innerJoin(schema.vendors, eq(schema.subOrders.vendorId, schema.vendors.id))
+          .where(inArray(schema.subOrders.orderId, orderIds));
+
+        const shipmentsList = await tx
+          .select({
+            id: schema.shipments.id,
+            orderId: schema.shipments.orderId,
+            subOrderId: schema.shipments.subOrderId,
+            carrierCode: schema.shipments.carrierCode,
+            shippingStatus: schema.shipments.shippingStatus,
+          })
+          .from(schema.shipments)
+          .where(inArray(schema.shipments.orderId, orderIds));
+
+        const itemsList = await tx
+          .select()
+          .from(schema.orderItems)
+          .where(inArray(schema.orderItems.orderId, orderIds))
+          .orderBy(asc(schema.orderItems.createdAt));
+
+        const productIds = Array.from(new Set(itemsList.map((i) => i.productId)));
+        const userReviews =
+          productIds.length > 0
+            ? await tx
+                .select({
+                  productId: schema.productReviews.productId,
+                  rating: schema.productReviews.rating,
+                  content: schema.productReviews.content,
+                })
+                .from(schema.productReviews)
+                .where(
+                  and(
+                    eq(schema.productReviews.userId, _userId),
+                    inArray(schema.productReviews.productId, productIds),
+                    isNull(schema.productReviews.deletedAt),
+                  ),
+                )
+            : [];
+
+        const reviewedProductMap = new Map(userReviews.map((r) => [r.productId, r]));
+
+        const mappedOrders: UserOrderItemDto[] = dbOrders.map((o) => {
+          const matchedSubs = subOrdersList.filter((s) => s.orderId === o.id);
+          const matchedShipments = shipmentsList.filter((sh) => sh.orderId === o.id);
+          const primarySub = matchedSubs[0];
+          const primaryShipment = matchedShipments[0];
+          const oItems = itemsList.filter((i) => i.orderId === o.id);
+
+          let mappedStatus:
+            | 'PENDING_PAYMENT'
+            | 'PROCESSING'
+            | 'SHIPPING'
+            | 'DELIVERING'
+            | 'DELIVERED'
+            | 'COMPLETED'
+            | 'CANCELLED';
+          let statusLabel: string;
+
+          if (o.status === 'PENDING_PAYMENT') {
+            mappedStatus = 'PENDING_PAYMENT';
+            statusLabel = 'CHỜ THANH TOÁN';
+          } else if (o.status === 'CANCELLED' || o.status === 'REFUNDED') {
+            mappedStatus = 'CANCELLED';
+            statusLabel = 'ĐÃ HỦY';
+          } else {
+            const activeSubs = matchedSubs.filter((s) => s.status !== 'CANCELLED');
+            const activeShipments = matchedShipments.filter(
+              (sh) => sh.shippingStatus !== 'CANCELLED',
+            );
+
+            const allCompleted =
+              activeSubs.length > 0 && activeSubs.every((s) => s.status === 'COMPLETED');
+
+            const allDelivered =
+              (activeShipments.length > 0 &&
+                activeShipments.every((sh) => sh.shippingStatus === 'DELIVERED')) ||
+              (activeShipments.length === 0 &&
+                activeSubs.length > 0 &&
+                activeSubs.every((s) => s.status === 'DELIVERED' || s.status === 'COMPLETED')) ||
+              activeSubs.some((s) => s.status === 'DELIVERED');
+
+            const anyOutForDelivery = activeShipments.some(
+              (sh) => sh.shippingStatus === 'OUT_FOR_DELIVERY',
+            );
+
+            const anyInTransit =
+              activeShipments.some(
+                (sh) => sh.shippingStatus === 'IN_TRANSIT' || sh.shippingStatus === 'PICKED',
+              ) || activeSubs.some((s) => s.status === 'SHIPPING');
+
+            const anyAwaitingConfirmation = activeSubs.some(
+              (s) => s.status === 'AWAITING_CONFIRMATION',
+            );
+
+            if (allCompleted) {
+              mappedStatus = 'COMPLETED';
+              statusLabel = 'HOÀN THÀNH';
+            } else if (allDelivered) {
+              mappedStatus = 'DELIVERED';
+              statusLabel = 'ĐÃ GIAO HÀNG';
+            } else if (anyOutForDelivery) {
+              mappedStatus = 'DELIVERING';
+              statusLabel = 'ĐANG GIAO HÀNG';
+            } else if (anyInTransit) {
+              mappedStatus = 'SHIPPING';
+              statusLabel = 'ĐANG VẬN CHUYỂN';
+            } else if (anyAwaitingConfirmation) {
+              mappedStatus = 'PROCESSING';
+              statusLabel = 'CHỜ CỬA HÀNG XÁC NHẬN';
+            } else if (o.status === 'COMPLETED') {
+              mappedStatus = 'COMPLETED';
+              statusLabel = 'HOÀN THÀNH';
+            } else {
+              mappedStatus = 'PROCESSING';
+              statusLabel = 'ĐANG CHUẨN BỊ HÀNG';
+            }
+          }
+
+          let carrierName = 'OCOPIFY BƯU CHÍNH';
+          if (primaryShipment?.carrierCode) {
+            const code = primaryShipment.carrierCode.toUpperCase();
+            if (code === 'GHTK') carrierName = 'GIAO HÀNG TIẾT KIỆM';
+            else if (code === 'GHN') carrierName = 'GIAO HÀNG NHANH';
+            else if (code === 'VNPOST') carrierName = 'VNPOST';
+            else carrierName = code;
+          }
+
+          return {
+            id: o.id,
+            orderCode: o.orderCode,
+            subOrderId: primarySub?.id,
+            vendorId: primarySub?.vendorId ?? randomUUID(),
+            vendorName: primarySub?.vendorName ?? 'Cửa hàng OCOP',
+            vendorSlug: primarySub?.vendorSlug ?? 'cua-hang-ocop',
+            shippingCarrier: carrierName,
+            status: mappedStatus,
+            statusLabel,
+            items: oItems.map((item) => {
+              const review = reviewedProductMap.get(item.productId);
+              return {
+                id: item.productId,
+                name: item.productNameSnapshot,
+                variantName: item.variantNameSnapshot,
+                thumbnailUrl: item.thumbnailUrlSnapshot,
+                quantity: item.quantity,
+                priceMinor: item.unitPriceMinor,
+                hasReviewed: Boolean(review),
+                ...(review
+                  ? {
+                      userRating: review.rating,
+                      userReviewContent: review.content,
+                    }
+                  : {}),
+              };
+            }),
+            totalPayableMinor: o.grandTotalMinor,
+            createdAt: o.createdAt.toISOString(),
+          };
+        });
+
+        let filtered = mappedOrders;
+        if (status && status !== 'ALL') {
+          const normalized = status.toUpperCase();
+          if (normalized === 'SHIPPING') {
+            filtered = filtered.filter((o) => o.status === 'PROCESSING' || o.status === 'SHIPPING');
+          } else if (normalized === 'DELIVERING' || normalized === 'DELIVERED') {
+            filtered = filtered.filter(
+              (o) =>
+                o.status === 'SHIPPING' || o.status === 'DELIVERING' || o.status === 'DELIVERED',
+            );
+          } else {
+            filtered = filtered.filter((o) => o.status === normalized);
+          }
+        }
+        if (query?.trim()) {
+          const q = query.trim().toLowerCase();
+          filtered = filtered.filter(
+            (o) =>
+              o.orderCode.toLowerCase().includes(q) ||
+              o.vendorName.toLowerCase().includes(q) ||
+              o.items.some((item) => item.name.toLowerCase().includes(q)),
+          );
+        }
+        return filtered;
+      }
+
+      // 2. Fallback nếu người dùng chưa có đơn nào trong DB: Trả mock orders chuẩn Figma [480:32784]
       const sampleProducts = await tx
         .select({
           pId: schema.products.id,
@@ -569,7 +800,16 @@ export class UserProfileService {
 
       let filtered = mockOrders;
       if (status && status !== 'ALL') {
-        filtered = filtered.filter((o) => o.status === status);
+        const normalized = status.toUpperCase();
+        if (normalized === 'SHIPPING') {
+          filtered = filtered.filter((o) => o.status === 'PROCESSING' || o.status === 'SHIPPING');
+        } else if (normalized === 'DELIVERING' || normalized === 'DELIVERED') {
+          filtered = filtered.filter(
+            (o) => o.status === 'SHIPPING' || o.status === 'DELIVERING' || o.status === 'DELIVERED',
+          );
+        } else {
+          filtered = filtered.filter((o) => o.status === normalized);
+        }
       }
 
       if (query?.trim()) {

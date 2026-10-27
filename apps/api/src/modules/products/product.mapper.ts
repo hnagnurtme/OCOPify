@@ -146,6 +146,30 @@ export function toProductCard(row: PublicProductRow, thumbnailUrl?: string): Pro
     displayName: row.vendor.displayName ?? row.vendor.name,
   };
 
+  const tags: string[] = [];
+  if (Array.isArray(row.product.specifications)) {
+    for (const spec of row.product.specifications) {
+      if (
+        typeof spec.value === 'string' &&
+        spec.value.trim().length > 0 &&
+        (spec.key.toLowerCase().includes('cert') ||
+          spec.key.toLowerCase().includes('standard') ||
+          spec.key.toLowerCase().includes('process') ||
+          spec.label.toLowerCase().includes('chứng nhận') ||
+          spec.label.toLowerCase().includes('tiêu chuẩn') ||
+          spec.label.toLowerCase().includes('chế biến') ||
+          /vietgap|globalgap|organic|hữu cơ|sấy lạnh|sấy thăng hoa|pgi|chỉ dẫn địa lý|qr/i.test(
+            spec.value,
+          ))
+      ) {
+        tags.push(spec.value.trim());
+      }
+    }
+  }
+  if (row.defaultVariant.packagingSpec && tags.length < 3) {
+    tags.push(row.defaultVariant.packagingSpec.trim());
+  }
+
   return {
     id: row.product.id,
     slug: row.product.slug,
@@ -162,10 +186,12 @@ export function toProductCard(row: PublicProductRow, thumbnailUrl?: string): Pro
     defaultVariantId: row.defaultVariant.id,
     defaultVariantName: row.defaultVariant.name,
     priceMinor: Number(row.defaultVariant.priceMinor),
+    originalPriceMinor: null,
     currencyCode: row.defaultVariant.currencyCode,
     soldCount: 0,
     ratingAverage: null,
     ratingCount: 0,
+    tags: tags.length > 0 ? tags.slice(0, 3) : undefined,
   };
 }
 
@@ -257,6 +283,8 @@ export function toAdminProductDetail(
     url?: string | undefined;
   }[],
   certifications: ProductCertificationEntity[],
+  /** The decision scan's link, by certification id; missing means `null`. */
+  certificationUrls: ReadonlyMap<string, string> = new Map(),
 ): AdminProductDetail {
   return {
     id: product.id,
@@ -302,6 +330,7 @@ export function toAdminProductDetail(
       issuedAt: c.issuedAt.toISOString(),
       expiresAt: c.expiresAt.toISOString(),
       documentAssetId: c.documentAssetId,
+      documentUrl: certificationUrls.get(c.id) ?? null,
       status: c.status,
       isCurrent: c.isCurrent,
       verifiedByUserId: c.verifiedByUserId,
@@ -356,6 +385,7 @@ function representativeVariant(variants: ProductVariantEntity[]): ProductVariant
 export function toVendorProductSummary(
   row: VendorProductRow,
   variants: ProductVariantEntity[],
+  primaryImage: PublicImage | null = null,
 ): VendorProductSummary {
   const variant = representativeVariant(variants);
   const starRating = row.currentStarRating;
@@ -374,6 +404,7 @@ export function toVendorProductSummary(
     minPriceMinor: row.minPriceMinor === null ? null : Number(row.minPriceMinor),
     variantCount: Number(row.variantCount),
     defaultVariant: variant ? toAdminProductVariant(variant) : null,
+    primaryImage,
     publishedAt: row.product.publishedAt?.toISOString() ?? null,
     createdAt: row.product.createdAt.toISOString(),
     updatedAt: row.product.updatedAt.toISOString(),

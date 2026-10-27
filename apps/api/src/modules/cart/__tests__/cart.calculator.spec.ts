@@ -1327,6 +1327,202 @@ describe('CartFinancialCalculator', () => {
       expect(result.summary.canCheckout).toBe(false);
       expect(result.summary.rawMerchandiseSubtotalMinor).toBe(0);
       expect(result.summary.totalPayableMinor).toBe(0);
+      expect(result.summary.isCodEligible).toBe(true);
+    });
+
+    describe('Bộ điều hướng COD & Location Matching Engine', () => {
+      it('cho phép COD toàn quốc đối với Hàng khô / Chế biến (shelfLifeDays > 14 ngày hoặc null)', () => {
+        const dryItem = createMockCartItem({
+          shelfLifeDays: 180,
+          vendorProvinceId: 'prov-ha-giang',
+          vendorRegionId: 'region-bac-bo',
+        });
+
+        // Khách ở Cần Thơ (miền Tây Nam Bộ - liên vùng)
+        const deliveryAddress: SelectedDeliveryAddressRecord = {
+          id: 'addr-1',
+          recipientName: 'Trần Văn B',
+          recipientPhone: '0901234567',
+          provinceId: 'prov-can-tho',
+          provinceName: 'Cần Thơ',
+          districtName: 'Ninh Kiều',
+          wardName: 'An Cư',
+          streetAddress: '123 Đường 30/4',
+          regionId: 'region-nam-bo',
+        };
+
+        const result = CartFinancialCalculator.calculate({
+          items: [dryItem],
+          vendorVouchersMap: new Map(),
+          platformVoucher: null,
+          deliveryAddress,
+        });
+
+        expect(result.vendorGroups[0]!.items[0]!.isPerishable).toBe(false);
+        expect(result.vendorGroups[0]!.subOrderQuote.isCodEligible).toBe(true);
+        expect(result.vendorGroups[0]!.subOrderQuote.codIneligibilityReason).toBeNull();
+        expect(result.summary.isCodEligible).toBe(true);
+        expect(result.summary.codIneligibilityReason).toBeNull();
+      });
+
+      it('cho phép COD đối với Hàng tươi sống (shelfLifeDays <= 14) khi giao Nội tỉnh', () => {
+        const freshItem = createMockCartItem({
+          productName: 'Rau cải ngọt VietGAP',
+          shelfLifeDays: 5,
+          vendorProvinceId: 'prov-lam-dong',
+          vendorRegionId: 'region-tay-nguyen',
+        });
+
+        const localAddress: SelectedDeliveryAddressRecord = {
+          id: 'addr-2',
+          recipientName: 'Nguyễn Văn C',
+          recipientPhone: '0912345678',
+          provinceId: 'prov-lam-dong',
+          provinceName: 'Lâm Đồng',
+          districtName: 'Đà Lạt',
+          wardName: 'Phường 1',
+          streetAddress: '10 Phan Đình Phùng',
+          regionId: 'region-tay-nguyen',
+        };
+
+        const result = CartFinancialCalculator.calculate({
+          items: [freshItem],
+          vendorVouchersMap: new Map(),
+          platformVoucher: null,
+          deliveryAddress: localAddress,
+        });
+
+        expect(result.vendorGroups[0]!.items[0]!.isPerishable).toBe(true);
+        expect(result.vendorGroups[0]!.subOrderQuote.isCodEligible).toBe(true);
+        expect(result.summary.isCodEligible).toBe(true);
+      });
+
+      it('cho phép COD đối với Hàng tươi sống khi giao Nội vùng lân cận (< 100km)', () => {
+        const freshItem = createMockCartItem({
+          productName: 'Dâu tây Đà Lạt hái tại vườn',
+          shelfLifeDays: 7,
+          vendorProvinceId: 'prov-lam-dong',
+          vendorRegionId: 'region-tay-nguyen',
+        });
+
+        // Giao sang Đắk Lắk (cùng vùng Tây Nguyên)
+        const regionalAddress: SelectedDeliveryAddressRecord = {
+          id: 'addr-3',
+          recipientName: 'Lê Văn D',
+          recipientPhone: '0987654321',
+          provinceId: 'prov-dak-lak',
+          provinceName: 'Đắk Lắk',
+          districtName: 'Buôn Ma Thuột',
+          wardName: 'Tân Lợi',
+          streetAddress: '45 Lê Duẩn',
+          regionId: 'region-tay-nguyen',
+        };
+
+        const result = CartFinancialCalculator.calculate({
+          items: [freshItem],
+          vendorVouchersMap: new Map(),
+          platformVoucher: null,
+          deliveryAddress: regionalAddress,
+        });
+
+        expect(result.vendorGroups[0]!.items[0]!.isPerishable).toBe(true);
+        expect(result.vendorGroups[0]!.subOrderQuote.isCodEligible).toBe(true);
+        expect(result.summary.isCodEligible).toBe(true);
+      });
+
+      it('KHÓA CHẶT nút COD đối với Hàng tươi sống giao Liên vùng (cự ly xa Bắc - Nam)', () => {
+        const freshItem = createMockCartItem({
+          productName: 'Dâu tây Đà Lạt tươi chín cây',
+          shelfLifeDays: 4,
+          vendorProvinceId: 'prov-lam-dong',
+          vendorRegionId: 'region-tay-nguyen',
+        });
+
+        // Giao ra Hà Nội (vùng Bắc Bộ - cách > 1.400km)
+        const interRegionalAddress: SelectedDeliveryAddressRecord = {
+          id: 'addr-4',
+          recipientName: 'Phạm Thị E',
+          recipientPhone: '0933334444',
+          provinceId: 'prov-ha-noi',
+          provinceName: 'Hà Nội',
+          districtName: 'Hoàn Kiếm',
+          wardName: 'Hàng Bạc',
+          streetAddress: '25 Hàng Bạc',
+          regionId: 'region-bac-bo',
+        };
+
+        const result = CartFinancialCalculator.calculate({
+          items: [freshItem],
+          vendorVouchersMap: new Map(),
+          platformVoucher: null,
+          deliveryAddress: interRegionalAddress,
+        });
+
+        expect(result.vendorGroups[0]!.items[0]!.isPerishable).toBe(true);
+        expect(result.vendorGroups[0]!.subOrderQuote.isCodEligible).toBe(false);
+        expect(result.vendorGroups[0]!.subOrderQuote.codIneligibilityReason).toContain(
+          'nông sản tươi sống giao xa liên vùng',
+        );
+        expect(result.summary.isCodEligible).toBe(false);
+        expect(result.summary.codIneligibilityReason).toContain(
+          'nông sản tươi sống giao xa liên vùng',
+        );
+      });
+
+      it('xử lý giỏ hàng hỗn hợp (Multi-vendor Mixed Cart): khóa COD tổng nếu có ít nhất 1 kiện hàng tươi liên vùng', () => {
+        // HTX 1: Trà khô Yên Bái (Hàng khô, COD ok)
+        const dryItem = createMockCartItem({
+          itemId: 'item-dry',
+          vendorId: 'vendor-yen-bai',
+          vendorName: 'HTX Chè Suối Giàng',
+          vendorProvinceId: 'prov-yen-bai',
+          vendorRegionId: 'region-bac-bo',
+          shelfLifeDays: 365,
+        });
+
+        // HTX 2: Dâu tươi Đà Lạt (Hàng tươi, giao xa ra Hà Nội -> COD bị khóa)
+        const freshItem = createMockCartItem({
+          itemId: 'item-fresh',
+          vendorId: 'vendor-da-lat',
+          vendorName: 'HTX Dâu Tây Đà Lạt',
+          vendorProvinceId: 'prov-lam-dong',
+          vendorRegionId: 'region-tay-nguyen',
+          shelfLifeDays: 5,
+        });
+
+        const hanoiAddress: SelectedDeliveryAddressRecord = {
+          id: 'addr-hn',
+          recipientName: 'Khách Hà Nội',
+          recipientPhone: '0909090909',
+          provinceId: 'prov-ha-noi',
+          provinceName: 'Hà Nội',
+          districtName: 'Cầu Giấy',
+          wardName: 'Dịch Vọng',
+          streetAddress: '99 Cầu Giấy',
+          regionId: 'region-bac-bo',
+        };
+
+        const result = CartFinancialCalculator.calculate({
+          items: [dryItem, freshItem],
+          vendorVouchersMap: new Map(),
+          platformVoucher: null,
+          deliveryAddress: hanoiAddress,
+        });
+
+        const dryGroup = result.vendorGroups.find((g) => g.vendor.id === 'vendor-yen-bai')!;
+        const freshGroup = result.vendorGroups.find((g) => g.vendor.id === 'vendor-da-lat')!;
+
+        // Kiện chè Yên Bái giao Hà Nội: Cho phép COD
+        expect(dryGroup.subOrderQuote.isCodEligible).toBe(true);
+
+        // Kiện dâu Đà Lạt giao Hà Nội: Khóa COD
+        expect(freshGroup.subOrderQuote.isCodEligible).toBe(false);
+        expect(freshGroup.subOrderQuote.codIneligibilityReason).toBeDefined();
+
+        // Giỏ hàng tổng thể bị khóa COD vì có kiện tươi liên vùng
+        expect(result.summary.isCodEligible).toBe(false);
+        expect(result.summary.codIneligibilityReason).toBeDefined();
+      });
     });
   });
 });

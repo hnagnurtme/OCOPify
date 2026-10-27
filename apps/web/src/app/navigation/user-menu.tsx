@@ -1,26 +1,69 @@
-import { ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { ChevronDown, House, LogOut, UserRound } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link, useLocation } from 'react-router-dom';
 
 import { useAuthStore } from '@/entities/session';
 import { cn } from '@/lib/utils';
 import { Avatar, FOCUS_RING } from '@/shared/ui';
 
 /**
- * Who is signed in, and the one action that belongs beside that: sign out.
+ * Who is signed in, and the actions that belong beside that: back to the
+ * storefront, and sign out.
  *
- * A `<details>` rather than a dropdown library — this menu has one item, and the
- * native element already closes on Esc, on outside click and on selection,
- * which is most of what a custom popover has to re-implement.
+ * A `<details>` rather than a dropdown library, but the native element only
+ * toggles on its own `<summary>`: it does not close on Esc, on a click outside
+ * or on navigation. The three listeners below do that, so an open menu never
+ * stays over the page it led to.
  */
 export function UserMenu() {
   const { t } = useTranslation('nav');
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  const closeMenu = () => {
+    detailsRef.current?.removeAttribute('open');
+  };
+
+  // Close when pathname changes
+  useEffect(() => {
+    if (detailsRef.current?.open) {
+      detailsRef.current.removeAttribute('open');
+    }
+  }, [location.pathname]);
+
+  // Close on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (detailsRef.current?.open && !detailsRef.current.contains(event.target as Node)) {
+        detailsRef.current.removeAttribute('open');
+      }
+    }
+    document.addEventListener('click', handleClickOutside);
+    return () => {
+      document.removeEventListener('click', handleClickOutside);
+    };
+  }, []);
+
+  // Close on Escape key
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && detailsRef.current?.open) {
+        detailsRef.current.removeAttribute('open');
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   if (user === null) return null;
 
   return (
-    <details className="group relative">
+    <details ref={detailsRef} className="group relative">
       <summary
         aria-label={t('userMenu.label')}
         className={cn(
@@ -34,7 +77,7 @@ export function UserMenu() {
           <img
             src={user.avatarUrl}
             alt={user.fullName}
-            className="size-5 rounded-full object-cover"
+            className="rounded-pill size-5 object-cover"
           />
         ) : (
           <UserRound className="text-muted-foreground size-4" aria-hidden="true" />
@@ -66,9 +109,24 @@ export function UserMenu() {
           </span>
         </div>
 
+        <Link
+          to="/"
+          onClick={closeMenu}
+          className={cn(
+            'text-body text-foreground hover:bg-muted rounded-control mt-1 flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-left transition-colors',
+            FOCUS_RING,
+          )}
+        >
+          <House className="size-4" aria-hidden="true" />
+          {t('backToStorefront')}
+        </Link>
+
         <button
           type="button"
-          onClick={clearAuth}
+          onClick={() => {
+            closeMenu();
+            clearAuth();
+          }}
           className={cn(
             'text-body text-foreground-secondary hover:bg-destructive-light hover:text-destructive',
             'rounded-control mt-1 flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 text-left transition-colors',

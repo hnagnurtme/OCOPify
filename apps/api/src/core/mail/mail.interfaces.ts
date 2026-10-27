@@ -42,3 +42,24 @@ export interface NotificationMailPayload {
   /** A path inside the SPA, starting with `/`. */
   ctaPath: string;
 }
+
+export interface OrderPlacedMailPayload {
+  toEmail: string;
+  recipientName: string;
+  orderCode: string;
+  subOrderCount: number;
+  paymentMethod: string;
+  grandTotalMinor: number;
+  expiresAt: string;
+}
+
+export interface OrderPaidReceiptMailPayload {
+  toEmail: string;
+  recipientName: string;
+  orderCode: string;
+  amountMinor: number;
+  provider: string;
+  providerTxnId: string;
+  ledgerTransactionRef: string;
+  paidAt?: string;
+}

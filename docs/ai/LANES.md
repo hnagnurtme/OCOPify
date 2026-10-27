@@ -2,7 +2,7 @@
 title: Bảng lane
 description: Bảng sống — ai giữ lane nào, trạng thái, cái đang chặn, câu hỏi mở
 status: living
-updated: 2026-10-16
+updated: 2026-10-22
 owner: Solution Architecture
 ---
 
@@ -77,6 +77,56 @@ owner: Solution Architecture
 | `admin-vendors`  | Opus 5      | `feat/lane-admin-vendors`  | Pha A xong, chờ pha B               | [`plan/03-admin-vendors.md`](../../plan/03-admin-vendors.md)   | Bảy câu hỏi chốt ở [DR-0013](decisions/0013-pham-vi-man-quan-gian-hang.md); backend không phải sửa gì; `apiClient.patch` đã thêm                                                                                                                                           | —                                                                                                                                |
 | `admin-users`    | Opus 5      | `feat/lane-admin-users`    | Pha A xong, chờ pha B               | [`plan/04-admin-users.md`](../../plan/04-admin-users.md)       | Bảy câu hỏi chốt ở [DR-0011](decisions/0011-pham-vi-man-quan-ly-nguoi-dung.md); **không cần migration** — `users_access_policy` đã có nhánh `admin` ở cả `USING` và `WITH CHECK`                                                                                           | —                                                                                                                                |
 
+Đợt bốn — một lane mở ngày 2026-10-22, nhánh gốc nay là `feat/vendor-implement` (không còn `feat/vendor-admin`):
+
+| Lane         | Chủ (model) | Nhánh                  | Trạng thái                  | Plan                                                                                                                   | Việc tiếp theo                                                                                           | Chặn bởi                                                   |
+| :----------- | :---------- | :--------------------- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| `vendor-ops` | Opus 5      | `feat/lane-vendor-ops` | **Xong đợt bốn**, chờ merge | [`plan/06`](../../plan/06-vendor-selfserve.md) đợt 1, [`plan/07`](../../plan/07-vendor-compliance-aftersales.md) đợt 2 | Chạy `pnpm db:migrate` cho migration `0025` rồi chạy hai bài integration mới (xem §4r). Sau đó lane rảnh | — (các phụ thuộc đã tự thi công trong cùng nhánh; xem §4r) |
+
+Đợt năm — đơn hàng, doanh số và tổng quan của gian hàng, mở ngày 2026-10-27, nhánh gốc `feat/vendor-orders`:
+
+| Lane             | Chủ (model) | Nhánh                              | Trạng thái                           | Plan                                                               | Việc tiếp theo                                                                                                       | Chặn bởi                                      |
+| :--------------- | :---------- | :--------------------------------- | :----------------------------------- | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------- |
+| `contract`       | Opus 5      | `feat/vendor-orders`               | Xong bước 1                          | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §3.1 | Lane rảnh                                                                                                            | —                                             |
+| `vendor-orders`  | Opus 5      | `worktree-agent-a95a85ddbc17be8fe` | **Xong bước 2 và bước 4**, chờ merge | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.1 | Lane rảnh. Route, nav entry và `nav.json` là bước 7; cả hai trang đã export sẵn từ `features/vendor-orders/index.ts` | — (đã escalate một chạm file hội tụ, xem §4s) |
+| `vendor-finance` | —           | —                                  | Chưa mở                              | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.2 | Bước 3 rồi bước 5                                                                                                    | —                                             |
+| `vendor-ui`      | Opus 5      | `worktree-agent-a56366e3f6de161d4` | **Xong bước 6**, chờ merge           | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.3 | Lane rảnh. Route `/vendor` đã có sẵn nên bước 7 không phải làm gì thêm cho màn này                                   | —                                             |
+
+Đợt dựng lại theo Figma, 2026-10-22 — sáu node người chủ phiên giao. Ba node đã xong trước đó:
+`200:13909` ([DR-0029](decisions/0029-man-san-pham-gian-hang-theo-figma.md)), `200:15169` và vỏ
+trang ([DR-0028](decisions/0028-vo-trang-vendor-va-man-ho-so-theo-figma.md)). Bốn node còn lại
+xong ở [DR-0030](decisions/0030-bon-man-vendor-con-lai-theo-figma.md): `497:42257` (thiết lập
+cửa hàng hai cột có cột tóm tắt), `497:42506` (dải số liệu chứng nhận, gộp vào
+`/vendor/certifications`), `200:14539` (hộp cơ chế voucher), `737:29934` (trang
+`/vendor/products/new` và `/vendor/products/:productId/edit`). Mọi lệch Figma nằm trong bảng
+"Lệch Figma" của DR-0030.
+
+Việc giao thêm cho `vendor-catalog` ở đợt bốn (`plan/06` §4.4): sáu ô quy cách vào form biến thể (cột đã có từ migration `0019`), bật/tắt bán theo lô bằng n request song song (DR-0012 Q14), tách `Lưu bản nháp` khỏi `Gửi duyệt`. Nút `Nhập file` **không** vào đợt này — xem §3 Q24.
+
+Đợt năm — đơn hàng, doanh số và tổng quan của gian hàng, theo [`plan/08-vendor-orders-finance-dashboard.md`](../../plan/08-vendor-orders-finance-dashboard.md). Bốn lane; dòng dưới đây chỉ là lane `vendor-finance`, các lane khác tự thêm dòng của mình:
+
+| Lane             | Chủ (model) | Nhánh                              | Trạng thái                                 | Việc tiếp theo                                                                                                                                                                                                                                                            | Chặn bởi                                                                                                                                                           |
+| :--------------- | :---------- | :--------------------------------- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-finance` | Opus 5      | `worktree-agent-aa640dffa6e015ed6` | **Xong bước 3 và bước 5** của `plan/08` §6 | Lane rảnh. Backend `modules/vendor-finance/**` (4 endpoint chỉ đọc), web `features/vendor-finance/**`, namespace `vendorFinance` ở cả `vi` và `en`, 5 test unit + 5 test RLS tích hợp đã xanh                                                                             | Route `/vendor/finance`, mục sidebar và `nav.json` thuộc bước 7 (`ui-foundation`). `apps/api/src/app.module.ts` đã phải sửa để `just contract` chạy được — xem §4s |
+| `vendor-ui`      | Opus 5      | `worktree-agent-a56366e3f6de161d4` | **Xong bước 6** của `plan/08` §6           | Lane rảnh. Màn `/vendor` dựng xong theo `plan/08` §4.3 ([DR-0039](decisions/0039-man-tong-quan-cua-gian-hang.md)): `features/vendor-dashboard/**`, namespace `vendorDashboard` ở cả `vi` và `en`, 5 test component đã xanh. Không thêm endpoint, `openapi.json` không đổi | — . Không chạm file hội tụ nào: route `/vendor` đã tồn tại sẵn. Ba barrel feature khác có thêm export hook/kiểu — xem §4u                                          |
+
+§4s — vì sao lane này chạm một file hội tụ. `plan/08` §5 xếp `apps/api/src/app.module.ts` vào
+nhóm file hội tụ của bước 7, nhưng bộ xuất OpenAPI chỉ thấy controller nào đã đăng ký trong
+`AppModule`. Không đăng ký thì `openapi.json` và `packages/api-contract/src/generated.ts` không
+mang `/api/v1/vendor/finance/**`, và bước 5 (web) không có kiểu nào để dùng — hai bước mà cùng
+một lane được giao. Đăng ký nằm riêng trong commit `chore(api): register VendorFinanceModule and
+regenerate the contract`, hai dòng, để bước 7 bỏ hoặc giữ lại một mình commit đó.
+
+§4u — vì sao lane `vendor-ui` sửa barrel của ba feature khác. `plan/08` §5 cho lane này sở hữu
+`apps/web/src/features/vendor-dashboard/**` và không gì khác, nhưng §4.3 lại giao đúng việc đọc
+`/vendor/orders/stats`, `/vendor/orders?limit=5`, `/vendor/finance/summary`,
+`/vendor/finance/revenue-series` và hook chứng nhận của màn sản phẩm. `eslint-plugin-boundaries`
+chỉ cho một feature nhìn thấy feature khác qua `index.ts`, mà ba barrel đó khi ấy chỉ export
+page. Mỗi barrel được thêm **một khối export hook và kiểu**, không export component nào, kèm
+ghi chú tại chỗ nói ai đọc và vì sao. Không export cũ nào bị đổi hay bị xoá, nên không call site
+nào của ba feature kia đổi hành vi. Chi tiết và các phương án đã loại:
+[DR-0039](decisions/0039-man-tong-quan-cua-gian-hang.md).
+
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
 ---
@@ -121,6 +171,25 @@ Câu 4 và câu 5 đã chốt ngày 2026-10-17 và đã thi công. Còn một c�
 | Q18      | Gian hàng khai chứng nhận OCOP bằng tài liệu nào?                               | Chờ lane `media` | Đúng như khảo sát: `CreateProductCertificationSchema` buộc `documentAssetId`, `ProductCertificationService.createCertification` đòi asset `PRIVATE` + `VERIFIED`, mà `media_assets_access_policy` (`drizzle/0003_medical_micromax.sql:115-130`) chỉ có nhánh `admin` và `public` và `AdminMediaController` gác `manage all`. Endpoint 13 và endpoint 9 **giữ nguyên không bật**. Mở bề mặt vendor cho `media` là một lane riêng; hạ chốt kiểm asset để cho chạy thì không |
 | Q19      | `categories` và `provinces` có cần nhánh RLS `vendor`?                          | Đã chốt          | **Đã mở** bằng migration `0020`: `regions`, `provinces` và `categories` có nhánh đọc cho mode `vendor` (chỉ `USING`; `admin` vẫn là mode duy nhất ghi). `validateReferences` đã bật lại trên đường tạo và sửa sản phẩm của gian hàng, và chi tiết sản phẩm trả tên ngành hàng, tên tỉnh thật                                                                                                                                                                              |
 | Q20      | `ProvinceSummary` không trả `id`, nên không màn nào đặt được `originProvinceId` | Đã chốt          | **Đã mở**: `ProvinceSummarySchema` thêm `id`, `toProvinceSummary` trả `prov.id`, `just contract` đã chạy (`generated.ts:1803-1811`). Đề xuất và lý do: [DR-0015](decisions/0015-provincesummary-thieu-id.md). Form tạo sản phẩm của `vendor-catalog` nay có `Select` tỉnh thật                                                                                                                                                                                            |
+
+Đợt bốn, pha A (2026-10-22). Mười một câu, **đã chốt hết** bằng hai DR, theo thẩm quyền người chủ
+phiên giao ("11 câu bạn quyết") — thẩm quyền đó ghi trong mục Bối cảnh của từng DR.
+
+| #   | Câu hỏi                                                          | Trạng thái | Chốt ra sao                                                                                                                            |
+| :-- | :--------------------------------------------------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| Q21 | Vai nào được sửa voucher của gian hàng?                          | Đã chốt    | [DR-0024](decisions/0024-be-mat-tu-phuc-vu-cua-gian-hang.md) — `OWNER` + `ADMIN` qua `can('update', 'Vendor')`; không thêm subject     |
+| Q22 | Voucher có cần cột nguồn tài trợ không?                          | Đã chốt    | DR-0024 — không. `Tự tài trợ (HTX)` là chuỗi locale cố định                                                                            |
+| Q23 | Huy hiệu cạnh tên gian hàng lấy từ cột nào?                      | Đã chốt    | DR-0024 — `is_active AND operational_status = 'READY_FOR_SALE'`, nhãn **"Đang hoạt động"**; "Đã xác minh" để dành cho chứng nhận ATTP  |
+| Q24 | Nút `Nhập file`: phạm vi và hành vi khi có dòng sai?             | Đã chốt    | DR-0024 — không vào đợt bốn. Khi làm: CSV, khoá `sku`, chỉ sửa tồn kho và giá, tối đa 1.000 dòng, một dòng sai thì từ chối cả tệp      |
+| Q25 | Huy hiệu `☆ OCOP 5 Sao` ở cấp gian hàng lấy từ đâu?              | Đã chốt    | DR-0024 — truy vấn dẫn xuất `MAX(star_rating)` trên chứng nhận `VERIFIED` còn hạn của sản phẩm đang `PUBLISHED`; không phải cột        |
+| Q26 | Cô lập `media_assets` theo người tạo hay theo gian hàng?         | Đã chốt    | [DR-0025](decisions/0025-media-gian-hang-chung-nhan-attp-va-phieu-ho-tro.md) — cột `vendor_id` nullable, `ON DELETE RESTRICT`          |
+| Q27 | Logo gian hàng có qua duyệt của sàn không?                       | Đã chốt    | DR-0025 — không, logo và ảnh bìa vào thẳng `PUBLISHED`; tài liệu chứng nhận vào `PENDING` + bucket private. Bảng ánh xạ `purpose` ở DR |
+| Q28 | Ngưỡng "chứng nhận sắp hết hạn" là bao nhiêu ngày?               | Đã chốt    | DR-0025 — 30 ngày, hằng số đặt ở backend                                                                                               |
+| Q29 | Chứng nhận cơ sở có liên kết tới từng sản phẩm không?            | Đã chốt    | DR-0025 — không có bảng nối. Giấy ATTP phủ mọi sản phẩm của cơ sở                                                                      |
+| Q30 | Khách chưa đăng nhập có mở được phiếu hỗ trợ không?              | Đã chốt    | DR-0025 — không. `customer_user_id` là `NOT NULL`, chạy qua `runAsCustomer`                                                            |
+| Q31 | Phiếu `ESCALATED` thì gian hàng còn thấy và còn nhắn được không? | Đã chốt    | DR-0025 — còn cả hai. Thứ bị khoá là quyền chuyển phiếu ra khỏi `ESCALATED`                                                            |
+
+Q18 ("Gian hàng khai chứng nhận OCOP bằng tài liệu nào?", trạng thái cũ: chờ lane `media`) được `plan/07` §2 trả lời: bề mặt media cho gian hàng, giao cho lane `contract` vì nó đi kèm migration RLS. Q18 chuyển sang **chờ thi công**, không còn chờ một lane chưa tồn tại.
 
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
@@ -386,6 +455,12 @@ giao module đó cho lane `contract`. Ba món:
    `VENDOR_OPERATIONAL_STATUSES.find(...)`; dùng `as` ở đó là vi phạm rule 12 §I.3. Sửa nó **là** đổi
    hợp đồng API, nên lane `contract` phải viết DR riêng.
 
+**Đợt bốn chạm module này nhưng không nhận lại nó.** Lane `vendor-ops` (`plan/06`, `plan/07`) chỉ
+tạo file mới — `vendor-vouchers.*`, `vendor-profile.*`, `vendor-certifications.*`,
+`admin-vendor-certifications.controller.ts` — và **không** thêm truy vấn vào `vendors.repository.ts`.
+Sáu file hiện có vẫn của `contract` cho tới khi ba món trên trả xong. `vendors.module.ts` là file
+hội tụ của hai lane: `contract` merge trước, `vendor-ops` rebase rồi mới thêm provider.
+
 ---
 
 ## 4o. `--color-white` không tồn tại, nên mọi mặt phẳng sáng trong suốt
@@ -455,6 +530,61 @@ thiếu RLS không lọt qua merge.
 
 ---
 
+## 4r. Đợt bốn chạy trong **một** nhánh, không ba lane song song
+
+Phiên 2026-10-22 nhận lệnh "không hỏi tôi bất cứ thứ gì" và thi công cả đợt bốn một mình, nên ba
+phần việc mà `00-orchestration.md` §3 giao cho ba lane khác nhau nằm chung trên
+`feat/lane-vendor-ops`:
+
+1. **Việc của `contract`:** migration `0025_vendor_ops_foundation.sql` (RLS + hai trigger cho
+   `products_reviews`, cột `media_assets.vendor_id` + nhánh `vendor` + trigger, bảng
+   `vendor_certifications`, bảng `support_tickets` và `support_ticket_messages`, cộng một nhánh đọc
+   `customer` cho `vendors_access_policy` — lý do ở [DR-0026](decisions/0026-be-mat-thi-cong-dot-bon.md)
+   mục 5), ba file schema Drizzle, bề mặt `media` cho gian hàng, và mã lỗi mới trong
+   `common/constants/error-codes.ts`.
+2. **Việc của `vendor-catalog`:** `plan/06` §4.2 (ba endpoint trả lời đánh giá), §4.4c (bật/tắt theo
+   lô bằng n request) và §4.4d (tách `Lưu bản nháp` khỏi `Gửi duyệt`). §4.4a đã có sẵn từ đợt ba —
+   sáu ô quy cách nằm trong `product-form-panel.tsx` rồi.
+3. **Việc của `ui-foundation`:** năm route trong `router.tsx`, năm entry trong `nav.ts`, nhãn ở cả
+   hai locale của `nav.json`, và `apps/web/test/nav-registry.test.tsx` cập nhật theo.
+
+Lý do ghi lại: nguyên tắc "một file một lane" (rule 12 §E1) tồn tại để hai agent song song không
+ghi đè nhau. Ở đây chỉ có một agent, nên cái giá đó không phát sinh — nhưng người merge cần biết
+rằng nhánh này **không** chỉ chứa file của `vendor-ops`, và một lane khác đang mở trên cùng những
+file đó sẽ conflict.
+
+**Một việc chưa chạy được trong phiên:** `pnpm db:migrate`. Môi trường của phiên từ chối lệnh chạm
+hạ tầng dùng chung, nên migration `0025` **chưa từng chạy trên Postgres nào**, và hai bài integration
+mới (`vendor-ops-rls.integration.spec.ts`) chưa từng xanh. Người merge chạy migration trước, rồi
+`pnpm --filter @repo/api test:integration`. Toàn bộ unit test (392 api + 198 web) và
+`just typecheck`, `just lint`, `lint-ui` đều đã xanh trong phiên.
+
+---
+
+## 4s. Lane `vendor-orders` đã chạm `app.module.ts`, và vì sao
+
+`plan/08` §5 liệt `apps/api/src/app.module.ts` là file hội tụ, gom vào bước 7 cùng `router.tsx`,
+`nav.ts` và `nav.json`. Lane `vendor-orders` đã sửa đúng một dòng của nó — `VendorOrdersModule`
+vào mảng `imports` — và để riêng trong commit `b362b15`.
+
+Lý do: `just contract` khởi động NestJS từ `AppModule` để xuất `openapi.json`. Một module không
+nằm trong đó không có path nào trong tài liệu, nên `packages/api-contract/src/generated.ts` không
+có type cho `/api/v1/vendor/orders`, nên `endpoints.ts` của lane — vốn phải khai
+`satisfies Record<string, keyof paths>` — không compile, và `pnpm typecheck` cùng
+`pnpm --filter web build` trong Definition of Done của chính §6 không thể xanh. Hai yêu cầu của
+plan mâu thuẫn trực tiếp ở điểm này.
+
+Đã chọn giữ Definition of Done xanh và tách phần vi phạm ranh giới thành một commit riêng, để
+bước 7 lấy, bỏ hoặc rebase nó mà không động tới phần còn lại của lane. Ba file hội tụ kia
+(`router.tsx`, `nav.ts`, `nav.json`) **không** bị chạm.
+
+Cùng lý do kỹ thuật, lane cũng đã thêm hai dòng import và hai dòng `resources` cho namespace
+`vendorOrders` vào `apps/web/src/lib/i18n/index.ts`. File đó không nằm trong danh sách hội tụ của
+`plan/08` §5 lẫn rule 12 §E2 (chỉ `locales/**` được nêu), nhưng nó vẫn là điểm chạm của mọi lane
+thêm namespace mới — lane `vendor-finance` sẽ thêm `vendorFinance` vào đúng bốn chỗ đó.
+
+---
+
 ## 5. Lịch sử merge
 
 | Ngày       | Lane            | Nhánh                     | Commit merge | Ghi chú                                                                                                            |
@@ -469,3 +599,84 @@ thiếu RLS không lọt qua merge.
 | 2026-10-17 | `contract` | `feat/lane-contract` | xem `git log` | DR-0010: bước 2 thu đủ mười trường, địa chỉ pháp lý về hai cấp, migration `0018` |
 
 Sau ba merge đầu, `just verify` trên `feat/vendor-admin` exit `0` — gồm cả bước `lint-ui` mới thêm. Đợt một của `docs/ai/00-orchestration.md` §7 Gate 1 xong.
+
+Đợt ba, cùng ngày:
+
+| Ngày       | Lane             | Nhánh                      | Commit merge | Ghi chú                                                                                                                  |
+| :--------- | :--------------- | :------------------------- | :----------- | :----------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-17 | `contract`       | `feat/lane-contract`       | `141f3f6`    | Migration `0019` + `0020`: RLS `vendor` cho bốn bảng sản phẩm, `PENDING_REVIEW`, bảy cột quy cách, trigger khoá xuất bản |
+| 2026-10-17 | `vendor-catalog` | `feat/lane-vendor-catalog` | `8b5ce17`    | 11 endpoint `vendor/*`, màn `/vendor/products`, màn `/admin/products`, vỏ app shell (DR-0014, DR-0016, DR-0017, DR-0018) |
+| 2026-10-17 | —                | `origin/main`              | `3b6f6f5`    | Cart engine, voucher, địa chỉ, trang giao hàng. Migration của main đổi số `0015` → `0021`                                |
+
+Sau merge `origin/main`, ba việc phải làm ngay vì nhánh đó mang nợ vào:
+
+1. **RLS thiếu cho ba bảng** — `carts`, `platform_vouchers`, `user_addresses`. Xem §4q và
+   [DR-0019](decisions/0019-rls-cho-gio-hang-va-so-dia-chi.md).
+2. **597 vi phạm `lint-ui`** trong `features/cart` và `features/home` — đã về 0 theo bản đồ của
+   [DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md).
+3. **Ba fixture integration viện vào hằng số**, nên đỏ ngay khi DB có dữ liệu seed thật:
+   `ex_flash_sales_published_schedule` chỉ cho một chiến dịch `PUBLISHED` trên toàn bảng; `slug`
+   sản phẩm và `storage_key` của `media_assets` viết cứng. Đã sửa để dẫn xuất từ uuid và trả lại
+   trạng thái cũ ở `afterAll`.
+
+Trạng thái đo lúc chốt phiên: `just verify` exit `0` (gồm `lint-ui` 0 vi phạm), integration
+**21/21 file xanh với bộ master data đã nạp**, `just e2e` 6/6, unit 322 api + 189 web.
+
+Phiên 2026-10-22, nhánh `refactor/ui`, lane `vendor`: nối route `/vendor/apply` và chỉnh vỏ wizard
+theo Figma ([DR-0020](decisions/0020-vo-ngoai-wizard-dang-ky-htx.md)). Cùng phiên, `isVendor` ở
+header storefront và trang trạng thái được gom về selector `selectHasActiveVendor` — câu mà
+`RouteGuard` vốn đã hỏi. Đo lúc chốt: `pnpm typecheck` và `pnpm lint` 7/7, web 189/189 test.
+
+**`lint-ui` không còn 0.** Merge #32 (profile, modal tìm kiếm) mang vào **685 vi phạm**, gần hết ở
+`features/profile/**` và `storefront-search-modal.tsx`; vài dòng cũ trong `storefront-header.tsx` và
+`user-menu.tsx`. Phiên này giảm từ 688 xuống 685 và không thêm dòng mới. Dọn theo bản đồ của
+[DR-0006](decisions/0006-ban-do-doi-class-tailwind-sang-token.md) là việc chưa có chủ.
+
+Phiên 2026-10-22, nhánh `feat/lane-vendor-ops`, đợt bốn: 23 endpoint mới (7 voucher, 2 hồ sơ cửa
+hàng, 3 trả lời đánh giá, 5 + 3 chứng nhận, 4 + 2 phiếu hỗ trợ, 3 media gian hàng), migration
+`0025`, năm màn hình mới trong `features/vendor-ops/**`, và năm route + năm entry sidebar. Quyết
+định thi công: [DR-0026](decisions/0026-be-mat-thi-cong-dot-bon.md). Đo lúc chốt phiên:
+`pnpm typecheck` sạch, `pnpm lint --max-warnings=0` sạch, unit **392 api + 198 web** (trước:
+392 api đã gồm 46 bài mới; web 193 → 198), `lint-ui` giữ **685** — đúng con số của merge #32, không
+thêm vi phạm nào. `just contract` đã chạy lại; `openapi.json` và `generated.ts` đã commit.
+**Chưa chạy:** `pnpm db:migrate` và bộ integration — xem §4r.
+
+Phiên 2026-10-22, cùng nhánh `feat/lane-vendor-ops`, điều tra read-only vì sao bề mặt vendor lệch
+Figma: [DR-0027](decisions/0027-node-id-vendor-va-nguyen-nhan-lech-figma.md). Kết luận: không phải
+lỗi tool. `03-figma-ui-workflow.md` từng ghi sai rằng `get_figma_data` không trả node id của từng
+màn, nên hai plan và đợt bốn neo vào chuỗi văn bản và dựng màn từ plan chứ không từ node. Bản đồ
+node đủ 28 màn của section `Vendor` và bảng lệch bố cục đã đo nằm trong DR-0027. Không chạm code
+sản phẩm trong phiên này.
+
+Việc chưa có chủ, phát hiện cùng phiên: `nav.ts:117` có entry `/vendor/orders` nhưng `router.tsx`
+không khai route, nên catch-all đá người bấm về `/` — cùng lớp lỗi mà DR-0007 đã xử một lần.
+
+Cùng phiên, thi công bốn lệch nặng nhất của DR-0027:
+[DR-0028](decisions/0028-vo-trang-vendor-va-man-ho-so-theo-figma.md). `PageShell` có slot `header`
+dựng dải tiêu đề cố định; sáu màn vendor bỏ `div p-6` tự bọc; màn Hồ sơ sao & ATTP về đúng ba khối
+của Figma `221:8460`; route `/vendor/orders` trỏ `UnderConstruction`. Đo lúc chốt: `just typecheck`
+sạch, `just lint` sạch, web 199/199, `lint-ui` giữ 685.
+
+Còn lại của DR-0027: màn Tổng quan doanh nghiệp, gộp ba tab Chăm sóc khách hàng, bottom nav mobile.
+
+Tiếp phiên, màn `/vendor/products`:
+[DR-0029](decisions/0029-man-san-pham-gian-hang-theo-figma.md). `Tabs` có biến thể `pill` và slot
+`actions`; màn về ba khối của Figma `214:6604`; thêm cột `Quy cách`. Một việc còn ngỏ vì đụng hợp
+đồng: cột `Ảnh` cần thêm `primaryImage` vào `VendorProductSummary` — cần DR `Đề xuất` và người chủ
+phiên chốt.
+
+Phiên 2026-10-27, lane `vendor-orders` của đợt năm, worktree
+`worktree-agent-a95a85ddbc17be8fe` trên `feat/vendor-orders`. Bước 2 và bước 4 của
+[`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §6: module API
+`apps/api/src/modules/vendor-orders/**` với đúng bảy endpoint của §4.1, và
+`apps/web/src/features/vendor-orders/**` với trang danh sách và trang chi tiết.
+
+Đo lúc chốt phiên, chạy thật từ gốc repo: `pnpm lint` 7/7 sạch, `pnpm typecheck` 7/7 sạch,
+`pnpm test` **516 api + 266 web** (api 487 → 516, web 247 → 266), `pnpm --filter web build` xanh,
+`node scripts/check-ui-conventions.mjs` **0 vi phạm trên file mới** (tổng kho 690, toàn bộ là nợ
+cũ trong `features/logistics/**` và `features/cart/**` về từ `origin/main`). Tám bài integration
+RLS đã chạy thật trên Postgres cục bộ, kết nối role `boilerplate_app`.
+
+Ba việc để lại, đều có chủ rõ: route và nav entry là bước 7; `MockCarrierService` không bị chạm
+dù `confirmation` và `cancel-review` gọi lại nguyên hàm của nó qua DI; và một dòng
+`app.module.ts` đã phải chạm — lý do đầy đủ ở §4s.

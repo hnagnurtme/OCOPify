@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm';
 
 import { Tx } from '@/core/database/drizzle.module.js';
 import { users } from '@/core/database/schema/users.js';
@@ -155,10 +155,14 @@ export class VendorApplicationsRepository {
     applicationId: string,
     tx: Tx,
   ): Promise<VendorApplicationDocument[]> {
-    return tx
-      .select()
-      .from(vendorApplicationDocuments)
-      .where(eq(vendorApplicationDocuments.applicationId, applicationId));
+    return (
+      tx
+        .select()
+        .from(vendorApplicationDocuments)
+        .where(eq(vendorApplicationDocuments.applicationId, applicationId))
+        // Oldest first: a replaced file is a new row, and readers take the last.
+        .orderBy(asc(vendorApplicationDocuments.uploadedAt))
+    );
   }
 
   async findDocumentById(id: string, tx: Tx): Promise<VendorApplicationDocument | undefined> {
