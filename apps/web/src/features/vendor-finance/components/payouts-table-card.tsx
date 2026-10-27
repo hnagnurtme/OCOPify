@@ -5,6 +5,7 @@ import { vendorOrderPath } from '@/features/vendor-finance/endpoints';
 import { formatDate, formatMoney } from '@/features/vendor-finance/format';
 import type { VendorPayout, VendorPayoutMeta } from '@/features/vendor-finance/types';
 import {
+  Badge,
   DataTable,
   EmptyState,
   Pagination,
@@ -80,6 +81,19 @@ export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTab
       width: 'md',
       priority: 3,
       cell: (row) => row.bankTransferRef ?? '',
+    },
+    /*
+     * Figma `200:14226` ends the row with a status chip. Every row here is a
+     * `PAYOUT` ledger entry, which is written only once the money has left —
+     * so the chip is a constant, and a column that could read anything else
+     * would be inventing a state the ledger does not record.
+     */
+    {
+      id: 'status',
+      header: t('payouts.columns.status'),
+      kind: 'status',
+      width: 'sm',
+      cell: () => <Badge tone="success">{t('payouts.settled')}</Badge>,
     },
   ];
 

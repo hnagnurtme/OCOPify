@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatCount, formatPercent, share } from '@/features/vendor-dashboard/format';
 import type { VendorOrderStats } from '@/features/vendor-orders';
-import { Card, ProgressBar, Skeleton } from '@/shared/ui';
+import { Card, Skeleton } from '@/shared/ui';
 
 export interface HealthWidgetProps {
   stats: VendorOrderStats | undefined;
@@ -14,31 +14,34 @@ interface HealthRow {
   label: string;
   done: number;
   total: number;
-  /** `true` turns the fill to the warning tone — used for the bar read backwards. */
+  /** `true` reads the ratio backwards: a high share is the bad outcome. */
   isAdverse: boolean;
 }
 
-/** Above this share of cancellations the bar turns to the warning tone. */
+/** Above this share of cancellations the figure turns to the warning tone. */
 const CANCELLATION_ALARM = 0.1;
 
 /**
- * `Health-Widget` of Figma `200:13299`, built from `GET /vendor/orders/stats`
- * alone.
+ * `Health-Widget` of Figma `200:13299` — "Chỉ số vận hành HTX": a list of
+ * label on the left, figure on the right, nothing between them. The drawing
+ * carries no progress bars, so neither does this: at 340px a bar under every
+ * row makes the card twice as tall and says less than the number does.
  *
- * Three measures, not the four the drawing suggests: the average review score
- * has no source among the four endpoints this screen is allowed to call, and
- * `plan/08` §4.3 is explicit that a block without data is dropped rather than
- * given an endpoint of its own (DR-0039).
+ * Three measures, not the four the drawing lists: message response rate and
+ * average response time have no source among the four endpoints this screen
+ * may call, and `plan/08` §4.3 is explicit that a block without data is
+ * dropped rather than given an endpoint of its own (DR-0039).
  *
- * Each row prints the ratio as a number beside the bar: a bar alone says "a
- * bit more than half" and a cooperative reconciling its week needs the count.
+ * The count stays beside the percentage: "98%" of four orders and of four
+ * hundred are different facts, and the cooperative reconciling its week needs
+ * the second number.
  */
 export function HealthWidget({ stats, isLoading }: HealthWidgetProps) {
   const { t, i18n } = useTranslation('vendorDashboard');
 
   if (isLoading && stats === undefined) {
     return (
-      <Card className="flex flex-col gap-4">
+      <Card className="flex flex-col gap-4 p-5">
         <h2 className="text-heading text-foreground">{t('health.title')}</h2>
         <Skeleton className="h-32 w-full" />
       </Card>
@@ -75,7 +78,7 @@ export function HealthWidget({ stats, isLoading }: HealthWidgetProps) {
   ];
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-4 p-5">
       <div>
         <h2 className="text-heading text-foreground">{t('health.title')}</h2>
         <p className="text-muted-foreground text-label">{t('health.subtitle')}</p>
@@ -84,32 +87,35 @@ export function HealthWidget({ stats, isLoading }: HealthWidgetProps) {
       {total === 0 ? (
         <p className="text-muted-foreground text-body py-6 text-center">{t('health.empty')}</p>
       ) : (
-        rows.map((row) => {
-          const ratio = share(row.done, row.total);
+        <dl className="flex flex-col gap-3">
+          {rows.map((row) => {
+            const ratio = share(row.done, row.total);
+            const isAlarming = row.isAdverse && ratio >= CANCELLATION_ALARM;
 
-          return (
-            <div key={row.id} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-foreground text-body">{row.label}</span>
-                <span className="text-foreground text-body font-semibold tabular-nums">
-                  {row.total === 0 ? '—' : formatPercent(i18n.language, ratio)}
-                </span>
+            return (
+              <div key={row.id} className="flex items-baseline justify-between gap-3">
+                <dt className="text-foreground-secondary text-body">{row.label}</dt>
+                <dd className="flex items-baseline gap-2 text-right">
+                  <span className="text-muted-foreground text-caption normal-case tabular-nums">
+                    {t('health.ratio', {
+                      done: formatCount(i18n.language, row.done),
+                      total: formatCount(i18n.language, row.total),
+                    })}
+                  </span>
+                  <span
+                    className={
+                      isAlarming
+                        ? 'text-warning text-body font-bold tabular-nums'
+                        : 'text-primary text-body font-bold tabular-nums'
+                    }
+                  >
+                    {row.total === 0 ? '—' : formatPercent(i18n.language, ratio)}
+                  </span>
+                </dd>
               </div>
-              <ProgressBar
-                label={row.label}
-                value={row.done}
-                total={row.total}
-                isOverdue={row.isAdverse && ratio >= CANCELLATION_ALARM}
-              />
-              <span className="text-muted-foreground text-caption tabular-nums">
-                {t('health.ratio', {
-                  done: formatCount(i18n.language, row.done),
-                  total: formatCount(i18n.language, row.total),
-                })}
-              </span>
-            </div>
-          );
-        })
+            );
+          })}
+        </dl>
       )}
     </Card>
   );

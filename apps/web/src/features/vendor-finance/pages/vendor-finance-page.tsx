@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
+import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
+import { ShopStatusChip } from '@/entities/vendor';
 import {
   useFinanceSummary,
   useRevenueSeries,
@@ -36,6 +38,7 @@ function isGranularity(value: string | null): value is RevenueGranularity {
 export function VendorFinancePage() {
   const { t } = useTranslation('vendorFinance');
   const [params, setParams] = useSearchParams();
+  const hasActiveVendor = useAuthStore(selectHasActiveVendor);
 
   const page = Math.max(1, Number(params.get('page') ?? '1'));
   const granularityParam = params.get('granularity');
@@ -75,7 +78,18 @@ export function VendorFinancePage() {
           : 'ready';
 
   return (
-    <PageShell width="full" header={<PageHeader title={t('title')} subtitle={t('subtitle')} />}>
+    <PageShell
+      width="full"
+      header={
+        /* `Header-Right` of Figma `200:14226` carries the shop status chip on
+           this screen too, not only on the overview. */
+        <PageHeader
+          title={t('title')}
+          subtitle={t('subtitle')}
+          titleAdornment={<ShopStatusChip isActive={hasActiveVendor} />}
+        />
+      }
+    >
       {summary.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
 
       <PayoutNotice policy={summary.data?.payoutPolicy} />

@@ -65,9 +65,17 @@
     "empty": "Gian hàng chưa có đơn hàng nào.",
     "columns": {
       "code": "Mã đơn",
-      "status": "Trạng thái",
+      "customer": "Khách hàng",
+      "items": "Sản phẩm",
       "payable": "Giá trị",
-      "createdAt": "Thời gian đặt"
-    }
+      "status": "Trạng thái"
+    },
+    "unknownCustomer": "Chưa có tên người nhận",
+    "itemCount_one": "{{count}} mặt hàng",
+    "itemCount_other": "{{count}} mặt hàng"
+  },
+  "welcome": {
+    "title": "Xin chào, {{name}} 👋",
+    "subtitle": "Hiệu quả kinh doanh của hợp tác xã trong ba mươi ngày gần nhất."
   }
 }

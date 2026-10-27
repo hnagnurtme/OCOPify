@@ -155,6 +155,17 @@ describe('VendorFinancePage', () => {
     expect(screen.queryByText(/Kỳ 1 tháng/)).not.toBeInTheDocument();
   });
 
+  /* Figma `200:14226` ends every payout row with a status chip. A `PAYOUT`
+     ledger entry only exists once the money has left, so the chip is a
+     constant rather than a field the ledger could contradict (DR-0038). */
+  it('marks every payout row as settled', async () => {
+    mockApi();
+    renderPage();
+
+    await screen.findByRole('link', { name: 'SO-240210-01' });
+    expect(screen.getAllByText('Đã chi trả').length).toBeGreaterThan(0);
+  });
+
   it('shows one payout row per sub-order, linking to that order', async () => {
     mockApi();
     renderPage();

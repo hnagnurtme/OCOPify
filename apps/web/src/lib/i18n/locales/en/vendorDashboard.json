@@ -65,9 +65,17 @@
     "empty": "The shop has no orders yet.",
     "columns": {
       "code": "Order code",
-      "status": "Status",
+      "customer": "Customer",
+      "items": "Items",
       "payable": "Value",
-      "createdAt": "Placed at"
-    }
+      "status": "Status"
+    },
+    "unknownCustomer": "No recipient name yet",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items"
+  },
+  "welcome": {
+    "title": "Hello, {{name}} 👋",
+    "subtitle": "The cooperative's trading over the last thirty days."
   }
 }

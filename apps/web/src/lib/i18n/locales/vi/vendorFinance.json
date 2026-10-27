@@ -18,21 +18,22 @@
     "perSubOrder": "Mỗi lần chi trả gắn với một đơn hàng con. Bấm mã đơn trong bảng bên dưới để xem sao kê chi tiết."
   },
   "kpi": {
-    "available": {
-      "label": "Số dư khả dụng",
-      "hint": "Số dư cuối cùng trên sổ cái gian hàng."
+    "revenue": {
+      "label": "Tổng doanh thu trong kỳ",
+      "hint_one": "{{count}} đơn đã ghi nhận trong kỳ",
+      "hint_other": "{{count}} đơn đã ghi nhận trong kỳ"
     },
     "held": {
-      "label": "Đang giữ trong escrow",
-      "hint": "Đã bán nhưng chưa tới lượt giải ngân."
+      "label": "Chờ giải ngân escrow",
+      "hint": "Đã bán nhưng chưa tới lượt giải ngân"
     },
-    "revenue": {
-      "label": "Doanh thu trong kỳ",
-      "hint": "Tiền khách trả cho các đơn của gian hàng."
+    "paidOut": {
+      "label": "Đã chi trả thực tế",
+      "hint": "Số dư khả dụng: {{balance}}"
     },
     "commission": {
-      "label": "Hoa hồng sàn trong kỳ",
-      "hint": "Phần sàn thu, đã tính sẵn trên từng đơn."
+      "label": "Hoa hồng sàn & phí cấn trừ",
+      "hint": "Đã tính sẵn trên từng đơn"
     }
   },
   "chart": {
@@ -72,7 +73,8 @@
       "settledAt": "Ngày chi trả",
       "amount": "Doanh thu thuần",
       "balanceAfter": "Số dư sau",
-      "reference": "Mã chuyển khoản"
+      "reference": "Mã chuyển khoản",
+      "status": "Trạng thái"
     },
     "unknownOrder": "Không rõ đơn",
     "total": "Tổng đã chi trả: {{amount}}",
@@ -80,6 +82,7 @@
     "empty": {
       "title": "Chưa có lần chi trả nào",
       "description": "Tiền sẽ về sau khi đơn giao thành công và hết thời gian giữ."
-    }
+    },
+    "settled": "Đã chi trả"
   }
 }

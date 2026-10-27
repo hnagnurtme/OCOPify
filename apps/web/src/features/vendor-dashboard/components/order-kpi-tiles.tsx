@@ -1,4 +1,3 @@
-import { ClipboardCheck, Truck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { KpiTile } from '@/features/vendor-dashboard/components/kpi-tile';
@@ -23,16 +22,12 @@ export function OrderKpiTiles({ stats, isLoading }: OrderKpiTilesProps) {
   return (
     <>
       <KpiTile
-        icon={ClipboardCheck}
-        tone="bg-warning-light text-warning"
         label={t('kpi.awaiting.label')}
         value={formatCount(i18n.language, stats?.byStatus.AWAITING_CONFIRMATION ?? 0)}
         hint={t('kpi.awaiting.hint')}
         isLoading={isLoading && stats === undefined}
       />
       <KpiTile
-        icon={Truck}
-        tone="bg-info-light text-info"
         label={t('kpi.shipping.label')}
         value={formatCount(i18n.language, stats?.byStatus.SHIPPING ?? 0)}
         hint={t('kpi.shipping.hint')}

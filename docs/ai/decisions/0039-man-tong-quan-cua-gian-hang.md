@@ -103,17 +103,51 @@ gọi vào sẽ nhận 403 — trong khi plan nói STAFF vẫn mở được mà
 
 ## Lệch Figma
 
-Phiên này **không có tool Figma**, nên màn được dựng theo bảng khối của `plan/08` §4.3 và theo
-primitive của các màn vendor đã có (`vendor-ops`, `vendor-orders`, `vendor-finance`).
-**Độ khớp pixel với `200:13299` chưa được đối chiếu.** Phiên nào có tool Figma nên đo lại và ghi
-bảng lệch vào đây.
+Màn được dựng lần đầu bởi một phiên **không có tool Figma**, theo bảng khối của `plan/08` §4.3.
+Một phiên sau đó đã đọc thật `13:2058` / `200:13299` (và các node con `200:13316`, `200:13320`,
+`200:13329`, `200:13358`, `200:13400`) và đối chiếu từng khối — kết quả ở hai bảng dưới.
 
 | Figma                                       | Dùng thay                                                                          | Vì sao                                                                                                            |
 | :------------------------------------------ | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
 | `Health-Widget` có điểm đánh giá trung bình | Ba chỉ số lấy từ `/vendor/orders/stats`: trong hạn, đã giao/hoàn tất, tỉ lệ huỷ    | Không endpoint nào trong bốn endpoint được phép gọi trả điểm đánh giá (`plan/08` §4.3)                            |
 | `KPI-Grid` bốn thẻ cho mọi người xem        | Hai thẻ đếm việc cho mọi vai; hai thẻ tiền chỉ OWNER thấy, STAFF thấy hàng hai thẻ | `can('manage', 'Payout')` chỉ cấp cho OWNER, và `/vendor/finance/**` cũng gác bằng đúng quyền đó                  |
 | `Chart-Container` vẽ bằng thư viện biểu đồ  | Thẻ `div` trên nền token, kèm bảng số mở được bằng `<details>`                     | Cùng lý lẽ DR-0038: thư viện biểu đồ mang theo thang màu riêng                                                    |
-| (chưa đối chiếu được các số đo cụ thể)      | `Card`, `Alert`, `ProgressBar`, `Badge`, `Skeleton`, `EmptyState` của `shared/ui`  | Cùng bộ primitive mà `/vendor/orders` và `/vendor/finance` dùng, để ba màn cùng sidebar không trôi ra ba kiểu thẻ |
+| Số đo cụ thể của từng khối                  | `Card`, `Alert`, `Badge`, `Skeleton`, `EmptyState` của `shared/ui`                 | Cùng bộ primitive mà `/vendor/orders` và `/vendor/finance` dùng, để ba màn cùng sidebar không trôi ra ba kiểu thẻ |
+
+### Đối chiếu Figma `200:13299` — phiên có tool Figma, 2026-10-27
+
+**Đã sửa theo Figma:**
+
+| Khối            | Figma                                                                                     | Trước                                         | Nay                                                                                      |
+| :-------------- | :---------------------------------------------------------------------------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| `Welcome-Block` | "Xin chào, HTX … 👋" 22px extrabold + một dòng phụ (`200:13316`)                          | Không có khối này                             | Thêm, chào theo `user.fullName` của phiên                                                |
+| `Alerts-Row`    | Hai dải nằm **cạnh nhau**, gap 16 (`200:13320`)                                           | Hai dải xếp chồng                             | `grid gap-4 lg:grid-cols-2`                                                              |
+| `KpiCard`       | Nhãn 13 → số 24 extrabold → chú thích 12 kèm mũi tên; không icon (`200:13330`)            | Chip icon vuông bên trái, nhãn viết hoa       | Bỏ `icon`/`tone` khỏi `KpiTile`; đúng ba tầng chữ của Figma                              |
+| `Health-Widget` | Danh sách nhãn trái — số phải, không thanh tiến trình (`200:13385`)                       | Mỗi chỉ số một `ProgressBar` kèm dòng tỉ lệ   | `<dl>` nhãn/số; tỉ lệ huỷ vượt ngưỡng đổi sang tông `warning`                            |
+| `Recent-Orders` | Cột Mã đơn · Khách hàng · Sản phẩm · Giá trị · Trạng thái, hàng tiêu đề nền (`200:13401`) | Mã đơn · Trạng thái · Giá trị · Thời gian đặt | Đúng năm cột của Figma; `thead` nền `bg-muted`; thời gian đặt xuống dòng phụ dưới mã đơn |
+
+**Đã khớp sẵn:** thứ tự sáu khối trong `Main-Scroll`, `Chart-Container` hai phần
+ba cạnh `Health-Widget` một phần ba, bo góc 12px = `rounded-surface`, nền
+`#F8FAFC` của hàng tiêu đề = `bg-muted`, chip "Cửa hàng Hoạt động" ở header.
+
+**Figma vẽ nhưng API không có dữ liệu — không dựng:**
+
+| Khối Figma                                                                | Thiếu gì                                                                                             |
+| :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- |
+| `KpiCard` "Sản phẩm đang bán"                                             | Bốn endpoint được phép gọi không trả số sản phẩm đang bán                                            |
+| `KpiCard` "Đánh giá trung bình"                                           | Không endpoint nào trả điểm đánh giá (đã ghi ở bảng trên)                                            |
+| `Health-Widget`: "Tỷ lệ phản hồi tin nhắn khách", "Thời gian phản hồi TB" | Không có dữ liệu hội thoại trong phạm vi đợt này                                                     |
+| `Recent-Orders` cột "Sản phẩm" là tên mặt hàng                            | Danh sách đơn chỉ trả `itemCount`; in tên một trong nhiều mặt hàng là đoán. Cột hiển thị số mặt hàng |
+
+**Cố ý giữ khác:**
+
+- Lời chào gọi tên **người đăng nhập**, không gọi tên hợp tác xã: phiên không
+  mang tên gian hàng, và lấy nó là gọi endpoint thứ năm mà §4.3 cấm.
+- Hai thẻ KPI tiền giữ nhãn "Doanh thu kỳ" / "Số dư khả dụng" thay cho "Doanh
+  thu tháng này": kỳ do server quyết (ba mươi ngày), nói "tháng này" là sai số
+  liệu.
+- `Alert-OCOP` giữ tông `warning` khi sắp hết hạn và `danger` khi đã hết hạn,
+  không phải một tông `info` như Figma: hai trạng thái đó khác hậu quả.
 
 ## Docs đã cập nhật kèm
 
