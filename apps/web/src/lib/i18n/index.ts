@@ -12,6 +12,7 @@ import enProduct from '@/lib/i18n/locales/en/product.json';
 import enProfile from '@/lib/i18n/locales/en/profile.json';
 import enVendor from '@/lib/i18n/locales/en/vendor.json';
 import enVendorCatalog from '@/lib/i18n/locales/en/vendorCatalog.json';
+import enVendorDashboard from '@/lib/i18n/locales/en/vendorDashboard.json';
 import enVendorFinance from '@/lib/i18n/locales/en/vendorFinance.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
 import enVendorOps from '@/lib/i18n/locales/en/vendorOps.json';
@@ -27,6 +28,7 @@ import viProduct from '@/lib/i18n/locales/vi/product.json';
 import viProfile from '@/lib/i18n/locales/vi/profile.json';
 import viVendor from '@/lib/i18n/locales/vi/vendor.json';
 import viVendorCatalog from '@/lib/i18n/locales/vi/vendorCatalog.json';
+import viVendorDashboard from '@/lib/i18n/locales/vi/vendorDashboard.json';
 import viVendorFinance from '@/lib/i18n/locales/vi/vendorFinance.json';
 import viVendorOnboarding from '@/lib/i18n/locales/vi/vendorOnboarding.json';
 import viVendorOps from '@/lib/i18n/locales/vi/vendorOps.json';
@@ -47,6 +49,7 @@ export const resources = {
     profile: viProfile,
     vendor: viVendor,
     vendorCatalog: viVendorCatalog,
+    vendorDashboard: viVendorDashboard,
     vendorFinance: viVendorFinance,
     vendorOnboarding: viVendorOnboarding,
     vendorOps: viVendorOps,
@@ -64,6 +67,7 @@ export const resources = {
     profile: enProfile,
     vendor: enVendor,
     vendorCatalog: enVendorCatalog,
+    vendorDashboard: enVendorDashboard,
     vendorFinance: enVendorFinance,
     vendorOnboarding: enVendorOnboarding,
     vendorOps: enVendorOps,
