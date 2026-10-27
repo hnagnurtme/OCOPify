@@ -94,6 +94,19 @@ cửa hàng hai cột có cột tóm tắt), `497:42506` (dải số liệu ch�
 
 Việc giao thêm cho `vendor-catalog` ở đợt bốn (`plan/06` §4.4): sáu ô quy cách vào form biến thể (cột đã có từ migration `0019`), bật/tắt bán theo lô bằng n request song song (DR-0012 Q14), tách `Lưu bản nháp` khỏi `Gửi duyệt`. Nút `Nhập file` **không** vào đợt này — xem §3 Q24.
 
+Đợt năm — đơn hàng, doanh số và tổng quan của gian hàng, theo [`plan/08-vendor-orders-finance-dashboard.md`](../../plan/08-vendor-orders-finance-dashboard.md). Bốn lane; dòng dưới đây chỉ là lane `vendor-finance`, các lane khác tự thêm dòng của mình:
+
+| Lane             | Chủ (model) | Nhánh                              | Trạng thái                                 | Việc tiếp theo                                                                                                                                                                                | Chặn bởi                                                                                                                                                           |
+| :--------------- | :---------- | :--------------------------------- | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-finance` | Opus 5      | `worktree-agent-aa640dffa6e015ed6` | **Xong bước 3 và bước 5** của `plan/08` §6 | Lane rảnh. Backend `modules/vendor-finance/**` (4 endpoint chỉ đọc), web `features/vendor-finance/**`, namespace `vendorFinance` ở cả `vi` và `en`, 5 test unit + 5 test RLS tích hợp đã xanh | Route `/vendor/finance`, mục sidebar và `nav.json` thuộc bước 7 (`ui-foundation`). `apps/api/src/app.module.ts` đã phải sửa để `just contract` chạy được — xem §4s |
+
+§4s — vì sao lane này chạm một file hội tụ. `plan/08` §5 xếp `apps/api/src/app.module.ts` vào
+nhóm file hội tụ của bước 7, nhưng bộ xuất OpenAPI chỉ thấy controller nào đã đăng ký trong
+`AppModule`. Không đăng ký thì `openapi.json` và `packages/api-contract/src/generated.ts` không
+mang `/api/v1/vendor/finance/**`, và bước 5 (web) không có kiểu nào để dùng — hai bước mà cùng
+một lane được giao. Đăng ký nằm riêng trong commit `chore(api): register VendorFinanceModule and
+regenerate the contract`, hai dòng, để bước 7 bỏ hoặc giữ lại một mình commit đó.
+
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
 ---
