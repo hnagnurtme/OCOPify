@@ -147,8 +147,19 @@ export class VendorFinanceRepository {
     granularity: RevenueSeriesGranularity,
     tx: Tx,
   ): Promise<RevenueSeriesPoint[]> {
+    /*
+     * `sql.raw` for the unit, not a bind parameter.
+     *
+     * Drizzle renders this fragment three times — SELECT, GROUP BY, ORDER BY —
+     * and gives each render its own placeholder ($1, $8, $9). Postgres then
+     * reads three *different* expressions and rejects the statement with
+     * "column sub_orders.created_at must appear in the GROUP BY clause".
+     * Writing the unit inline makes the three renders identical. It is not an
+     * injection hole: `granularity` is a `z.enum` of day | week | month, so
+     * nothing else can reach here.
+     */
     const bucket = sql<string>`to_char(
-      date_trunc(${granularity}, ${subOrders.createdAt} AT TIME ZONE 'UTC'),
+      date_trunc('${sql.raw(granularity)}', ${subOrders.createdAt} AT TIME ZONE 'UTC'),
       'YYYY-MM-DD"T"HH24:MI:SS"Z"'
     )`;
 
