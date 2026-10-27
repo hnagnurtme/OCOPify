@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { formatDateTime, isOverdue } from '@/features/vendor-orders/format';
+import { formatDateTime, isOverdue, remainingUntil } from '@/features/vendor-orders/format';
 import { toOrderDetail, toOrderSummary } from '@/features/vendor-orders/normalize';
 import { nextActionFor } from '@/features/vendor-orders/types';
 
@@ -135,5 +135,53 @@ describe('formatDateTime', () => {
     expect(formatDateTime('vi', 'not-a-date')).toBeNull();
     expect(formatDateTime('vi', '')).toBeNull();
     expect(formatDateTime('vi', null)).toBeNull();
+  });
+});
+
+/**
+ * Figma's SLA cell writes a duration ("Còn 18h"), so the unit it picks is what
+ * decides which locale string the row reads. The boundaries are the whole
+ * behaviour: an hour short of a day has to stay in hours, and a deadline that
+ * has gone by has to answer `null` so the row says "Quá hạn" instead of
+ * offering a negative amount of time still left.
+ */
+describe('remainingUntil', () => {
+  const NOW = new Date('2026-10-27T09:00:00.000Z');
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function inFuture(ms: number): string {
+    return new Date(NOW.getTime() + ms).toISOString();
+  }
+
+  it('counts in days from a full day out', () => {
+    expect(remainingUntil(inFuture(50 * 60 * 60 * 1000))).toEqual({ unit: 'days', value: 2 });
+  });
+
+  it('stays in hours an hour short of a day', () => {
+    expect(remainingUntil(inFuture(23 * 60 * 60 * 1000))).toEqual({ unit: 'hours', value: 23 });
+  });
+
+  it('drops to minutes under the hour, never below one', () => {
+    expect(remainingUntil(inFuture(90 * 1000))).toEqual({ unit: 'minutes', value: 1 });
+    expect(remainingUntil(inFuture(5 * 1000))).toEqual({ unit: 'minutes', value: 1 });
+  });
+
+  it('answers null for a deadline that has passed, so the row says "overdue"', () => {
+    expect(remainingUntil(inFuture(-1))).toBeNull();
+    expect(remainingUntil(NOW.toISOString())).toBeNull();
+  });
+
+  it('answers null for junk and for no deadline at all', () => {
+    expect(remainingUntil('not-a-date')).toBeNull();
+    expect(remainingUntil('')).toBeNull();
+    expect(remainingUntil(null)).toBeNull();
   });
 });
