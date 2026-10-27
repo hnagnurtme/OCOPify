@@ -1,0 +1,81 @@
+{
+  "title": "Tổng quan",
+  "subtitle": "Việc cần làm hôm nay và sức khoẻ gian hàng trong ba mươi ngày gần nhất.",
+  "common": {
+    "loadFailed": "Không tải được dữ liệu của khối này. Thử tải lại trang.",
+    "noPeriodFilter": "Số liệu theo kỳ lấy khoảng mặc định của hệ thống: ba mươi ngày gần nhất."
+  },
+  "sla": {
+    "title_one": "{{count}} đơn đã quá hạn xác nhận",
+    "title_other": "{{count}} đơn đã quá hạn xác nhận",
+    "body": "Đơn quá hạn xác nhận làm khách chờ và kéo điểm vận hành của gian hàng xuống.",
+    "action": "Mở hàng đợi chờ xác nhận"
+  },
+  "ocop": {
+    "expiringTitle": "Chứng nhận {{number}} còn {{days}} ngày hiệu lực",
+    "expiringBody": "Hết hạn ngày {{date}}. Nộp hồ sơ gia hạn trước ngày đó để sản phẩm không bị ẩn khỏi gian hàng.",
+    "expiredTitle_one": "{{count}} chứng nhận đã hết hạn",
+    "expiredTitle_other": "{{count}} chứng nhận đã hết hạn",
+    "expiredBody": "Sản phẩm gắn với chứng nhận đã hết hạn đang bị ẩn khỏi trang bán, không phải đã gỡ bán.",
+    "action": "Mở hồ sơ sao & ATTP"
+  },
+  "kpi": {
+    "awaiting": {
+      "label": "Chờ xác nhận",
+      "hint": "Đơn đang đợi gian hàng bấm xác nhận"
+    },
+    "shipping": {
+      "label": "Đang giao",
+      "hint": "Đơn đã bàn giao cho đơn vị vận chuyển"
+    },
+    "revenue": {
+      "label": "Doanh thu kỳ",
+      "hint": "Tổng tiền hàng của kỳ gần nhất"
+    },
+    "available": {
+      "label": "Số dư khả dụng",
+      "hint": "Phần đã quyết toán, sẵn sàng chi trả"
+    }
+  },
+  "chart": {
+    "title": "Doanh thu theo ngày",
+    "subtitle": "Ba mươi ngày gần nhất, theo tiền hàng của đơn đã ghi nhận.",
+    "empty": "Kỳ này chưa có doanh thu nào.",
+    "showTable": "Xem số liệu dạng bảng",
+    "tableCaption": "Doanh thu và lợi nhuận ròng theo từng mốc thời gian",
+    "columns": {
+      "bucket": "Mốc",
+      "revenue": "Doanh thu",
+      "net": "Thực nhận"
+    },
+    "more": "Xem màn Doanh số & Đối soát"
+  },
+  "health": {
+    "title": "Sức khoẻ vận hành",
+    "subtitle": "Tính trên toàn bộ đơn của gian hàng.",
+    "empty": "Chưa có đơn nào để tính các chỉ số này.",
+    "onTime": "Đơn chờ xác nhận còn trong hạn",
+    "fulfilment": "Đơn đã giao hoặc hoàn tất",
+    "cancellation": "Tỉ lệ đơn bị huỷ",
+    "ratio": "{{done}}/{{total}} đơn"
+  },
+  "recent": {
+    "title": "Đơn hàng gần đây",
+    "viewAll": "Xem tất cả đơn hàng",
+    "empty": "Gian hàng chưa có đơn hàng nào.",
+    "columns": {
+      "code": "Mã đơn",
+      "customer": "Khách hàng",
+      "items": "Sản phẩm",
+      "payable": "Giá trị",
+      "status": "Trạng thái"
+    },
+    "unknownCustomer": "Chưa có tên người nhận",
+    "itemCount_one": "{{count}} mặt hàng",
+    "itemCount_other": "{{count}} mặt hàng"
+  },
+  "welcome": {
+    "title": "Xin chào, {{name}} 👋",
+    "subtitle": "Hiệu quả kinh doanh của hợp tác xã trong ba mươi ngày gần nhất."
+  }
+}

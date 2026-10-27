@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   FileText,
   LayoutDashboard,
+  Landmark,
   MessageSquareHeart,
   Package,
   ShieldCheck,
@@ -105,6 +106,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     requiresActiveVendor: true,
   },
   {
+    path: '/vendor/orders',
+    labelKey: 'vendorOrders',
+    icon: ShoppingBag,
+    // Daily work of the shop, so every ACTIVE member holds it, STAFF included.
+    can: { action: 'manage', subject: 'Order' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
     path: '/vendor/products',
     labelKey: 'vendorProducts',
     icon: Package,
@@ -114,18 +125,17 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     requiresActiveVendor: true,
   },
   {
-    path: '/vendor/orders',
-    labelKey: 'vendorOrders',
-    icon: ShoppingBag,
-    can: { action: 'manage', subject: 'Order' },
+    path: '/vendor/finance',
+    labelKey: 'vendorFinance',
+    icon: Landmark,
     /*
-     * Off, alone among the four unbuilt rows: there is no `orders` module in
-     * `apps/api/src/modules/` and no lane that covers one, so this is the only
-     * entry with nothing behind it to build. The entry stays in the registry so
-     * `guardFor` keeps answering for the path, and turning it back on is one
-     * line (docs/ai/decisions/0007-bon-entry-sidebar-chua-co-route.md).
+     * `manage Payout` is held by OWNER alone (`ability.ts:88-90`), and the
+     * type-level check is enough here precisely because nobody else holds the
+     * ability at all — unlike `manage Product`, which every member holds and
+     * whose `{ vendorId }` condition CASL would drop (DR-0018, DR-0038).
      */
-    inSidebar: false,
+    can: { action: 'manage', subject: 'Payout' },
+    inSidebar: true,
     group: 'vendor',
     requiresActiveVendor: true,
   },

@@ -19,6 +19,9 @@ const REGISTERED_PATHS = [
   '/vendor/apply/status',
   '/vendor',
   '/vendor/products',
+  '/vendor/orders',
+  '/vendor/orders/:subOrderCode',
+  '/vendor/finance',
   '/vendor/promotions',
   '/vendor/reviews',
   '/vendor/certifications',
@@ -37,12 +40,23 @@ describe('nav registry against the router', () => {
     expect(advertised.filter((path) => !REGISTERED_PATHS.includes(path))).toEqual([]);
   });
 
-  it('keeps /vendor/orders out of the sidebar and still guards the path', () => {
+  it('advertises the order desk and the money screen, and guards both', () => {
     const orders = NAV_ENTRIES.find((entry) => entry.path === '/vendor/orders');
+    const finance = NAV_ENTRIES.find((entry) => entry.path === '/vendor/finance');
 
-    expect(orders?.inSidebar).toBe(false);
-    // Still in the registry, so the guard has a requirement to enforce.
+    expect(orders?.inSidebar).toBe(true);
+    expect(finance?.inSidebar).toBe(true);
     expect(guardFor('/vendor/orders')).toBeTypeOf('function');
+    expect(guardFor('/vendor/finance')).toBeTypeOf('function');
+    // The detail page has no row of its own and answers to the list's rule.
+    expect(guardFor('/vendor/orders/SO-1')).toBeTypeOf('function');
+  });
+
+  it('asks for `manage Payout` on the money screen, which only OWNER holds', () => {
+    const finance = NAV_ENTRIES.find((entry) => entry.path === '/vendor/finance');
+
+    expect(finance?.can).toEqual({ action: 'manage', subject: 'Payout' });
+    expect(finance?.requiresActiveVendor).toBe(true);
   });
 });
 

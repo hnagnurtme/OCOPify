@@ -1,0 +1,88 @@
+{
+  "title": "Revenue & settlement",
+  "subtitle": "The shop's money: balance, escrow, revenue and payout history.",
+  "common": {
+    "loadFailed": "Could not load the revenue data. Please try again.",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "notice": {
+    "title": "Money arrives per order, not per period",
+    "steps": {
+      "delivered": "The sub-order is delivered successfully.",
+      "hold": "It is held for a further {{hours}} hours so the shopper can respond.",
+      "codSettled": "For cash on delivery: the carrier has paid in and the reconciliation batch is settled.",
+      "noDispute": "The order has no open dispute.",
+      "released": "The net earning of that one order is released to the shop."
+    },
+    "perSubOrder": "Each payout belongs to one sub-order. Open the order code below for the detailed statement."
+  },
+  "kpi": {
+    "revenue": {
+      "label": "Revenue this period",
+      "hint_one": "{{count}} order recorded this period",
+      "hint_other": "{{count}} orders recorded this period"
+    },
+    "held": {
+      "label": "Held in escrow",
+      "hint": "Sold, not yet due for release"
+    },
+    "paidOut": {
+      "label": "Paid out",
+      "hint": "Available balance: {{balance}}"
+    },
+    "commission": {
+      "label": "Commission and deducted fees",
+      "hint": "Already computed on each order"
+    }
+  },
+  "chart": {
+    "title": "Revenue over time",
+    "subtitle": "Counted on the order date. Unpaid, cancelled and returned orders are excluded.",
+    "granularity": {
+      "day": "Daily",
+      "week": "Weekly",
+      "month": "Monthly"
+    },
+    "empty": "No orders in this window yet.",
+    "showTable": "Show as a table",
+    "tableCaption": "Revenue, commission and net earning per time bucket",
+    "columns": {
+      "bucket": "Period",
+      "revenue": "Revenue",
+      "commission": "Commission",
+      "net": "Net"
+    }
+  },
+  "bank": {
+    "title": "Payout account",
+    "subtitle": "Collected when the shop applied.",
+    "fields": {
+      "bankName": "Bank",
+      "accountNumber": "Account number",
+      "accountHolder": "Account holder"
+    },
+    "unknownValue": "Not set",
+    "empty": "The application holds no payout account.",
+    "readOnly": "Changing the payout account goes through verification and is not available here."
+  },
+  "payouts": {
+    "tableCaption": "Payout history, one row per sub-order",
+    "columns": {
+      "subOrder": "Order",
+      "settledAt": "Paid on",
+      "amount": "Net earning",
+      "balanceAfter": "Balance after",
+      "reference": "Transfer reference",
+      "status": "Status"
+    },
+    "unknownOrder": "Unknown order",
+    "total": "Total paid out: {{amount}}",
+    "pageSummary": "{{total}} payouts in total",
+    "empty": {
+      "title": "No payouts yet",
+      "description": "Money arrives once an order is delivered and the hold period ends."
+    },
+    "settled": "Paid"
+  }
+}
