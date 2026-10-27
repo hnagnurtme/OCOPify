@@ -90,7 +90,7 @@ owner: Solution Architecture
 | `contract`       | Opus 5      | `feat/vendor-orders`               | Xong bước 1                          | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §3.1 | Lane rảnh                                                                                                            | —                                             |
 | `vendor-orders`  | Opus 5      | `worktree-agent-a95a85ddbc17be8fe` | **Xong bước 2 và bước 4**, chờ merge | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.1 | Lane rảnh. Route, nav entry và `nav.json` là bước 7; cả hai trang đã export sẵn từ `features/vendor-orders/index.ts` | — (đã escalate một chạm file hội tụ, xem §4s) |
 | `vendor-finance` | —           | —                                  | Chưa mở                              | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.2 | Bước 3 rồi bước 5                                                                                                    | —                                             |
-| `vendor-ui`      | —           | —                                  | Chưa mở                              | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.3 | Bước 6                                                                                                               | 2, 3                                          |
+| `vendor-ui`      | Opus 5      | `worktree-agent-a56366e3f6de161d4` | **Xong bước 6**, chờ merge           | [`plan/08`](../../plan/08-vendor-orders-finance-dashboard.md) §4.3 | Lane rảnh. Route `/vendor` đã có sẵn nên bước 7 không phải làm gì thêm cho màn này                                   | —                                             |
 
 Đợt dựng lại theo Figma, 2026-10-22 — sáu node người chủ phiên giao. Ba node đã xong trước đó:
 `200:13909` ([DR-0029](decisions/0029-man-san-pham-gian-hang-theo-figma.md)), `200:15169` và vỏ
@@ -105,9 +105,10 @@ Việc giao thêm cho `vendor-catalog` ở đợt bốn (`plan/06` §4.4): sáu 
 
 Đợt năm — đơn hàng, doanh số và tổng quan của gian hàng, theo [`plan/08-vendor-orders-finance-dashboard.md`](../../plan/08-vendor-orders-finance-dashboard.md). Bốn lane; dòng dưới đây chỉ là lane `vendor-finance`, các lane khác tự thêm dòng của mình:
 
-| Lane             | Chủ (model) | Nhánh                              | Trạng thái                                 | Việc tiếp theo                                                                                                                                                                                | Chặn bởi                                                                                                                                                           |
-| :--------------- | :---------- | :--------------------------------- | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vendor-finance` | Opus 5      | `worktree-agent-aa640dffa6e015ed6` | **Xong bước 3 và bước 5** của `plan/08` §6 | Lane rảnh. Backend `modules/vendor-finance/**` (4 endpoint chỉ đọc), web `features/vendor-finance/**`, namespace `vendorFinance` ở cả `vi` và `en`, 5 test unit + 5 test RLS tích hợp đã xanh | Route `/vendor/finance`, mục sidebar và `nav.json` thuộc bước 7 (`ui-foundation`). `apps/api/src/app.module.ts` đã phải sửa để `just contract` chạy được — xem §4s |
+| Lane             | Chủ (model) | Nhánh                              | Trạng thái                                 | Việc tiếp theo                                                                                                                                                                                                                                                            | Chặn bởi                                                                                                                                                           |
+| :--------------- | :---------- | :--------------------------------- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor-finance` | Opus 5      | `worktree-agent-aa640dffa6e015ed6` | **Xong bước 3 và bước 5** của `plan/08` §6 | Lane rảnh. Backend `modules/vendor-finance/**` (4 endpoint chỉ đọc), web `features/vendor-finance/**`, namespace `vendorFinance` ở cả `vi` và `en`, 5 test unit + 5 test RLS tích hợp đã xanh                                                                             | Route `/vendor/finance`, mục sidebar và `nav.json` thuộc bước 7 (`ui-foundation`). `apps/api/src/app.module.ts` đã phải sửa để `just contract` chạy được — xem §4s |
+| `vendor-ui`      | Opus 5      | `worktree-agent-a56366e3f6de161d4` | **Xong bước 6** của `plan/08` §6           | Lane rảnh. Màn `/vendor` dựng xong theo `plan/08` §4.3 ([DR-0039](decisions/0039-man-tong-quan-cua-gian-hang.md)): `features/vendor-dashboard/**`, namespace `vendorDashboard` ở cả `vi` và `en`, 5 test component đã xanh. Không thêm endpoint, `openapi.json` không đổi | — . Không chạm file hội tụ nào: route `/vendor` đã tồn tại sẵn. Ba barrel feature khác có thêm export hook/kiểu — xem §4u                                          |
 
 §4s — vì sao lane này chạm một file hội tụ. `plan/08` §5 xếp `apps/api/src/app.module.ts` vào
 nhóm file hội tụ của bước 7, nhưng bộ xuất OpenAPI chỉ thấy controller nào đã đăng ký trong
@@ -115,6 +116,16 @@ nhóm file hội tụ của bước 7, nhưng bộ xuất OpenAPI chỉ thấy c
 mang `/api/v1/vendor/finance/**`, và bước 5 (web) không có kiểu nào để dùng — hai bước mà cùng
 một lane được giao. Đăng ký nằm riêng trong commit `chore(api): register VendorFinanceModule and
 regenerate the contract`, hai dòng, để bước 7 bỏ hoặc giữ lại một mình commit đó.
+
+§4u — vì sao lane `vendor-ui` sửa barrel của ba feature khác. `plan/08` §5 cho lane này sở hữu
+`apps/web/src/features/vendor-dashboard/**` và không gì khác, nhưng §4.3 lại giao đúng việc đọc
+`/vendor/orders/stats`, `/vendor/orders?limit=5`, `/vendor/finance/summary`,
+`/vendor/finance/revenue-series` và hook chứng nhận của màn sản phẩm. `eslint-plugin-boundaries`
+chỉ cho một feature nhìn thấy feature khác qua `index.ts`, mà ba barrel đó khi ấy chỉ export
+page. Mỗi barrel được thêm **một khối export hook và kiểu**, không export component nào, kèm
+ghi chú tại chỗ nói ai đọc và vì sao. Không export cũ nào bị đổi hay bị xoá, nên không call site
+nào của ba feature kia đổi hành vi. Chi tiết và các phương án đã loại:
+[DR-0039](decisions/0039-man-tong-quan-cua-gian-hang.md).
 
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 

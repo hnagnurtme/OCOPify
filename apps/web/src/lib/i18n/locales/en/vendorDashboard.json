@@ -1,0 +1,73 @@
+{
+  "title": "Overview",
+  "subtitle": "What needs doing today, and how the shop has been running over the last thirty days.",
+  "common": {
+    "loadFailed": "This block could not be loaded. Reload the page to try again.",
+    "noPeriodFilter": "Period figures use the system default range: the last thirty days."
+  },
+  "sla": {
+    "title_one": "{{count}} order is past its confirmation deadline",
+    "title_other": "{{count}} orders are past their confirmation deadline",
+    "body": "An order past its deadline keeps the buyer waiting and pulls the shop's operations score down.",
+    "action": "Open the confirmation queue"
+  },
+  "ocop": {
+    "expiringTitle": "Certificate {{number}} expires in {{days}} days",
+    "expiringBody": "Valid until {{date}}. File the renewal before that date so the products stay visible.",
+    "expiredTitle_one": "{{count}} certificate has expired",
+    "expiredTitle_other": "{{count}} certificates have expired",
+    "expiredBody": "Products tied to an expired certificate are hidden from the storefront, not withdrawn from sale.",
+    "action": "Open the OCOP and food safety file"
+  },
+  "kpi": {
+    "awaiting": {
+      "label": "Awaiting confirmation",
+      "hint": "Orders waiting for the shop to confirm"
+    },
+    "shipping": {
+      "label": "In transit",
+      "hint": "Orders handed over to the carrier"
+    },
+    "revenue": {
+      "label": "Revenue this period",
+      "hint": "Goods value recorded in the latest period"
+    },
+    "available": {
+      "label": "Available balance",
+      "hint": "Settled earnings, ready to be paid out"
+    }
+  },
+  "chart": {
+    "title": "Revenue by day",
+    "subtitle": "The last thirty days, by the goods value of recorded orders.",
+    "empty": "No revenue recorded in this period.",
+    "showTable": "Show the figures as a table",
+    "tableCaption": "Revenue and net earnings per time bucket",
+    "columns": {
+      "bucket": "Bucket",
+      "revenue": "Revenue",
+      "net": "Net earnings"
+    },
+    "more": "Open Sales & reconciliation"
+  },
+  "health": {
+    "title": "Operational health",
+    "subtitle": "Measured across every order of the shop.",
+    "empty": "No orders yet, so none of these figures can be computed.",
+    "onTime": "Pending confirmations still inside the deadline",
+    "fulfilment": "Orders delivered or completed",
+    "cancellation": "Share of orders cancelled",
+    "ratio": "{{done}}/{{total}} orders"
+  },
+  "recent": {
+    "title": "Recent orders",
+    "viewAll": "View all orders",
+    "empty": "The shop has no orders yet.",
+    "columns": {
+      "code": "Order code",
+      "status": "Status",
+      "payable": "Value",
+      "createdAt": "Placed at"
+    }
+  }
+}

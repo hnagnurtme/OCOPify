@@ -8,3 +8,17 @@
  */
 export { VendorOrderDetailPage } from './pages/vendor-order-detail-page';
 export { VendorOrdersPage } from './pages/vendor-orders-page';
+
+/*
+ * The overview screen reads these two queries rather than adding a third
+ * endpoint of its own (plan/08 §4.3), and `features/vendor-dashboard` may only
+ * reach this feature through this file. Hooks and types only: no component
+ * crosses the boundary, so the rule above still holds.
+ */
+export { useVendorOrders, useVendorOrderStats } from './api/use-vendor-orders';
+export type {
+  VendorOrderQuery,
+  VendorOrderStats,
+  VendorOrderStatus,
+  VendorOrderSummary,
+} from './types';
