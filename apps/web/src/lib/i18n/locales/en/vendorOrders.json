@@ -1,0 +1,139 @@
+{
+  "common": {
+    "loadFailed": "Could not load the data. Please try again.",
+    "retry": "Try again",
+    "previous": "Previous",
+    "next": "Next",
+    "none": "Not yet"
+  },
+  "list": {
+    "title": "Orders",
+    "subtitle": "Confirm, pack and hand over your cooperative's orders.",
+    "tabsLabel": "Filter orders by status",
+    "tableCaption": "The cooperative's orders",
+    "empty": "This shop has no orders yet.",
+    "noResults": "No order matches the current filter.",
+    "overdue": "Overdue",
+    "overdueAlert_one": "{{count}} order is past its confirmation deadline.",
+    "overdueAlert_other": "{{count}} orders are past their confirmation deadline.",
+    "pageSummary": "{{total}} orders in total",
+    "reload": "Reload",
+    "columns": "Columns",
+    "columnsReset": "Reset to default",
+    "search": {
+      "label": "Search by order code",
+      "placeholder": "Enter an order code",
+      "clear": "Clear search"
+    },
+    "sort": {
+      "label": "Sort by creation time",
+      "desc": "Newest first",
+      "asc": "Oldest first"
+    }
+  },
+  "tabs": {
+    "all": "All"
+  },
+  "columns": {
+    "code": "Order code",
+    "status": "Status",
+    "items": "Quantity",
+    "payable": "Buyer pays",
+    "netEarning": "Net earning",
+    "tracking": "Tracking code",
+    "createdAt": "Created",
+    "confirmBy": "Confirm by",
+    "actions": "Actions"
+  },
+  "status": {
+    "PENDING_PAYMENT": "Awaiting payment",
+    "AWAITING_CONFIRMATION": "Awaiting confirmation",
+    "CONFIRMED": "Confirmed",
+    "PACKING": "Packing",
+    "SHIPPING": "Shipping",
+    "DELIVERED": "Delivered",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled",
+    "DISPUTED": "Disputed",
+    "RETURNED": "Returned"
+  },
+  "shippingStatus": {
+    "READY_TO_PICK": "Ready to pick",
+    "PICKED": "Picked up",
+    "IN_TRANSIT": "In transit",
+    "OUT_FOR_DELIVERY": "Out for delivery",
+    "DELIVERED": "Delivered",
+    "DELIVERY_FAILED": "Delivery failed",
+    "RETURNING": "Returning",
+    "RETURNED": "Returned",
+    "CANCELLED": "Shipment cancelled"
+  },
+  "codStatus": {
+    "UNCOLLECTED": "Not collected",
+    "COLLECTED": "Collected",
+    "FAILED": "Collection failed"
+  },
+  "actor": {
+    "BUYER": "Customer",
+    "VENDOR": "Cooperative",
+    "ADMIN": "Platform admin",
+    "SYSTEM_WEBHOOK": "System",
+    "SYSTEM_CRON": "System"
+  },
+  "actions": {
+    "confirmation": "Confirm order",
+    "packing": "Start packing",
+    "handover": "Hand over to courier",
+    "approveCancel": "Approve cancellation",
+    "rejectCancel": "Reject cancellation"
+  },
+  "toast": {
+    "confirmation": "Order {{code}} confirmed.",
+    "packing": "Order {{code}} moved to packing.",
+    "handover": "Order {{code}} handed over to the courier.",
+    "cancelApproved": "Cancellation of order {{code}} approved.",
+    "cancelRejected": "Cancellation of order {{code}} rejected.",
+    "failed": "The action did not go through. Please try again."
+  },
+  "detail": {
+    "subtitle": "One sub-order of this cooperative",
+    "backToList": "Back to orders",
+    "loadFailed": "Could not load the order.",
+    "overdue": "This order is past its confirmation deadline.",
+    "items": "Items in this order",
+    "money": "Order value",
+    "history": "Processing history",
+    "noHistory": "No processing step has been recorded yet.",
+    "recipient": "Recipient",
+    "shipment": "Shipment",
+    "noShipment": "This order has no shipment yet.",
+    "carrierNotes": "Note for the courier",
+    "cancelReview": "Cancellation request",
+    "cancelReviewHint": "Approving returns the stock and cancels the shipment. Rejecting keeps the order on its way.",
+    "rejectionReason": "Reason for rejecting"
+  },
+  "money": {
+    "rawSubtotal": "Merchandise",
+    "vendorDiscount": "Shop discount",
+    "shippingFee": "Shipping fee",
+    "payable": "Buyer pays",
+    "commission": "Platform commission ({{rate}}%)",
+    "netEarning": "Net earning",
+    "voucher": "Voucher used"
+  },
+  "recipient": {
+    "name": "Full name",
+    "phone": "Phone number",
+    "address": "Delivery address"
+  },
+  "shipment": {
+    "carrier": "Carrier",
+    "tracking": "Tracking code",
+    "status": "Shipment status",
+    "cod": "Cash on delivery",
+    "weight": "Weight",
+    "grams": "{{grams}} g",
+    "deliveredAt": "Delivered at",
+    "notes": "Courier note"
+  }
+}

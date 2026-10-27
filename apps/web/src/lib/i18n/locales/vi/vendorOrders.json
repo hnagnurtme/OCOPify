@@ -1,0 +1,139 @@
+{
+  "common": {
+    "loadFailed": "Không tải được dữ liệu. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "none": "Chưa có"
+  },
+  "list": {
+    "title": "Quản lý đơn hàng",
+    "subtitle": "Xác nhận, đóng gói và bàn giao các đơn hàng của gian hàng.",
+    "tabsLabel": "Lọc đơn hàng theo trạng thái",
+    "tableCaption": "Danh sách đơn hàng của gian hàng",
+    "empty": "Gian hàng chưa có đơn hàng nào.",
+    "noResults": "Không có đơn hàng nào khớp bộ lọc hiện tại.",
+    "overdue": "Quá hạn",
+    "overdueAlert_one": "Có {{count}} đơn đã quá hạn xác nhận.",
+    "overdueAlert_other": "Có {{count}} đơn đã quá hạn xác nhận.",
+    "pageSummary": "Tổng {{total}} đơn hàng",
+    "reload": "Tải lại",
+    "columns": "Cột hiển thị",
+    "columnsReset": "Khôi phục mặc định",
+    "search": {
+      "label": "Tìm theo mã đơn",
+      "placeholder": "Nhập mã đơn hàng",
+      "clear": "Xoá từ khoá"
+    },
+    "sort": {
+      "label": "Sắp xếp theo thời gian tạo",
+      "desc": "Mới nhất trước",
+      "asc": "Cũ nhất trước"
+    }
+  },
+  "tabs": {
+    "all": "Tất cả"
+  },
+  "columns": {
+    "code": "Mã đơn",
+    "status": "Trạng thái",
+    "items": "Số lượng",
+    "payable": "Khách phải trả",
+    "netEarning": "Doanh thu thuần",
+    "tracking": "Mã vận đơn",
+    "createdAt": "Ngày tạo",
+    "confirmBy": "Hạn xác nhận",
+    "actions": "Thao tác"
+  },
+  "status": {
+    "PENDING_PAYMENT": "Chờ thanh toán",
+    "AWAITING_CONFIRMATION": "Chờ xác nhận",
+    "CONFIRMED": "Đã xác nhận",
+    "PACKING": "Đang đóng gói",
+    "SHIPPING": "Đang giao",
+    "DELIVERED": "Đã giao",
+    "COMPLETED": "Hoàn tất",
+    "CANCELLED": "Đã huỷ",
+    "DISPUTED": "Đang khiếu nại",
+    "RETURNED": "Đã trả hàng"
+  },
+  "shippingStatus": {
+    "READY_TO_PICK": "Chờ lấy hàng",
+    "PICKED": "Đã lấy hàng",
+    "IN_TRANSIT": "Đang trung chuyển",
+    "OUT_FOR_DELIVERY": "Đang phát hàng",
+    "DELIVERED": "Đã giao",
+    "DELIVERY_FAILED": "Phát hàng thất bại",
+    "RETURNING": "Đang hoàn hàng",
+    "RETURNED": "Đã hoàn hàng",
+    "CANCELLED": "Đã huỷ vận đơn"
+  },
+  "codStatus": {
+    "UNCOLLECTED": "Chưa thu hộ",
+    "COLLECTED": "Đã thu hộ",
+    "FAILED": "Thu hộ thất bại"
+  },
+  "actor": {
+    "BUYER": "Khách hàng",
+    "VENDOR": "Gian hàng",
+    "ADMIN": "Quản trị sàn",
+    "SYSTEM_WEBHOOK": "Hệ thống",
+    "SYSTEM_CRON": "Hệ thống"
+  },
+  "actions": {
+    "confirmation": "Xác nhận đơn",
+    "packing": "Bắt đầu đóng gói",
+    "handover": "Bàn giao vận chuyển",
+    "approveCancel": "Đồng ý huỷ đơn",
+    "rejectCancel": "Từ chối huỷ đơn"
+  },
+  "toast": {
+    "confirmation": "Đã xác nhận đơn {{code}}.",
+    "packing": "Đơn {{code}} đã chuyển sang đóng gói.",
+    "handover": "Đã bàn giao đơn {{code}} cho đơn vị vận chuyển.",
+    "cancelApproved": "Đã đồng ý huỷ đơn {{code}}.",
+    "cancelRejected": "Đã từ chối yêu cầu huỷ đơn {{code}}.",
+    "failed": "Không thực hiện được thao tác. Vui lòng thử lại."
+  },
+  "detail": {
+    "subtitle": "Chi tiết đơn hàng con của gian hàng",
+    "backToList": "Về danh sách đơn hàng",
+    "loadFailed": "Không tải được chi tiết đơn hàng.",
+    "overdue": "Đơn này đã quá hạn xác nhận.",
+    "items": "Mặt hàng trong đơn",
+    "money": "Giá trị đơn hàng",
+    "history": "Lịch sử xử lý",
+    "noHistory": "Chưa có bước xử lý nào được ghi lại.",
+    "recipient": "Người nhận",
+    "shipment": "Vận đơn",
+    "noShipment": "Đơn này chưa có vận đơn.",
+    "carrierNotes": "Ghi chú cho đơn vị vận chuyển",
+    "cancelReview": "Yêu cầu huỷ đơn",
+    "cancelReviewHint": "Đồng ý huỷ sẽ hoàn tồn kho và huỷ vận đơn. Từ chối thì đơn tiếp tục được giao.",
+    "rejectionReason": "Lý do từ chối huỷ"
+  },
+  "money": {
+    "rawSubtotal": "Tiền hàng",
+    "vendorDiscount": "Giảm giá của gian hàng",
+    "shippingFee": "Phí vận chuyển",
+    "payable": "Khách phải trả",
+    "commission": "Hoa hồng sàn ({{rate}}%)",
+    "netEarning": "Doanh thu thuần",
+    "voucher": "Mã giảm giá đã dùng"
+  },
+  "recipient": {
+    "name": "Họ tên",
+    "phone": "Số điện thoại",
+    "address": "Địa chỉ nhận hàng"
+  },
+  "shipment": {
+    "carrier": "Đơn vị vận chuyển",
+    "tracking": "Mã vận đơn",
+    "status": "Trạng thái vận đơn",
+    "cod": "Tiền thu hộ",
+    "weight": "Khối lượng",
+    "grams": "{{grams}} g",
+    "deliveredAt": "Thời điểm giao thành công",
+    "notes": "Ghi chú vận chuyển"
+  }
+}
