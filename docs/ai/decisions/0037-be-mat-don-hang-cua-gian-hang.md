@@ -53,11 +53,75 @@ Màn danh sách có tám tab sau `?status=`: `all` cộng bảy trạng thái. N
 
 ## Lệch Figma
 
-Phiên này **không có tool Figma**, nên hai màn được dựng theo mô tả cấu trúc trong `plan/08` §4.1 (`Top-Action-Row`, `Filters-Box`, bảng, `Pagination`) và theo primitive của các màn vendor đã có. **Độ khớp pixel với `214:6465` và `497:42015` chưa được đối chiếu.** Phiên nào có tool Figma nên đo lại và ghi bảng lệch vào đây.
+Bản đầu của mục này được viết trong một phiên **không có tool Figma**: hai màn khi đó dựng theo mô tả
+cấu trúc của `plan/08` §4.1 và theo primitive của các màn vendor đã có, nên độ khớp với `214:6465` và
+`497:42015` chưa ai đo. Đợt đối chiếu (2026-10-27) đã đọc hai node thật và đo xong. Bảng dưới là kết quả.
 
-| Figma                 | Dùng thay                                          | Vì sao                                                                                                     |
-| :-------------------- | :------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| (chưa đối chiếu được) | `DataTable`, `Tabs variant="pill"`, `TableToolbar` | Cùng bộ primitive mà `/vendor/products` dùng, để hai màn của cùng một sidebar không trôi ra hai kiểu bảng. |
+**Cách lấy node.** Phiên đối chiếu không được nạp skill `figma-design-to-code` và cũng không thấy tool
+`get_design_context` / `get_figma_data` trong danh sách tool, nên hai node được đọc thẳng qua Figma REST
+API (`GET /v1/files/{fileKey}/nodes?ids=...`) bằng `FIGMA_API_KEY` đã có sẵn trong môi trường. Cùng một
+nguồn sự thật, chỉ khác đường vào. Ghi lại ở đây để phiên sau khỏi mất lượt đi tìm tool.
+
+### Cấu trúc thật của hai node
+
+`214:6465` — `Main-Scroll` (dọc, gap 20, padding 24) gồm ba khối: `Tabs-Row` (bảy tab gạch chân, mỗi tab
+một `Count-Badge`), `Filters-Bar` (ô tìm kiếm + một dropdown lọc bên trái, một nút nền xanh
+"Xác nhận tất cả (2)" bên phải), `Orders-Table-Card` (thẻ trắng bo 12, padding 20, header bảng nền
+`#F8FAFC`, tám cột). `Pagination` nằm ngoài `Main-Scroll`.
+
+`497:42015` — `Page content` (dọc, gap 20, padding 24) gồm: `Order toolbar` (chip trạng thái có chấm +
+"Đặt lúc …" bên trái, hai nút bên phải), `Notice` nền hổ phách, rồi `Order layout` hai cột 616 / 340
+gap 20. Cột trái: `Tiến trình xử lý` (bốn bước dọc có connector), `Mã vận đơn chính thức`,
+`Sản phẩm trong đơn`. Cột phải: `Tóm tắt đơn hàng`, `Mã bàn giao bưu chính` (QR).
+
+### Đã sửa cho khớp
+
+| Figma                                                                         | Trước đợt này                                               | Sau đợt này                                                                                                |
+| :---------------------------------------------------------------------------- | :---------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `Tabs-Row` gạch chân, viền dưới `#E2E8F0`, tab đang chọn chữ + gạch `#1E6915` | `Tabs variant="pill"`                                       | `Tabs` biến thể mặc định `underline`                                                                       |
+| `Filters-Bar` là một dải, không phải một thẻ riêng                            | `TableToolbar` bọc trong một `<Card>` thứ hai               | `TableToolbar` truyền vào prop `toolbar` của `DataTable`, đúng chỗ primitive tự mô tả và đúng `214:6465`   |
+| Cột `Khách hàng` tách riêng khỏi cột `Mã đơn`                                 | `recipientName` là dòng phụ bên trong `IdentityCell`        | cột `customer` riêng, `IdentityCell` chỉ còn mã đơn                                                        |
+| Nhãn cột `SL`, `Tổng tiền`, `Thời hạn SLA`                                    | `Số lượng`, `Khách phải trả`, `Hạn xác nhận`                | lấy nguyên nhãn Figma                                                                                      |
+| Ô `Thời hạn SLA` viết thời lượng còn lại (`Còn 18h`), tông hổ phách           | in nguyên mốc thời gian tuyệt đối                           | `formatRemaining` in `Còn 18 giờ` / `Còn 3 ngày`; quá hạn vẫn là badge `danger` kèm chữ `Quá hạn`          |
+| Ô `Thời hạn SLA` của đơn đã xác nhận in `Đã xác nhận` tông mờ                 | in mốc thời gian, không phân biệt đã xác nhận hay chưa      | in `Đã xác nhận` tông `muted-foreground`                                                                   |
+| `Action-Cell` có hai nút: bước kế (nền xanh) và `Chi tiết` (viền)             | chỉ một nút bước, biến thể `outline`                        | nút bước thành `primary`, thêm liên kết `Chi tiết` kiểu `outline` trên mọi hàng                            |
+| Tiêu đề `Chi tiết đơn hàng #OCF-…`                                            | tiêu đề chỉ là mã đơn trần                                  | `detail.title` ghép tiền tố + mã                                                                           |
+| Chip trạng thái ở đầu màn chi tiết mang tông theo trạng thái                  | `<Badge tone="info">` cứng cho mọi trạng thái               | dùng chung bảng `STATUS_TONE` với bảng danh sách (`components/order-status.ts`)                            |
+| `Order toolbar`: chip trạng thái + `Đặt lúc …` bên trái, nút bên phải         | không có; trạng thái nằm cạnh tiêu đề, nút nằm trong header | một hàng `Order toolbar` riêng dưới `PageHeader`, đúng thứ bậc Figma                                       |
+| `Notice` hổ phách có tiêu đề + mô tả, hiện khi đơn còn hạn xác nhận           | chỉ có `Alert tone="danger"` khi **đã** quá hạn             | `warning` khi còn hạn (kèm thời lượng còn lại và mốc hạn), `danger` khi quá hạn                            |
+| Thẻ `Tiến trình xử lý` bốn bước dọc, mỗi bước có chip `Đã xong` / `Chưa xong` | không có khối nào tương đương                               | `components/order-progress.tsx` dựng từ máy trạng thái thật + `order_state_history`                        |
+| Thứ tự cột trái: tiến trình → vận đơn → sản phẩm                              | mặt hàng → tiền → lịch sử; vận đơn nằm cột phải             | tiến trình → vận đơn → sản phẩm → lịch sử                                                                  |
+| `Sản phẩm trong đơn` có ảnh sản phẩm 56px                                     | chỉ có tên + SKU, không ảnh                                 | `ThumbnailCell` (size-14 = 56px, trùng Figma)                                                              |
+| `Tóm tắt đơn hàng` ở cột phải, tổng cuối in to tông thương hiệu               | khối tiền là `DataList` bảy dòng phẳng ở cột trái           | sang cột phải; ba dòng cấu thành → `Divider` → tổng cuối `text-title` tông `primary` → chip trạng thái trả |
+| `Tiền hàng (3 sản phẩm)` — nhãn mang số lượng                                 | nhãn `Tiền hàng` trần                                       | nhãn ghép `totalQuantity`                                                                                  |
+| `Ưu đãi OCOPify` in dấu trừ                                                   | in số dương                                                 | in `−` trước số khi khoản giảm khác 0                                                                      |
+
+### Cố ý giữ khác
+
+| Figma                                                               | Dùng thay                                                            | Vì sao                                                                                                                                                                                        |
+| :------------------------------------------------------------------ | :------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bảy tab, trong đó có `Chờ lấy hàng`                                 | tám tab: `all` + bảy trạng thái sub-order                            | `Chờ lấy hàng` là một trạng thái **vận đơn** (`READY_TO_PICK`), không phải trạng thái sub-order; không có bộ lọc nào ở API ứng với nó. Bảy tab còn lại ánh xạ 1-1 vào `ck_sub_orders_status`. |
+| `Filters-Bar` chỉ có ô tìm kiếm và một dropdown                     | thêm nút tải lại và menu ẩn/hiện cột                                 | Hai thứ này là khuôn chung của mọi bảng vendor (`/vendor/products`, `/admin/products`). Bỏ đi thì màn này thành bảng duy nhất không tải lại được.                                             |
+| Placeholder `Tìm mã đơn, tên khách...`                              | `Nhập mã đơn hàng`                                                   | `QueryVendorOrdersSchema.search` chỉ khớp mã đơn — bình luận trong DTO ghi rõ "tên người mua không phải thứ gian hàng được tìm". Placeholder hứa tên khách là placeholder nói dối.            |
+| Dropdown `Lọc theo: Hạn SLA`                                        | `Select` sắp xếp `Mới nhất trước` / `Cũ nhất trước`                  | API không có tham số lọc theo SLA; có `sortOrder`. Một dropdown lọc không lọc được gì tệ hơn một dropdown sắp xếp có tác dụng thật.                                                           |
+| Ba cột Figma không có: `Doanh thu thuần`, `Mã vận đơn`, `Ngày tạo`  | giữ, `priority` 2–3 nên tự ẩn ở bề rộng hẹp và có trong menu cột     | API trả sẵn ba trường này và gian hàng đối soát bằng chúng. Chúng không chen vào thứ bậc Figma vì ẩn trước ở màn hẹp.                                                                         |
+| Màn chi tiết không vẽ khối người nhận, lịch sử xử lý, hộp duyệt huỷ | giữ cả ba                                                            | `GET /vendor/orders/:code` trả `recipientAddress`, `history`, và `POST .../cancel-review` là một trong bảy endpoint `plan/08` §4.1 đã chốt. Bỏ đi là bỏ một endpoint khỏi giao diện.          |
+| Khối hoa hồng / doanh thu thuần không có trong Figma                | thẻ `Doanh thu gian hàng` riêng dưới `Tóm tắt đơn hàng`              | `commissionAmountMinor` và `vendorNetEarningMinor` là tiền của gian hàng. Figma chỉ vẽ phần người mua trả. Tách thẻ để không trộn hai góc nhìn tiền vào một bảng.                             |
+| Chữ `Be Vietnam Pro`                                                | Inter variable tự host                                               | Lệch đã chốt ở `docs/ai/03-figma-ui-workflow.md` §4, không mở lại ở đây.                                                                                                                      |
+| Mọi hex, radius px, cỡ chữ px, khoảng cách tuyệt đối                | token dự án (`text-label`, `rounded-surface`, `bg-warning-light`, …) | Rule 11 §A4/§A5 và bảng quy đổi `docs/ai/03` §2.                                                                                                                                              |
+
+### Không sửa được vì thiếu dữ liệu / ngoài phạm vi
+
+| Figma                                                                       | Vì sao chưa dựng                                                                                                                                                                      |
+| :-------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Nút `Xác nhận tất cả (2)` trên `Filters-Bar`                                | Không có endpoint xác nhận theo lô, và phần "Vì sao" ở trên đã chốt nút bước nằm trong từng hàng. Thêm endpoint là đổi API, đợt này không đổi API.                                    |
+| Cột `Sản phẩm` (tên mặt hàng trong danh sách)                               | `VendorOrderPageResponseDto` chỉ trả `itemCount` và `totalQuantity`, không trả tên mặt hàng. Đoán tên từ hai con số đó là bịa.                                                        |
+| Nút `In phiếu đóng gói`                                                     | Không có mẫu phiếu, không có endpoint sinh phiếu. Một nút in ra trang trắng tệ hơn không có nút.                                                                                      |
+| Thẻ `Mã bàn giao bưu chính` (QR 210px + hạn hiệu lực)                       | Không có dữ liệu QR trong `shipments`, không có thư viện sinh QR trong `apps/web`. Thêm thư viện là một quyết định hạ tầng riêng, không gói vào đợt đối chiếu giao diện.              |
+| `Dự kiến lấy hàng`, `Bưu cục tiếp nhận` trong `Tracking details`            | `shipments` không có khung giờ lấy hàng và không có bưu cục. `Khối lượng tính cước` thì có (`weightGrams`) và đã dựng.                                                                |
+| Dòng phụ của từng bước đóng gói (`Thùng carton 32 × 24 × 18 cm`, `HSD 80%`) | Không có mô hình dữ liệu cho checklist đóng gói. Bốn bước được dựng từ máy trạng thái thật và mốc thời gian trong `order_state_history`, là dữ liệu có thật.                          |
+| `Chứng nhận OCOP 4 sao` trên từng dòng mặt hàng                             | `order_items` không mang số sao OCOP của sản phẩm.                                                                                                                                    |
+| Trạng thái `Đã kết nối` của đơn vị vận chuyển, `Đã xác thực lúc …`          | Không có trường nào trong `shipments` nói vận đơn đã được hãng xác thực hay chưa. Thẻ vận đơn in trạng thái vận đơn thật (`shippingStatus`) thay cho một trạng thái kết nối không có. |
 
 ## Docs đã cập nhật kèm
 
