@@ -1,0 +1,85 @@
+{
+  "title": "Quản lý Doanh số & Đối soát",
+  "subtitle": "Dòng tiền của gian hàng: số dư, tiền đang giữ, doanh thu và lịch sử chi trả.",
+  "common": {
+    "loadFailed": "Không tải được dữ liệu doanh số. Hãy thử lại.",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "notice": {
+    "title": "Tiền về gian hàng theo từng đơn, không theo kỳ",
+    "steps": {
+      "delivered": "Đơn hàng con được giao thành công.",
+      "hold": "Giữ thêm {{hours}} giờ kể từ lúc giao để khách kịp phản hồi.",
+      "codSettled": "Với đơn thu hộ (COD): đơn vị vận chuyển đã nộp tiền và phiên đối soát đã quyết toán.",
+      "noDispute": "Đơn không có tranh chấp đang mở.",
+      "released": "Hệ thống giải ngân doanh thu thuần của đúng đơn đó về gian hàng."
+    },
+    "perSubOrder": "Mỗi lần chi trả gắn với một đơn hàng con. Bấm mã đơn trong bảng bên dưới để xem sao kê chi tiết."
+  },
+  "kpi": {
+    "available": {
+      "label": "Số dư khả dụng",
+      "hint": "Số dư cuối cùng trên sổ cái gian hàng."
+    },
+    "held": {
+      "label": "Đang giữ trong escrow",
+      "hint": "Đã bán nhưng chưa tới lượt giải ngân."
+    },
+    "revenue": {
+      "label": "Doanh thu trong kỳ",
+      "hint": "Tiền khách trả cho các đơn của gian hàng."
+    },
+    "commission": {
+      "label": "Hoa hồng sàn trong kỳ",
+      "hint": "Phần sàn thu, đã tính sẵn trên từng đơn."
+    }
+  },
+  "chart": {
+    "title": "Doanh thu theo thời gian",
+    "subtitle": "Tính trên ngày đặt đơn. Đơn chưa thanh toán, đã huỷ và đã trả hàng không được tính.",
+    "granularity": {
+      "day": "Theo ngày",
+      "week": "Theo tuần",
+      "month": "Theo tháng"
+    },
+    "empty": "Chưa có đơn nào trong khoảng thời gian này.",
+    "showTable": "Xem dạng bảng",
+    "tableCaption": "Doanh thu, hoa hồng và doanh thu thuần theo từng mốc thời gian",
+    "columns": {
+      "bucket": "Mốc thời gian",
+      "revenue": "Doanh thu",
+      "commission": "Hoa hồng",
+      "net": "Thực nhận"
+    }
+  },
+  "bank": {
+    "title": "Tài khoản nhận tiền",
+    "subtitle": "Thu khi đăng ký mở gian hàng.",
+    "fields": {
+      "bankName": "Ngân hàng",
+      "accountNumber": "Số tài khoản",
+      "accountHolder": "Chủ tài khoản"
+    },
+    "unknownValue": "Chưa có",
+    "empty": "Hồ sơ đăng ký chưa có tài khoản nhận tiền.",
+    "readOnly": "Đổi tài khoản nhận tiền phải qua bước xác minh, chưa mở ở màn này."
+  },
+  "payouts": {
+    "tableCaption": "Lịch sử chi trả theo từng đơn hàng con",
+    "columns": {
+      "subOrder": "Mã đơn",
+      "settledAt": "Ngày chi trả",
+      "amount": "Doanh thu thuần",
+      "balanceAfter": "Số dư sau",
+      "reference": "Mã chuyển khoản"
+    },
+    "unknownOrder": "Không rõ đơn",
+    "total": "Tổng đã chi trả: {{amount}}",
+    "pageSummary": "Tổng {{total}} lần chi trả",
+    "empty": {
+      "title": "Chưa có lần chi trả nào",
+      "description": "Tiền sẽ về sau khi đơn giao thành công và hết thời gian giữ."
+    }
+  }
+}
