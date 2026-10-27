@@ -21,15 +21,15 @@ import {
 } from '@/features/vendor-orders/types';
 import {
   Alert,
-  Card,
+  Button,
   ColumnVisibilityMenu,
   DataTable,
   EmptyState,
+  ErrorState,
   PageHeader,
   PageShell,
   Pagination,
   Select,
-  Stack,
   TableToolbar,
   Tabs,
   useColumnVisibility,
@@ -42,8 +42,14 @@ const PAGE_SIZE = 20;
 const SORT_ORDERS = ['desc', 'asc'] as const;
 
 /**
- * "Quản lý đơn hàng" (Figma `214:6465`): the status tabs, the filter card, the
+ * "Quản lý đơn hàng" (Figma `214:6465`): the status tabs, the filter strip, the
  * table and the pager.
+ *
+ * Figma's `Filters-Bar` is a bare row rather than a card — so the toolbar goes into
+ * `DataTable`'s `toolbar` slot, which is where `TableToolbar` says it belongs
+ * and what `/admin/products` already does. It used to sit in a `<Card>` of its
+ * own, which put two stacked white boxes above the table and made filtering
+ * read as page furniture floating over the list.
  *
  * Every piece of view state is in the URL, the same decision the catalogue
  * screen made: F5 in the middle of a shift must not jump back to the first
@@ -55,6 +61,8 @@ const SORT_ORDERS = ['desc', 'asc'] as const;
  * The step buttons live in the rows rather than behind a selection: a shop
  * confirms one order at a time as it reads it, and a lot action on a queue
  * where every row is in a different state would be refused for most of them.
+ * That is why Figma's `Xác nhận tất cả (2)` button has no counterpart here —
+ * there is no batch endpoint behind it either (DR-0037).
  */
 export function VendorOrdersPage() {
   const { t, i18n } = useTranslation('vendorOrders');
@@ -162,6 +170,15 @@ export function VendorOrdersPage() {
         <Alert tone="danger">{t('list.overdueAlert', { count: overdue })}</Alert>
       )}
 
+      {/*
+        `pill`, not Figma's underlined `Tabs-Row`, and the one place this screen
+        knowingly departs from `214:6465`. `Tabs`'s underline strip is a
+        non-wrapping flex row of fixed-height buttons with no horizontal scroll:
+        eight Vietnamese status labels carrying counts shrink past their own
+        text at 390px and clip inside a 36px button. `pill` wraps instead. The
+        strip needs `overflow-x-auto` before this can follow Figma — a change to
+        `shared/ui/tabs.tsx`, which this lane may not touch (DR-0037).
+      */}
       <Tabs
         label={t('list.tabsLabel')}
         variant="pill"
@@ -183,10 +200,34 @@ export function VendorOrdersPage() {
           setFilter('status', value === 'all' ? undefined : value);
         }}
       >
-        <Stack gap="normal">
-          {/* Figma `Filters-Box`: search and the ordering are a card of their
-              own above the table, not a strip inside it. */}
-          <Card>
+        <DataTable
+          caption={t('list.tableCaption')}
+          columns={columnVisibility.visibleColumns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          state={state}
+          pageSize={PAGE_SIZE}
+          emptyState={<EmptyState isInline title={t('list.empty')} />}
+          noResultsState={<EmptyState isInline title={t('list.noResults')} />}
+          errorState={
+            <ErrorState
+              isInline
+              title={t('common.loadFailed')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void orders.refetch();
+                  }}
+                >
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          }
+          /* Figma `Filters-Bar`: one strip, inside the table's card and above
+             the header row, not a second card stacked over it. */
+          toolbar={
             <TableToolbar
               searchValue={search}
               searchLabel={t('list.search.label')}
@@ -226,37 +267,24 @@ export function VendorOrdersPage() {
                 />
               }
             />
-          </Card>
-
-          {orders.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
-
-          <DataTable
-            caption={t('list.tableCaption')}
-            columns={columnVisibility.visibleColumns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            state={state}
-            pageSize={PAGE_SIZE}
-            emptyState={<EmptyState title={t('list.empty')} />}
-            noResultsState={<EmptyState title={t('list.noResults')} />}
-            footer={
-              orders.data === undefined || orders.data.meta.totalPages <= 1 ? null : (
-                <Pagination
-                  page={orders.data.meta.page}
-                  totalPages={orders.data.meta.totalPages}
-                  summary={t('list.pageSummary', {
-                    total: formatCount(i18n.language, orders.data.meta.total),
-                  })}
-                  previousLabel={t('common.previous')}
-                  nextLabel={t('common.next')}
-                  onPageChange={(next) => {
-                    setFilter('page', String(next));
-                  }}
-                />
-              )
-            }
-          />
-        </Stack>
+          }
+          footer={
+            orders.data === undefined || orders.data.meta.totalPages <= 1 ? null : (
+              <Pagination
+                page={orders.data.meta.page}
+                totalPages={orders.data.meta.totalPages}
+                summary={t('list.pageSummary', {
+                  total: formatCount(i18n.language, orders.data.meta.total),
+                })}
+                previousLabel={t('common.previous')}
+                nextLabel={t('common.next')}
+                onPageChange={(next) => {
+                  setFilter('page', String(next));
+                }}
+              />
+            )
+          }
+        />
       </Tabs>
     </PageShell>
   );

@@ -1,11 +1,14 @@
 import type { TFunction } from 'i18next';
+import { Link } from 'react-router-dom';
 
-import { formatDateTime, formatMoney, isOverdue } from '@/features/vendor-orders/format';
+import { STATUS_TONE } from '@/features/vendor-orders/components/order-status';
 import {
-  nextActionFor,
-  type VendorOrderStatus,
-  type VendorOrderSummary,
-} from '@/features/vendor-orders/types';
+  formatDateTime,
+  formatMoney,
+  isOverdue,
+  remainingUntil,
+} from '@/features/vendor-orders/format';
+import { nextActionFor, type VendorOrderSummary } from '@/features/vendor-orders/types';
 import {
   ActionsCell,
   Badge,
@@ -15,30 +18,9 @@ import {
   EmptyCell,
   IdentityCell,
   TextCell,
-  type BadgeTone,
+  buttonVariants,
   type DataTableColumn,
 } from '@/shared/ui';
-
-/**
- * One tone per status, decided once.
- *
- * `AWAITING_CONFIRMATION` is the only warning: it is the single state where
- * the clock is running against the shop. The three states in which a package
- * is already moving share `info`, because telling `CONFIRMED` from `PACKING`
- * by colour matters far less than telling either from "something went wrong".
- */
-const STATUS_TONE: Record<VendorOrderStatus, BadgeTone> = {
-  PENDING_PAYMENT: 'neutral',
-  AWAITING_CONFIRMATION: 'warning',
-  CONFIRMED: 'info',
-  PACKING: 'info',
-  SHIPPING: 'info',
-  DELIVERED: 'success',
-  COMPLETED: 'success',
-  CANCELLED: 'neutral',
-  DISPUTED: 'danger',
-  RETURNED: 'danger',
-};
 
 export interface OrderColumnsOptions {
   t: TFunction<'vendorOrders'>;
@@ -52,6 +34,18 @@ export interface OrderColumnsOptions {
  * The column set, built as a function so the page owns the state the action
  * cell reads. Column definitions stay with the page by design — `DataTable`
  * owns the markup and the six states, nothing else (rule 11 §D8).
+ *
+ * The order and the headings follow Figma `214:6465`: `Mã đơn`, `Khách hàng`,
+ * `SL`, `Tổng tiền`, `Trạng thái`, `Thời hạn SLA`, `Thao tác`. The customer is
+ * a column of its own rather than a second line under the code, which is where
+ * it used to live: a desk scanning for one buyer's order had to read two lines
+ * per row to do it. Figma's `Sản phẩm` column has no column here because the
+ * list endpoint returns `itemCount` and `totalQuantity` and no product names —
+ * see the DR-0037 deviation table.
+ *
+ * Three columns Figma does not draw — net earning, tracking code, created at —
+ * are kept at `priority` 2–3, so they fold away first on a narrow screen and
+ * stay reachable from the column menu.
  *
  * No column is `sortable`: `QueryVendorOrdersSchema` allow-lists a direction
  * (`sortOrder`) and no field, so every sort is by `created_at`. Marking a
@@ -74,11 +68,30 @@ export function buildOrderColumns({
          takes the width of the longest code. */
       className: 'max-w-0 min-w-44',
       cell: (row) => (
-        <IdentityCell
-          to={`/vendor/orders/${row.subOrderCode}`}
-          primary={row.subOrderCode}
-          secondary={row.recipientName}
-        />
+        <IdentityCell to={`/vendor/orders/${row.subOrderCode}`} primary={row.subOrderCode} />
+      ),
+    },
+    {
+      id: 'customer',
+      header: t('columns.customer'),
+      width: 'sm',
+      className: 'max-w-0 min-w-36',
+      cell: (row) => <TextCell value={row.recipientName} />,
+    },
+    {
+      id: 'items',
+      header: t('columns.quantity'),
+      kind: 'number',
+      width: 'xs',
+      cell: (row) => <span className="tabular-nums">{row.totalQuantity}</span>,
+    },
+    {
+      id: 'payableMinor',
+      header: t('columns.total'),
+      kind: 'number',
+      width: 'sm',
+      cell: (row) => (
+        <span className="tabular-nums">{formatMoney(language, row.payableMinor)}</span>
       ),
     },
     {
@@ -89,21 +102,17 @@ export function buildOrderColumns({
       cell: (row) => <Badge tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Badge>,
     },
     {
-      id: 'items',
-      header: t('columns.items'),
-      kind: 'number',
-      width: 'xs',
-      priority: 2,
-      cell: (row) => <span className="tabular-nums">{row.totalQuantity}</span>,
-    },
-    {
-      id: 'payableMinor',
-      header: t('columns.payable'),
-      kind: 'number',
+      /*
+       * Figma writes a duration here ("Còn 18h"), not an instant, and writes
+       * "Đã xác nhận" in the muted tone once the clock has stopped. Overdue is
+       * the one case that keeps the badge: the word is beside the colour, never
+       * instead of it, because colour alone excludes roughly one reader in
+       * twelve (rule 11 §G2).
+       */
+      id: 'confirmByAt',
+      header: t('columns.sla'),
       width: 'sm',
-      cell: (row) => (
-        <span className="tabular-nums">{formatMoney(language, row.payableMinor)}</span>
-      ),
+      cell: (row) => <SlaCell row={row} t={t} language={language} />,
     },
     {
       id: 'vendorNetEarningMinor',
@@ -133,48 +142,76 @@ export function buildOrderColumns({
       cell: (row) => <DateTimeCell value={formatDateTime(language, row.createdAt)} />,
     },
     {
-      /* The deadline, and the one place the row says it has been missed. The
-         word is beside the colour, never instead of it: colour alone excludes
-         roughly one reader in twelve (rule 11 §G2). */
-      id: 'confirmByAt',
-      header: t('columns.confirmBy'),
-      width: 'sm',
-      priority: 3,
-      cell: (row) => {
-        const deadline = formatDateTime(language, row.confirmByAt);
-        if (deadline === null) return <EmptyCell />;
-        return isOverdue(row.confirmByAt, row.confirmedAt) ? (
-          <Badge tone="danger">{`${t('list.overdue')} · ${deadline}`}</Badge>
-        ) : (
-          <TextCell value={deadline} />
-        );
-      },
-    },
-    {
       id: 'actions',
       header: t('columns.actions'),
       kind: 'actions',
-      width: 'sm',
+      width: 'md',
       hideable: false,
       cell: (row) => {
         const action = nextActionFor(row.status);
-        if (action === null) return <EmptyCell />;
 
         return (
           <ActionsCell>
-            <Button
-              size="sm"
-              variant="outline"
-              isLoading={pendingCode === row.subOrderCode}
-              onClick={() => {
-                onAdvance(row);
-              }}
+            {action === null ? null : (
+              <Button
+                size="sm"
+                isLoading={pendingCode === row.subOrderCode}
+                onClick={() => {
+                  onAdvance(row);
+                }}
+              >
+                {t(`actions.${action}`)}
+              </Button>
+            )}
+            {/*
+              Figma gives every row a `Chi tiết` button beside the step button.
+              It is an anchor and not a `<Button>` with an `onClick`, so the
+              keyboard reaches it, the screen reader calls it a link and
+              "open in new tab" works — the identity cell links to the same
+              place, but a reader who has already crossed to the right-hand
+              side of a nine-column row should not have to travel back.
+            */}
+            <Link
+              to={`/vendor/orders/${row.subOrderCode}`}
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
             >
-              {t(`actions.${action}`)}
-            </Button>
+              {t('actions.detail')}
+            </Link>
           </ActionsCell>
         );
       },
     },
   ];
+}
+
+function SlaCell({
+  row,
+  t,
+  language,
+}: {
+  row: VendorOrderSummary;
+  t: TFunction<'vendorOrders'>;
+  language: string;
+}) {
+  if (isOverdue(row.confirmByAt, row.confirmedAt)) {
+    return <Badge tone="danger">{t('list.overdue')}</Badge>;
+  }
+
+  if (row.confirmedAt !== null) {
+    return <span className="text-muted-foreground text-label">{t('list.sla.confirmed')}</span>;
+  }
+
+  const left = remainingUntil(row.confirmByAt);
+  if (left === null) {
+    const deadline = formatDateTime(language, row.confirmByAt);
+    return deadline === null ? <EmptyCell /> : <TextCell value={deadline} />;
+  }
+
+  return (
+    <span className="text-warning text-label font-semibold">
+      {t('list.sla.remaining', {
+        left: t(`list.sla.duration.${left.unit}`, { count: left.value }),
+      })}
+    </span>
+  );
 }
