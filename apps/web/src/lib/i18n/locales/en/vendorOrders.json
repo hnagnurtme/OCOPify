@@ -1,0 +1,186 @@
+{
+  "common": {
+    "loadFailed": "Could not load the data. Please try again.",
+    "retry": "Try again",
+    "previous": "Previous",
+    "next": "Next",
+    "none": "Not yet"
+  },
+  "list": {
+    "title": "Orders",
+    "subtitle": "Confirm, pack and hand over your cooperative's orders.",
+    "tabsLabel": "Filter orders by status",
+    "tableCaption": "The cooperative's orders",
+    "empty": "This shop has no orders yet.",
+    "noResults": "No order matches the current filter.",
+    "overdue": "Overdue",
+    "overdueAlert_one": "{{count}} order is past its confirmation deadline.",
+    "overdueAlert_other": "{{count}} orders are past their confirmation deadline.",
+    "pageSummary": "{{total}} orders in total",
+    "reload": "Reload",
+    "columns": "Columns",
+    "columnsReset": "Reset to default",
+    "sla": {
+      "confirmed": "Confirmed",
+      "remaining": "{{left}} left",
+      "duration": {
+        "minutes_one": "{{count}} minute",
+        "minutes_other": "{{count}} minutes",
+        "hours_one": "{{count}} hour",
+        "hours_other": "{{count}} hours",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days"
+      }
+    },
+    "search": {
+      "label": "Search by order code",
+      "placeholder": "Enter an order code",
+      "clear": "Clear search"
+    },
+    "sort": {
+      "label": "Sort by creation time",
+      "desc": "Newest first",
+      "asc": "Oldest first"
+    }
+  },
+  "tabs": {
+    "all": "All"
+  },
+  "columns": {
+    "code": "Order code",
+    "customer": "Customer",
+    "quantity": "Qty",
+    "total": "Order total",
+    "status": "Status",
+    "sla": "Confirmation deadline",
+    "netEarning": "Net earning",
+    "tracking": "Tracking code",
+    "createdAt": "Created",
+    "actions": "Actions"
+  },
+  "status": {
+    "PENDING_PAYMENT": "Awaiting payment",
+    "AWAITING_CONFIRMATION": "Awaiting confirmation",
+    "CONFIRMED": "Confirmed",
+    "PACKING": "Packing",
+    "SHIPPING": "Shipping",
+    "DELIVERED": "Delivered",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled",
+    "DISPUTED": "Disputed",
+    "RETURNED": "Returned"
+  },
+  "shippingStatus": {
+    "READY_TO_PICK": "Ready to pick",
+    "PICKED": "Picked up",
+    "IN_TRANSIT": "In transit",
+    "OUT_FOR_DELIVERY": "Out for delivery",
+    "DELIVERED": "Delivered",
+    "DELIVERY_FAILED": "Delivery failed",
+    "RETURNING": "Returning",
+    "RETURNED": "Returned",
+    "CANCELLED": "Shipment cancelled"
+  },
+  "codStatus": {
+    "UNCOLLECTED": "Not collected",
+    "COLLECTED": "Collected",
+    "FAILED": "Collection failed"
+  },
+  "actor": {
+    "BUYER": "Customer",
+    "VENDOR": "Cooperative",
+    "ADMIN": "Platform admin",
+    "SYSTEM_WEBHOOK": "System",
+    "SYSTEM_CRON": "System"
+  },
+  "progress": {
+    "confirmation": {
+      "title": "Confirm the order",
+      "hint": "Accept the order and reserve the stock."
+    },
+    "packing": {
+      "title": "Pack it",
+      "hint": "Check the goods, box them and attach the waybill."
+    },
+    "handover": {
+      "title": "Hand over to the courier",
+      "hint": "Give the parcel to the carrier."
+    },
+    "delivery": {
+      "title": "Delivered",
+      "hint": "The carrier confirms the parcel reached the buyer."
+    },
+    "state": {
+      "done": "Done",
+      "current": "In hand",
+      "pending": "Not yet"
+    }
+  },
+  "actions": {
+    "confirmation": "Confirm order",
+    "packing": "Start packing",
+    "handover": "Hand over to courier",
+    "detail": "Details",
+    "approveCancel": "Approve cancellation",
+    "rejectCancel": "Reject cancellation"
+  },
+  "toast": {
+    "confirmation": "Order {{code}} confirmed.",
+    "packing": "Order {{code}} moved to packing.",
+    "handover": "Order {{code}} handed over to the courier.",
+    "cancelApproved": "Cancellation of order {{code}} approved.",
+    "cancelRejected": "Cancellation of order {{code}} rejected.",
+    "failed": "The action did not go through. Please try again."
+  },
+  "detail": {
+    "title": "Order {{code}}",
+    "subtitle": "One sub-order of this cooperative",
+    "backToList": "Back to orders",
+    "loadFailed": "Could not load the order.",
+    "placedAt": "Placed at {{at}}",
+    "overdue": "This order is past its confirmation deadline.",
+    "overdueHint": "A missed confirmation deadline counts against the shop's operating score. Confirm it now.",
+    "slaTitle": "{{left}} left to confirm",
+    "slaHint": "The order has to be confirmed before {{deadline}}. Missing it counts against the shop's operating score.",
+    "progress": "Fulfilment progress",
+    "progressHint": "Work through each step so the parcel is ready to hand over.",
+    "items": "Items in this order",
+    "summary": "Order summary",
+    "earnings": "Shop earnings",
+    "history": "Processing history",
+    "noHistory": "No processing step has been recorded yet.",
+    "recipient": "Recipient",
+    "shipment": "Shipment",
+    "shipmentHint": "The tracking code is issued by the carrier; the shop does not type it in.",
+    "noShipment": "This order has no shipment yet.",
+    "carrierNotes": "Note for the courier",
+    "cancelRequested": "The buyer asked to cancel this order",
+    "cancelReview": "Cancellation request",
+    "cancelReviewHint": "Approving returns the stock and cancels the shipment. Rejecting keeps the order on its way.",
+    "rejectionReason": "Reason for rejecting"
+  },
+  "money": {
+    "rawSubtotal": "Merchandise ({{quantity}} items)",
+    "vendorDiscount": "Shop discount",
+    "shippingFee": "Shipping fee",
+    "paidByBuyer": "Paid by the buyer",
+    "payment": "Payment",
+    "paid": "Paid",
+    "unpaid": "Not paid",
+    "commission": "Platform commission ({{rate}}%)",
+    "netEarning": "Net earning",
+    "voucher": "Voucher used"
+  },
+  "recipient": {
+    "name": "Full name",
+    "phone": "Phone number",
+    "address": "Delivery address"
+  },
+  "shipment": {
+    "cod": "Cash on delivery",
+    "weight": "Chargeable weight",
+    "grams": "{{grams}} g",
+    "deliveredAt": "Delivered at",
+    "notes": "Courier note"
+  }
+}

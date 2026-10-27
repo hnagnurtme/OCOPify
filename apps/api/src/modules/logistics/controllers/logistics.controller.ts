@@ -1,8 +1,18 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import * as schema from '@/core/database/schema/index.js';
+import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 import {
   GenerateReconciliationDto,
   ListShipmentsQueryDto,
@@ -27,7 +37,15 @@ import {
   type ProcessPayoutsResult,
 } from '@/modules/payments/index.js';
 
+/**
+ * Admin and shipper-simulator surface. Every service behind it runs through
+ * `txManager.runAsAdmin`, so RLS is not a backstop here — the class-level
+ * policy is the only thing between a signed-in customer and another vendor's
+ * sub-orders or the payout cycle (plan/08 §3.1).
+ */
 @ApiTags('Logistics & Mock Carrier')
+@UseGuards(PoliciesGuard)
+@CheckPolicies((ability) => ability.can('manage', 'all'))
 @Controller('logistics')
 export class LogisticsController {
   constructor(

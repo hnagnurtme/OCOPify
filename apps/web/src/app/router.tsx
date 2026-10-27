@@ -102,6 +102,24 @@ const VendorCertificationsPage = lazy(() =>
   })),
 );
 
+const VendorOrdersPage = lazy(() =>
+  import('@/features/vendor-orders').then((module) => ({
+    default: module.VendorOrdersPage,
+  })),
+);
+
+const VendorOrderDetailPage = lazy(() =>
+  import('@/features/vendor-orders').then((module) => ({
+    default: module.VendorOrderDetailPage,
+  })),
+);
+
+const VendorFinancePage = lazy(() =>
+  import('@/features/vendor-finance').then((module) => ({
+    default: module.VendorFinancePage,
+  })),
+);
+
 const AdminVendorCertificationsPage = lazy(() =>
   import('@/features/vendor-ops').then((module) => ({
     default: module.AdminVendorCertificationsPage,
@@ -281,11 +299,15 @@ export function AppRouter() {
                 row keeps the same shape as the edit screen (DR-0031). The
                 `:productId` route sits after `/new` so the literal wins. */}
             <Route path="/vendor/products/:productId" element={<VendorProductDetailPage />} />
-            {/* The row has been in the sidebar since wave three with no route
-                behind it, so the catch-all below sent anybody who clicked it
-                back to the storefront — the same hole DR-0007 closed once
-                already. The screen itself is Figma `200:13594` (DR-0028). */}
-            <Route path="/vendor/orders" element={<UnderConstruction />} />
+            {/* Wave five: the shop's order desk (plan/08 §4.1, DR-0037). The
+                detail route is a page of its own rather than a panel, for the
+                reason DR-0031 gives for the product detail screen. */}
+            <Route path="/vendor/orders" element={<VendorOrdersPage />} />
+            <Route path="/vendor/orders/:subOrderCode" element={<VendorOrderDetailPage />} />
+            {/* "Doanh số & Đối soát", read-only (plan/08 §4.2, DR-0038). The
+                sidebar row is gated on `manage Payout`, which only OWNER
+                holds, and the page's endpoints refuse anybody else. */}
+            <Route path="/vendor/finance" element={<VendorFinancePage />} />
             {/* Wave four: the shop's self-serve surface (plan/06, plan/07). */}
             <Route path="/vendor/promotions" element={<VendorPromotionsPage />} />
             <Route path="/vendor/reviews" element={<VendorReviewsPage />} />

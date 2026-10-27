@@ -56,5 +56,8 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0035](0035-chi-phi-kiem-dieu-kien-cong-khai-san-pham.md) | Materialize điều kiện công khai sản phẩm thành một cờ tĩnh cộng một khung thời gian chứng nhận; `catalog_product_is_public` còn lại làm nguồn chân lý | `contract` | Đã chốt | 2026-10-23 |
 
 | [DR-0036](0036-policy-gio-hang-va-dia-chi-ap-cho-vai-owner.md) | Mười sáu policy của giỏ hàng, sổ địa chỉ và đơn hàng áp cho cả `boilerplate_owner` | `contract` | Đã chốt | 2026-10-23 |
+| [DR-0037](0037-be-mat-don-hang-cua-gian-hang.md) | Bề mặt đơn hàng của gian hàng dựng trên sub-order, bốn bước, hai trang | `vendor-orders` | Đã chốt | 2026-10-27 |
+| [DR-0038](0038-man-doanh-so-doi-soat-cua-gian-hang.md) | Màn Doanh số & Đối soát đọc sổ cái theo từng đơn, và nói đúng cơ chế chi trả thay vì mã kỳ | `vendor-finance` | Đã chốt | 2026-10-27 |
+| [DR-0039](0039-man-tong-quan-cua-gian-hang.md) | Màn Tổng quan chỉ đọc bốn endpoint đã có; khối tiền nằm sau `CanAction` nên STAFF không bắn request, khối không có dữ liệu thì bị bỏ | `vendor-ui` | Đã chốt | 2026-10-27 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
