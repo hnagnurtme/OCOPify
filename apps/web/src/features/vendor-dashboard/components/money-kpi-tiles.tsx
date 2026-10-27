@@ -1,4 +1,3 @@
-import { Banknote, TrendingUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { KpiTile } from '@/features/vendor-dashboard/components/kpi-tile';
@@ -35,16 +34,12 @@ export function MoneyKpiTiles() {
   return (
     <>
       <KpiTile
-        icon={TrendingUp}
-        tone="bg-primary-light text-primary"
         label={t('kpi.revenue.label')}
         value={formatMoney(i18n.language, data?.periodRevenueMinor ?? 0)}
         hint={t('kpi.revenue.hint')}
         isLoading={data === undefined}
       />
       <KpiTile
-        icon={Banknote}
-        tone="bg-success-light text-success"
         label={t('kpi.available.label')}
         value={formatMoney(i18n.language, data?.availableBalanceMinor ?? 0)}
         hint={t('kpi.available.hint')}

@@ -35,6 +35,7 @@ import { Alert, CanAction, PageHeader, PageShell } from '@/shared/ui';
 export function VendorDashboardPage() {
   const { t } = useTranslation('vendorDashboard');
   const hasActiveVendor = useAuthStore(selectHasActiveVendor);
+  const fullName = useAuthStore((state) => state.user?.fullName ?? '');
 
   const stats = useVendorOrderStats();
 
@@ -51,8 +52,26 @@ export function VendorDashboardPage() {
     >
       {stats.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
 
-      <SlaAlert stats={stats.data} />
-      <OcopAlert />
+      {/*
+        `Welcome-Block` of Figma `200:13299`. The drawing greets the
+        cooperative by name; the session carries the signed-in person, not the
+        shop's display name, and fetching one would be a fifth endpoint this
+        screen is not allowed to call (plan/08 §4.3), so the greeting is
+        addressed to the member who opened it (DR-0039).
+      */}
+      <div>
+        <h2 className="text-foreground text-title font-extrabold">
+          {t('welcome.title', { name: fullName })}
+        </h2>
+        <p className="text-muted-foreground text-body">{t('welcome.subtitle')}</p>
+      </div>
+
+      {/* `Alerts-Row`: the two bands sit side by side, not stacked. Either may
+          render nothing, and the grid then leaves the other full width. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SlaAlert stats={stats.data} />
+        <OcopAlert />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <OrderKpiTiles stats={stats.data} isLoading={stats.isPending} />

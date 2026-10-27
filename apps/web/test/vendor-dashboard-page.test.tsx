@@ -201,6 +201,17 @@ describe('VendorDashboardPage', () => {
     cleanup();
   });
 
+  /* `Welcome-Block` of Figma `200:13299`. The drawing greets the cooperative;
+     the session only carries the signed-in member, so the greeting names them
+     (DR-0039) — and it must never render an empty "Xin chào, 👋". */
+  it('greets the signed-in member above the alert row', async () => {
+    signIn('OWNER');
+    mockApi();
+    renderPage();
+
+    expect(await screen.findByText('Xin chào, Test User 👋')).toBeInTheDocument();
+  });
+
   it('shows the money tiles and the revenue trend to an owner', async () => {
     signIn('OWNER');
     mockApi();

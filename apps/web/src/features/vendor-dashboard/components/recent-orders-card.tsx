@@ -61,45 +61,56 @@ export function RecentOrdersCard() {
       ) : (
         <table className="text-body w-full">
           <caption className="sr-only">{t('recent.title')}</caption>
-          <thead>
+          {/* Figma `200:13400` gives the header its own tinted band and the
+              columns Mã đơn · Khách hàng · Sản phẩm · Giá trị · Trạng thái.
+              "Sản phẩm" is the line count here: the list endpoint returns
+              `itemCount`, never a product name, and naming one of several
+              items would be a guess (DR-0039). */}
+          <thead className="bg-muted">
             <tr className="text-muted-foreground text-label text-left">
-              <th scope="col" className="py-1">
+              <th scope="col" className="rounded-s-inner px-3 py-2">
                 {t('recent.columns.code')}
               </th>
-              <th scope="col" className="py-1">
-                {t('recent.columns.status')}
+              <th scope="col" className="px-3 py-2">
+                {t('recent.columns.customer')}
               </th>
-              <th scope="col" className="py-1 text-right">
+              <th scope="col" className="px-3 py-2">
+                {t('recent.columns.items')}
+              </th>
+              <th scope="col" className="px-3 py-2 text-right">
                 {t('recent.columns.payable')}
               </th>
-              <th scope="col" className="py-1 text-right">
-                {t('recent.columns.createdAt')}
+              <th scope="col" className="rounded-e-inner px-3 py-2">
+                {t('recent.columns.status')}
               </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id} className="border-border border-t">
-                <td className="py-2">
+                <td className="px-3 py-2">
                   <Link className={TEXT_LINK} to={`/vendor/orders/${row.subOrderCode}`}>
                     {row.subOrderCode}
                   </Link>
-                  {row.recipientName === null ? null : (
-                    <span className="text-muted-foreground text-caption block truncate">
-                      {row.recipientName}
-                    </span>
+                  <span className="text-muted-foreground text-caption block normal-case tabular-nums">
+                    {formatDateTime(i18n.language, row.createdAt)}
+                  </span>
+                </td>
+                <td className="px-3 py-2">
+                  {row.recipientName ?? (
+                    <span className="text-muted-foreground">{t('recent.unknownCustomer')}</span>
                   )}
                 </td>
-                <td className="py-2">
+                <td className="text-muted-foreground px-3 py-2">
+                  {t('recent.itemCount', { count: row.itemCount })}
+                </td>
+                <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                  {formatMoney(i18n.language, row.payableMinor)}
+                </td>
+                <td className="px-3 py-2">
                   <Badge tone={STATUS_TONE[row.status]}>
                     {t(`status.${row.status}`, { ns: 'vendorOrders' })}
                   </Badge>
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {formatMoney(i18n.language, row.payableMinor)}
-                </td>
-                <td className="text-muted-foreground py-2 text-right tabular-nums">
-                  {formatDateTime(i18n.language, row.createdAt)}
                 </td>
               </tr>
             ))}

@@ -83,6 +83,37 @@ bước 7.
 | `Bank-Widget` có nút sửa                                                 | Chỉ hiển thị, số tài khoản che bốn số cuối                                             | Đổi tài khoản nhận tiền phải qua xác minh, ngoài phạm vi đợt này                     |
 | Không vẽ bộ chọn ngày/tuần/tháng cho biểu đồ                             | `SegmentedControl` ba mức, lưu ở `?granularity=`                                       | Một chuỗi ba mươi điểm theo ngày không đọc được ở mức quý; mức gom là lựa chọn người |
 
+### Đối chiếu Figma `200:14226` — phiên có tool Figma, 2026-10-27
+
+Màn được dựng lần đầu bởi một phiên không đọc được Figma. Lượt này đọc thật
+`200:14224` / `200:14226` / `221:8545` / `221:8559` và so từng khối.
+
+**Đã sửa theo Figma:**
+
+| Khối                | Figma                                                                                      | Trước                                                      | Nay                                                                                                                                                               |
+| :------------------ | :----------------------------------------------------------------------------------------- | :--------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Header-Right`      | Chip "Cửa hàng Hoạt động" (`221:8556`)                                                     | Không có chip trên màn này                                 | `ShopStatusChip` qua `titleAdornment`, như màn Tổng quan                                                                                                          |
+| `KPI-Grid`          | Bốn thẻ không icon: nhãn 13 → số 24 extrabold → chú thích 12 kèm mũi tên, tông thương hiệu | Chip icon vuông bên trái, nhãn viết hoa `text-caption`     | Bỏ chip icon; nhãn `text-label`, số `text-title font-extrabold`, chú thích có `ArrowUpRight`                                                                      |
+| `KPI-Grid` nội dung | Tổng doanh thu tháng · Chờ giải ngân Escrow · Đã chi trả thực tế · Cước cấn trừ & Phí      | Số dư khả dụng · Đang giữ escrow · Doanh thu kỳ · Hoa hồng | Đúng bốn ô của Figma (`periodRevenueMinor`, `heldEarningsMinor`, `periodPaidOutMinor`, `periodCommissionMinor`); số dư khả dụng xuống dòng chú thích của ô thứ ba |
+| `Payouts-Table`     | Cột cuối là chip trạng thái (`221:8649`)                                                   | Không có cột trạng thái                                    | Thêm cột `status`, chip `success` "Đã chi trả"                                                                                                                    |
+| Card padding        | 20px (`221:8565`, `221:8629`)                                                              | `Card` mặc định 16px                                       | `p-5` cho các thẻ KPI                                                                                                                                             |
+
+**Đã khớp sẵn, không phải sửa:** nền `Payout-Notice` (`#EAF7F0` = `bg-primary-light`
+của `Alert tone="info"`), bo góc 12px của thẻ = `rounded-surface`, thứ tự năm khối
+trong `Main-Scroll`, `Bank-Widget` cột hẹp bên phải biểu đồ, nền `#F8FAFC` của
+hàng tiêu đề bảng = `bg-muted` trong `DataTable`.
+
+**Figma vẽ nhưng API không có dữ liệu — không dựng:** bốn cột tiền của
+`Payouts-Table-Card` ("Tổng doanh thu", "Phí sàn (3%)", "Cước cấn trừ",
+"Voucher HTX"). `VendorPayoutPageResponseDto` chỉ trả `amountMinor`,
+`balanceAfterMinor`, `bankTransferRef`, `description`, `settledAt` cho mỗi bút
+toán — bốn số kia nằm trên `sub_orders`, không trên `vendor_ledger_entries`.
+Muốn có thì phải join thêm ở `vendor-finance.repository.ts` và đổi DTO, tức đổi
+hợp đồng; nằm ngoài lượt đối chiếu hình thức này.
+
+**Cố ý giữ khác (ngoài hai điểm đã chốt ở trên):** chữ "Kỳ đối soát" ở cột đầu
+đổi thành "Mã đơn" — cùng lý do mỗi dòng là một đơn.
+
 ## Docs đã cập nhật kèm
 
 - [ ] `docs/rules/11-ui-design-system.md` — không cần: không thêm primitive, không thêm token

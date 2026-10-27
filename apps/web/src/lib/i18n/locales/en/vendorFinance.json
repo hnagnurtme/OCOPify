@@ -18,21 +18,22 @@
     "perSubOrder": "Each payout belongs to one sub-order. Open the order code below for the detailed statement."
   },
   "kpi": {
-    "available": {
-      "label": "Available balance",
-      "hint": "The closing balance of the shop ledger."
+    "revenue": {
+      "label": "Revenue this period",
+      "hint_one": "{{count}} order recorded this period",
+      "hint_other": "{{count}} orders recorded this period"
     },
     "held": {
       "label": "Held in escrow",
-      "hint": "Sold, but not yet due for release."
+      "hint": "Sold, not yet due for release"
     },
-    "revenue": {
-      "label": "Revenue this period",
-      "hint": "What shoppers paid for this shop's orders."
+    "paidOut": {
+      "label": "Paid out",
+      "hint": "Available balance: {{balance}}"
     },
     "commission": {
-      "label": "Platform commission this period",
-      "hint": "The platform's share, already computed per order."
+      "label": "Commission and deducted fees",
+      "hint": "Already computed on each order"
     }
   },
   "chart": {
@@ -72,7 +73,8 @@
       "settledAt": "Paid on",
       "amount": "Net earning",
       "balanceAfter": "Balance after",
-      "reference": "Transfer reference"
+      "reference": "Transfer reference",
+      "status": "Status"
     },
     "unknownOrder": "Unknown order",
     "total": "Total paid out: {{amount}}",
@@ -80,6 +82,7 @@
     "empty": {
       "title": "No payouts yet",
       "description": "Money arrives once an order is delivered and the hold period ends."
-    }
+    },
+    "settled": "Paid"
   }
 }
