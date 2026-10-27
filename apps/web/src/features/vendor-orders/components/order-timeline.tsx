@@ -28,7 +28,7 @@ export function OrderTimeline({ entries, language }: OrderTimelineProps) {
       {entries.map((entry) => (
         <li key={entry.id} className="relative">
           <span
-            className="bg-primary absolute -left-5 top-2 size-2 rounded-full"
+            className="bg-primary rounded-pill absolute -left-5 top-2 size-2"
             aria-hidden="true"
           />
           <p className="text-foreground text-body">
