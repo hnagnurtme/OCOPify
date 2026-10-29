@@ -6,6 +6,7 @@ import { ConfirmEscrowModal } from '@/features/checkout/components/confirm-escro
 import { RefundRequestModal } from '@/features/checkout/components/refund-request-modal';
 import type { SubOrderPackage } from '@/features/checkout/types';
 import { formatVnd } from '@/features/home';
+import type { ProductReviewMediaItem } from '@/features/products';
 import { ProductReviewModal } from '@/features/profile';
 import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui';
@@ -42,6 +43,7 @@ export function SubOrderPackageCard({
     variantId?: string | null | undefined;
     initialRating?: number | undefined;
     initialContent?: string | undefined;
+    initialMedia?: ProductReviewMediaItem[] | undefined;
     isEditMode?: boolean | undefined;
   } | null>(null);
   const [reviewedProductIds, setReviewedProductIds] = useState<Set<string>>(new Set());
@@ -114,88 +116,103 @@ export function SubOrderPackageCard({
 
       {/* 2. Danh sách sản phẩm trong kiện */}
       <div className="divide-border divide-y px-5">
-        {packageData.items.map((item) => (
-          <div key={item.id} className="flex items-center gap-4 py-3.5">
-            <div className="rounded-surface border-border bg-card size-16 shrink-0 overflow-hidden border">
-              {item.thumbnailUrlSnapshot ? (
-                <img
-                  src={item.thumbnailUrlSnapshot}
-                  alt={item.productNameSnapshot}
-                  className="size-full object-cover"
-                />
-              ) : (
-                <div className="text-muted-foreground flex size-full items-center justify-center">
-                  <Package className="size-6" />
-                </div>
-              )}
-            </div>
+        {packageData.items.map((item) => {
+          const productDetailUrl = item.productSlugSnapshot
+            ? `/products/${item.productSlugSnapshot}`
+            : `/products/${item.productId}`;
 
-            <div className="min-w-0 flex-1">
-              <h4 className="text-label text-foreground line-clamp-1 font-semibold">
-                {item.productNameSnapshot}
-              </h4>
-              <p className="text-caption text-muted-foreground mt-0.5">
-                {item.variantNameSnapshot} • {item.unitLabelSnapshot}
-              </p>
-              {item.ocopStarRatingSnapshot && (
-                <div className="rounded-control border-warning-border bg-warning-light text-caption text-warning mt-1 flex w-fit items-center gap-1 border px-2 py-0.5 font-bold">
-                  <Star className="fill-ocop-star text-ocop-star size-3" />
-                  <span>OCOP {item.ocopStarRatingSnapshot} Sao</span>
-                </div>
-              )}
-            </div>
+          return (
+            <div key={item.id} className="flex items-center gap-4 py-3.5">
+              <Link
+                to={productDetailUrl}
+                data-testid={`product-thumb-link-${item.productId}`}
+                className="rounded-surface border-border bg-card size-16 shrink-0 overflow-hidden border transition-opacity hover:opacity-85"
+              >
+                {item.thumbnailUrlSnapshot ? (
+                  <img
+                    src={item.thumbnailUrlSnapshot}
+                    alt={item.productNameSnapshot}
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <div className="text-muted-foreground flex size-full items-center justify-center">
+                    <Package className="size-6" />
+                  </div>
+                )}
+              </Link>
 
-            <div className="text-right">
-              <div className="text-label text-foreground font-bold">
-                {formatVnd(item.lineTotalMinor)}
+              <div className="min-w-0 flex-1">
+                <Link
+                  to={productDetailUrl}
+                  data-testid={`product-name-link-${item.productId}`}
+                  className="text-label text-foreground hover:text-primary line-clamp-1 block font-semibold transition-colors"
+                >
+                  {item.productNameSnapshot}
+                </Link>
+                <p className="text-caption text-muted-foreground mt-0.5">
+                  {item.variantNameSnapshot} • {item.unitLabelSnapshot}
+                </p>
+                {item.ocopStarRatingSnapshot && (
+                  <div className="rounded-control border-warning-border bg-warning-light text-caption text-warning mt-1 flex w-fit items-center gap-1 border px-2 py-0.5 font-bold">
+                    <Star className="fill-ocop-star text-ocop-star size-3" />
+                    <span>OCOP {item.ocopStarRatingSnapshot} Sao</span>
+                  </div>
+                )}
               </div>
-              <div className="text-caption text-muted-foreground">
-                {formatVnd(item.unitPriceMinor)} x {item.quantity}
+
+              <div className="text-right">
+                <div className="text-label text-foreground font-bold">
+                  {formatVnd(item.lineTotalMinor)}
+                </div>
+                <div className="text-caption text-muted-foreground">
+                  {formatVnd(item.unitPriceMinor)} x {item.quantity}
+                </div>
+                {(packageData.status === 'COMPLETED' ||
+                  isEscrowReleased ||
+                  orderStatus === 'COMPLETED') &&
+                  (() => {
+                    const isReviewed = item.hasReviewed
+                      ? true
+                      : reviewedProductIds.has(item.productId);
+                    return (
+                      <button
+                        type="button"
+                        data-testid={`review-pkg-item-${item.productId}`}
+                        onClick={() => {
+                          setSelectedProductToReview({
+                            productId: item.productId,
+                            productName: item.productNameSnapshot,
+                            thumbnailUrl: item.thumbnailUrlSnapshot,
+                            orderCode: orderCode ?? '',
+                            variantId: item.variantId,
+                            initialRating: item.userRating,
+                            initialContent: item.userReviewContent,
+                            initialMedia: item.userReviewMedia,
+                            isEditMode: isReviewed,
+                          });
+                        }}
+                        className={cn(
+                          'rounded-surface text-caption mt-2 inline-flex items-center gap-1 border px-2.5 py-1 font-semibold transition-colors',
+                          isReviewed
+                            ? 'border-primary-light bg-primary-subtle text-primary hover:bg-primary-light/50'
+                            : 'border-warning-border bg-warning-light text-warning hover:bg-warning-light/70',
+                        )}
+                      >
+                        <Star className="fill-ocop-star text-ocop-star size-3" />
+                        <span>
+                          {isReviewed
+                            ? item.userRating
+                              ? `Sửa đánh giá (${String(item.userRating)}★)`
+                              : 'Sửa đánh giá'
+                            : 'Đánh giá sản phẩm'}
+                        </span>
+                      </button>
+                    );
+                  })()}
               </div>
-              {(packageData.status === 'COMPLETED' ||
-                isEscrowReleased ||
-                orderStatus === 'COMPLETED') &&
-                (() => {
-                  const isReviewed = item.hasReviewed
-                    ? true
-                    : reviewedProductIds.has(item.productId);
-                  return (
-                    <button
-                      type="button"
-                      data-testid={`review-pkg-item-${item.productId}`}
-                      onClick={() => {
-                        setSelectedProductToReview({
-                          productId: item.productId,
-                          productName: item.productNameSnapshot,
-                          thumbnailUrl: item.thumbnailUrlSnapshot,
-                          orderCode: orderCode ?? '',
-                          variantId: item.variantId,
-                          initialRating: item.userRating,
-                          initialContent: item.userReviewContent,
-                          isEditMode: isReviewed,
-                        });
-                      }}
-                      className={cn(
-                        'rounded-surface text-caption mt-2 inline-flex items-center gap-1 border px-2.5 py-1 font-semibold transition-colors',
-                        isReviewed
-                          ? 'border-primary-light bg-primary-subtle text-primary hover:bg-primary-light/50'
-                          : 'border-warning-border bg-warning-light text-warning hover:bg-warning-light/70',
-                      )}
-                    >
-                      <Star className="fill-ocop-star text-ocop-star size-3" />
-                      <span>
-                        {isReviewed
-                          ? item.userRating
-                            ? `Sửa đánh giá (${String(item.userRating)}★)`
-                            : 'Sửa đánh giá'
-                          : 'Đánh giá sản phẩm'}
-                      </span>
-                    </button>
-                  );
-                })()}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* 3. Lộ trình vận chuyển chuỗi dây chuyền */}
@@ -381,6 +398,7 @@ export function SubOrderPackageCard({
           variantId={selectedProductToReview.variantId}
           initialRating={selectedProductToReview.initialRating}
           initialContent={selectedProductToReview.initialContent}
+          initialMedia={selectedProductToReview.initialMedia}
           isEditMode={selectedProductToReview.isEditMode}
           onSuccess={() => {
             setReviewedProductIds((prev) => new Set(prev).add(selectedProductToReview.productId));

@@ -1,10 +1,16 @@
 import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 
 import { CurrentUser, Public, type AuthContext } from '@/common/index.js';
 import type { ProductReview } from '@/core/database/schema/index.js';
 
-import { CreateProductReviewDto, QueryProductReviewsDto, QueryProductsDto } from './dto/index.js';
+import {
+  CreateProductReviewDto,
+  GetReviewMediaUploadUrlDto,
+  QueryProductReviewsDto,
+  QueryProductsDto,
+  ReviewMediaPresignedUploadResponseDto,
+} from './dto/index.js';
 import { type ProductCard, type ProductDetail } from './product.mapper.js';
 import {
   ApiGetProductReviews,
@@ -74,5 +80,19 @@ export class ProductsController {
   ): Promise<ProductReview> {
     const userId = user?.id ?? '11111111-1111-1111-1111-111111111111';
     return this.reviewsService.createReview(userId, productId, dto);
+  }
+
+  @Post('products/:productId/reviews/presigned-url')
+  @ApiOperation({ summary: 'Lấy Cloudflare R2 Presigned URL để upload ảnh đánh giá sản phẩm' })
+  @ApiParam({ name: 'productId', type: String, required: true })
+  @ApiBody({ type: GetReviewMediaUploadUrlDto })
+  @ApiResponse({ status: 200, type: ReviewMediaPresignedUploadResponseDto })
+  async getReviewMediaPresignedUrl(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Body() dto: GetReviewMediaUploadUrlDto,
+    @CurrentUser() user?: AuthContext,
+  ): Promise<ReviewMediaPresignedUploadResponseDto> {
+    const userId = user?.id ?? '11111111-1111-1111-1111-111111111111';
+    return this.reviewsService.getReviewMediaPresignedUrl(userId, productId, dto);
   }
 }

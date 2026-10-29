@@ -1,9 +1,18 @@
-import { Package, ShieldCheck, Star, X } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { Camera, Loader2, Package, ShieldCheck, Star, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useCreateProductReview } from '@/features/profile/api/use-create-product-review';
+import {
+  useCreateProductReview,
+  useUploadReviewMedia,
+} from '@/features/profile/api/use-create-product-review';
 import { Button, useToast } from '@/shared/ui';
+
+export interface ProductReviewMediaItem {
+  type: 'IMAGE' | 'VIDEO';
+  url: string;
+  thumbnailUrl?: string;
+}
 
 export interface ProductReviewModalProps {
   isOpen: boolean;
@@ -15,6 +24,7 @@ export interface ProductReviewModalProps {
   variantId?: string | null | undefined;
   initialRating?: number | undefined;
   initialContent?: string | undefined;
+  initialMedia?: ProductReviewMediaItem[] | undefined;
   isEditMode?: boolean | undefined;
   onSuccess?: () => void;
 }
@@ -37,27 +47,93 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
   variantId,
   initialRating,
   initialContent,
+  initialMedia,
   isEditMode = false,
   onSuccess,
 }) => {
   const { showToast } = useToast();
   const createReviewMutation = useCreateProductReview();
+  const uploadMediaMutation = useUploadReviewMedia();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [rating, setRating] = useState<number>(initialRating ?? 5);
   const [hoverRating, setHoverRating] = useState<number | null>(null);
   const [content, setContent] = useState<string>(initialContent ?? '');
+  const [mediaItems, setMediaItems] = useState<ProductReviewMediaItem[]>(initialMedia ?? []);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setRating(initialRating ?? 5);
       setContent(initialContent ?? '');
+      setMediaItems(initialMedia ?? []);
       setHoverRating(null);
+      setIsUploading(false);
     }
-  }, [isOpen, initialRating, initialContent]);
+  }, [isOpen, initialRating, initialContent, initialMedia]);
 
   if (!isOpen) return null;
 
   const currentDisplayRating = hoverRating ?? rating;
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+    if (files.length === 0) return;
+
+    if (mediaItems.length + files.length > 3) {
+      showToast({
+        type: 'error',
+        message: 'Chỉ được tải lên tối đa 3 ảnh thực tế.',
+      });
+      return;
+    }
+
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) {
+        showToast({
+          type: 'error',
+          message: 'Dung lượng mỗi ảnh không được vượt quá 5MB.',
+        });
+        return;
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showToast({
+          type: 'error',
+          message: 'Chỉ chấp nhận định dạng ảnh JPG, PNG hoặc WebP.',
+        });
+        return;
+      }
+    }
+
+    setIsUploading(true);
+    try {
+      const uploaded: ProductReviewMediaItem[] = [];
+      for (const file of files) {
+        const publicUrl = await uploadMediaMutation.mutateAsync({ productId, file });
+        uploaded.push({
+          type: 'IMAGE',
+          url: publicUrl,
+          thumbnailUrl: publicUrl,
+        });
+      }
+      setMediaItems((prev) => [...prev, ...uploaded]);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tải ảnh lên.';
+      showToast({
+        type: 'error',
+        message: msg,
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleRemoveMedia = (indexToRemove: number) => {
+    setMediaItems((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
 
   const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -75,6 +151,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
       orderCode,
       rating,
       content: content.trim(),
+      media: mediaItems,
       ...(variantId ? { variantId } : {}),
     };
 
@@ -206,6 +283,76 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
             />
           </div>
 
+          {/* Photos Upload Section */}
+          <div>
+            <div className="text-label text-foreground-secondary flex items-center justify-between">
+              <span className="font-semibold">Hình ảnh thực tế sản phẩm (Tối đa 3 ảnh)</span>
+              <span className="text-caption text-muted-foreground">{mediaItems.length}/3 ảnh</span>
+            </div>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              Chụp rõ bao bì, tem OCOP hoặc hạn sử dụng để nhận huy hiệu Đã mua hàng thật.
+            </p>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+              {/* Preview uploaded images */}
+              {mediaItems.map((item, idx) => (
+                <div
+                  key={item.url}
+                  className="rounded-surface border-border bg-muted/40 size-18 group relative overflow-hidden border"
+                >
+                  <img
+                    src={item.url}
+                    alt={`Ảnh đánh giá ${String(idx + 1)}`}
+                    className="size-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Xóa ảnh ${String(idx + 1)}`}
+                    onClick={() => {
+                      handleRemoveMedia(idx);
+                    }}
+                    className="rounded-pill absolute right-1 top-1 bg-black/60 p-1 text-white transition-colors hover:bg-black/80"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              ))}
+
+              {/* Add photo trigger button */}
+              {mediaItems.length < 3 && (
+                <button
+                  type="button"
+                  data-testid="upload-review-media-trigger"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  className="rounded-surface border-border text-muted-foreground hover:border-primary hover:text-primary hover:bg-primary-subtle/30 size-18 flex cursor-pointer flex-col items-center justify-center border border-dashed transition-all disabled:opacity-50"
+                >
+                  {isUploading ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <>
+                      <Camera className="size-5" />
+                      <span className="text-3xs mt-1 font-medium">+ Thêm ảnh</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Hidden file input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                data-testid="review-media-file-input"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void handleFileChange(e);
+                }}
+              />
+            </div>
+          </div>
+
           {/* Action buttons */}
           <div className="border-border flex items-center justify-end gap-3 border-t pt-4">
             <Button
@@ -213,7 +360,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
               variant="outline"
               size="sm"
               onClick={onClose}
-              disabled={createReviewMutation.isPending}
+              disabled={createReviewMutation.isPending || isUploading}
             >
               Hủy bỏ
             </Button>
@@ -222,8 +369,8 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
               variant="primary"
               size="sm"
               data-testid="submit-product-review-btn"
-              disabled={createReviewMutation.isPending}
-              isLoading={createReviewMutation.isPending}
+              disabled={createReviewMutation.isPending || isUploading}
+              isLoading={createReviewMutation.isPending || isUploading}
             >
               {isEditMode ? 'Cập nhật Đánh giá' : 'Hoàn tất Đánh giá'}
             </Button>

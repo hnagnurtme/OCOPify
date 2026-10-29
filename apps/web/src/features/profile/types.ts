@@ -1,3 +1,5 @@
+import type { ProductReviewMediaItem } from '@/features/products';
+
 export interface UserProfileData {
   id: string;
   username: string;
@@ -69,6 +71,7 @@ export interface UserOrderItemProduct {
   hasReviewed?: boolean;
   userRating?: number;
   userReviewContent?: string;
+  userReviewMedia?: ProductReviewMediaItem[];
 }
 
 export interface UserOrderItem {

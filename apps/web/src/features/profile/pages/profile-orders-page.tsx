@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { CancelOrderModal, RefundRequestModal, useConfirmDelivery } from '@/features/checkout';
 import { formatVnd } from '@/features/home';
+import type { ProductReviewMediaItem } from '@/features/products';
 import { USER_ORDERS_QUERY_KEY, useUserOrders } from '@/features/profile/api';
 import { ProductReviewModal } from '@/features/profile/components';
 import type { UserOrderItem } from '@/features/profile/types';
@@ -60,6 +61,7 @@ export function ProfileOrdersPage() {
     orderCode: string;
     initialRating?: number | undefined;
     initialContent?: string | undefined;
+    initialMedia?: ProductReviewMediaItem[] | undefined;
     isEditMode?: boolean | undefined;
   } | null>(null);
   const [locallyReviewedProductIds, setLocallyReviewedProductIds] = useState<Set<string>>(
@@ -255,6 +257,7 @@ export function ProfileOrdersPage() {
                                     orderCode: order.orderCode,
                                     initialRating: item.userRating,
                                     initialContent: item.userReviewContent,
+                                    initialMedia: item.userReviewMedia,
                                     isEditMode: isReviewed,
                                   });
                                 }}
@@ -514,6 +517,7 @@ export function ProfileOrdersPage() {
           orderCode={selectedProductToReview.orderCode}
           initialRating={selectedProductToReview.initialRating}
           initialContent={selectedProductToReview.initialContent}
+          initialMedia={selectedProductToReview.initialMedia}
           isEditMode={selectedProductToReview.isEditMode}
           onSuccess={() => {
             setLocallyReviewedProductIds((prev) =>
