@@ -24009,6 +24009,47 @@
         ]
       }
     },
+    "/api/v1/products/{productId}/reviews/presigned-url": {
+      "post": {
+        "operationId": "ProductsController_getReviewMediaPresignedUrl_v1",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetReviewMediaUploadUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMediaPresignedUploadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy Cloudflare R2 Presigned URL để upload ảnh đánh giá sản phẩm",
+        "tags": [
+          "Products (Storefront)"
+        ]
+      }
+    },
     "/api/v1/admin/products": {
       "get": {
         "operationId": "AdminProductsController_listProducts_v1",
@@ -75272,6 +75313,31 @@
                       },
                       "userReviewContent": {
                         "type": "string"
+                      },
+                      "userReviewMedia": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "IMAGE",
+                                "VIDEO"
+                              ]
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "thumbnailUrl": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "url"
+                          ]
+                        }
                       }
                     },
                     "required": [
@@ -78357,6 +78423,7 @@
           },
           "media": {
             "type": "array",
+            "maxItems": 3,
             "items": {
               "type": "object",
               "properties": {
@@ -78388,6 +78455,39 @@
           "rating",
           "content"
         ]
+      },
+      "GetReviewMediaUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 5242880,
+            "exclusiveMaximum": false
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "ReviewMediaPresignedUploadResponseDto": {
+        "type": "object",
+        "properties": {}
       },
       "AdminProductSummaryPageResponseDto": {
         "type": "object",
@@ -81682,6 +81782,31 @@
                 },
                 "userReviewContent": {
                   "type": "string"
+                },
+                "userReviewMedia": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "IMAGE",
+                          "VIDEO"
+                        ]
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "thumbnailUrl": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "url"
+                    ]
+                  }
                 }
               },
               "required": [

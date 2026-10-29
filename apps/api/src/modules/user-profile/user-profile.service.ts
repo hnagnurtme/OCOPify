@@ -550,6 +550,7 @@ export class UserProfileService {
                   productId: schema.productReviews.productId,
                   rating: schema.productReviews.rating,
                   content: schema.productReviews.content,
+                  media: schema.productReviews.media,
                 })
                 .from(schema.productReviews)
                 .where(
@@ -673,6 +674,7 @@ export class UserProfileService {
                   ? {
                       userRating: review.rating,
                       userReviewContent: review.content,
+                      userReviewMedia: review.media,
                     }
                   : {}),
               };

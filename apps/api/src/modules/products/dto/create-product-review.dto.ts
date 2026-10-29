@@ -20,7 +20,28 @@ export const CreateProductReviewSchema = z.object({
     .trim()
     .min(5, { message: 'Nội dung đánh giá phải có ít nhất 5 ký tự' })
     .max(1000, { message: 'Nội dung đánh giá không vượt quá 1000 ký tự' }),
-  media: z.array(ReviewMediaItemSchema).optional(),
+  media: z
+    .array(ReviewMediaItemSchema)
+    .max(3, { message: 'Chỉ được đính kèm tối đa 3 hình ảnh thực tế' })
+    .optional(),
+});
+
+export const GetReviewMediaUploadUrlSchema = z.object({
+  fileName: z.string().trim().min(1, { message: 'Tên file không được để trống' }),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp'], {
+    message: 'Chỉ chấp nhận định dạng ảnh JPEG, PNG hoặc WebP',
+  }),
+  fileSizeBytes: z
+    .number()
+    .positive({ message: 'Dung lượng file phải lớn hơn 0' })
+    .max(5 * 1024 * 1024, { message: 'Dung lượng mỗi ảnh tối đa 5MB' }),
 });
 
 export class CreateProductReviewDto extends createZodDto(CreateProductReviewSchema) {}
+export class GetReviewMediaUploadUrlDto extends createZodDto(GetReviewMediaUploadUrlSchema) {}
+
+export class ReviewMediaPresignedUploadResponseDto {
+  uploadUrl!: string;
+  storageKey!: string;
+  publicUrl!: string;
+}

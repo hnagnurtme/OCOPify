@@ -1426,6 +1426,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{productId}/reviews/presigned-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lấy Cloudflare R2 Presigned URL để upload ảnh đánh giá sản phẩm */
+        post: operations["ProductsController_getReviewMediaPresignedUrl_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/products": {
         parameters: {
             query?: never;
@@ -3774,6 +3791,12 @@ export interface components {
                     hasReviewed?: boolean;
                     userRating?: number;
                     userReviewContent?: string;
+                    userReviewMedia?: {
+                        /** @enum {string} */
+                        type: "IMAGE" | "VIDEO";
+                        url: string;
+                        thumbnailUrl?: string;
+                    }[];
                 }[];
             }[];
             stateHistory: {
@@ -4419,6 +4442,13 @@ export interface components {
                 thumbnailUrl?: string;
             }[];
         };
+        GetReviewMediaUploadUrlDto: {
+            fileName: string;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            fileSizeBytes: number;
+        };
+        ReviewMediaPresignedUploadResponseDto: Record<string, never>;
         AdminProductSummaryPageResponseDto: {
             data: {
                 id: string;
@@ -5128,6 +5158,12 @@ export interface components {
                 hasReviewed?: boolean;
                 userRating?: number;
                 userReviewContent?: string;
+                userReviewMedia?: {
+                    /** @enum {string} */
+                    type: "IMAGE" | "VIDEO";
+                    url: string;
+                    thumbnailUrl?: string;
+                }[];
             }[];
             totalPayableMinor: number;
             createdAt: string;
@@ -15511,6 +15547,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ProductsController_getReviewMediaPresignedUrl_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetReviewMediaUploadUrlDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewMediaPresignedUploadResponseDto"];
+                };
             };
         };
     };
