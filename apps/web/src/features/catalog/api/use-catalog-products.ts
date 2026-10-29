@@ -28,10 +28,16 @@ export function useCatalogProducts(
     queryParams['regionCode'] = filters.region;
   }
 
+  if (filters.provinces.length === 1) {
+    queryParams['provinceCode'] = filters.provinces[0];
+  }
   if (filters.provinces.length > 0) {
     queryParams['provinceCodes'] = filters.provinces.join(',');
   }
 
+  if (filters.stars.length === 1) {
+    queryParams['ocopStarRating'] = filters.stars[0];
+  }
   if (filters.stars.length > 0) {
     queryParams['ocopStarRatings'] = filters.stars.join(',');
   }

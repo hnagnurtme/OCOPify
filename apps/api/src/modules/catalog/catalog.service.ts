@@ -18,6 +18,7 @@ import {
   type BankSummary,
   type CategorySummary,
   type ProvinceSummary,
+  type ProvinceMapStatsResponse,
   type RegionSummary,
   type WardSummary,
 } from './catalog.mapper.js';
@@ -67,6 +68,22 @@ export class CatalogService {
     return this.txManager.runAsPublic(async (tx) => {
       const rows = await this.repo.findPublicProvinces(regionCode, tx);
       return rows.map((r) => toProvinceSummary(r.province, r.regionCode));
+    });
+  }
+
+  /** Lấy thống kê số lượng sản phẩm OCOP, sao và HTX theo tỉnh thành phục vụ bản đồ số */
+  async getPublicProvinceMapStats(): Promise<ProvinceMapStatsResponse> {
+    return this.txManager.runAsPublic(async (tx) => {
+      const rows = await this.repo.findPublicProvinceMapStats(tx);
+      const totalProvinces = rows.length;
+      const totalProducts = rows.reduce((acc, r) => acc + r.productCount, 0);
+      const totalVendors = rows.reduce((acc, r) => acc + r.vendorCount, 0);
+      return {
+        totalProvinces,
+        totalProducts,
+        totalVendors,
+        provinces: rows,
+      };
     });
   }
 

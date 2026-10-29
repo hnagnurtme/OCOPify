@@ -3,6 +3,7 @@ import {
   ChevronDown,
   Compass,
   LogOut,
+  Map,
   QrCode,
   Search,
   ShoppingCart,
@@ -230,18 +231,26 @@ export function StorefrontHeader() {
                     </Link>
                   ))}
                   <Link
-                    to="/catalog"
+                    to="/map"
                     onClick={() => {
                       setIsRegionMenuOpen(false);
                     }}
-                    className="bg-background text-primary hover:bg-primary-light rounded-overlay text-label mt-1 px-3 py-2 text-center font-bold transition-colors"
+                    className="bg-primary/10 text-primary hover:bg-primary/20 rounded-overlay text-label mt-1 flex items-center justify-center gap-1.5 px-3 py-2 text-center font-bold transition-colors"
                   >
-                    {t('header.viewAllRegions')}
+                    <Map className="size-3.5" />
+                    <span>{t('header.viewAllRegions')}</span>
                   </Link>
                 </div>
               </div>
             )}
           </div>
+
+          <Link
+            to="/map"
+            className="text-foreground hover:text-primary text-body flex items-center gap-1 font-semibold transition-colors"
+          >
+            <span>Bản đồ OCOP</span>
+          </Link>
 
           <Link
             to="/catalog?flashSale=true"

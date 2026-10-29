@@ -40,6 +40,7 @@ describe('CatalogService', () => {
       softDeleteCategory: vi.fn(),
       findPublicRegions: vi.fn(),
       findPublicProvinces: vi.fn(),
+      findPublicProvinceMapStats: vi.fn(),
       findPublicWardsByProvinceCode: vi.fn(),
       findPublicBanks: vi.fn(),
     };
@@ -178,5 +179,43 @@ describe('CatalogService', () => {
         shortName: 'Vietcombank',
       },
     ]);
+  });
+
+  it('lấy thống kê sản phẩm OCOP và HTX theo tỉnh thành cho bản đồ số', async () => {
+    (mockRepo.findPublicProvinceMapStats as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        provinceCode: 'SL',
+        provinceName: 'Tỉnh Sơn La',
+        regionCode: 'TDMNPB',
+        productCount: 42,
+        fiveStarCount: 5,
+        fourStarCount: 25,
+        threeStarCount: 12,
+        vendorCount: 18,
+        topVendorNames: ['HTX Cà phê Bích Thao', 'HTX Quyết Thanh'],
+      },
+    ]);
+
+    const result = await service.getPublicProvinceMapStats();
+
+    expect(mockTxManager.runAsPublic).toHaveBeenCalled();
+    expect(result).toEqual({
+      totalProvinces: 1,
+      totalProducts: 42,
+      totalVendors: 18,
+      provinces: [
+        {
+          provinceCode: 'SL',
+          provinceName: 'Tỉnh Sơn La',
+          regionCode: 'TDMNPB',
+          productCount: 42,
+          fiveStarCount: 5,
+          fourStarCount: 25,
+          threeStarCount: 12,
+          vendorCount: 18,
+          topVendorNames: ['HTX Cà phê Bích Thao', 'HTX Quyết Thanh'],
+        },
+      ],
+    });
   });
 });
