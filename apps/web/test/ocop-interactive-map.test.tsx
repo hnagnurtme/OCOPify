@@ -168,8 +168,8 @@ describe('OcopInteractiveMapSection (Figma Frame 366:17664)', () => {
   it('renders section title, subtitle and sovereign island labels', () => {
     renderComponent();
 
-    expect(screen.getByText('HỆ THỐNG ĐỊA LÝ ĐẶC SẢN OCOP QUỐC GIA')).toBeInTheDocument();
-    expect(screen.getByText('Bản Đồ Đặc Sản OCOP 63 Tỉnh Thành – OCOPify')).toBeInTheDocument();
+    expect(screen.getByText('BẢN ĐỒ ĐỊA LÝ OCOP QUỐC GIA')).toBeInTheDocument();
+    expect(screen.getByText('Bản Đồ Đặc Sản OCOP 34 Tỉnh Thành – OCOPify')).toBeInTheDocument();
 
     // Verify Vietnamese sovereign archipelagoes are explicitly rendered on the map
     expect(screen.getByText('Q.Đ HOÀNG SA')).toBeInTheDocument();
