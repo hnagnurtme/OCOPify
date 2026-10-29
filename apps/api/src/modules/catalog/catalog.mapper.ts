@@ -15,6 +15,8 @@ import type {
   ProvinceSummarySchema,
   WardSummarySchema,
   BankSummarySchema,
+  ProvinceMapStatItemSchema,
+  ProvinceMapStatsResponseSchema,
 } from './catalog.response.js';
 
 export type CategoryEntity = typeof categories.$inferSelect;
@@ -37,6 +39,10 @@ export type ProvinceSummary = z.infer<typeof ProvinceSummarySchema>;
 export type WardSummary = z.infer<typeof WardSummarySchema>;
 
 export type BankSummary = z.infer<typeof BankSummarySchema>;
+
+export type ProvinceMapStatItem = z.infer<typeof ProvinceMapStatItemSchema>;
+
+export type ProvinceMapStatsResponse = z.infer<typeof ProvinceMapStatsResponseSchema>;
 
 export function toCategorySummary(
   cat: CategoryEntity,

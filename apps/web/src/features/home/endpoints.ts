@@ -5,6 +5,7 @@ export const HOME_ENDPOINTS = {
   CATEGORIES: '/api/v1/categories',
   REGIONS: '/api/v1/regions',
   PROVINCES: '/api/v1/provinces',
+  PROVINCES_MAP_STATS: '/api/v1/provinces/map-stats',
   FLASH_SALES_CURRENT: '/api/v1/flash-sales/current',
   FLASH_SALES_PRODUCTS: '/api/v1/flash-sales/{id}/products',
   PRODUCTS: '/api/v1/products',

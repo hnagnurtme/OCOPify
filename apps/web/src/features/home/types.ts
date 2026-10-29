@@ -51,6 +51,11 @@ export type RegionSummaryItem = RegionSummaryResponse['data'][number];
 export type ProvinceSummaryResponse = Schemas['ProvinceSummaryListResponseDto'];
 export type ProvinceSummaryItem = ProvinceSummaryResponse['data'][number];
 
+// Province Map Stats (Interactive Map)
+export type ProvinceMapStatsResponse = Schemas['ProvinceMapStatsResponseDto'];
+export type ProvinceMapStatsData = ProvinceMapStatsResponse['data'];
+export type ProvinceMapStatItem = ProvinceMapStatsData['provinces'][number];
+
 // Flash Sale
 export type PublicCurrentFlashSaleResponse = Schemas['PublicCurrentFlashSaleResponseDto'];
 export interface FlashSaleCampaign {

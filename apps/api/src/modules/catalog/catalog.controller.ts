@@ -6,6 +6,7 @@ import { Public } from '@/common/index.js';
 import {
   type BankSummary,
   type CategorySummary,
+  type ProvinceMapStatsResponse,
   type ProvinceSummary,
   type RegionSummary,
   type WardSummary,
@@ -13,6 +14,7 @@ import {
 import {
   ApiGetPublicBanks,
   ApiGetPublicCategories,
+  ApiGetPublicProvinceMapStats,
   ApiGetPublicProvinces,
   ApiGetPublicRegions,
   ApiGetPublicWards,
@@ -47,6 +49,13 @@ export class CatalogController {
   @ApiQuery({ type: QueryProvincesDto })
   async getProvinces(@Query() query: QueryProvincesDto): Promise<ProvinceSummary[]> {
     const data = await this.service.getPublicProvinces(query.regionCode);
+    return data;
+  }
+
+  @Get('provinces/map-stats')
+  @ApiGetPublicProvinceMapStats()
+  async getProvinceMapStats(): Promise<ProvinceMapStatsResponse> {
+    const data = await this.service.getPublicProvinceMapStats();
     return data;
   }
 
