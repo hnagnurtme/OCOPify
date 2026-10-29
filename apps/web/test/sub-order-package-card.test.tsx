@@ -212,4 +212,14 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
     expect(screen.queryByTestId('release-escrow-trigger-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('request-refund-trigger-btn')).not.toBeInTheDocument();
   });
+
+  it('renders product thumbnail and name as links pointing to product detail page', () => {
+    renderCard(<SubOrderPackageCard packageData={mockPackageData} totalPackages={1} />);
+
+    const thumbLink = screen.getByTestId('product-thumb-link-prod-1');
+    const nameLink = screen.getByTestId('product-name-link-prod-1');
+
+    expect(thumbLink).toHaveAttribute('href', '/products/que-tra-bong-dac-biet');
+    expect(nameLink).toHaveAttribute('href', '/products/que-tra-bong-dac-biet');
+  });
 });

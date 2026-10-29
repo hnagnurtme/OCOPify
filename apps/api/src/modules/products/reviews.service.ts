@@ -1,16 +1,27 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import {
+  STORAGE_PROVIDER,
+  type StorageProvider,
+} from '@/integrations/storage/storage.interface.js';
 
-import type { CreateProductReviewDto } from './dto/create-product-review.dto.js';
+import type {
+  CreateProductReviewDto,
+  GetReviewMediaUploadUrlDto,
+  ReviewMediaPresignedUploadResponseDto,
+} from './dto/create-product-review.dto.js';
 import type { QueryProductReviewsDto } from './dto/query-product-reviews.dto.js';
 import { ProductNotFoundError } from './errors/product.errors.js';
 import { ProductsPublicRepository } from './products-public.repository.js';
@@ -23,7 +34,51 @@ export class ReviewsService {
     @Inject(ReviewsRepository) private readonly repo: ReviewsRepository,
     @Inject(ProductsPublicRepository) private readonly publicRepo: ProductsPublicRepository,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
+    @Optional() @Inject(STORAGE_PROVIDER) private readonly storage?: StorageProvider,
   ) {}
+
+  /** Lấy Cloudflare R2 Presigned URL để upload ảnh đánh giá sản phẩm */
+  async getReviewMediaPresignedUrl(
+    userId: string,
+    productId: string,
+    dto: GetReviewMediaUploadUrlDto,
+  ): Promise<ReviewMediaPresignedUploadResponseDto> {
+    if (!this.storage) {
+      throw new BadRequestException('Dịch vụ lưu trữ Cloudflare R2 chưa được cấu hình.');
+    }
+
+    const extensionByMimeType: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    };
+    const ext = extensionByMimeType[dto.mimeType] ?? 'jpg';
+    const storageKey = `reviews/${userId}/${productId}/${randomUUID()}.${ext}`;
+
+    const presigned = await this.storage.generatePresignedUploadUrl({
+      path: storageKey,
+      mimeType: dto.mimeType,
+      maxSizeBytes: dto.fileSizeBytes,
+      originalFileName: dto.fileName,
+      isPublic: true,
+      expiresInSeconds: 900,
+    });
+
+    let publicUrl = presigned.publicUrl;
+    if (!publicUrl) {
+      try {
+        publicUrl = this.storage.getPublicUrl(presigned.storageKey);
+      } catch {
+        publicUrl = `/${presigned.storageKey}`;
+      }
+    }
+
+    return {
+      uploadUrl: presigned.uploadUrl,
+      storageKey: presigned.storageKey,
+      publicUrl,
+    };
+  }
 
   async getProductReviews(
     slug: string,
