@@ -15,6 +15,7 @@ import {
   type CategoryEntity,
   type MediaAssetEntity,
   type ProvinceEntity,
+  type ProvinceMapStatItem,
   type RegionEntity,
   type WardEntity,
 } from './catalog.mapper.js';
@@ -223,5 +224,74 @@ export class CatalogRepository {
       )
       .orderBy(asc(provinces.code));
     return query;
+  }
+
+  /** Lấy thống kê số lượng sản phẩm OCOP, sao và HTX theo 34 tỉnh thành phục vụ bản đồ số */
+  async findPublicProvinceMapStats(tx: Tx): Promise<ProvinceMapStatItem[]> {
+    const result = await tx.execute<{
+      province_code: string;
+      province_name: string;
+      region_code: string;
+      product_count: number;
+      five_star_count: number;
+      four_star_count: number;
+      three_star_count: number;
+      vendor_count: number;
+      top_vendor_names: string[];
+    }>(sql`
+      SELECT
+        p.code as province_code,
+        p.name as province_name,
+        r.code as region_code,
+        COALESCE(prod_agg.product_count, 0)::int as product_count,
+        COALESCE(prod_agg.five_star_count, 0)::int as five_star_count,
+        COALESCE(prod_agg.four_star_count, 0)::int as four_star_count,
+        COALESCE(prod_agg.three_star_count, 0)::int as three_star_count,
+        COALESCE(v_agg.vendor_count, 0)::int as vendor_count,
+        COALESCE(v_agg.top_vendor_names, ARRAY[]::text[]) as top_vendor_names
+      FROM public.provinces p
+      INNER JOIN public.regions r ON p.region_id = r.id
+      LEFT JOIN (
+        SELECT
+          pr.origin_province_id,
+          COUNT(pr.id) as product_count,
+          COUNT(CASE WHEN pc.star_rating = 5 THEN 1 END) as five_star_count,
+          COUNT(CASE WHEN pc.star_rating = 4 THEN 1 END) as four_star_count,
+          COUNT(CASE WHEN pc.star_rating = 3 THEN 1 END) as three_star_count
+        FROM public.products pr
+        LEFT JOIN public.product_certifications pc
+          ON pc.product_id = pr.id
+          AND pc.is_current = true
+          AND pc.status = 'VERIFIED'
+          AND pc.deleted_at IS NULL
+        WHERE pr.status = 'PUBLISHED'
+          AND pr.deleted_at IS NULL
+        GROUP BY pr.origin_province_id
+      ) prod_agg ON prod_agg.origin_province_id = p.id
+      LEFT JOIN (
+        SELECT
+          v.province_id,
+          COUNT(v.id) as vendor_count,
+          (ARRAY_AGG(COALESCE(v.display_name, v.name) ORDER BY v.follower_count DESC))[1:2] as top_vendor_names
+        FROM public.vendors v
+        WHERE v.is_active = true
+          AND v.deleted_at IS NULL
+        GROUP BY v.province_id
+      ) v_agg ON v_agg.province_id = p.id
+      WHERE p.is_active = true
+      ORDER BY COALESCE(prod_agg.product_count, 0) DESC, p.code ASC
+    `);
+
+    return result.rows.map((row) => ({
+      provinceCode: row.province_code,
+      provinceName: row.province_name,
+      regionCode: row.region_code,
+      productCount: row.product_count,
+      fiveStarCount: row.five_star_count,
+      fourStarCount: row.four_star_count,
+      threeStarCount: row.three_star_count,
+      vendorCount: row.vendor_count,
+      topVendorNames: Array.isArray(row.top_vendor_names) ? row.top_vendor_names : [],
+    }));
   }
 }

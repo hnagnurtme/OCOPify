@@ -34,7 +34,7 @@ export function useCatalogFilters(): UseCatalogFiltersResult {
     const category = searchParams.get('category') ?? '';
     const region = searchParams.get('region') ?? '';
 
-    const provinceRaw = searchParams.get('province');
+    const provinceRaw = searchParams.get('province') ?? searchParams.get('provinces');
     const provinces = provinceRaw
       ? provinceRaw
           .split(',')
@@ -42,7 +42,7 @@ export function useCatalogFilters(): UseCatalogFiltersResult {
           .filter(Boolean)
       : [];
 
-    const starRaw = searchParams.get('star');
+    const starRaw = searchParams.get('star') ?? searchParams.get('stars');
     const stars: (3 | 4 | 5)[] = [];
     if (starRaw) {
       starRaw.split(',').forEach((s) => {
@@ -139,6 +139,7 @@ export function useCatalogFilters(): UseCatalogFiltersResult {
           p.set('region', regionCode);
           // If switching region, clear specific province filters
           p.delete('province');
+          p.delete('provinces');
         } else {
           p.delete('region');
         }
@@ -150,7 +151,8 @@ export function useCatalogFilters(): UseCatalogFiltersResult {
   const toggleProvince = useCallback(
     (provinceCode: string) => {
       updateParams((p) => {
-        const provinceParam = p.get('province');
+        const provinceParam = p.get('province') ?? p.get('provinces');
+        p.delete('provinces');
         const current = provinceParam ? provinceParam.split(',').filter(Boolean) : [];
         const next = current.includes(provinceCode)
           ? current.filter((c) => c !== provinceCode)
@@ -169,7 +171,8 @@ export function useCatalogFilters(): UseCatalogFiltersResult {
   const toggleStar = useCallback(
     (star: 3 | 4 | 5) => {
       updateParams((p) => {
-        const currentStr = p.get('star') ?? '';
+        const currentStr = p.get('star') ?? p.get('stars') ?? '';
+        p.delete('stars');
         const current = currentStr
           ? currentStr
               .split(',')
@@ -251,7 +254,9 @@ export function useCatalogFilters(): UseCatalogFiltersResult {
       p.delete('category');
       p.delete('region');
       p.delete('province');
+      p.delete('provinces');
       p.delete('star');
+      p.delete('stars');
       p.delete('minPrice');
       p.delete('maxPrice');
       p.delete('sort');

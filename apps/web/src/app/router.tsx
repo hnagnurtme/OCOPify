@@ -22,6 +22,10 @@ const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
 );
 
+const OcopMapPage = lazy(() =>
+  import('@/features/home').then((module) => ({ default: module.OcopMapPage })),
+);
+
 const SearchResultsPage = lazy(() =>
   import('@/features/catalog').then((module) => ({ default: module.SearchResultsPage })),
 );
@@ -209,6 +213,7 @@ export function AppRouter() {
         <Routes>
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/map" element={<OcopMapPage />} />
           <Route path="/catalog" element={<SearchResultsPage />} />
           <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />

@@ -5,3 +5,7 @@ export * from './featured-products-section';
 export * from './vendors-section';
 export * from './stories-section';
 export * from './recommendations-section';
+export * from './vietnam-ocop-svg-map';
+export * from './vietnam-ocop-tile-map';
+export * from './province-spotlight-card';
+export * from './ocop-interactive-map-section';

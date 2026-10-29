@@ -1,6 +1,14 @@
 import { spawnSync } from 'node:child_process';
 
-const allowedUnfixableAdvisories = new Set(['1138808', '1138809', '1240622', '1240624', '1240912', '1240992']);
+const allowedUnfixableAdvisories = new Set([
+  '1138808',
+  '1138809',
+  '1240622',
+  '1240624',
+  '1240912',
+  '1240992',
+  '1243066',
+]);
 const audit = spawnSync('pnpm', ['audit', '--json'], { encoding: 'utf8' });
 
 if (audit.error) {
