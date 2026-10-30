@@ -5,6 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useApplyPlatformVoucher, usePlatformVouchers } from '@/features/cart/api';
 import type { PlatformVoucherItem } from '@/features/cart/types';
+import {
+  findBestChoiceVoucherId,
+  sortVouchersByBestSavings,
+} from '@/features/cart/utils/voucher-best-choice';
 import { formatVnd } from '@/features/home';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/ui';
@@ -14,6 +18,7 @@ export interface PlatformVoucherModalProps {
   onClose: () => void;
   currentAppliedCode?: string | null | undefined;
   rawMerchandiseSubtotal: number;
+  shippingFeeMinor?: number;
 }
 
 export function PlatformVoucherModal({
@@ -21,6 +26,7 @@ export function PlatformVoucherModal({
   onClose,
   currentAppliedCode,
   rawMerchandiseSubtotal,
+  shippingFeeMinor,
 }: PlatformVoucherModalProps) {
   const { t } = useTranslation('cart');
   const { showToast } = useToast();
@@ -29,7 +35,52 @@ export function PlatformVoucherModal({
 
   const [inputCode, setInputCode] = useState('');
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  const effectiveShippingFee =
+    typeof shippingFeeMinor === 'number' && shippingFeeMinor > 0 ? shippingFeeMinor : 30000;
+
+  const bestChoiceShippingId = useMemo(() => {
+    return findBestChoiceVoucherId(
+      vouchers.filter((v) => v.voucherScope === 'SHIPPING_DISCOUNT'),
+      effectiveShippingFee,
+    );
+  }, [vouchers, effectiveShippingFee]);
+
+  const bestChoiceOrderId = useMemo(() => {
+    return findBestChoiceVoucherId(
+      vouchers.filter((v) => v.voucherScope === 'ORDER_DISCOUNT'),
+      rawMerchandiseSubtotal,
+    );
+  }, [vouchers, rawMerchandiseSubtotal]);
+
+  const shippingVouchers = useMemo(() => {
+    const shipping = vouchers.filter((v) => v.voucherScope === 'SHIPPING_DISCOUNT');
+    let list = shipping;
+    if (inputCode.trim()) {
+      const q = inputCode.trim().toLowerCase();
+      list = shipping.filter(
+        (v) =>
+          v.code.toLowerCase().includes(q) ||
+          v.title.toLowerCase().includes(q) ||
+          Boolean(v.description?.toLowerCase().includes(q)),
+      );
+    }
+    return sortVouchersByBestSavings(list, effectiveShippingFee);
+  }, [vouchers, inputCode, effectiveShippingFee]);
+
+  const orderVouchers = useMemo(() => {
+    const order = vouchers.filter((v) => v.voucherScope === 'ORDER_DISCOUNT');
+    let list = order;
+    if (inputCode.trim()) {
+      const q = inputCode.trim().toLowerCase();
+      list = order.filter(
+        (v) =>
+          v.code.toLowerCase().includes(q) ||
+          v.title.toLowerCase().includes(q) ||
+          Boolean(v.description?.toLowerCase().includes(q)),
+      );
+    }
+    return sortVouchersByBestSavings(list, rawMerchandiseSubtotal);
+  }, [vouchers, inputCode, rawMerchandiseSubtotal]);
 
   const handleApplyCode = (code: string) => {
     if (!code.trim() || applyVoucherMutation.isPending) return;
@@ -71,21 +122,7 @@ export function PlatformVoucherModal({
     handleApplyCode(inputCode);
   };
 
-  const filterVouchers = (list: PlatformVoucherItem[]) => {
-    if (!inputCode.trim()) return list;
-    const q = inputCode.trim().toLowerCase();
-    return list.filter(
-      (v) =>
-        v.code.toLowerCase().includes(q) ||
-        v.title.toLowerCase().includes(q) ||
-        Boolean(v.description?.toLowerCase().includes(q)),
-    );
-  };
-
-  const shippingVouchers = filterVouchers(
-    vouchers.filter((v) => v.voucherScope === 'SHIPPING_DISCOUNT'),
-  );
-  const orderVouchers = filterVouchers(vouchers.filter((v) => v.voucherScope === 'ORDER_DISCOUNT'));
+  if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
@@ -179,6 +216,7 @@ export function PlatformVoucherModal({
                         voucher={voucher}
                         rawSubtotal={rawMerchandiseSubtotal}
                         isApplied={currentAppliedCode === voucher.code}
+                        isBestChoice={voucher.id === bestChoiceShippingId}
                         onApply={() => {
                           handleApplyCode(voucher.code);
                         }}
@@ -207,6 +245,7 @@ export function PlatformVoucherModal({
                         voucher={voucher}
                         rawSubtotal={rawMerchandiseSubtotal}
                         isApplied={currentAppliedCode === voucher.code}
+                        isBestChoice={voucher.id === bestChoiceOrderId}
                         onApply={() => {
                           handleApplyCode(voucher.code);
                         }}
@@ -251,6 +290,7 @@ interface VoucherCardItemProps {
   voucher: PlatformVoucherItem;
   rawSubtotal: number;
   isApplied: boolean;
+  isBestChoice?: boolean;
   onApply: () => void;
   onRemove: () => void;
   isPending: boolean;
@@ -260,6 +300,7 @@ function VoucherCardItem({
   voucher,
   rawSubtotal,
   isApplied,
+  isBestChoice = false,
   onApply,
   onRemove,
   isPending,
@@ -290,7 +331,9 @@ function VoucherCardItem({
         isApplied
           ? 'border-primary bg-primary-subtle/30 ring-primary ring-1'
           : isEligible
-            ? 'border-border hover:border-border-strong bg-white'
+            ? isBestChoice
+              ? 'border-primary-light bg-primary-subtle/20 hover:border-primary shadow-xs'
+              : 'border-border hover:border-border-strong bg-white'
             : 'border-border bg-background/60 opacity-80',
       )}
     >
@@ -391,6 +434,16 @@ function VoucherCardItem({
           </button>
         )}
       </div>
+
+      {/* Diagonal Corner Ribbon: Tốt nhất */}
+      {isBestChoice && (
+        <div
+          data-testid={`platform-voucher-best-choice-badge-${voucher.code}`}
+          className="bg-primary shadow-xs pointer-events-none absolute right-[22px] top-[22px] w-[140px] -translate-y-1/2 translate-x-1/2 rotate-45 py-0.5 text-center text-[10px] font-black uppercase tracking-wider text-white"
+        >
+          {t('platformVoucherModal.bestChoiceRibbon')}
+        </div>
+      )}
     </div>
   );
 }

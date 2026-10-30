@@ -73406,6 +73406,47 @@
                     },
                     "subOrderPayableMinor": {
                       "type": "number"
+                    },
+                    "shippingUpsell": {
+                      "type": "object",
+                      "properties": {
+                        "thresholdMinor": {
+                          "type": "number"
+                        },
+                        "currentSubtotalMinor": {
+                          "type": "number"
+                        },
+                        "remainingMinor": {
+                          "type": "number"
+                        },
+                        "discountRewardMinor": {
+                          "type": "number"
+                        },
+                        "progressPercent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": false,
+                          "maximum": 100,
+                          "exclusiveMaximum": false
+                        },
+                        "isQualified": {
+                          "type": "boolean"
+                        },
+                        "freeWeightCapacityGrams": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "exclusiveMinimum": false
+                        }
+                      },
+                      "required": [
+                        "thresholdMinor",
+                        "currentSubtotalMinor",
+                        "remainingMinor",
+                        "discountRewardMinor",
+                        "progressPercent",
+                        "isQualified",
+                        "freeWeightCapacityGrams"
+                      ]
                     }
                   },
                   "required": [
@@ -73416,7 +73457,8 @@
                     "subOrderValueAfterVendorVoucherMinor",
                     "allocatedPlatformDiscountMinor",
                     "allocatedShippingDiscountMinor",
-                    "subOrderPayableMinor"
+                    "subOrderPayableMinor",
+                    "shippingUpsell"
                   ]
                 }
               },
