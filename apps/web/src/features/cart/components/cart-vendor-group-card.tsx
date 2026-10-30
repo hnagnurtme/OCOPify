@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles, Store, Tag, Truck, X } from 'lucide-react';
+import { ArrowRight, Store, Tag, Truck, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -106,12 +106,12 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
       {/* 3. Shipping Upsell Notice - 1 dòng thông báo nhỏ gọn */}
       <div
         data-testid={`shipping-upsell-banner-${group.vendor.id}`}
-        className="mt-2.5 flex items-center gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/70 px-3 py-1.5 text-xs text-emerald-900"
+        className="border-primary-light bg-primary-subtle text-primary mt-2.5 flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs"
       >
-        <Sparkles className="size-3.5 shrink-0 text-emerald-600" />
+        <Truck className="text-primary size-3.5 shrink-0" />
         <span
           data-testid={`shipping-upsell-message-${group.vendor.id}`}
-          className="text-xs font-medium text-emerald-900"
+          className="text-primary text-xs font-medium"
         >
           {upsell.isQualified
             ? t('vendor.upsellQualified', {

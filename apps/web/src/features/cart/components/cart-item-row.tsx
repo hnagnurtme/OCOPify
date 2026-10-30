@@ -132,27 +132,19 @@ export function CartItemRow({ item }: CartItemRowProps) {
           </Link>
 
           {/* OCOP Dynamic Attributes */}
-          <div className="text-label text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
-            {item.formattedVariantAttributes ? (
+          {item.formattedVariantAttributes ? (
+            <div className="text-label text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
               <span className="text-caption rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
                 {item.formattedVariantAttributes}
               </span>
-            ) : item.variantName ? (
+            </div>
+          ) : item.variantName ? (
+            <div className="text-label text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
               <span className="text-caption rounded-control bg-muted text-muted-foreground inline-block px-2 py-0.5 font-medium">
                 {item.variantName}
               </span>
-            ) : null}
-
-            {item.unitLabel && (
-              <span className="text-caption text-muted-foreground">
-                • {t('item.unit')} {item.unitLabel}
-              </span>
-            )}
-          </div>
-
-          <div className="text-caption text-muted-foreground/80 mt-1">
-            {t('item.sku')} <span className="font-mono">{item.sku}</span>
-          </div>
+            </div>
+          ) : null}
 
           {/* Stock / Availability Badges */}
           {isOutOfStock && (
