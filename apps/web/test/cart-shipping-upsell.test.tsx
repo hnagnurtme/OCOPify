@@ -233,32 +233,24 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     cleanup();
   });
 
-  it('F1: hiển thị thông báo 1 dòng tinh gọn và thanh tiến trình khi chưa đạt ngưỡng', () => {
+  it('F1: hiển thị thông báo 1 dòng tinh gọn khi chưa đạt ngưỡng', () => {
     renderWithProviders(<CartVendorGroupCard group={mockUnqualifiedGroup} />);
 
-    // Kiểm tra câu thông điệp tiến trình gom đơn 1 dòng
+    // Kiểm tra câu thông điệp tiến trình gom đơn 1 dòng nhỏ gọn
     const messageEl = screen.getByTestId('shipping-upsell-message-vendor-1');
     expect(messageEl).toBeInTheDocument();
     expect(messageEl.textContent).toMatch(/Mua thêm/i);
     expect(messageEl.textContent).toMatch(/45\.000/);
     expect(messageEl.textContent).toMatch(/20\.000/);
-
-    // Kiểm tra thanh progress bar (77%)
-    const progressEl = screen.getByRole('progressbar');
-    expect(progressEl).toBeInTheDocument();
-    expect(progressEl).toHaveAttribute('aria-valuenow', '77');
   });
 
-  it('F2: hiển thị trạng thái đã đạt điều kiện gom đơn (100%) khi đạt hoặc vượt ngưỡng', () => {
+  it('F2: hiển thị thông báo 1 dòng tinh gọn khi đạt hoặc vượt ngưỡng', () => {
     renderWithProviders(<CartVendorGroupCard group={mockQualifiedGroup} />);
 
     const messageEl = screen.getByTestId('shipping-upsell-message-vendor-1');
     expect(messageEl).toBeInTheDocument();
     expect(messageEl.textContent).toMatch(/Đã đủ điều kiện/i);
     expect(messageEl.textContent).toMatch(/20\.000/);
-
-    const progressEl = screen.getByRole('progressbar');
-    expect(progressEl).toHaveAttribute('aria-valuenow', '100');
   });
 
   it('F3: link "Xem gian hàng" luôn nằm cố định bên phải với link chính xác tới trang Shop', () => {

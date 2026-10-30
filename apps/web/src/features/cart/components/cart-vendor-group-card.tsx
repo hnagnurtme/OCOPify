@@ -103,40 +103,25 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
         ))}
       </div>
 
-      {/* 3. Shipping Upsell Banner - 1 dòng thông báo & thanh tiến trình */}
+      {/* 3. Shipping Upsell Notice - 1 dòng thông báo nhỏ gọn */}
       <div
         data-testid={`shipping-upsell-banner-${group.vendor.id}`}
-        className="mt-3.5 rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3 sm:p-3.5"
+        className="mt-2.5 flex items-center gap-2 rounded-lg border border-emerald-200/70 bg-emerald-50/70 px-3 py-1.5 text-xs text-emerald-900"
       >
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-4 shrink-0 text-emerald-600" />
-          <span
-            data-testid={`shipping-upsell-message-${group.vendor.id}`}
-            className="text-xs font-medium text-emerald-900"
-          >
-            {upsell.isQualified
-              ? t('vendor.upsellQualified', {
-                  discount: formatVnd(upsell.discountRewardMinor),
-                })
-              : t('vendor.upsellMessage', {
-                  amount: formatVnd(upsell.remainingMinor),
-                  discount: formatVnd(upsell.discountRewardMinor),
-                })}
-          </span>
-        </div>
-
-        {/* Progress bar */}
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-emerald-200/60">
-          <div
-            role="progressbar"
-            data-testid={`shipping-upsell-progress-${group.vendor.id}`}
-            aria-valuenow={upsell.progressPercent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
-            style={{ width: `${String(Math.min(100, Math.max(0, upsell.progressPercent)))}%` }}
-          />
-        </div>
+        <Sparkles className="size-3.5 shrink-0 text-emerald-600" />
+        <span
+          data-testid={`shipping-upsell-message-${group.vendor.id}`}
+          className="text-xs font-medium text-emerald-900"
+        >
+          {upsell.isQualified
+            ? t('vendor.upsellQualified', {
+                discount: formatVnd(upsell.discountRewardMinor),
+              })
+            : t('vendor.upsellMessage', {
+                amount: formatVnd(upsell.remainingMinor),
+                discount: formatVnd(upsell.discountRewardMinor),
+              })}
+        </span>
       </div>
 
       {/* 5. Vendor Footer: Shipping Estimation & Vendor Voucher */}
