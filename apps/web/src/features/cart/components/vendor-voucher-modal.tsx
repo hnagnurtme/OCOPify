@@ -1,4 +1,4 @@
-import { Check, Info, Search, Store, Tag, ThumbsUp, X } from 'lucide-react';
+import { Check, Info, Search, Store, Tag, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -298,15 +298,6 @@ function VendorVoucherCardItem({
             <span className="rounded-inner bg-muted text-caption text-muted-foreground px-1.5 py-0.5 font-mono font-bold">
               {voucher.code}
             </span>
-            {isBestChoice && (
-              <span
-                data-testid={`vendor-voucher-best-choice-badge-${voucher.code}`}
-                className="text-caption rounded-control border-primary-light bg-primary-subtle text-primary inline-flex items-center gap-1 border px-2 py-0.5 font-bold"
-              >
-                <ThumbsUp className="size-3 shrink-0 stroke-[2.5]" />
-                <span>{t('vendorVoucherModal.bestChoice')}</span>
-              </span>
-            )}
           </div>
 
           <p className="text-label text-muted-foreground mt-1 line-clamp-1">{voucher.title}</p>
@@ -379,6 +370,16 @@ function VendorVoucherCardItem({
           </button>
         )}
       </div>
+
+      {/* Diagonal Corner Ribbon: Tốt nhất */}
+      {isBestChoice && (
+        <div
+          data-testid={`vendor-voucher-best-choice-badge-${voucher.code}`}
+          className="bg-primary shadow-xs pointer-events-none absolute right-[22px] top-[22px] w-[140px] -translate-y-1/2 translate-x-1/2 rotate-45 py-0.5 text-center text-[10px] font-black uppercase tracking-wider text-white"
+        >
+          {t('vendorVoucherModal.bestChoiceRibbon')}
+        </div>
+      )}
     </div>
   );
 }

@@ -98,7 +98,7 @@ describe('VendorVoucherModal - Best Choice Badge', () => {
     // Voucher 20% mang lại lợi ích 30.000₫ > 10.000₫ nên phải có badge Lựa chọn tốt nhất
     const bestBadge = screen.getByTestId('vendor-voucher-best-choice-badge-VOUCHER20PCT');
     expect(bestBadge).toBeInTheDocument();
-    expect(bestBadge.textContent).toMatch(/Lựa chọn tốt nhất/i);
+    expect(bestBadge.textContent).toMatch(/Tốt nhất/i);
 
     // Voucher 10k không có badge này
     expect(
