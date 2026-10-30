@@ -45,7 +45,7 @@ export function StorefrontFooter() {
                 </Link>
               </li>
               <li>
-                <Link to="/orders/tracking" className="hover:text-primary transition-colors">
+                <Link to="/profile/orders" className="hover:text-primary transition-colors">
                   {t('footer.orderTracking')}
                 </Link>
               </li>
@@ -82,7 +82,7 @@ export function StorefrontFooter() {
                 </Link>
               </li>
               <li>
-                <Link to="/news" className="hover:text-primary transition-colors">
+                <Link to="/stories" className="hover:text-primary transition-colors">
                   {t('footer.news')}
                 </Link>
               </li>
@@ -96,7 +96,7 @@ export function StorefrontFooter() {
             </h4>
             <ul className="text-muted-foreground text-label mt-4 space-y-2.5">
               <li>
-                <Link to="/vendor/register" className="hover:text-primary transition-colors">
+                <Link to="/vendor/apply" className="hover:text-primary transition-colors">
                   {t('footer.vendorRegister')}
                 </Link>
               </li>

@@ -26,6 +26,10 @@ const OcopMapPage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.OcopMapPage })),
 );
 
+const HelpAndPoliciesPage = lazy(() =>
+  import('@/features/home').then((module) => ({ default: module.HelpAndPoliciesPage })),
+);
+
 const SearchResultsPage = lazy(() =>
   import('@/features/catalog').then((module) => ({ default: module.SearchResultsPage })),
 );
@@ -237,6 +241,14 @@ export function AppRouter() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="/dev/shipper-simulator" element={<ShipperSimulatorPage />} />
+
+          {/* Trợ giúp & Chính sách OCOPify */}
+          <Route path="/help" element={<HelpAndPoliciesPage />} />
+          <Route path="/policies/:policySlug" element={<HelpAndPoliciesPage />} />
+          <Route path="/ocop-standards" element={<HelpAndPoliciesPage />} />
+          <Route path="/about" element={<HelpAndPoliciesPage />} />
+          <Route path="/terms" element={<HelpAndPoliciesPage />} />
+          <Route path="/privacy" element={<HelpAndPoliciesPage />} />
 
           {/* User Profile, protected by RouteGuard and UserProfileLayout */}
           <Route
