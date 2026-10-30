@@ -9,6 +9,10 @@ import {
   UpdateShipmentStatusDto,
 } from '@/modules/logistics/dto/logistics.dto.js';
 import { FinancialLedgerService } from '@/modules/payments/index.js';
+import {
+  deriveOrderCodeFromSubOrderCode,
+  insertOrderLifecycleNotification,
+} from '@/modules/user-profile/index.js';
 
 export type EnrichedShipment = schema.Shipment & {
   orderCode: string;
@@ -227,6 +231,32 @@ export class MockCarrierService {
           .where(eq(schema.orders.id, order.id));
       }
 
+      if (targetStatus === 'PICKED') {
+        await insertOrderLifecycleNotification(tx, {
+          userId: subOrder.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_SHIPPING',
+          trackingCode: updatedShipment.trackingCode,
+        });
+      } else if (targetStatus === 'OUT_FOR_DELIVERY') {
+        await insertOrderLifecycleNotification(tx, {
+          userId: subOrder.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_OUT_FOR_DELIVERY',
+          trackingCode: updatedShipment.trackingCode,
+        });
+      } else if (isDelivered) {
+        await insertOrderLifecycleNotification(tx, {
+          userId: subOrder.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_DELIVERED',
+          trackingCode: updatedShipment.trackingCode,
+        });
+      }
+
       return updatedShipment;
     });
   }
@@ -324,6 +354,13 @@ export class MockCarrierService {
         actorType: 'VENDOR',
         actorId: subOrder.vendorId,
         reason: 'Hợp tác xã xác nhận đơn hàng (Dev Simulator)',
+      });
+
+      await insertOrderLifecycleNotification(tx, {
+        userId: subOrder.buyerId,
+        orderCode: deriveOrderCodeFromSubOrderCode(subOrder.subOrderCode),
+        subOrderCode: subOrder.subOrderCode,
+        event: 'ORDER_CONFIRMED',
       });
 
       return updated;
@@ -516,6 +553,14 @@ export class MockCarrierService {
           isReturnRequired: false,
           refundDestinationType: 'ORIGINAL_PAYMENT',
           notes: 'Hoàn tiền cho kiện hàng được Người bán đồng ý hủy',
+        });
+
+        await insertOrderLifecycleNotification(tx, {
+          userId: subOrder.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_REFUNDED',
+          refundAmountMinor: subOrder.payableMinor,
         });
       }
 

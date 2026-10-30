@@ -127,7 +127,7 @@ export function ShipperSimulatorPage() {
         onSuccess: () => {
           showToast({
             type: 'success',
-            message: 'Tất toán đối soát thành công! Tiền COD đã kết chuyển vào Escrow.',
+            message: 'Tất toán đối soát thành công! Tiền COD đã kết chuyển vào tài khoản đảm bảo.',
           });
         },
         onError: (err) => {

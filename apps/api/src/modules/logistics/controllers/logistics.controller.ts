@@ -6,6 +6,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -133,20 +134,24 @@ export class LogisticsController {
   }
 
   @Get('refunds')
+  @CheckPolicies((ability) => ability.can('read', 'Order'))
   @ApiOperation({ summary: 'Danh sách các yêu cầu khiếu nại / hoàn tiền' })
   async listRefunds(@CurrentUser() user?: AuthContext): Promise<schema.Refund[]> {
     return this.refundService.listRefunds(user?.id);
   }
 
   @Post('refunds/request')
+  @CheckPolicies((ability) => ability.can('create', 'Order'))
   @ApiOperation({ summary: 'Khởi tạo yêu cầu hoàn tiền / trả hàng cho đơn con' })
   @ApiBody({ type: RequestRefundDto })
   async requestRefund(
     @CurrentUser() user: AuthContext | undefined,
     @Body() dto: RequestRefundDto,
   ): Promise<schema.Refund> {
-    const userId = user?.id ?? '11111111-1111-1111-1111-111111111111';
-    return this.refundService.requestRefund(userId, dto);
+    if (!user?.id) {
+      throw new UnauthorizedException('Vui lòng đăng nhập để thực hiện yêu cầu hoàn tiền.');
+    }
+    return this.refundService.requestRefund(user.id, dto);
   }
 
   @Post('refunds/:id/resolve')

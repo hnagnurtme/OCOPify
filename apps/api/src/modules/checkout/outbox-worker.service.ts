@@ -270,10 +270,10 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
         await this.mailService.sendNotificationMail({
           toEmail: vendorContact.ownerEmail,
           recipientName: vendorContact.vendorName,
-          subject: `[OCOPify HTX] Đơn hàng mới #${subOrderCode} đã thanh toán Escrow`,
+          subject: `[OCOPify HTX] Đơn hàng mới #${subOrderCode} đã thanh toán thành công`,
           preheader: `Khách hàng đã thanh toán cho đơn con #${subOrderCode}. Vui lòng xác nhận và đóng gói trong 24 giờ.`,
           headline: `Bạn có đơn hàng mới #${subOrderCode}`,
-          body: 'Khách hàng đã hoàn tất thanh toán trực tuyến và tiền hàng đã được khóa an toàn trong quỹ Escrow. Vui lòng xác nhận đơn hàng và chuẩn bị đóng gói nông sản OCOP trong vòng 24 giờ.',
+          body: 'Khách hàng đã hoàn tất thanh toán trực tuyến và tiền hàng đã được đảm bảo an toàn trên hệ thống. Vui lòng xác nhận đơn hàng và chuẩn bị đóng gói nông sản OCOP trong vòng 24 giờ.',
           facts: [
             { label: 'Mã kiện hàng HTX', value: `#${subOrderCode}` },
             { label: 'Thuộc đơn tổng', value: `#${orderCode}` },

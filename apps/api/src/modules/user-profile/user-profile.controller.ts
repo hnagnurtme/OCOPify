@@ -22,6 +22,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import type { PaginationMeta } from '@repo/shared-types';
+
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 
 import {
@@ -32,13 +34,18 @@ import {
 } from './dto/index.js';
 import {
   AvatarPresignedUploadResponseDto,
+  MarkAllNotificationsReadResponseDto,
+  MarkNotificationReadResponseDto,
+  UnreadNotificationCountResponseDto,
   UserBankAccountResponseDto,
   UserBanksResponseDto,
   UserNotificationItemDto,
   UserOrderItemDto,
+  UserOrdersPageResponseDto,
   UserPaymentCardResponseDto,
   UserProfileResponseDto,
   UserVoucherItemDto,
+  UserVouchersPageResponseDto,
 } from './user-profile.response.js';
 import { UserProfileService } from './user-profile.service.js';
 
@@ -157,14 +164,20 @@ export class UserProfileController {
   @ApiOperation({ summary: 'Lấy danh sách mã ưu đãi trong Kho Voucher' })
   @ApiQuery({ name: 'type', required: false, enum: ['ALL', 'PLATFORM', 'VENDOR'] })
   @ApiQuery({ name: 'q', required: false, type: String })
-  @ApiResponse({ status: 200, type: [UserVoucherItemDto] })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, type: UserVouchersPageResponseDto })
   async getVouchers(
     @CurrentUser() user?: AuthContext,
     @Query('type') type?: 'ALL' | 'PLATFORM' | 'VENDOR',
     @Query('q') q?: string,
-  ): Promise<UserVoucherItemDto[]> {
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ): Promise<{ items: UserVoucherItemDto[]; meta: PaginationMeta }> {
     const userId = this.checkAuth(user);
-    return this.profileService.getVouchers(userId, type, q);
+    const parsedPage = Math.max(1, parseInt(page ?? '1', 10) || 1);
+    const parsedLimit = Math.max(1, Math.min(100, parseInt(limit ?? '6', 10) || 6));
+    return this.profileService.getVouchers(userId, type, q, parsedPage, parsedLimit);
   }
 
   @Get('orders')
@@ -181,17 +194,24 @@ export class UserProfileController {
       'DELIVERED',
       'COMPLETED',
       'CANCELLED',
+      'RETURN_REFUND',
     ],
   })
   @ApiQuery({ name: 'q', required: false, type: String })
-  @ApiResponse({ status: 200, type: [UserOrderItemDto] })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiResponse({ status: 200, type: UserOrdersPageResponseDto })
   async getOrders(
     @CurrentUser() user?: AuthContext,
     @Query('status') status?: string,
     @Query('q') q?: string,
-  ): Promise<UserOrderItemDto[]> {
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ): Promise<{ items: UserOrderItemDto[]; meta: PaginationMeta }> {
     const userId = this.checkAuth(user);
-    return this.profileService.getOrders(userId, status, q);
+    const parsedPage = Math.max(1, parseInt(page ?? '1', 10) || 1);
+    const parsedLimit = Math.max(1, Math.min(100, parseInt(limit ?? '10', 10) || 10));
+    return this.profileService.getOrders(userId, status, q, parsedPage, parsedLimit);
   }
 
   @Get('notifications')
@@ -204,5 +224,36 @@ export class UserProfileController {
   ): Promise<UserNotificationItemDto[]> {
     const userId = this.checkAuth(user);
     return this.profileService.getNotifications(userId, category);
+  }
+
+  @Get('notifications/unread-count')
+  @ApiOperation({ summary: 'Đếm số lượng thông báo chưa đọc của người dùng' })
+  @ApiResponse({ status: 200, type: UnreadNotificationCountResponseDto })
+  async getUnreadNotificationCount(
+    @CurrentUser() user?: AuthContext,
+  ): Promise<UnreadNotificationCountResponseDto> {
+    const userId = this.checkAuth(user);
+    return this.profileService.getUnreadNotificationCount(userId);
+  }
+
+  @Patch('notifications/read-all')
+  @ApiOperation({ summary: 'Đánh dấu tất cả thông báo là đã đọc' })
+  @ApiResponse({ status: 200, type: MarkAllNotificationsReadResponseDto })
+  async markAllNotificationsRead(
+    @CurrentUser() user?: AuthContext,
+  ): Promise<MarkAllNotificationsReadResponseDto> {
+    const userId = this.checkAuth(user);
+    return this.profileService.markAllNotificationsRead(userId);
+  }
+
+  @Patch('notifications/:id/read')
+  @ApiOperation({ summary: 'Đánh dấu một thông báo là đã đọc' })
+  @ApiResponse({ status: 200, type: MarkNotificationReadResponseDto })
+  async markNotificationRead(
+    @CurrentUser() user: AuthContext | undefined,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<MarkNotificationReadResponseDto> {
+    const userId = this.checkAuth(user);
+    return this.profileService.markNotificationRead(userId, id);
   }
 }

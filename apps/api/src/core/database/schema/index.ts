@@ -253,3 +253,11 @@ export type {
   OutboxEventStatus,
   OutboxEventType,
 } from './outbox-events.js';
+
+export { userNotifications } from './user-notifications.js';
+export type {
+  NewUserNotification,
+  UserNotification,
+  UserNotificationActionType,
+  UserNotificationCategory,
+} from './user-notifications.js';

@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 
+import type { PaginationMeta } from '@repo/shared-types';
+
+import type { Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import {
@@ -16,8 +19,16 @@ import type {
   GetAvatarUploadUrlDto,
   UpdateProfileDto,
 } from './dto/index.js';
+import {
+  buildOrderLifecycleNotification,
+  deriveOrderCodeFromSubOrderCode,
+  type OrderNotificationTriggerEvent,
+} from './order-notification.helper.js';
 import type {
   AvatarPresignedUploadResponseDto,
+  MarkAllNotificationsReadResponseDto,
+  MarkNotificationReadResponseDto,
+  UnreadNotificationCountResponseDto,
   UserBankAccountResponseDto,
   UserBanksResponseDto,
   UserNotificationItemDto,
@@ -375,13 +386,65 @@ export class UserProfileService {
     _userId: string,
     filterType?: 'ALL' | 'PLATFORM' | 'VENDOR',
     query?: string,
-  ): Promise<UserVoucherItemDto[]> {
+    page = 1,
+    limit = 6,
+  ): Promise<{ items: UserVoucherItemDto[]; meta: PaginationMeta }> {
     return this.txManager.run({ accessMode: 'admin', reason: 'get-user-vouchers' }, async (tx) => {
       const items: UserVoucherItemDto[] = [];
       const now = new Date();
 
       // 1. Platform Vouchers
       if (!filterType || filterType === 'ALL' || filterType === 'PLATFORM') {
+        // Tự động kiểm tra và tạo bù voucher hoàn tiền nếu có đơn SUCCEEDED bằng PLATFORM_VOUCHER mà chưa gắn voucherId
+        const missingRefunds = await tx
+          .select({
+            refund: schema.refunds,
+            subOrderCode: schema.subOrders.subOrderCode,
+          })
+          .from(schema.refunds)
+          .leftJoin(schema.subOrders, eq(schema.refunds.subOrderId, schema.subOrders.id))
+          .where(
+            and(
+              eq(schema.refunds.buyerId, _userId),
+              eq(schema.refunds.status, 'SUCCEEDED'),
+              eq(schema.refunds.refundDestinationType, 'PLATFORM_VOUCHER'),
+              isNull(schema.refunds.voucherId),
+            ),
+          );
+
+        for (const row of missingRefunds) {
+          const subCode = row.subOrderCode ?? 'OCOP';
+          const randSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+          const vCode = `RFD-${randSuffix}-${subCode.slice(-6)}`.toUpperCase();
+          const amount = row.refund.amountMinor;
+
+          const [created] = await tx
+            .insert(schema.platformVouchers)
+            .values({
+              code: vCode,
+              title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(amount)}₫`,
+              description: `Voucher bồi hoàn 100% cho đơn hàng #${subCode}. Áp dụng cho mọi đơn hàng trên OCOPify.`,
+              voucherScope: 'ORDER_DISCOUNT',
+              discountType: 'FIXED_AMOUNT',
+              discountValue: amount,
+              minOrderValueMinor: 0n,
+              maxDiscountMinor: BigInt(amount),
+              usageLimit: 1,
+              usedCount: 0,
+              startsAt: now,
+              expiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
+              isActive: true,
+            })
+            .returning();
+
+          if (created) {
+            await tx
+              .update(schema.refunds)
+              .set({ voucherId: created.id, updatedAt: now })
+              .where(eq(schema.refunds.id, row.refund.id));
+          }
+        }
+
         const platVouchers = await tx
           .select()
           .from(schema.platformVouchers)
@@ -391,7 +454,8 @@ export class UserProfileService {
               isNull(schema.platformVouchers.deletedAt),
             ),
           )
-          .limit(20);
+          .orderBy(desc(schema.platformVouchers.createdAt))
+          .limit(50);
 
         for (const pv of platVouchers) {
           const isFreeship = pv.voucherScope === 'SHIPPING_DISCOUNT';
@@ -433,7 +497,8 @@ export class UserProfileService {
           .where(
             and(eq(schema.vendorVouchers.isActive, true), isNull(schema.vendorVouchers.deletedAt)),
           )
-          .limit(20);
+          .orderBy(desc(schema.vendorVouchers.createdAt))
+          .limit(50);
 
         for (const row of venVouchers) {
           const vv = row.v;
@@ -460,9 +525,19 @@ export class UserProfileService {
         }
       }
 
+      // Ưu tiên hiển thị voucher hoàn tiền lên đầu danh sách
+      items.sort((a, b) => {
+        const aIsRefund = a.code.startsWith('RFD-');
+        const bIsRefund = b.code.startsWith('RFD-');
+        if (aIsRefund && !bIsRefund) return -1;
+        if (!aIsRefund && bIsRefund) return 1;
+        return 0;
+      });
+
+      let filtered = items;
       if (query?.trim()) {
         const q = query.trim().toLowerCase();
-        return items.filter(
+        filtered = filtered.filter(
           (item) =>
             item.code.toLowerCase().includes(q) ||
             item.title.toLowerCase().includes(q) ||
@@ -470,12 +545,30 @@ export class UserProfileService {
         );
       }
 
-      return items;
+      const total = filtered.length;
+      const offset = (page - 1) * limit;
+      const paginatedItems = filtered.slice(offset, offset + limit);
+
+      return {
+        items: paginatedItems,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+        },
+      };
     });
   }
 
   /** Lấy danh sách đơn mua của người dùng */
-  async getOrders(_userId: string, status?: string, query?: string): Promise<UserOrderItemDto[]> {
+  async getOrders(
+    _userId: string,
+    status?: string,
+    query?: string,
+    page = 1,
+    limit = 10,
+  ): Promise<{ items: UserOrderItemDto[]; meta: PaginationMeta }> {
     return this.txManager.run({ accessMode: 'admin', reason: 'get-user-orders' }, async (tx) => {
       // 1. Kiểm tra đơn hàng thực tế từ database của người dùng
       const conditions = [eq(schema.orders.buyerId, _userId)];
@@ -499,7 +592,17 @@ export class UserProfileService {
         } else if (normalized === 'COMPLETED') {
           conditions.push(inArray(schema.orders.status, ['COMPLETED', 'PARTIALLY_COMPLETED']));
         } else if (normalized === 'CANCELLED') {
-          conditions.push(inArray(schema.orders.status, ['CANCELLED', 'REFUNDED']));
+          conditions.push(eq(schema.orders.status, 'CANCELLED'));
+        } else if (normalized === 'RETURN_REFUND' || normalized === 'REFUNDED') {
+          conditions.push(
+            inArray(schema.orders.status, [
+              'REFUNDED',
+              'PAID',
+              'PROCESSING',
+              'PARTIALLY_COMPLETED',
+              'COMPLETED',
+            ]),
+          );
         }
       }
 
@@ -508,7 +611,7 @@ export class UserProfileService {
         .from(schema.orders)
         .where(and(...conditions))
         .orderBy(desc(schema.orders.createdAt))
-        .limit(50);
+        .limit(200);
 
       if (dbOrders.length > 0) {
         const orderIds = dbOrders.map((o) => o.id);
@@ -535,6 +638,16 @@ export class UserProfileService {
           })
           .from(schema.shipments)
           .where(inArray(schema.shipments.orderId, orderIds));
+
+        const refundsList = await tx
+          .select({
+            id: schema.refunds.id,
+            orderId: schema.refunds.orderId,
+            subOrderId: schema.refunds.subOrderId,
+            status: schema.refunds.status,
+          })
+          .from(schema.refunds)
+          .where(inArray(schema.refunds.orderId, orderIds));
 
         const itemsList = await tx
           .select()
@@ -567,6 +680,7 @@ export class UserProfileService {
         const mappedOrders: UserOrderItemDto[] = dbOrders.map((o) => {
           const matchedSubs = subOrdersList.filter((s) => s.orderId === o.id);
           const matchedShipments = shipmentsList.filter((sh) => sh.orderId === o.id);
+          const matchedRefunds = refundsList.filter((r) => r.orderId === o.id);
           const primarySub = matchedSubs[0];
           const primaryShipment = matchedShipments[0];
           const oItems = itemsList.filter((i) => i.orderId === o.id);
@@ -578,13 +692,42 @@ export class UserProfileService {
             | 'DELIVERING'
             | 'DELIVERED'
             | 'COMPLETED'
-            | 'CANCELLED';
+            | 'CANCELLED'
+            | 'RETURN_REFUND';
           let statusLabel: string;
 
-          if (o.status === 'PENDING_PAYMENT') {
+          const hasRefundOrDispute =
+            o.status === 'REFUNDED' ||
+            matchedSubs.some(
+              (s) =>
+                s.status === 'DISPUTED' ||
+                s.status === 'RETURNED' ||
+                matchedRefunds.some(
+                  (r) =>
+                    (r.subOrderId === s.id || !r.subOrderId) &&
+                    (r.status === 'PENDING' ||
+                      r.status === 'PROCESSING' ||
+                      r.status === 'SUCCEEDED'),
+                ),
+            ) ||
+            matchedRefunds.some(
+              (r) =>
+                r.status === 'PENDING' || r.status === 'PROCESSING' || r.status === 'SUCCEEDED',
+            );
+
+          if (hasRefundOrDispute) {
+            mappedStatus = 'RETURN_REFUND';
+            const isAllSucceeded =
+              o.status === 'REFUNDED' ||
+              matchedSubs.every((s) => s.status === 'RETURNED' || s.status === 'CANCELLED') ||
+              matchedRefunds.some((r) => r.status === 'SUCCEEDED');
+            statusLabel = isAllSucceeded
+              ? 'TRẢ HÀNG / HOÀN TIỀN THÀNH CÔNG'
+              : 'ĐANG XỬ LÝ TRẢ HÀNG / HOÀN TIỀN';
+          } else if (o.status === 'PENDING_PAYMENT') {
             mappedStatus = 'PENDING_PAYMENT';
             statusLabel = 'CHỜ THANH TOÁN';
-          } else if (o.status === 'CANCELLED' || o.status === 'REFUNDED') {
+          } else if (o.status === 'CANCELLED') {
             mappedStatus = 'CANCELLED';
             statusLabel = 'ĐÃ HỦY';
           } else {
@@ -687,7 +830,9 @@ export class UserProfileService {
         let filtered = mappedOrders;
         if (status && status !== 'ALL') {
           const normalized = status.toUpperCase();
-          if (normalized === 'SHIPPING') {
+          if (normalized === 'RETURN_REFUND' || normalized === 'REFUNDED') {
+            filtered = filtered.filter((o) => o.status === 'RETURN_REFUND');
+          } else if (normalized === 'SHIPPING') {
             filtered = filtered.filter((o) => o.status === 'PROCESSING' || o.status === 'SHIPPING');
           } else if (normalized === 'DELIVERING' || normalized === 'DELIVERED') {
             filtered = filtered.filter(
@@ -698,6 +843,7 @@ export class UserProfileService {
             filtered = filtered.filter((o) => o.status === normalized);
           }
         }
+
         if (query?.trim()) {
           const q = query.trim().toLowerCase();
           filtered = filtered.filter(
@@ -707,7 +853,20 @@ export class UserProfileService {
               o.items.some((item) => item.name.toLowerCase().includes(q)),
           );
         }
-        return filtered;
+
+        const total = filtered.length;
+        const offset = (page - 1) * limit;
+        const paginatedItems = filtered.slice(offset, offset + limit);
+
+        return {
+          items: paginatedItems,
+          meta: {
+            page,
+            limit,
+            total,
+            totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+          },
+        };
       }
 
       // 2. Fallback nếu người dùng chưa có đơn nào trong DB: Trả mock orders chuẩn Figma [480:32784]
@@ -803,7 +962,9 @@ export class UserProfileService {
       let filtered = mockOrders;
       if (status && status !== 'ALL') {
         const normalized = status.toUpperCase();
-        if (normalized === 'SHIPPING') {
+        if (normalized === 'RETURN_REFUND' || normalized === 'REFUNDED') {
+          filtered = filtered.filter((o) => o.status === 'RETURN_REFUND');
+        } else if (normalized === 'SHIPPING') {
           filtered = filtered.filter((o) => o.status === 'PROCESSING' || o.status === 'SHIPPING');
         } else if (normalized === 'DELIVERING' || normalized === 'DELIVERED') {
           filtered = filtered.filter(
@@ -824,52 +985,228 @@ export class UserProfileService {
         );
       }
 
-      return filtered;
+      const total = filtered.length;
+      const offset = (page - 1) * limit;
+      const paginatedItems = filtered.slice(offset, offset + limit);
+
+      return {
+        items: paginatedItems,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+        },
+      };
     });
   }
 
-  /** Lấy danh sách thông báo của người dùng */
-  async getNotifications(
-    _userId: string,
-    category?: 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM',
-  ): Promise<UserNotificationItemDto[]> {
-    const list: UserNotificationItemDto[] = [
+  /** Định dạng thời gian hiển thị thông báo: HH:mm DD/MM/YYYY */
+  private formatNotificationTimestamp(date: Date): string {
+    const formatter = new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(date);
+    const getPart = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((p) => p.type === type)?.value ?? '';
+    return `${getPart('hour')}:${getPart('minute')} ${getPart('day')}/${getPart('month')}/${getPart('year')}`;
+  }
+
+  /**
+   * Khởi tạo thông báo thực tế lần đầu cho người dùng từ các đơn hàng hiện có trong DB
+   * (đảm bảo tài khoản cũ nâng cấp lên hệ thống thông báo động có sẵn dữ liệu trong user_notifications)
+   */
+  private async ensureInitialNotificationsForUser(tx: Tx, userId: string): Promise<void> {
+    const existing = await tx
+      .select({ id: schema.userNotifications.id })
+      .from(schema.userNotifications)
+      .where(eq(schema.userNotifications.userId, userId))
+      .limit(1);
+
+    if (existing.length > 0) {
+      return;
+    }
+
+    const recentSubOrders = await tx
+      .select()
+      .from(schema.subOrders)
+      .where(eq(schema.subOrders.buyerId, userId))
+      .orderBy(desc(schema.subOrders.updatedAt))
+      .limit(3);
+
+    const seedRows: schema.NewUserNotification[] = [];
+
+    for (const sub of recentSubOrders) {
+      let event: OrderNotificationTriggerEvent | null = null;
+      if (sub.status === 'CONFIRMED') event = 'ORDER_CONFIRMED';
+      else if (sub.status === 'PACKING') event = 'ORDER_PACKING';
+      else if (sub.status === 'SHIPPING') event = 'ORDER_SHIPPING';
+      else if (sub.status === 'DELIVERED' || sub.status === 'COMPLETED') event = 'ORDER_DELIVERED';
+      else if (sub.escrowStatus === 'REFUNDED' || sub.status === 'RETURNED') {
+        event = 'ORDER_REFUNDED';
+      }
+
+      if (event) {
+        const built = buildOrderLifecycleNotification({
+          userId,
+          orderCode: deriveOrderCodeFromSubOrderCode(sub.subOrderCode),
+          subOrderCode: sub.subOrderCode,
+          event,
+          refundAmountMinor: sub.payableMinor,
+        });
+        seedRows.push({
+          ...built,
+          isRead: sub.status === 'COMPLETED',
+          readAt: sub.status === 'COMPLETED' ? sub.updatedAt : null,
+          createdAt: sub.updatedAt,
+        });
+      }
+    }
+
+    seedRows.push(
       {
-        id: 'notif-1',
-        category: 'ORDER',
-        title: 'Giao hàng thành công',
-        content:
-          'Đơn hàng #ORD-998822 (Trà Shan Tuyết Cổ Thụ) đã được giao thành công. Vui lòng đánh giá để nhận xu.',
-        createdAt: '10:25 24/10/2023',
-        isRead: false,
-        actionType: 'VIEW_ORDER',
-        actionLink: '/profile/orders',
-      },
-      {
-        id: 'notif-2',
+        userId,
         category: 'PROMOTION',
-        title: 'Voucher mới dành cho bạn',
-        content: 'OCOPify tặng bạn mã giảm giá 20K cho đơn hàng từ 150K. Hạn sử dụng đến 31/10.',
-        createdAt: '08:00 22/10/2023',
-        isRead: false,
+        title: 'Voucher ưu đãi phí vận chuyển dành cho bạn',
+        content:
+          'Sàn OCOPify tặng bạn mã hỗ trợ phí vận chuyển và voucher ưu đãi đặc sản vùng miền. Kiểm tra kho voucher ngay!',
         actionType: 'USE_VOUCHER',
         actionLink: '/profile/vouchers',
+        referenceId: 'WELCOME_PROMO_VOUCHER',
+        isRead: false,
+        createdAt: new Date(Date.now() - 3600_000),
       },
       {
-        id: 'notif-3',
+        userId,
         category: 'SYSTEM',
-        title: 'Gian hàng mới: Đặc sản Tây Bắc',
-        content: 'Khám phá các sản phẩm đạt chuẩn OCOP 4 sao mới lên kệ từ Hợp Tác Xã Tây Bắc.',
-        createdAt: '14:15 20/10/2023',
-        isRead: true,
+        title: 'Chào mừng bạn đến với nông sản chuẩn OCOPify',
+        content:
+          'Mọi đơn hàng trên OCOPify đều được đảm bảo thanh toán an toàn trong 72 giờ kể từ khi giao hàng thành công.',
         actionType: 'EXPLORE_VENDOR',
         actionLink: '/catalog',
+        referenceId: 'WELCOME_SYSTEM_ESCROW',
+        isRead: true,
+        readAt: new Date(Date.now() - 7200_000),
+        createdAt: new Date(Date.now() - 7200_000),
       },
-    ];
+    );
 
-    if (category && category !== 'ALL') {
-      return Promise.resolve(list.filter((n) => n.category === category));
-    }
-    return Promise.resolve(list);
+    await tx.insert(schema.userNotifications).values(seedRows);
+  }
+
+  /** Lấy danh sách thông báo của người dùng từ bảng user_notifications */
+  async getNotifications(
+    userId: string,
+    category?: 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM',
+  ): Promise<UserNotificationItemDto[]> {
+    return this.txManager.runAsCustomer(userId, async (tx) => {
+      await this.ensureInitialNotificationsForUser(tx, userId);
+
+      const conditions = [eq(schema.userNotifications.userId, userId)];
+      if (category && category !== 'ALL') {
+        conditions.push(eq(schema.userNotifications.category, category));
+      }
+
+      const rows = await tx
+        .select()
+        .from(schema.userNotifications)
+        .where(and(...conditions))
+        .orderBy(desc(schema.userNotifications.createdAt))
+        .limit(50);
+
+      return rows.map((row) => ({
+        id: row.id,
+        category: row.category,
+        title: row.title,
+        content: row.content,
+        createdAt: this.formatNotificationTimestamp(row.createdAt),
+        isRead: row.isRead,
+        actionType: row.actionType,
+        actionLink: row.actionLink,
+      }));
+    });
+  }
+
+  /** Đếm số lượng thông báo chưa đọc của người dùng */
+  async getUnreadNotificationCount(userId: string): Promise<UnreadNotificationCountResponseDto> {
+    return this.txManager.runAsCustomer(userId, async (tx) => {
+      await this.ensureInitialNotificationsForUser(tx, userId);
+
+      const [row] = await tx
+        .select({ total: count() })
+        .from(schema.userNotifications)
+        .where(
+          and(
+            eq(schema.userNotifications.userId, userId),
+            eq(schema.userNotifications.isRead, false),
+          ),
+        );
+
+      return {
+        unreadCount: row?.total ?? 0,
+      };
+    });
+  }
+
+  /** Đánh dấu 1 thông báo của người dùng là đã đọc */
+  async markNotificationRead(
+    userId: string,
+    notificationId: string,
+  ): Promise<MarkNotificationReadResponseDto> {
+    return this.txManager.runAsCustomer(userId, async (tx) => {
+      const now = new Date();
+      const [updated] = await tx
+        .update(schema.userNotifications)
+        .set({
+          isRead: true,
+          readAt: now,
+        })
+        .where(
+          and(
+            eq(schema.userNotifications.id, notificationId),
+            eq(schema.userNotifications.userId, userId),
+          ),
+        )
+        .returning({
+          id: schema.userNotifications.id,
+          isRead: schema.userNotifications.isRead,
+        });
+
+      if (!updated) {
+        throw new NotFoundException('Không tìm thấy thông báo.');
+      }
+
+      return updated;
+    });
+  }
+
+  /** Đánh dấu tất cả thông báo chưa đọc của người dùng là đã đọc */
+  async markAllNotificationsRead(userId: string): Promise<MarkAllNotificationsReadResponseDto> {
+    return this.txManager.runAsCustomer(userId, async (tx) => {
+      const now = new Date();
+      const updated = await tx
+        .update(schema.userNotifications)
+        .set({
+          isRead: true,
+          readAt: now,
+        })
+        .where(
+          and(
+            eq(schema.userNotifications.userId, userId),
+            eq(schema.userNotifications.isRead, false),
+          ),
+        )
+        .returning({ id: schema.userNotifications.id });
+
+      return {
+        updatedCount: updated.length,
+      };
+    });
   }
 }

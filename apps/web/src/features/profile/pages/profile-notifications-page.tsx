@@ -1,15 +1,21 @@
-import { Bell, Gift, Truck } from 'lucide-react';
+import { Bell, CheckCheck, Gift, Truck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 
-import { useUserNotifications } from '@/features/profile/api';
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useUserNotifications,
+} from '@/features/profile/api';
 import type { UserNotificationItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/shared/ui';
 
 type NotificationCategory = 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM';
 
 export function ProfileNotificationsPage() {
   const { t } = useTranslation('profile');
+  const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const validTabs: NotificationCategory[] = ['ALL', 'ORDER', 'PROMOTION', 'SYSTEM'];
   const tabParam = searchParams.get('tab') as NotificationCategory | null;
@@ -32,6 +38,31 @@ export function ProfileNotificationsPage() {
   };
 
   const { data: notifications = [], isLoading } = useUserNotifications(activeTab);
+  const markReadMutation = useMarkNotificationRead();
+  const markAllReadMutation = useMarkAllNotificationsRead();
+
+  const unreadInCurrentTab = notifications.filter((item) => !item.isRead).length;
+
+  const handleMarkAllRead = () => {
+    if (markAllReadMutation.isPending) return;
+    markAllReadMutation.mutate(undefined, {
+      onSuccess: () => {
+        showToast({
+          type: 'success',
+          message:
+            t('notifications.markAllSuccess', {
+              defaultValue: 'Đã đánh dấu tất cả thông báo là đã đọc',
+            }) || 'Đã đánh dấu tất cả thông báo là đã đọc',
+        });
+      },
+    });
+  };
+
+  const handleNotificationActionClick = (item: UserNotificationItem) => {
+    if (!item.isRead) {
+      markReadMutation.mutate(item.id);
+    }
+  };
 
   const tabs: { key: NotificationCategory; label: string }[] = [
     { key: 'ALL', label: t('notifications.tabs.all') },
@@ -67,8 +98,25 @@ export function ProfileNotificationsPage() {
   return (
     <div>
       {/* 1. Header */}
-      <div className="pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <h1 className="text-foreground text-xl font-bold">{t('notifications.title')}</h1>
+
+        {unreadInCurrentTab > 0 ? (
+          <button
+            type="button"
+            data-testid="profile-mark-all-read-btn"
+            onClick={handleMarkAllRead}
+            disabled={markAllReadMutation.isPending}
+            className="text-label text-primary hover:text-primary-hover flex cursor-pointer items-center gap-1.5 font-semibold transition-colors disabled:opacity-50"
+          >
+            <CheckCheck className="size-4" />
+            <span>
+              {t('notifications.markAllAsRead', {
+                defaultValue: 'Đánh dấu đã đọc tất cả',
+              })}
+            </span>
+          </button>
+        ) : null}
       </div>
       <div className="border-border/40 border-b" />
 
@@ -107,7 +155,11 @@ export function ProfileNotificationsPage() {
           {notifications.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-4 py-5 transition-colors sm:flex-row sm:items-center"
+              data-testid={`profile-notification-item-${item.id}`}
+              className={cn(
+                'rounded-surface flex flex-col justify-between gap-4 px-3 py-5 transition-colors sm:flex-row sm:items-center',
+                !item.isRead ? 'bg-primary-subtle/30' : 'bg-transparent',
+              )}
             >
               <div className="flex items-start gap-4">
                 <div className="bg-muted/30 mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
@@ -115,17 +167,34 @@ export function ProfileNotificationsPage() {
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-foreground text-sm font-medium">{item.title}</h3>
-                    {!item.isRead && <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />}
+                    <h3
+                      className={cn(
+                        'text-sm',
+                        !item.isRead
+                          ? 'text-foreground font-bold'
+                          : 'text-foreground-secondary font-medium',
+                      )}
+                    >
+                      {item.title}
+                    </h3>
+                    {!item.isRead && (
+                      <span
+                        data-testid={`profile-notification-unread-dot-${item.id}`}
+                        className="bg-destructive h-2 w-2 shrink-0 rounded-full"
+                      />
+                    )}
                   </div>
                   <p className="text-muted-foreground text-xs leading-relaxed">{item.content}</p>
-                  <p className="text-muted-foreground/60 text-[11px]">{item.createdAt}</p>
+                  <p className="text-muted-foreground/60 text-caption">{item.createdAt}</p>
                 </div>
               </div>
 
               <div className="pl-15 shrink-0 sm:pl-0">
                 <Link
                   to={item.actionLink}
+                  onClick={() => {
+                    handleNotificationActionClick(item);
+                  }}
                   className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground inline-block rounded-lg border bg-white px-4 py-1.5 text-xs font-medium transition-colors"
                 >
                   {getActionLabel(item.actionType)}

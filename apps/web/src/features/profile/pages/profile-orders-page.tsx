@@ -10,11 +10,18 @@ import { formatVnd } from '@/features/home';
 import type { ProductReviewMediaItem } from '@/features/products';
 import { USER_ORDERS_QUERY_KEY, useUserOrders } from '@/features/profile/api';
 import { ProductReviewModal } from '@/features/profile/components';
-import type { UserOrderItem } from '@/features/profile/types';
+import type { PaginationMeta, UserOrderItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { Button, useToast } from '@/shared/ui';
+import { Button, Pagination, useToast } from '@/shared/ui';
 
-type OrderTab = 'ALL' | 'PENDING_PAYMENT' | 'SHIPPING' | 'DELIVERING' | 'COMPLETED' | 'CANCELLED';
+type OrderTab =
+  | 'ALL'
+  | 'PENDING_PAYMENT'
+  | 'SHIPPING'
+  | 'DELIVERING'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'RETURN_REFUND';
 
 export function ProfileOrdersPage() {
   const { t } = useTranslation('profile');
@@ -31,9 +38,13 @@ export function ProfileOrdersPage() {
     'DELIVERING',
     'COMPLETED',
     'CANCELLED',
+    'RETURN_REFUND',
   ];
   const tabParam = searchParams.get('tab') as OrderTab | null;
   const activeTab: OrderTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
+
+  const pageParam = parseInt(searchParams.get('page') ?? '1', 10);
+  const currentPage = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam;
 
   const handleTabChange = (tab: OrderTab) => {
     setSearchParams(
@@ -44,10 +55,27 @@ export function ProfileOrdersPage() {
         } else {
           next.set('tab', tab);
         }
+        next.delete('page');
         return next;
       },
       { replace: true },
     );
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (newPage === 1) {
+          next.delete('page');
+        } else {
+          next.set('page', String(newPage));
+        }
+        return next;
+      },
+      { replace: true },
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const [searchInput, setSearchInput] = useState('');
@@ -72,7 +100,9 @@ export function ProfileOrdersPage() {
     isConfirmedOrPacking: boolean;
   } | null>(null);
 
-  const { data: orders = [], isLoading } = useUserOrders(activeTab, searchQuery);
+  const { data, isLoading } = useUserOrders(activeTab, searchQuery, currentPage, 10);
+  const orders: UserOrderItem[] = (Array.isArray(data) ? data : data?.items) ?? [];
+  const meta: PaginationMeta | undefined = Array.isArray(data) ? undefined : data?.meta;
 
   const tabs: { key: OrderTab; label: string }[] = [
     { key: 'ALL', label: t('orders.tabs.all') || 'Tất cả' },
@@ -81,11 +111,20 @@ export function ProfileOrdersPage() {
     { key: 'DELIVERING', label: t('orders.tabs.delivering') || 'Đang giao' },
     { key: 'COMPLETED', label: t('orders.tabs.completed') || 'Hoàn thành' },
     { key: 'CANCELLED', label: t('orders.tabs.cancelled') || 'Đã hủy' },
+    { key: 'RETURN_REFUND', label: t('orders.tabs.returnRefund') || 'Trả hàng / Hoàn tiền' },
   ];
 
   const handleSearchSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
     setSearchQuery(searchInput.trim());
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('page');
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const handleConfirmReceived = () => {
@@ -198,7 +237,12 @@ export function ProfileOrdersPage() {
                     {order.shippingCarrier || 'OCOPIFY BƯU CHÍNH'}
                   </span>
                   <span className="text-border">|</span>
-                  <span className="text-primary font-semibold uppercase tracking-wide">
+                  <span
+                    className={cn(
+                      'font-semibold uppercase tracking-wide',
+                      order.status === 'RETURN_REFUND' ? 'text-warning' : 'text-primary',
+                    )}
+                  >
                     {order.statusLabel}
                   </span>
                 </div>
@@ -409,6 +453,20 @@ export function ProfileOrdersPage() {
         </div>
       )}
 
+      {/* Phân trang danh sách đơn mua (10 đơn/trang) */}
+      {meta && meta.totalPages > 1 && (
+        <div className="border-border mt-8 border-t pt-4">
+          <Pagination
+            page={meta.page}
+            totalPages={meta.totalPages}
+            summary={`${String((meta.page - 1) * meta.limit + 1)}–${String(Math.min(meta.page * meta.limit, meta.total))} trên tổng số ${String(meta.total)} đơn hàng`}
+            previousLabel="Trang trước"
+            nextLabel="Trang sau"
+            onPageChange={handlePageChange}
+          />
+        </div>
+      )}
+
       {/* Modal xác nhận đã nhận hàng (Chuẩn Shopee Escrow) */}
       {selectedOrderToConfirm &&
         typeof document !== 'undefined' &&
@@ -483,7 +541,7 @@ export function ProfileOrdersPage() {
         orderCode={orderToCancel?.orderCode ?? ''}
         isConfirmedOrPacking={orderToCancel?.isConfirmedOrPacking}
         onSuccess={() => {
-          void queryClient.invalidateQueries({ queryKey: [USER_ORDERS_QUERY_KEY] });
+          void queryClient.invalidateQueries({ queryKey: USER_ORDERS_QUERY_KEY });
         }}
       />
 
@@ -499,7 +557,7 @@ export function ProfileOrdersPage() {
           vendorName={selectedOrderToRefund.vendorName}
           payableMinor={selectedOrderToRefund.totalPayableMinor}
           onSuccess={() => {
-            void queryClient.invalidateQueries({ queryKey: [USER_ORDERS_QUERY_KEY] });
+            void queryClient.invalidateQueries({ queryKey: USER_ORDERS_QUERY_KEY });
           }}
         />
       )}
@@ -523,7 +581,7 @@ export function ProfileOrdersPage() {
             setLocallyReviewedProductIds((prev) =>
               new Set(prev).add(selectedProductToReview.productId),
             );
-            void queryClient.invalidateQueries({ queryKey: [USER_ORDERS_QUERY_KEY] });
+            void queryClient.invalidateQueries({ queryKey: USER_ORDERS_QUERY_KEY });
           }}
         />
       )}

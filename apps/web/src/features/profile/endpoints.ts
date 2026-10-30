@@ -6,6 +6,8 @@ export const PROFILE_ENDPOINTS = {
   VOUCHERS: '/api/v1/user-profile/vouchers',
   ORDERS: '/api/v1/user-profile/orders',
   NOTIFICATIONS: '/api/v1/user-profile/notifications',
+  NOTIFICATIONS_UNREAD_COUNT: '/api/v1/user-profile/notifications/unread-count',
+  NOTIFICATIONS_READ_ALL: '/api/v1/user-profile/notifications/read-all',
   ADDRESSES: '/api/v1/user-addresses',
   AVATAR_PRESIGNED_URL: '/api/v1/user-profile/avatar/presigned-url',
 } as const;
