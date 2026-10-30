@@ -11,3 +11,4 @@ export * from './vendor-voucher-modal';
 export * from './payment-methods-card';
 export * from './delivery-order-summary-card';
 export * from './delivery-recipient-card';
+export * from './vendor-quick-bundle-drawer';

@@ -3307,6 +3307,15 @@ export interface components {
                     allocatedPlatformDiscountMinor: number;
                     allocatedShippingDiscountMinor: number;
                     subOrderPayableMinor: number;
+                    shippingUpsell: {
+                        thresholdMinor: number;
+                        currentSubtotalMinor: number;
+                        remainingMinor: number;
+                        discountRewardMinor: number;
+                        progressPercent: number;
+                        isQualified: boolean;
+                        freeWeightCapacityGrams: number;
+                    };
                 };
             }[];
             summary: {

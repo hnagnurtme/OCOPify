@@ -5,6 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useApplyVendorVoucher, useVendorVouchers } from '@/features/cart/api';
 import type { VendorVoucherItem } from '@/features/cart/types';
+import {
+  findBestChoiceVoucherId,
+  sortVouchersByBestSavings,
+} from '@/features/cart/utils/voucher-best-choice';
 import { formatVnd } from '@/features/home';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/ui';
@@ -33,16 +37,23 @@ export function VendorVoucherModal({
 
   const [inputCode, setInputCode] = useState('');
 
+  const bestChoiceVoucherId = useMemo(() => {
+    return findBestChoiceVoucherId(vouchers, rawSubtotalMinor);
+  }, [vouchers, rawSubtotalMinor]);
+
   const filteredVouchers = useMemo(() => {
-    if (!inputCode.trim()) return vouchers;
-    const q = inputCode.trim().toLowerCase();
-    return vouchers.filter(
-      (v) =>
-        v.code.toLowerCase().includes(q) ||
-        v.title.toLowerCase().includes(q) ||
-        Boolean(v.description?.toLowerCase().includes(q)),
-    );
-  }, [vouchers, inputCode]);
+    let list = vouchers;
+    if (inputCode.trim()) {
+      const q = inputCode.trim().toLowerCase();
+      list = vouchers.filter(
+        (v) =>
+          v.code.toLowerCase().includes(q) ||
+          v.title.toLowerCase().includes(q) ||
+          Boolean(v.description?.toLowerCase().includes(q)),
+      );
+    }
+    return sortVouchersByBestSavings(list, rawSubtotalMinor);
+  }, [vouchers, inputCode, rawSubtotalMinor]);
 
   const handleApplyCode = (code: string) => {
     const trimmed = code.trim();
@@ -182,6 +193,7 @@ export function VendorVoucherModal({
                 voucher={voucher}
                 rawSubtotal={rawSubtotalMinor}
                 isApplied={currentAppliedCode === voucher.code}
+                isBestChoice={voucher.id === bestChoiceVoucherId}
                 onApply={() => {
                   handleApplyCode(voucher.code);
                 }}
@@ -224,6 +236,7 @@ interface VendorVoucherCardItemProps {
   voucher: VendorVoucherItem;
   rawSubtotal: number;
   isApplied: boolean;
+  isBestChoice?: boolean;
   onApply: () => void;
   onRemove: () => void;
   isPending: boolean;
@@ -233,6 +246,7 @@ function VendorVoucherCardItem({
   voucher,
   rawSubtotal,
   isApplied,
+  isBestChoice = false,
   onApply,
   onRemove,
   isPending,
@@ -262,7 +276,9 @@ function VendorVoucherCardItem({
         isApplied
           ? 'border-terracotta bg-terracotta-light/40 ring-terracotta ring-1'
           : isEligible
-            ? 'border-border hover:border-border-strong bg-white'
+            ? isBestChoice
+              ? 'border-primary-light bg-primary-subtle/20 hover:border-primary shadow-xs'
+              : 'border-border hover:border-border-strong bg-white'
             : 'border-border bg-background/60 opacity-80',
       )}
     >
@@ -354,6 +370,16 @@ function VendorVoucherCardItem({
           </button>
         )}
       </div>
+
+      {/* Diagonal Corner Ribbon: Tốt nhất */}
+      {isBestChoice && (
+        <div
+          data-testid={`vendor-voucher-best-choice-badge-${voucher.code}`}
+          className="bg-primary shadow-xs pointer-events-none absolute right-[22px] top-[22px] w-[140px] -translate-y-1/2 translate-x-1/2 rotate-45 py-0.5 text-center text-[10px] font-black uppercase tracking-wider text-white"
+        >
+          {t('vendorVoucherModal.bestChoiceRibbon')}
+        </div>
+      )}
     </div>
   );
 }

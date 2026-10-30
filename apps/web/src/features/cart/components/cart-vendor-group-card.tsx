@@ -24,6 +24,7 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
 
   const quote = group.subOrderQuote;
+  const upsell = quote.shippingUpsell;
   const appliedVoucher = quote.appliedVendorVoucher;
 
   const handleToggleVendorItems = () => {
@@ -54,39 +55,41 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
   return (
     <div className="shadow-xs rounded-overlay border-border mb-4 border bg-white p-4 sm:p-5">
       {/* 1. Vendor Header */}
-      <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
-        <div className="flex items-center gap-2.5">
+      <div className="border-border flex items-center justify-between gap-3 border-b pb-3.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {/* Vendor items checkbox */}
           <input
             type="checkbox"
             checked={group.allVendorItemsSelected}
             onChange={handleToggleVendorItems}
             disabled={toggleSelectionMutation.isPending}
-            className="border-border-strong text-primary focus:ring-primary/30 size-4 rounded focus:ring-offset-0"
+            className="border-border-strong text-primary focus:ring-primary/30 size-4 shrink-0 rounded focus:ring-offset-0"
           />
 
-          <Store className="text-primary size-4" />
+          <Store className="text-primary size-4 shrink-0" />
 
-          {/* Vendor Name */}
+          {/* Vendor Name - truncated safely when long */}
           <Link
             to={`/vendors/${group.vendor.slug}`}
-            className="text-body text-foreground hover:text-primary font-bold transition-colors"
+            className="text-body text-foreground hover:text-primary min-w-0 truncate font-bold transition-colors"
+            title={group.vendor.name}
           >
             {group.vendor.name}
           </Link>
 
           {/* Province */}
           {group.vendor.provinceName && (
-            <span className="text-caption rounded-control border-primary-light bg-primary-subtle text-primary border px-2 py-0.5 font-medium">
+            <span className="text-caption rounded-control border-primary-light bg-primary-subtle text-primary shrink-0 whitespace-nowrap border px-2 py-0.5 font-medium">
               {group.vendor.provinceName}
             </span>
           )}
         </div>
 
-        {/* Link: Gom thêm hàng cùng HTX */}
+        {/* Link: Xem gian hàng (luôn cố định bên phải, không rớt dòng) */}
         <Link
           to={`/vendors/${group.vendor.slug}`}
-          className="text-label text-primary flex items-center gap-1 font-semibold hover:underline"
+          data-testid={`vendor-storefront-upsell-link-${group.vendor.id}`}
+          className="text-label text-primary hover:text-primary-hover ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold transition-colors hover:underline"
         >
           <span>{t('vendor.viewMore')}</span>
           <ArrowRight className="size-3" />
@@ -100,7 +103,28 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
         ))}
       </div>
 
-      {/* 3. Vendor Footer: Shipping Estimation & Vendor Voucher */}
+      {/* 3. Shipping Upsell Notice - 1 dòng thông báo nhỏ gọn */}
+      <div
+        data-testid={`shipping-upsell-banner-${group.vendor.id}`}
+        className="border-primary-light bg-primary-subtle text-primary mt-2.5 flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs"
+      >
+        <Truck className="text-primary size-3.5 shrink-0" />
+        <span
+          data-testid={`shipping-upsell-message-${group.vendor.id}`}
+          className="text-primary text-xs font-medium"
+        >
+          {upsell.isQualified
+            ? t('vendor.upsellQualified', {
+                discount: formatVnd(upsell.discountRewardMinor),
+              })
+            : t('vendor.upsellMessage', {
+                amount: formatVnd(upsell.remainingMinor),
+                discount: formatVnd(upsell.discountRewardMinor),
+              })}
+        </span>
+      </div>
+
+      {/* 5. Vendor Footer: Shipping Estimation & Vendor Voucher */}
       <div className="rounded-overlay bg-background mt-3.5 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Estimated shipping fee */}
         <div className="text-label text-muted-foreground flex items-center gap-2">

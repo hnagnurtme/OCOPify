@@ -188,6 +188,7 @@ export function OrderSummaryCard({ summary, selectedItemCount }: OrderSummaryCar
         }}
         currentAppliedCode={appliedVoucher?.code}
         rawMerchandiseSubtotal={summary.rawMerchandiseSubtotalMinor}
+        shippingFeeMinor={summary.totalShippingFeeMinor}
       />
     </div>
   );

@@ -1525,4 +1525,111 @@ describe('CartFinancialCalculator', () => {
       });
     });
   });
+
+  // --------------------------------------------------------------------------
+  // 9. SHIPPING UPSELL PROGRESS TESTS (US-4.1: Gom Đơn Cùng Shop Tối Ưu Cước)
+  // --------------------------------------------------------------------------
+  describe('Shipping Upsell Progress (US-4.1: Gom Đơn Cùng Shop Tối Ưu Cước)', () => {
+    it('B1: tính đúng remainingMinor và progressPercent khi kiện hàng chưa đạt ngưỡng (155.000đ / 200.000đ)', () => {
+      const item = createMockCartItem({
+        vendorId: 'vendor-1',
+        variantPriceMinor: 155000n,
+        quantity: 1,
+        variantAttributes: { shipping: { weightGrams: 500 } },
+      });
+
+      const result = CartFinancialCalculator.calculate({
+        items: [item],
+        vendorVouchersMap: new Map(),
+        platformVoucher: null,
+        deliveryAddress: null,
+      });
+
+      const upsell = result.vendorGroups[0]!.subOrderQuote.shippingUpsell;
+      expect(upsell).toBeDefined();
+      expect(upsell.thresholdMinor).toBe(200000);
+      expect(upsell.currentSubtotalMinor).toBe(155000);
+      expect(upsell.remainingMinor).toBe(45000);
+      expect(upsell.discountRewardMinor).toBe(20000);
+      expect(upsell.progressPercent).toBe(77); // floor((155000 / 200000) * 100) = 77%
+      expect(upsell.isQualified).toBe(false);
+      expect(upsell.freeWeightCapacityGrams).toBe(500); // 1000 - 500 = 500g
+    });
+
+    it('B2: đánh dấu isQualified = true và remainingMinor = 0 khi đạt hoặc vượt ngưỡng (200.000đ và 250.000đ)', () => {
+      const item1 = createMockCartItem({
+        itemId: 'item-exact',
+        vendorId: 'vendor-exact',
+        variantPriceMinor: 200000n,
+        quantity: 1,
+      });
+
+      const item2 = createMockCartItem({
+        itemId: 'item-over',
+        vendorId: 'vendor-over',
+        variantPriceMinor: 250000n,
+        quantity: 1,
+      });
+
+      const result = CartFinancialCalculator.calculate({
+        items: [item1, item2],
+        vendorVouchersMap: new Map(),
+        platformVoucher: null,
+        deliveryAddress: null,
+      });
+
+      const upsellExact = result.vendorGroups.find((g) => g.vendor.id === 'vendor-exact')!
+        .subOrderQuote.shippingUpsell;
+      expect(upsellExact.remainingMinor).toBe(0);
+      expect(upsellExact.progressPercent).toBe(100);
+      expect(upsellExact.isQualified).toBe(true);
+      expect(upsellExact.discountRewardMinor).toBe(20000);
+
+      const upsellOver = result.vendorGroups.find((g) => g.vendor.id === 'vendor-over')!
+        .subOrderQuote.shippingUpsell;
+      expect(upsellOver.remainingMinor).toBe(0);
+      expect(upsellOver.progressPercent).toBe(100);
+      expect(upsellOver.isQualified).toBe(true);
+      expect(upsellOver.discountRewardMinor).toBe(20000);
+    });
+
+    it('B3: xử lý an toàn khi kiện hàng của Shop không có sản phẩm nào được chọn (isSelected = false, subtotal = 0)', () => {
+      const itemUnselected = createMockCartItem({
+        vendorId: 'vendor-1',
+        variantPriceMinor: 100000n,
+        isSelected: false,
+      });
+
+      const result = CartFinancialCalculator.calculate({
+        items: [itemUnselected],
+        vendorVouchersMap: new Map(),
+        platformVoucher: null,
+        deliveryAddress: null,
+      });
+
+      const upsell = result.vendorGroups[0]!.subOrderQuote.shippingUpsell;
+      expect(upsell.currentSubtotalMinor).toBe(0);
+      expect(upsell.remainingMinor).toBe(200000);
+      expect(upsell.progressPercent).toBe(0);
+      expect(upsell.isQualified).toBe(false);
+      expect(upsell.freeWeightCapacityGrams).toBe(1000);
+    });
+
+    it('B4: tính chính xác dung lượng cân nặng còn trống (freeWeightCapacityGrams) theo từng nấc cước bưu chính', () => {
+      // 300g (<= 1000g) -> trống 700g
+      expect(CartFinancialCalculator.calculateFreeWeightCapacity(300)).toBe(700);
+
+      // 1000g (đầy bậc 1) -> trống 0g
+      expect(CartFinancialCalculator.calculateFreeWeightCapacity(1000)).toBe(0);
+
+      // 1200g (bậc 2: 1001-1500g) -> trống 300g
+      expect(CartFinancialCalculator.calculateFreeWeightCapacity(1200)).toBe(300);
+
+      // 1500g (đầy bậc 2) -> trống 0g
+      expect(CartFinancialCalculator.calculateFreeWeightCapacity(1500)).toBe(0);
+
+      // 0g hoặc âm -> trống 1000g
+      expect(CartFinancialCalculator.calculateFreeWeightCapacity(0)).toBe(1000);
+    });
+  });
 });
