@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/entities/session';
 import { HomePage } from '@/features/home';
+import { ToastProvider } from '@/shared/ui';
 
 describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
   beforeEach(() => {
@@ -186,6 +187,34 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
         );
       }
 
+      if (u.includes('/api/v1/provinces/map-stats')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                totalProvinces: 34,
+                totalProducts: 100,
+                totalVendors: 50,
+                provinces: [
+                  {
+                    provinceCode: 'SL',
+                    provinceName: 'Tỉnh Sơn La',
+                    regionCode: 'TDMNPB',
+                    productCount: 42,
+                    fiveStarCount: 12,
+                    fourStarCount: 18,
+                    threeStarCount: 12,
+                    vendorCount: 8,
+                    topVendorNames: ['HTX Nông Nghiệp Mộc Châu'],
+                  },
+                ],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+
       if (u.includes('/api/v1/products')) {
         return Promise.resolve(
           new Response(
@@ -241,9 +270,11 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
 
     return render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={['/']}>
-          <HomePage />
-        </MemoryRouter>
+        <ToastProvider>
+          <MemoryRouter initialEntries={['/']}>
+            <HomePage />
+          </MemoryRouter>
+        </ToastProvider>
       </QueryClientProvider>,
     );
   }
@@ -296,7 +327,7 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
     expect(
       screen.getByText('Sản phẩm tuyển chọn từ các vùng canh tác đạt chuẩn OCOP'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Tất cả')).toBeInTheDocument();
+    expect(screen.getAllByText('Tất cả').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Bán chạy nhất')).toBeInTheDocument();
     expect(screen.getByText('Đánh giá 5 sao')).toBeInTheDocument();
     expect(screen.getByText('OCOP 5 Sao')).toBeInTheDocument();

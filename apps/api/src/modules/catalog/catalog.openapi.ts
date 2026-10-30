@@ -8,6 +8,7 @@ import {
   AdminCategoryResponseResponseDto,
   CategorySummaryListResponseDto,
   ProvinceSummaryListResponseDto,
+  ProvinceMapStatsResponseDto,
   RegionSummaryListResponseDto,
   WardSummaryListResponseDto,
   BankSummaryListResponseDto,
@@ -89,6 +90,31 @@ export function ApiGetPublicProvinces(): MethodDecorator {
       type: ProvinceSummaryListResponseDto,
       status: 200,
       description: 'Danh sách tỉnh thành',
+    }),
+  );
+}
+
+export function ApiGetPublicProvinceMapStats(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.FORBIDDEN,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.CONFLICT,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Lấy thống kê sản phẩm OCOP, sao và HTX theo tỉnh thành phục vụ bản đồ số',
+      description:
+        'Tổng hợp số lượng sản phẩm OCOP (3-5 sao), số lượng HTX và tên HTX tiêu biểu của từng tỉnh thành.',
+    }),
+    ApiResponse({
+      type: ProvinceMapStatsResponseDto,
+      status: 200,
+      description: 'Thống kê sản phẩm OCOP và HTX theo tỉnh thành',
     }),
   );
 }

@@ -89,6 +89,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
           {/* All */}
           <button
             type="button"
+            data-testid="review-filter-all"
             onClick={() => {
               handleFilterClick(undefined, undefined);
             }}
@@ -110,6 +111,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
               <button
                 key={star}
                 type="button"
+                data-testid={`review-filter-star-${String(star)}`}
                 onClick={() => {
                   handleFilterClick(star, undefined);
                 }}
@@ -126,22 +128,21 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
           })}
 
           {/* Has Media */}
-          {summary.mediaCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                handleFilterClick(undefined, true);
-              }}
-              className={cn(
-                'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
-                selectedHasMedia === true
-                  ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
-                  : 'border-border bg-card text-foreground hover:bg-muted/50 border',
-              )}
-            >
-              {t('reviews.filterMedia')} ({summary.mediaCount})
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid="review-filter-has-media"
+            onClick={() => {
+              handleFilterClick(undefined, true);
+            }}
+            className={cn(
+              'rounded-overlay text-label px-4 py-2 font-semibold transition-all',
+              selectedHasMedia === true
+                ? 'shadow-2xs border-ocop-star bg-ocop-star-light text-ocop-star-foreground border'
+                : 'border-border bg-card text-foreground hover:bg-muted/50 border',
+            )}
+          >
+            {t('reviews.filterMedia')} ({summary.mediaCount})
+          </button>
         </div>
       </div>
 
@@ -228,7 +229,10 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
           <div className="flex items-center gap-2">
             <span className="text-foreground text-body font-bold">{review.reviewerName}</span>
             {review.isVerifiedPurchase && (
-              <span className="text-caption text-primary flex items-center gap-1 font-medium">
+              <span
+                data-testid="verified-purchase-badge"
+                className="text-caption text-primary flex items-center gap-1 font-medium"
+              >
                 <CheckCircle2 className="size-3" />
                 <span>{t('reviews.verified')}</span>
               </span>
@@ -268,6 +272,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
               {review.media.map((item) => (
                 <button
                   key={item.url}
+                  data-testid={`review-media-thumb-${item.url}`}
                   type="button"
                   onClick={() => {
                     onPreviewMedia(item);

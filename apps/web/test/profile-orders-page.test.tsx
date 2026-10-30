@@ -33,6 +33,10 @@ vi.mock('@/features/profile/api/use-create-product-review', () => ({
     mutate: mockCreateReviewMutate,
     isPending: false,
   }),
+  useUploadReviewMedia: () => ({
+    mutateAsync: vi.fn().mockResolvedValue('https://pub-r2.ocopify.vn/reviews/test.jpg'),
+    isPending: false,
+  }),
 }));
 
 vi.mock('@/features/profile/api', () => ({

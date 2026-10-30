@@ -55,6 +55,29 @@ export const WardSummarySchema = z.object({
   name: z.string(),
 });
 
+export const ProvinceMapStatItemSchema = z.object({
+  provinceCode: z.string(),
+  provinceName: z.string(),
+  regionCode: z.string(),
+  productCount: z.number().int(),
+  fiveStarCount: z.number().int(),
+  fourStarCount: z.number().int(),
+  threeStarCount: z.number().int(),
+  vendorCount: z.number().int(),
+  topVendorNames: z.array(z.string()),
+});
+
+export const ProvinceMapStatsResponseSchema = z.object({
+  totalProvinces: z.number().int(),
+  totalProducts: z.number().int(),
+  totalVendors: z.number().int(),
+  provinces: z.array(ProvinceMapStatItemSchema),
+});
+
+export class ProvinceMapStatsResponseDto extends createZodDto(
+  z.object({ data: ProvinceMapStatsResponseSchema }),
+) {}
+
 export const BankSummarySchema = z.object({
   code: z.string(),
   name: z.string(),

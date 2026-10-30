@@ -72,6 +72,15 @@ export const UserOrderItemProductSchema = z.object({
   hasReviewed: z.boolean().optional(),
   userRating: z.number().optional(),
   userReviewContent: z.string().optional(),
+  userReviewMedia: z
+    .array(
+      z.object({
+        type: z.enum(['IMAGE', 'VIDEO']),
+        url: z.string(),
+        thumbnailUrl: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 export const UserOrderItemSchema = z.object({

@@ -758,6 +758,7 @@ export class CheckoutService {
                 productId: schema.productReviews.productId,
                 rating: schema.productReviews.rating,
                 content: schema.productReviews.content,
+                media: schema.productReviews.media,
               })
               .from(schema.productReviews)
               .where(
@@ -931,6 +932,7 @@ export class CheckoutService {
                   ? {
                       userRating: review.rating,
                       userReviewContent: review.content,
+                      userReviewMedia: review.media,
                     }
                   : {}),
               };

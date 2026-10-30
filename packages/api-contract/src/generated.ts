@@ -550,6 +550,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/provinces/map-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lấy thống kê sản phẩm OCOP, sao và HTX theo tỉnh thành phục vụ bản đồ số
+         * @description Tổng hợp số lượng sản phẩm OCOP (3-5 sao), số lượng HTX và tên HTX tiêu biểu của từng tỉnh thành.
+         */
+        get: operations["CatalogController_getProvinceMapStats_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wards": {
         parameters: {
             query?: never;
@@ -1400,6 +1420,23 @@ export interface paths {
         put?: never;
         /** Khách hàng gửi đánh giá và chấm điểm sao cho sản phẩm đã mua */
         post: operations["ProductsController_createProductReview_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/reviews/presigned-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lấy Cloudflare R2 Presigned URL để upload ảnh đánh giá sản phẩm */
+        post: operations["ProductsController_getReviewMediaPresignedUrl_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3439,6 +3476,24 @@ export interface components {
                 regionCode: string;
             }[];
         };
+        ProvinceMapStatsResponseDto: {
+            data: {
+                totalProvinces: number;
+                totalProducts: number;
+                totalVendors: number;
+                provinces: {
+                    provinceCode: string;
+                    provinceName: string;
+                    regionCode: string;
+                    productCount: number;
+                    fiveStarCount: number;
+                    fourStarCount: number;
+                    threeStarCount: number;
+                    vendorCount: number;
+                    topVendorNames: string[];
+                }[];
+            };
+        };
         WardSummaryListResponseDto: {
             data: {
                 code: string;
@@ -3736,6 +3791,12 @@ export interface components {
                     hasReviewed?: boolean;
                     userRating?: number;
                     userReviewContent?: string;
+                    userReviewMedia?: {
+                        /** @enum {string} */
+                        type: "IMAGE" | "VIDEO";
+                        url: string;
+                        thumbnailUrl?: string;
+                    }[];
                 }[];
             }[];
             stateHistory: {
@@ -4381,6 +4442,13 @@ export interface components {
                 thumbnailUrl?: string;
             }[];
         };
+        GetReviewMediaUploadUrlDto: {
+            fileName: string;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            fileSizeBytes: number;
+        };
+        ReviewMediaPresignedUploadResponseDto: Record<string, never>;
         AdminProductSummaryPageResponseDto: {
             data: {
                 id: string;
@@ -5090,6 +5158,12 @@ export interface components {
                 hasReviewed?: boolean;
                 userRating?: number;
                 userReviewContent?: string;
+                userReviewMedia?: {
+                    /** @enum {string} */
+                    type: "IMAGE" | "VIDEO";
+                    url: string;
+                    thumbnailUrl?: string;
+                }[];
             }[];
             totalPayableMinor: number;
             createdAt: string;
@@ -8031,6 +8105,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProvinceSummaryListResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogController_getProvinceMapStats_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thống kê sản phẩm OCOP và HTX theo tỉnh thành */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinceMapStatsResponseDto"];
                 };
             };
             /** @description Malformed request */
@@ -15285,6 +15547,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ProductsController_getReviewMediaPresignedUrl_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetReviewMediaUploadUrlDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewMediaPresignedUploadResponseDto"];
+                };
             };
         };
     };

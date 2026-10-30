@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
+import type { StorageProvider } from '@/integrations/storage/storage.interface.js';
+import {
+  CreateProductReviewSchema,
+  GetReviewMediaUploadUrlSchema,
+} from '@/modules/products/dto/create-product-review.dto.js';
 import type { ProductsPublicRepository } from '@/modules/products/products-public.repository.js';
 import type { ReviewsRepository } from '@/modules/products/reviews.repository.js';
 import { ReviewsService } from '@/modules/products/reviews.service.js';
@@ -12,6 +17,7 @@ describe('ReviewsService - Product Review Flow (TDD)', () => {
   let mockRepo: Partial<ReviewsRepository>;
   let mockPublicRepo: Partial<ProductsPublicRepository>;
   let mockTxManager: Partial<TransactionManager>;
+  let mockStorage: Partial<StorageProvider>;
 
   const userId = '11111111-1111-1111-1111-111111111111';
   const otherUserId = '99999999-9999-9999-9999-999999999999';
@@ -71,11 +77,19 @@ describe('ReviewsService - Product Review Flow (TDD)', () => {
 
     mockRepo = {};
     mockPublicRepo = {};
+    mockStorage = {
+      generatePresignedUploadUrl: vi.fn().mockResolvedValue({
+        uploadUrl: 'https://r2.cloudflarestorage.com/mock-upload',
+        storageKey: 'reviews/user/prod/mock.jpg',
+        publicUrl: 'https://pub-r2.ocopify.vn/reviews/user/prod/mock.jpg',
+      }),
+    };
 
     service = new ReviewsService(
       mockRepo as ReviewsRepository,
       mockPublicRepo as ProductsPublicRepository,
       mockTxManager as TransactionManager,
+      mockStorage as StorageProvider,
     );
   });
 
@@ -218,5 +232,133 @@ describe('ReviewsService - Product Review Flow (TDD)', () => {
     expect(result?.rating).toBe(5);
     expect(result?.isVerifiedPurchase).toBe(true);
     expect(result?.status).toBe('APPROVED');
+  });
+
+  it('lưu thành công đánh giá có đính kèm danh sách 1-3 ảnh thực tế', async () => {
+    // 1. Order
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        {
+          id: orderId,
+          orderCode,
+          buyerId: userId,
+          status: 'COMPLETED',
+        },
+      ]),
+    );
+    // 2. Order items
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        {
+          id: 'item-1',
+          orderId,
+          productId,
+          variantId: 'var-1',
+        },
+      ]),
+    );
+    // 3. User
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        {
+          id: userId,
+          fullName: 'Lương Văn Võ',
+          avatarUrl: 'https://avatar.com/me.png',
+        },
+      ]),
+    );
+    // 4. Existing review (none)
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([]));
+
+    const insertedMockReviewWithMedia = {
+      id: 'rev-2',
+      productId,
+      variantId: 'var-1',
+      userId,
+      reviewerName: 'Lương Văn Võ',
+      reviewerAvatarUrl: 'https://avatar.com/me.png',
+      rating: 5,
+      content: 'Chè rất ngon, bao bì nguyên vẹn có tem OCOP 4 sao.',
+      media: [
+        { type: 'IMAGE', url: 'https://pub.ocopify.vn/reviews/img1.jpg' },
+        { type: 'IMAGE', url: 'https://pub.ocopify.vn/reviews/img2.jpg' },
+      ],
+      isVerifiedPurchase: true,
+      status: 'APPROVED',
+    };
+
+    mockTx.insert.mockImplementationOnce(() => createInsertChain(insertedMockReviewWithMedia));
+
+    const result = await service.createReview(userId, productId, {
+      orderCode,
+      rating: 5,
+      content: 'Chè rất ngon, bao bì nguyên vẹn có tem OCOP 4 sao.',
+      media: [
+        { type: 'IMAGE', url: 'https://pub.ocopify.vn/reviews/img1.jpg' },
+        { type: 'IMAGE', url: 'https://pub.ocopify.vn/reviews/img2.jpg' },
+      ],
+    });
+
+    expect(result?.id).toBe('rev-2');
+    expect(result?.media).toHaveLength(2);
+    expect(result?.media[0]?.url).toBe('https://pub.ocopify.vn/reviews/img1.jpg');
+    expect(result?.isVerifiedPurchase).toBe(true);
+  });
+
+  it('CreateProductReviewSchema chặn nếu đính kèm quá 3 ảnh', () => {
+    const invalidPayload = {
+      orderCode,
+      rating: 5,
+      content: 'Đánh giá sản phẩm xuất sắc',
+      media: [
+        { type: 'IMAGE', url: 'https://example.com/1.jpg' },
+        { type: 'IMAGE', url: 'https://example.com/2.jpg' },
+        { type: 'IMAGE', url: 'https://example.com/3.jpg' },
+        { type: 'IMAGE', url: 'https://example.com/4.jpg' },
+      ],
+    };
+
+    const parseResult = CreateProductReviewSchema.safeParse(invalidPayload);
+    expect(parseResult.success).toBe(false);
+  });
+
+  it('GetReviewMediaUploadUrlSchema validate đúng kích thước <= 5MB và định dạng ảnh hợp lệ', () => {
+    const valid = GetReviewMediaUploadUrlSchema.safeParse({
+      fileName: 'evidence.png',
+      mimeType: 'image/png',
+      fileSizeBytes: 2 * 1024 * 1024,
+    });
+    expect(valid.success).toBe(true);
+
+    const oversized = GetReviewMediaUploadUrlSchema.safeParse({
+      fileName: 'huge.jpg',
+      mimeType: 'image/jpeg',
+      fileSizeBytes: 6 * 1024 * 1024, // > 5MB
+    });
+    expect(oversized.success).toBe(false);
+
+    const invalidType = GetReviewMediaUploadUrlSchema.safeParse({
+      fileName: 'doc.pdf',
+      mimeType: 'application/pdf',
+      fileSizeBytes: 1024,
+    });
+    expect(invalidType.success).toBe(false);
+  });
+
+  it('getReviewMediaPresignedUrl sinh presigned URL đúng format storageKey', async () => {
+    const res = await service.getReviewMediaPresignedUrl(userId, productId, {
+      fileName: 'review-1.jpg',
+      mimeType: 'image/jpeg',
+      fileSizeBytes: 1024 * 500,
+    });
+
+    expect(res.uploadUrl).toBe('https://r2.cloudflarestorage.com/mock-upload');
+    expect(mockStorage.generatePresignedUploadUrl).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mimeType: 'image/jpeg',
+        maxSizeBytes: 512000,
+        isPublic: true,
+      }),
+    );
   });
 });

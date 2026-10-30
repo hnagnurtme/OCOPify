@@ -1,6 +1,7 @@
 export * from './use-banners';
 export * from './use-categories';
 export * from './use-geography';
+export * from './use-map-stats';
 export * from './use-flash-sale';
 export * from './use-featured-products';
 export * from './use-featured-vendors';
