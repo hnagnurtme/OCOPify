@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
+import * as schema from '@/core/database/schema/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
 import type { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
 import { RefundService } from '@/modules/payments/refunds/refund.service.js';
@@ -96,8 +97,14 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       selectedPaymentMethod: 'COD',
     };
 
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockSubOrder]));
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockOrder]));
+    mockTx.select.mockImplementation(() => ({
+      from: vi.fn().mockImplementation((table: any) => {
+        if (table === schema.subOrders) return createMockDbQuery([mockSubOrder]);
+        if (table === schema.orders) return createMockDbQuery([mockOrder]);
+        if (table === schema.refunds) return createMockDbQuery([]);
+        return createMockDbQuery([]);
+      }),
+    }));
 
     let insertedRefundData: any = null;
     mockTx.insert.mockImplementation(() => ({
@@ -152,15 +159,34 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       selectedPaymentMethod: 'COD',
     };
 
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockSubOrder]));
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockOrder]));
+    mockTx.select.mockImplementation(() => ({
+      from: vi.fn().mockImplementation((table: any) => {
+        if (table === schema.subOrders) return createMockDbQuery([mockSubOrder]);
+        if (table === schema.orders) return createMockDbQuery([mockOrder]);
+        if (table === schema.refunds) return createMockDbQuery([]);
+        return createMockDbQuery([]);
+      }),
+    }));
 
-    let insertedRefundData: any = null;
-    mockTx.insert.mockImplementation(() => ({
+    const insertedVouchers: any[] = [];
+    const insertedRefunds: any[] = [];
+    const insertedNotifications: any[] = [];
+
+    mockTx.insert.mockImplementation((table: any) => ({
       values: vi.fn().mockImplementation((val) => {
-        insertedRefundData = val;
+        let generatedId = 'gen-uuid-1';
+        if (table === schema.platformVouchers) {
+          insertedVouchers.push(val);
+          generatedId = 'vchr-uuid-refund-1';
+        } else if (table === schema.refunds) {
+          insertedRefunds.push(val);
+          generatedId = 'rfd-2';
+        } else if (table === schema.userNotifications) {
+          insertedNotifications.push(val);
+        }
+
         return {
-          returning: vi.fn().mockResolvedValue([{ id: 'rfd-2', ...val }]),
+          returning: vi.fn().mockResolvedValue([{ id: generatedId, ...val }]),
           execute: vi.fn().mockResolvedValue([]),
         };
       }),
@@ -174,8 +200,107 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       description: 'Đổi ý không dùng, muốn nhận Voucher mua sản phẩm khác',
     });
 
-    expect(insertedRefundData.refundDestinationType).toBe('PLATFORM_VOUCHER');
-    expect(insertedRefundData.status).toBe('SUCCEEDED');
+    // 1. Kiểm tra bản ghi Voucher Toàn Sàn được tạo
+    expect(insertedVouchers.length).toBe(1);
+    expect(insertedVouchers[0].discountValue).toBe(200000);
+    expect(insertedVouchers[0].voucherScope).toBe('ORDER_DISCOUNT');
+    expect(insertedVouchers[0].code).toMatch(/^RFD-[A-Z0-9]+-DRY-01$/);
+    expect(insertedVouchers[0].isActive).toBe(true);
+
+    // 2. Kiểm tra bản ghi Refund liên kết với voucherId
+    expect(insertedRefunds.length).toBe(1);
+    expect(insertedRefunds[0].refundDestinationType).toBe('PLATFORM_VOUCHER');
+    expect(insertedRefunds[0].status).toBe('SUCCEEDED');
+    expect(insertedRefunds[0].voucherId).toBe('vchr-uuid-refund-1');
+
+    // 3. Kiểm tra thông báo có link tới Kho Voucher
+    expect(insertedNotifications.length).toBe(1);
+    expect(insertedNotifications[0].actionType).toBe('USE_VOUCHER');
+    expect(insertedNotifications[0].actionLink).toBe('/profile/vouchers');
+    expect(insertedNotifications[0].content).toContain(insertedVouchers[0].code);
+
     expect(mockLedgerService.recordCustomerRefundOut).toHaveBeenCalled();
+  });
+
+  it('Chỉ cho phép gửi yêu cầu 1 lần: chặn nếu đã có yêu cầu hoàn tiền đang xử lý hoặc thành công', async () => {
+    const mockSubOrder = {
+      id: subOrderId,
+      orderId,
+      vendorId,
+      subOrderCode: 'OCOP-SUB-TEST-03',
+      status: 'DELIVERED',
+      escrowStatus: 'HOLDING',
+      payableMinor: 200000,
+    };
+
+    const mockOrder = {
+      id: orderId,
+      orderCode: 'OCOP-MASTER-03',
+      buyerId: userId,
+      selectedPaymentMethod: 'COD',
+    };
+
+    const existingRefund = {
+      id: 'existing-rfd-1',
+      status: 'PROCESSING',
+      subOrderId,
+    };
+
+    mockTx.select.mockImplementation(() => ({
+      from: vi.fn().mockImplementation((table: any) => {
+        if (table === schema.subOrders) return createMockDbQuery([mockSubOrder]);
+        if (table === schema.orders) return createMockDbQuery([mockOrder]);
+        if (table === schema.refunds) return createMockDbQuery([existingRefund]);
+        return createMockDbQuery([]);
+      }),
+    }));
+
+    await expect(
+      service.requestRefund(userId, {
+        subOrderId,
+        reason: 'GOODS_RETURNED',
+        isReturnRequired: true,
+        refundDestinationType: 'PLATFORM_VOUCHER',
+        description: 'Đã gửi yêu cầu rồi nhưng bấm gửi tiếp',
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('Chặn gửi yêu cầu khi đơn hàng đã hoàn tiền hoặc đã tranh chấp (trạng thái không hợp lệ)', async () => {
+    const mockSubOrder = {
+      id: subOrderId,
+      orderId,
+      vendorId,
+      subOrderCode: 'OCOP-SUB-TEST-04',
+      status: 'RETURNED',
+      escrowStatus: 'REFUNDED',
+      payableMinor: 200000,
+    };
+
+    const mockOrder = {
+      id: orderId,
+      orderCode: 'OCOP-MASTER-04',
+      buyerId: userId,
+      selectedPaymentMethod: 'COD',
+    };
+
+    mockTx.select.mockImplementation(() => ({
+      from: vi.fn().mockImplementation((table: any) => {
+        if (table === schema.subOrders) return createMockDbQuery([mockSubOrder]);
+        if (table === schema.orders) return createMockDbQuery([mockOrder]);
+        if (table === schema.refunds) return createMockDbQuery([]);
+        return createMockDbQuery([]);
+      }),
+    }));
+
+    await expect(
+      service.requestRefund(userId, {
+        subOrderId,
+        reason: 'GOODS_RETURNED',
+        isReturnRequired: true,
+        refundDestinationType: 'PLATFORM_VOUCHER',
+        description: 'Đơn đã RETURNED nhưng cố tình gửi thêm request',
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 });

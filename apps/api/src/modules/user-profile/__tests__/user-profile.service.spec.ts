@@ -146,6 +146,11 @@ describe('UserProfileService - getOrders granular status mapping', () => {
               where: vi.fn().mockResolvedValue([]),
             };
           }
+          if (table === schema.refunds) {
+            return {
+              where: vi.fn().mockResolvedValue([]),
+            };
+          }
           return {};
         }),
       })),
@@ -170,12 +175,18 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId);
+    const { items: orders, meta } = await service.getOrders(mockUserId);
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('PROCESSING');
     expect(orders[0]?.statusLabel).toBe('ĐANG CHUẨN BỊ HÀNG');
     expect(orders[0]?.shippingCarrier).toBe('GIAO HÀNG TIẾT KIỆM');
+    expect(meta).toEqual({
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+    });
   });
 
   it('đơn hàng đang luân chuyển: trả về SHIPPING với nhãn ĐANG VẬN CHUYỂN', async () => {
@@ -192,7 +203,7 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId);
+    const { items: orders } = await service.getOrders(mockUserId);
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('SHIPPING');
@@ -213,7 +224,7 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId);
+    const { items: orders } = await service.getOrders(mockUserId);
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('DELIVERING');
@@ -234,7 +245,7 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId);
+    const { items: orders } = await service.getOrders(mockUserId);
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('DELIVERED');
@@ -255,7 +266,7 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId);
+    const { items: orders } = await service.getOrders(mockUserId);
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('COMPLETED');
@@ -276,7 +287,7 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId, 'DELIVERING');
+    const { items: orders } = await service.getOrders(mockUserId, 'DELIVERING');
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('DELIVERED');
@@ -297,10 +308,214 @@ describe('UserProfileService - getOrders granular status mapping', () => {
       mockStorage as StorageProvider,
     );
 
-    const orders = await service.getOrders(mockUserId, 'DELIVERING');
+    const { items: orders } = await service.getOrders(mockUserId, 'DELIVERING');
 
     expect(orders).toHaveLength(1);
     expect(orders[0]?.status).toBe('SHIPPING');
     expect(orders[0]?.statusLabel).toBe('ĐANG VẬN CHUYỂN');
+  });
+
+  it('đơn hàng có khiếu nại hoàn tiền: chuyển sang trạng thái RETURN_REFUND và không xuất hiện trong tab DELIVERING', async () => {
+    const mockTx = createMockTx({
+      orderStatus: 'PAID',
+      subStatus: 'DISPUTED',
+      shippingStatus: 'DELIVERED',
+    });
+    mockTxManager = {
+      run: vi.fn().mockImplementation((_opts, cb: (tx: unknown) => Promise<unknown>) => cb(mockTx)),
+    };
+    service = new UserProfileService(
+      mockTxManager as TransactionManager,
+      mockStorage as StorageProvider,
+    );
+
+    // Khi xem tab Tất cả hoặc RETURN_REFUND
+    const { items: allOrders } = await service.getOrders(mockUserId, 'ALL');
+    expect(allOrders).toHaveLength(1);
+    expect(allOrders[0]?.status).toBe('RETURN_REFUND');
+    expect(allOrders[0]?.statusLabel).toBe('ĐANG XỬ LÝ TRẢ HÀNG / HOÀN TIỀN');
+
+    const { items: refundOrders } = await service.getOrders(mockUserId, 'RETURN_REFUND');
+    expect(refundOrders).toHaveLength(1);
+    expect(refundOrders[0]?.status).toBe('RETURN_REFUND');
+
+    // Đơn hàng bị loại trừ khỏi tab Đang giao
+    const { items: deliveringOrders } = await service.getOrders(mockUserId, 'DELIVERING');
+    expect(deliveringOrders).toHaveLength(0);
+  });
+
+  it('hỗ trợ phân trang đơn hàng chuẩn xác theo page và limit', async () => {
+    const mockTx = {
+      select: vi.fn().mockImplementation(() => ({
+        from: vi.fn().mockImplementation((table: unknown) => {
+          if (table === schema.orders) {
+            return {
+              where: vi.fn().mockReturnValue({
+                orderBy: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue([
+                    {
+                      id: 'ord-1',
+                      orderCode: 'OCOP-1',
+                      status: 'COMPLETED',
+                      grandTotalMinor: 100000,
+                      createdAt: new Date('2026-10-23T15:00:00Z'),
+                    },
+                    {
+                      id: 'ord-2',
+                      orderCode: 'OCOP-2',
+                      status: 'COMPLETED',
+                      grandTotalMinor: 200000,
+                      createdAt: new Date('2026-10-22T15:00:00Z'),
+                    },
+                    {
+                      id: 'ord-3',
+                      orderCode: 'OCOP-3',
+                      status: 'COMPLETED',
+                      grandTotalMinor: 300000,
+                      createdAt: new Date('2026-10-21T15:00:00Z'),
+                    },
+                  ]),
+                }),
+              }),
+            };
+          }
+          if (table === schema.subOrders) {
+            return {
+              innerJoin: vi.fn().mockReturnValue({
+                where: vi.fn().mockResolvedValue([]),
+              }),
+            };
+          }
+          if (table === schema.shipments || table === schema.refunds) {
+            return {
+              where: vi.fn().mockResolvedValue([]),
+            };
+          }
+          if (table === schema.orderItems) {
+            return {
+              where: vi.fn().mockReturnValue({
+                orderBy: vi.fn().mockResolvedValue([]),
+              }),
+            };
+          }
+          if (table === schema.productReviews) {
+            return {
+              where: vi.fn().mockResolvedValue([]),
+            };
+          }
+          return {};
+        }),
+      })),
+    };
+
+    mockTxManager = {
+      run: vi.fn().mockImplementation((_opts, cb: (tx: unknown) => Promise<unknown>) => cb(mockTx)),
+    };
+    service = new UserProfileService(
+      mockTxManager as TransactionManager,
+      mockStorage as StorageProvider,
+    );
+
+    // Trang 1 với limit = 2
+    const page1 = await service.getOrders(mockUserId, 'ALL', undefined, 1, 2);
+    expect(page1.items).toHaveLength(2);
+    expect(page1.items[0]?.orderCode).toBe('OCOP-1');
+    expect(page1.items[1]?.orderCode).toBe('OCOP-2');
+    expect(page1.meta).toEqual({
+      page: 1,
+      limit: 2,
+      total: 3,
+      totalPages: 2,
+    });
+
+    // Trang 2 với limit = 2
+    const page2 = await service.getOrders(mockUserId, 'ALL', undefined, 2, 2);
+    expect(page2.items).toHaveLength(1);
+    expect(page2.items[0]?.orderCode).toBe('OCOP-3');
+    expect(page2.meta).toEqual({
+      page: 2,
+      limit: 2,
+      total: 3,
+      totalPages: 2,
+    });
+  });
+
+  it('hỗ trợ phân trang kho voucher và trả về meta phân trang', async () => {
+    const mockTx = {
+      select: vi.fn().mockImplementation(() => ({
+        from: vi.fn().mockImplementation((table: unknown) => {
+          if (table === schema.refunds) {
+            return {
+              leftJoin: vi.fn().mockReturnValue({
+                where: vi.fn().mockResolvedValue([]),
+              }),
+            };
+          }
+          if (table === schema.platformVouchers) {
+            return {
+              where: vi.fn().mockReturnValue({
+                orderBy: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue([
+                    {
+                      id: 'pv-1',
+                      code: 'PLAT-1',
+                      title: 'Platform Voucher 1',
+                      description: 'Desc 1',
+                      voucherScope: 'ORDER_DISCOUNT',
+                      discountType: 'FIXED_AMOUNT',
+                      discountValue: 10000,
+                      minOrderValueMinor: 0n,
+                      maxDiscountMinor: null,
+                      expiresAt: new Date(Date.now() + 86400000),
+                    },
+                    {
+                      id: 'pv-2',
+                      code: 'PLAT-2',
+                      title: 'Platform Voucher 2',
+                      description: 'Desc 2',
+                      voucherScope: 'ORDER_DISCOUNT',
+                      discountType: 'FIXED_AMOUNT',
+                      discountValue: 20000,
+                      minOrderValueMinor: 0n,
+                      maxDiscountMinor: null,
+                      expiresAt: new Date(Date.now() + 86400000),
+                    },
+                  ]),
+                }),
+              }),
+            };
+          }
+          if (table === schema.vendorVouchers) {
+            return {
+              innerJoin: vi.fn().mockReturnValue({
+                where: vi.fn().mockReturnValue({
+                  orderBy: vi.fn().mockReturnValue({
+                    limit: vi.fn().mockResolvedValue([]),
+                  }),
+                }),
+              }),
+            };
+          }
+          return {};
+        }),
+      })),
+    };
+
+    mockTxManager = {
+      run: vi.fn().mockImplementation((_opts, cb: (tx: unknown) => Promise<unknown>) => cb(mockTx)),
+    };
+    service = new UserProfileService(
+      mockTxManager as TransactionManager,
+      mockStorage as StorageProvider,
+    );
+
+    const result = await service.getVouchers(mockUserId, 'ALL', undefined, 1, 6);
+    expect(result.items).toHaveLength(2);
+    expect(result.meta).toEqual({
+      page: 1,
+      limit: 6,
+      total: 2,
+      totalPages: 1,
+    });
   });
 });

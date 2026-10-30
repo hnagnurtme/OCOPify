@@ -46814,6 +46814,22 @@
         "operationId": "UserProfileController_getVouchers_v1",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
             "name": "q",
             "required": false,
             "in": "query",
@@ -46841,10 +46857,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UserVoucherItemDto"
-                  }
+                  "$ref": "#/components/schemas/UserVouchersPageResponseDto"
                 }
               }
             }
@@ -46866,6 +46879,22 @@
         "operationId": "UserProfileController_getOrders_v1",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
             "name": "q",
             "required": false,
             "in": "query",
@@ -46886,7 +46915,8 @@
                 "DELIVERING",
                 "DELIVERED",
                 "COMPLETED",
-                "CANCELLED"
+                "CANCELLED",
+                "RETURN_REFUND"
               ],
               "type": "string"
             }
@@ -46898,10 +46928,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UserOrderItemDto"
-                  }
+                  "$ref": "#/components/schemas/UserOrdersPageResponseDto"
                 }
               }
             }
@@ -46958,6 +46985,87 @@
           }
         ],
         "summary": "Lấy danh sách thông báo",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/notifications/unread-count": {
+      "get": {
+        "operationId": "UserProfileController_getUnreadNotificationCount_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadNotificationCountResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đếm số lượng thông báo chưa đọc của người dùng",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/notifications/read-all": {
+      "patch": {
+        "operationId": "UserProfileController_markAllNotificationsRead_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkAllNotificationsReadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đánh dấu tất cả thông báo là đã đọc",
+        "tags": [
+          "User Profile"
+        ]
+      }
+    },
+    "/api/v1/user-profile/notifications/{id}/read": {
+      "patch": {
+        "operationId": "UserProfileController_markNotificationRead_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkNotificationReadResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Đánh dấu một thông báo là đã đọc",
         "tags": [
           "User Profile"
         ]
@@ -81675,124 +81783,123 @@
           "createdAt"
         ]
       },
-      "UserVoucherItemDto": {
+      "UserVouchersPageResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "voucherType": {
+                  "type": "string",
+                  "enum": [
+                    "PLATFORM",
+                    "VENDOR",
+                    "FREESHIP"
+                  ]
+                },
+                "vendorName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "vendorSlug": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "discountType": {
+                  "type": "string",
+                  "enum": [
+                    "PERCENTAGE",
+                    "FIXED_AMOUNT"
+                  ]
+                },
+                "discountValue": {
+                  "type": "number"
+                },
+                "minOrderValueMinor": {
+                  "type": "number"
+                },
+                "maxDiscountMinor": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "expiresAt": {
+                  "type": "string"
+                },
+                "isExpiringSoon": {
+                  "type": "boolean"
+                },
+                "badgeLabel": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "code",
+                "title",
+                "description",
+                "voucherType",
+                "vendorName",
+                "vendorSlug",
+                "discountType",
+                "discountValue",
+                "minOrderValueMinor",
+                "maxDiscountMinor",
+                "expiresAt",
+                "isExpiringSoon",
+                "badgeLabel"
+              ]
+            }
           },
-          "code": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
-          },
-          "voucherType": {
-            "type": "string",
-            "enum": [
-              "PLATFORM",
-              "VENDOR",
-              "FREESHIP"
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
             ]
-          },
-          "vendorName": {
-            "type": "string",
-            "nullable": true
-          },
-          "vendorSlug": {
-            "type": "string",
-            "nullable": true
-          },
-          "discountType": {
-            "type": "string",
-            "enum": [
-              "PERCENTAGE",
-              "FIXED_AMOUNT"
-            ]
-          },
-          "discountValue": {
-            "type": "number"
-          },
-          "minOrderValueMinor": {
-            "type": "number"
-          },
-          "maxDiscountMinor": {
-            "type": "number",
-            "nullable": true
-          },
-          "expiresAt": {
-            "type": "string"
-          },
-          "isExpiringSoon": {
-            "type": "boolean"
-          },
-          "badgeLabel": {
-            "type": "string",
-            "nullable": true
           }
         },
         "required": [
-          "id",
-          "code",
-          "title",
-          "description",
-          "voucherType",
-          "vendorName",
-          "vendorSlug",
-          "discountType",
-          "discountValue",
-          "minOrderValueMinor",
-          "maxDiscountMinor",
-          "expiresAt",
-          "isExpiringSoon",
-          "badgeLabel"
+          "data",
+          "meta"
         ]
       },
-      "UserOrderItemDto": {
+      "UserOrdersPageResponseDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "orderCode": {
-            "type": "string"
-          },
-          "subOrderId": {
-            "type": "string"
-          },
-          "vendorId": {
-            "type": "string"
-          },
-          "vendorName": {
-            "type": "string"
-          },
-          "vendorSlug": {
-            "type": "string"
-          },
-          "shippingCarrier": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING_PAYMENT",
-              "PROCESSING",
-              "SHIPPING",
-              "DELIVERING",
-              "DELIVERED",
-              "COMPLETED",
-              "CANCELLED"
-            ]
-          },
-          "statusLabel": {
-            "type": "string"
-          },
-          "items": {
+          "data": {
             "type": "array",
             "items": {
               "type": "object",
@@ -81800,86 +81907,158 @@
                 "id": {
                   "type": "string"
                 },
-                "name": {
+                "orderCode": {
                   "type": "string"
                 },
-                "variantName": {
+                "subOrderId": {
                   "type": "string"
                 },
-                "thumbnailUrl": {
+                "vendorId": {
+                  "type": "string"
+                },
+                "vendorName": {
+                  "type": "string"
+                },
+                "vendorSlug": {
+                  "type": "string"
+                },
+                "shippingCarrier": {
+                  "type": "string"
+                },
+                "status": {
                   "type": "string",
-                  "nullable": true
+                  "enum": [
+                    "PENDING_PAYMENT",
+                    "PROCESSING",
+                    "SHIPPING",
+                    "DELIVERING",
+                    "DELIVERED",
+                    "COMPLETED",
+                    "CANCELLED",
+                    "RETURN_REFUND"
+                  ]
                 },
-                "quantity": {
-                  "type": "number"
-                },
-                "priceMinor": {
-                  "type": "number"
-                },
-                "hasReviewed": {
-                  "type": "boolean"
-                },
-                "userRating": {
-                  "type": "number"
-                },
-                "userReviewContent": {
+                "statusLabel": {
                   "type": "string"
                 },
-                "userReviewMedia": {
+                "items": {
                   "type": "array",
                   "items": {
                     "type": "object",
                     "properties": {
-                      "type": {
-                        "type": "string",
-                        "enum": [
-                          "IMAGE",
-                          "VIDEO"
-                        ]
+                      "id": {
+                        "type": "string"
                       },
-                      "url": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "variantName": {
                         "type": "string"
                       },
                       "thumbnailUrl": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "quantity": {
+                        "type": "number"
+                      },
+                      "priceMinor": {
+                        "type": "number"
+                      },
+                      "hasReviewed": {
+                        "type": "boolean"
+                      },
+                      "userRating": {
+                        "type": "number"
+                      },
+                      "userReviewContent": {
                         "type": "string"
+                      },
+                      "userReviewMedia": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "IMAGE",
+                                "VIDEO"
+                              ]
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "thumbnailUrl": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "url"
+                          ]
+                        }
                       }
                     },
                     "required": [
-                      "type",
-                      "url"
+                      "id",
+                      "name",
+                      "variantName",
+                      "thumbnailUrl",
+                      "quantity",
+                      "priceMinor"
                     ]
                   }
+                },
+                "totalPayableMinor": {
+                  "type": "number"
+                },
+                "createdAt": {
+                  "type": "string"
                 }
               },
               "required": [
                 "id",
-                "name",
-                "variantName",
-                "thumbnailUrl",
-                "quantity",
-                "priceMinor"
+                "orderCode",
+                "vendorId",
+                "vendorName",
+                "vendorSlug",
+                "shippingCarrier",
+                "status",
+                "statusLabel",
+                "items",
+                "totalPayableMinor",
+                "createdAt"
               ]
             }
           },
-          "totalPayableMinor": {
-            "type": "number"
-          },
-          "createdAt": {
-            "type": "string"
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
           }
         },
         "required": [
-          "id",
-          "orderCode",
-          "vendorId",
-          "vendorName",
-          "vendorSlug",
-          "shippingCarrier",
-          "status",
-          "statusLabel",
-          "items",
-          "totalPayableMinor",
-          "createdAt"
+          "data",
+          "meta"
         ]
       },
       "UserNotificationItemDto": {
@@ -81929,6 +82108,47 @@
           "isRead",
           "actionType",
           "actionLink"
+        ]
+      },
+      "UnreadNotificationCountResponseDto": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false
+          }
+        },
+        "required": [
+          "unreadCount"
+        ]
+      },
+      "MarkAllNotificationsReadResponseDto": {
+        "type": "object",
+        "properties": {
+          "updatedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false
+          }
+        },
+        "required": [
+          "updatedCount"
+        ]
+      },
+      "MarkNotificationReadResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "isRead"
         ]
       },
       "CreateVendorApplicationDto": {

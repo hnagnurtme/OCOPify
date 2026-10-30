@@ -8,11 +8,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
+import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.js';
 
 import type { RequestRefundDto, ResolveDisputeDto } from './dto/refund.dto.js';
 
@@ -59,19 +60,38 @@ export class RefundService {
         throw new ForbiddenException('Bạn không có quyền yêu cầu hoàn tiền cho đơn hàng này.');
       }
 
+      // 1. Kiểm tra đơn đã từng có yêu cầu hoàn tiền đang xử lý hoặc thành công chưa (chỉ cho phép gửi 1 lần)
+      const [existingRefund] = await tx
+        .select({ id: schema.refunds.id, status: schema.refunds.status })
+        .from(schema.refunds)
+        .where(
+          and(
+            eq(schema.refunds.subOrderId, dto.subOrderId),
+            inArray(schema.refunds.status, ['PENDING', 'PROCESSING', 'SUCCEEDED']),
+          ),
+        )
+        .limit(1);
+
+      if (existingRefund) {
+        throw new BadRequestException(
+          'Đơn hàng này đã có yêu cầu trả hàng / hoàn tiền đang được xử lý hoặc đã hoàn tất.',
+        );
+      }
+
+      if (
+        subOrder.status === 'DISPUTED' ||
+        subOrder.status === 'RETURNED' ||
+        subOrder.status === 'CANCELLED' ||
+        subOrder.escrowStatus === 'REFUNDED'
+      ) {
+        throw new BadRequestException(
+          'Đơn hàng không ở trạng thái hợp lệ để tạo yêu cầu trả hàng / hoàn tiền.',
+        );
+      }
+
       const now = new Date();
       const randSuffix = randomInt(1000, 9999);
       const refundCode = `RFD-${subOrder.subOrderCode}-${String(randSuffix)}`;
-
-      // Đóng băng quỹ Escrow ngay lập tức khi phát sinh khiếu nại
-      await tx
-        .update(schema.subOrders)
-        .set({
-          status: 'DISPUTED',
-          escrowStatus: 'FROZEN',
-          updatedAt: now,
-        })
-        .where(eq(schema.subOrders.id, subOrder.id));
 
       let refundBankSnapshot: schema.RefundBankDestinationSnapshot | null = null;
       if (dto.bankAccount) {
@@ -98,6 +118,56 @@ export class RefundService {
 
       const isVoucher = dto.refundDestinationType === 'PLATFORM_VOUCHER';
       const initialStatus = isVoucher ? 'SUCCEEDED' : 'PROCESSING';
+      const newSubOrderStatus: schema.SubOrderStatus = isVoucher ? 'RETURNED' : 'DISPUTED';
+      const newEscrowStatus: schema.EscrowStatus = isVoucher ? 'REFUNDED' : 'FROZEN';
+
+      // Cập nhật trạng thái kiện hàng con: DISPUTED/FROZEN nếu chờ xử lý, RETURNED/REFUNDED nếu hoàn Voucher tức thì
+      await tx
+        .update(schema.subOrders)
+        .set({
+          status: newSubOrderStatus,
+          escrowStatus: newEscrowStatus,
+          updatedAt: now,
+        })
+        .where(eq(schema.subOrders.id, subOrder.id));
+
+      let voucherId: string | null = null;
+      let voucherCode: string | null = null;
+
+      if (isVoucher) {
+        const randSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+        voucherCode = `RFD-${randSuffix}-${subOrder.subOrderCode.slice(-6)}`.toUpperCase();
+
+        const [createdVoucher] = await tx
+          .insert(schema.platformVouchers)
+          .values({
+            code: voucherCode,
+            title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(subOrder.payableMinor)}₫`,
+            description: `Voucher bồi hoàn 100% cho đơn hàng #${subOrder.subOrderCode}. Áp dụng cho mọi đơn hàng trên OCOPify.`,
+            voucherScope: 'ORDER_DISCOUNT',
+            discountType: 'FIXED_AMOUNT',
+            discountValue: subOrder.payableMinor,
+            minOrderValueMinor: 0n,
+            maxDiscountMinor: BigInt(subOrder.payableMinor),
+            usageLimit: 1,
+            usedCount: 0,
+            startsAt: now,
+            expiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
+            isActive: true,
+          })
+          .returning();
+
+        voucherId = createdVoucher?.id ?? null;
+
+        await insertOrderLifecycleNotification(tx, {
+          userId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_REFUNDED',
+          refundAmountMinor: subOrder.payableMinor,
+          voucherCode,
+        });
+      }
 
       const [createdRefund] = await tx
         .insert(schema.refunds)
@@ -112,6 +182,7 @@ export class RefundService {
           status: initialStatus,
           isReturnRequired: dto.isReturnRequired,
           refundDestinationType: dto.refundDestinationType,
+          voucherId,
           provider: isVoucher ? 'VOUCHER' : 'COD_BANK_PAYOUT',
           refundBankSnapshot,
           notes: dto.description,
@@ -131,13 +202,25 @@ export class RefundService {
           refund: createdRefund,
         });
 
-        await tx
-          .update(schema.subOrders)
-          .set({
-            escrowStatus: 'REFUNDED',
-            updatedAt: now,
-          })
-          .where(eq(schema.subOrders.id, subOrder.id));
+        // Kiểm tra xem tất cả các đơn con của đơn tổng này đã kết thúc chưa
+        const siblingSubOrders = await tx
+          .select({ id: schema.subOrders.id, status: schema.subOrders.status })
+          .from(schema.subOrders)
+          .where(eq(schema.subOrders.orderId, order.id));
+
+        const allFinished = siblingSubOrders.every(
+          (s) => s.id === subOrder.id || s.status === 'RETURNED' || s.status === 'CANCELLED',
+        );
+
+        if (allFinished) {
+          await tx
+            .update(schema.orders)
+            .set({
+              status: 'REFUNDED',
+              updatedAt: now,
+            })
+            .where(eq(schema.orders.id, order.id));
+        }
       }
 
       return createdRefund;
@@ -186,11 +269,42 @@ export class RefundService {
       const now = new Date();
 
       if (dto.approved) {
+        let resolvedVoucherCode: string | null = null;
+        let resolvedVoucherId = refund.voucherId;
+
+        if (refund.refundDestinationType === 'PLATFORM_VOUCHER' && !resolvedVoucherId) {
+          const randSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+          resolvedVoucherCode =
+            `RFD-${randSuffix}-${subOrder.subOrderCode.slice(-6)}`.toUpperCase();
+
+          const [createdVoucher] = await tx
+            .insert(schema.platformVouchers)
+            .values({
+              code: resolvedVoucherCode,
+              title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(refund.amountMinor)}₫`,
+              description: `Voucher bồi hoàn cho đơn hàng #${subOrder.subOrderCode}. Áp dụng cho mọi đơn hàng trên OCOPify.`,
+              voucherScope: 'ORDER_DISCOUNT',
+              discountType: 'FIXED_AMOUNT',
+              discountValue: refund.amountMinor,
+              minOrderValueMinor: 0n,
+              maxDiscountMinor: BigInt(refund.amountMinor),
+              usageLimit: 1,
+              usedCount: 0,
+              startsAt: now,
+              expiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
+              isActive: true,
+            })
+            .returning();
+
+          resolvedVoucherId = createdVoucher?.id ?? null;
+        }
+
         // Chấp thuận hoàn tiền cho người mua
         const [updatedRefund] = await tx
           .update(schema.refunds)
           .set({
             status: 'SUCCEEDED',
+            voucherId: resolvedVoucherId,
             notes: dto.notes ?? refund.notes,
             processedAt: now,
             updatedAt: now,
@@ -216,6 +330,34 @@ export class RefundService {
             updatedAt: now,
           })
           .where(eq(schema.subOrders.id, subOrder.id));
+
+        const siblingSubOrders = await tx
+          .select({ id: schema.subOrders.id, status: schema.subOrders.status })
+          .from(schema.subOrders)
+          .where(eq(schema.subOrders.orderId, order.id));
+
+        const allFinished = siblingSubOrders.every(
+          (s) => s.id === subOrder.id || s.status === 'RETURNED' || s.status === 'CANCELLED',
+        );
+
+        if (allFinished) {
+          await tx
+            .update(schema.orders)
+            .set({
+              status: 'REFUNDED',
+              updatedAt: now,
+            })
+            .where(eq(schema.orders.id, order.id));
+        }
+
+        await insertOrderLifecycleNotification(tx, {
+          userId: refund.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_REFUNDED',
+          refundAmountMinor: updatedRefund.amountMinor,
+          voucherCode: resolvedVoucherCode,
+        });
 
         return updatedRefund;
       } else {

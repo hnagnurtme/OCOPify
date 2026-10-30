@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { useUserVouchers } from '@/features/profile/api';
-import type { UserVoucherItem } from '@/features/profile/types';
+import type { PaginationMeta, UserVoucherItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/shared/ui';
+import { Pagination, useToast } from '@/shared/ui';
 
 type VoucherTab = 'ALL' | 'PLATFORM' | 'VENDOR';
 
@@ -31,6 +31,9 @@ export function ProfileVouchersPage() {
   const tabParam = searchParams.get('tab') as VoucherTab | null;
   const activeTab: VoucherTab = tabParam && validTabs.includes(tabParam) ? tabParam : 'ALL';
 
+  const pageParam = parseInt(searchParams.get('page') ?? '1', 10);
+  const currentPage = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam;
+
   const handleTabChange = (tab: VoucherTab) => {
     setSearchParams(
       (prev) => {
@@ -40,15 +43,34 @@ export function ProfileVouchersPage() {
         } else {
           next.set('tab', tab);
         }
+        next.delete('page');
         return next;
       },
       { replace: true },
     );
   };
 
+  const handlePageChange = (newPage: number) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (newPage === 1) {
+          next.delete('page');
+        } else {
+          next.set('page', String(newPage));
+        }
+        return next;
+      },
+      { replace: true },
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const [voucherCodeInput, setVoucherCodeInput] = useState('');
 
-  const { data: vouchers = [], isLoading } = useUserVouchers(activeTab);
+  const { data, isLoading } = useUserVouchers(activeTab, undefined, currentPage, 6);
+  const vouchers: UserVoucherItem[] = (Array.isArray(data) ? data : data?.items) ?? [];
+  const meta: PaginationMeta | undefined = Array.isArray(data) ? undefined : data?.meta;
 
   const tabs: { key: VoucherTab; label: string }[] = [
     { key: 'ALL', label: t('vouchers.tabs.all') },
@@ -65,6 +87,15 @@ export function ProfileVouchersPage() {
   };
 
   const getVoucherTheme = (voucher: UserVoucherItem) => {
+    if (voucher.code.startsWith('RFD-')) {
+      return {
+        bg: 'bg-gradient-to-br from-[#059669] to-[#047857]',
+        text: 'text-[#059669]',
+        icon: <Ticket className="h-6 w-6 text-white" />,
+        tag: 'Hoàn Tiền',
+        subtag: '100% Đơn hàng',
+      };
+    }
     if (voucher.voucherType === 'FREESHIP') {
       return {
         bg: 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8]',
@@ -209,16 +240,27 @@ export function ProfileVouchersPage() {
                       <span
                         className={cn(
                           'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium',
-                          v.isExpiringSoon
-                            ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                            : 'border-primary/40 bg-primary-light text-primary',
+                          v.code.startsWith('RFD-')
+                            ? 'border-emerald-500/40 bg-emerald-50 font-bold text-emerald-700'
+                            : v.isExpiringSoon
+                              ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                              : 'border-primary/40 bg-primary-light text-primary',
                         )}
                       >
-                        {v.badgeLabel ?? t('vouchers.limitedQuantity')}
+                        {v.code.startsWith('RFD-')
+                          ? 'Bồi hoàn 100%'
+                          : (v.badgeLabel ?? t('vouchers.limitedQuantity'))}
                       </span>
                     </div>
+
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <span className="text-primary bg-primary/10 border-primary/20 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                        {v.code}
+                      </span>
+                    </div>
+
                     {v.description && (
-                      <p className="text-muted-foreground mt-1 line-clamp-1 text-xs">
+                      <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
                         {v.description}
                       </p>
                     )}
@@ -246,6 +288,20 @@ export function ProfileVouchersPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Phân trang Kho Voucher (6 voucher/trang) */}
+      {meta && meta.totalPages > 1 && (
+        <div className="border-border mt-8 border-t pt-4">
+          <Pagination
+            page={meta.page}
+            totalPages={meta.totalPages}
+            summary={`${String((meta.page - 1) * meta.limit + 1)}–${String(Math.min(meta.page * meta.limit, meta.total))} trên tổng số ${String(meta.total)} ưu đãi`}
+            previousLabel="Trang trước"
+            nextLabel="Trang sau"
+            onPageChange={handlePageChange}
+          />
         </div>
       )}
     </div>

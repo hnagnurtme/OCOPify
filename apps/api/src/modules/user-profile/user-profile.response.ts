@@ -99,6 +99,7 @@ export const UserOrderItemSchema = z.object({
     'DELIVERED',
     'COMPLETED',
     'CANCELLED',
+    'RETURN_REFUND',
   ]),
   statusLabel: z.string(),
   items: z.array(UserOrderItemProductSchema),
@@ -117,10 +118,40 @@ export const UserNotificationItemSchema = z.object({
   actionLink: z.string(),
 });
 
+export const UnreadNotificationCountResponseSchema = z.object({
+  unreadCount: z.number().int().nonnegative(),
+});
+
+export const MarkNotificationReadResponseSchema = z.object({
+  id: z.string(),
+  isRead: z.boolean(),
+});
+
+export const MarkAllNotificationsReadResponseSchema = z.object({
+  updatedCount: z.number().int().nonnegative(),
+});
+
 export const AvatarPresignedUploadResponseSchema = z.object({
   uploadUrl: z.string(),
   storageKey: z.string(),
   publicUrl: z.string(),
+});
+
+export const PaginationMetaSchema = z.object({
+  page: z.number().int(),
+  limit: z.number().int(),
+  total: z.number().int(),
+  totalPages: z.number().int(),
+});
+
+export const UserOrdersPageResponseSchema = z.object({
+  data: z.array(UserOrderItemSchema),
+  meta: PaginationMetaSchema,
+});
+
+export const UserVouchersPageResponseSchema = z.object({
+  data: z.array(UserVoucherItemSchema),
+  meta: PaginationMetaSchema,
 });
 
 export class UserProfileResponseDto extends createZodDto(UserProfileResponseSchema) {}
@@ -128,8 +159,19 @@ export class UserBanksResponseDto extends createZodDto(UserBanksResponseSchema) 
 export class UserBankAccountResponseDto extends createZodDto(UserBankAccountResponseSchema) {}
 export class UserPaymentCardResponseDto extends createZodDto(UserPaymentCardResponseSchema) {}
 export class UserVoucherItemDto extends createZodDto(UserVoucherItemSchema) {}
+export class UserVouchersPageResponseDto extends createZodDto(UserVouchersPageResponseSchema) {}
 export class UserOrderItemDto extends createZodDto(UserOrderItemSchema) {}
+export class UserOrdersPageResponseDto extends createZodDto(UserOrdersPageResponseSchema) {}
 export class UserNotificationItemDto extends createZodDto(UserNotificationItemSchema) {}
+export class UnreadNotificationCountResponseDto extends createZodDto(
+  UnreadNotificationCountResponseSchema,
+) {}
+export class MarkNotificationReadResponseDto extends createZodDto(
+  MarkNotificationReadResponseSchema,
+) {}
+export class MarkAllNotificationsReadResponseDto extends createZodDto(
+  MarkAllNotificationsReadResponseSchema,
+) {}
 export class AvatarPresignedUploadResponseDto extends createZodDto(
   AvatarPresignedUploadResponseSchema,
 ) {}

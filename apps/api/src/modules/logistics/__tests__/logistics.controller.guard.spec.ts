@@ -88,6 +88,19 @@ describe('LogisticsController authorization', () => {
     expect(guard.canActivate(makeContext(handler))).toBe(true);
   });
 
+  it('cho phép khách hàng đăng nhập gọi requestRefund và listRefunds', () => {
+    const guard = makeGuard(CUSTOMER);
+
+    expect(guard.canActivate(makeContext('requestRefund'))).toBe(true);
+    expect(guard.canActivate(makeContext('listRefunds'))).toBe(true);
+  });
+
+  it('từ chối phiên ẩn danh chưa đăng nhập trên requestRefund', () => {
+    const guard = makeGuard(undefined);
+
+    expect(() => guard.canActivate(makeContext('requestRefund'))).toThrow(ForbiddenActionError);
+  });
+
   it('binds PoliciesGuard to the controller class', () => {
     const guards = Reflect.getMetadata('__guards__', LogisticsController) as unknown[] | undefined;
 

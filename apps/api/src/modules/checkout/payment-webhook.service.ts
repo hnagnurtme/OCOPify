@@ -336,7 +336,7 @@ export class PaymentWebhookService {
             actorType: 'SYSTEM_WEBHOOK',
             ipAddress: ipAddress ?? null,
             userAgent: userAgent ?? null,
-            reason: 'Đã thu tiền vào quỹ tạm giữ Escrow, chuyển đơn con cho Hợp tác xã xác nhận',
+            reason: 'Đã thu tiền tạm giữ an toàn, chuyển đơn con cho Hợp tác xã xác nhận',
           },
         ]);
 
@@ -403,7 +403,7 @@ export class PaymentWebhookService {
           acknowledged: true,
           status: 'PROCESSED',
           orderCode: order.orderCode,
-          message: `Thanh toán đơn hàng ${order.orderCode} đã được hạch toán vào quỹ Escrow.`,
+          message: `Thanh toán đơn hàng ${order.orderCode} đã được bảo đảm thành công.`,
         };
       },
     );
@@ -606,7 +606,7 @@ export class PaymentWebhookService {
       actorType: 'SYSTEM_WEBHOOK',
       ipAddress: ipAddress ?? null,
       userAgent: userAgent ?? null,
-      reason: `Thanh toán đến muộn khi sản phẩm đã hết tồn kho. Đã trích quỹ Escrow hoàn tiền mã ${refundCode}`,
+      reason: `Thanh toán đến muộn khi sản phẩm đã hết tồn kho. Đã hoàn tiền tự động mã ${refundCode}`,
     });
 
     await tx

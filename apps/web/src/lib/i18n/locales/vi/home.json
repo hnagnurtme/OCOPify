@@ -22,7 +22,13 @@
     "becomeVendor": "Trở thành Người bán OCOP",
     "vendorPortal": "Kênh Người Bán HTX",
     "adminPortal": "Trang Quản trị Toàn Sàn",
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "notifications": "Thông báo",
+    "notificationsTitle": "Thông báo mới nhận",
+    "markAllAsRead": "Đánh dấu đã đọc tất cả",
+    "noNotifications": "Chưa có thông báo nào",
+    "noNotificationsSub": "Thông báo đơn hàng và ưu đãi sẽ xuất hiện tại đây.",
+    "viewAllNotifications": "Xem tất cả thông báo"
   },
   "searchModal": {
     "placeholder": "Tìm đặc sản OCOP 3–5 sao, tên hợp tác xã, tỉnh thành (vd: Trà Shan Tuyết, Mật ong Tam Đảo)...",

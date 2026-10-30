@@ -22,7 +22,13 @@
     "becomeVendor": "Become an OCOP Vendor",
     "vendorPortal": "Cooperative Vendor Channel",
     "adminPortal": "Platform Administration",
-    "logout": "Logout"
+    "logout": "Logout",
+    "notifications": "Notifications",
+    "notificationsTitle": "Recent Notifications",
+    "markAllAsRead": "Mark all as read",
+    "noNotifications": "No notifications yet",
+    "noNotificationsSub": "Order and promotion updates will appear here.",
+    "viewAllNotifications": "View all notifications"
   },
   "searchModal": {
     "placeholder": "Search 3–5 star OCOP specialties, cooperatives, provinces (e.g. Shan Tuyet Tea, Tam Dao Honey)...",

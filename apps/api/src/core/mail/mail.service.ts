@@ -294,7 +294,7 @@ export class MailService {
   async sendOrderPaidReceiptMail(payload: OrderPaidReceiptMailPayload): Promise<boolean> {
     const ctaUrl = `${this.config.webOrigin}/orders/${payload.orderCode}`;
     const subject = `[${this.config.appName}] Biên lai thanh toán thành công đơn hàng #${payload.orderCode}`;
-    const preheader = `Khoản thanh toán ${payload.amountMinor.toLocaleString('vi-VN')} ₫ đã vào Quỹ bảo vệ Escrow.`;
+    const preheader = `Khoản thanh toán ${payload.amountMinor.toLocaleString('vi-VN')} ₫ đã được bảo đảm thanh toán an toàn.`;
     const amount = `${payload.amountMinor.toLocaleString('vi-VN')} ₫`;
     const paidAt = payload.paidAt
       ? new Date(payload.paidAt).toLocaleTimeString('vi-VN', {
@@ -344,7 +344,7 @@ export class MailService {
       to: payload.toEmail,
       subject,
       html,
-      text: `Biên lai thanh toán thành công #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nKhoản thanh toán ${amount} của bạn qua ${providerLabel} (Mã GD: ${payload.providerTxnId}) đã được hạch toán an toàn vào Quỹ bảo vệ Escrow.\n\nTheo dõi lộ trình kiện hàng tại: ${ctaUrl}`,
+      text: `Biên lai thanh toán thành công #${payload.orderCode}\n\nXin chào ${payload.recipientName},\nKhoản thanh toán ${amount} của bạn qua ${providerLabel} (Mã GD: ${payload.providerTxnId}) đã được bảo đảm thanh toán an toàn trên hệ thống.\n\nTheo dõi lộ trình kiện hàng tại: ${ctaUrl}`,
       attachments: this.logoAttachment(),
     });
   }
@@ -399,7 +399,7 @@ export class MailService {
       return `<h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">Xác nhận đơn hàng #{{orderCode}}</h2><p style="margin: 0 0 16px; font-size: 14px; color: #334155;">Xin chào <strong>{{recipientName}}</strong>, đơn hàng #{{orderCode}} của bạn đang được giữ kho trong 15 phút. Tổng thanh toán: <strong style="color: #1E4D2B;">{{grandTotal}}</strong>.</p><p><a href="{{ctaUrl}}" style="display: inline-block; background-color: #1E4D2B; color: #ffffff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Thanh toán ngay</a></p>`;
     }
     if (fileName === 'order-paid-receipt.html') {
-      return `<h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">Biên lai thanh toán thành công</h2><p style="margin: 0 0 16px; font-size: 14px; color: #334155;">Xin chào <strong>{{recipientName}}</strong>, đơn hàng #{{orderCode}} đã thanh toán thành công số tiền <strong style="color: #1E4D2B;">{{amount}}</strong> và được bảo vệ bởi Quỹ Escrow.</p><p><a href="{{ctaUrl}}" style="display: inline-block; background-color: #1E4D2B; color: #ffffff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Xem chi tiết đơn hàng</a></p>`;
+      return `<h2 style="margin: 0 0 12px; font-size: 18px; color: #0f172a;">Biên lai thanh toán thành công</h2><p style="margin: 0 0 16px; font-size: 14px; color: #334155;">Xin chào <strong>{{recipientName}}</strong>, đơn hàng #{{orderCode}} đã thanh toán thành công số tiền <strong style="color: #1E4D2B;">{{amount}}</strong> và được bảo đảm thanh toán an toàn.</p><p><a href="{{ctaUrl}}" style="display: inline-block; background-color: #1E4D2B; color: #ffffff; padding: 10px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Xem chi tiết đơn hàng</a></p>`;
     }
     if (fileName === 'otp-verification.html') {
       return `<p>Xin chào <strong>{{recipientName}}</strong>, mã xác thực của bạn là: <strong>{{otp}}</strong></p>`;

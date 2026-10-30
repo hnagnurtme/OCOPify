@@ -5,10 +5,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProfileOrdersPage } from '@/features/profile/pages/profile-orders-page';
-import type { UserOrderItem } from '@/features/profile/types';
+import type { PaginationMeta, UserOrderItem } from '@/features/profile/types';
 import { ToastProvider } from '@/shared/ui';
 
-let mockOrdersData: UserOrderItem[] = [];
+let mockOrdersData: UserOrderItem[] | { items: UserOrderItem[]; meta: PaginationMeta } = [];
 let mockIsLoading = false;
 const mockConfirmDeliveryMutate = vi.fn();
 const mockCancelOrderMutate = vi.fn();
@@ -395,5 +395,68 @@ describe('ProfileOrdersPage - Granular Status & Action Buttons', () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it('khi có nhiều hơn 1 trang: hiển thị thanh phân trang với tóm tắt số lượng đơn hàng', () => {
+    mockOrdersData = {
+      items: [
+        {
+          id: 'ord-1',
+          orderCode: 'OCOP-20261023-1',
+          vendorId: 'vendor-1',
+          vendorName: 'HTX Quế Trà Bồng',
+          vendorSlug: 'htx-que-tra-bong',
+          shippingCarrier: 'OCOPIFY BƯU CHÍNH',
+          status: 'COMPLETED',
+          statusLabel: 'HOÀN THÀNH',
+          items: [],
+          totalPayableMinor: 100000,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      meta: {
+        page: 1,
+        limit: 10,
+        total: 15,
+        totalPages: 2,
+      },
+    };
+
+    renderWithProviders(<ProfileOrdersPage />);
+
+    expect(screen.getByText(/1–10 trên tổng số 15 đơn hàng/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /trang trước/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /trang sau/i })).toBeInTheDocument();
+  });
+
+  it('khi chỉ có 1 trang: không hiển thị thanh phân trang', () => {
+    mockOrdersData = {
+      items: [
+        {
+          id: 'ord-1',
+          orderCode: 'OCOP-20261023-1',
+          vendorId: 'vendor-1',
+          vendorName: 'HTX Quế Trà Bồng',
+          vendorSlug: 'htx-que-tra-bong',
+          shippingCarrier: 'OCOPIFY BƯU CHÍNH',
+          status: 'COMPLETED',
+          statusLabel: 'HOÀN THÀNH',
+          items: [],
+          totalPayableMinor: 100000,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      meta: {
+        page: 1,
+        limit: 10,
+        total: 1,
+        totalPages: 1,
+      },
+    };
+
+    renderWithProviders(<ProfileOrdersPage />);
+
+    expect(screen.queryByText(/trên tổng số/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /trang trước/i })).not.toBeInTheDocument();
   });
 });

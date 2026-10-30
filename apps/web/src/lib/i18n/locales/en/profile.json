@@ -148,6 +148,8 @@
     "viewDetail": "View Details",
     "useNow": "Use Now",
     "explore": "Explore",
+    "markAllAsRead": "Mark all as read",
+    "markAllSuccess": "All notifications marked as read",
     "noNotifications": "No notifications in this section."
   },
   "vouchers": {

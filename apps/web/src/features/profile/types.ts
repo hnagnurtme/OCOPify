@@ -89,7 +89,8 @@ export interface UserOrderItem {
     | 'DELIVERING'
     | 'DELIVERED'
     | 'COMPLETED'
-    | 'CANCELLED';
+    | 'CANCELLED'
+    | 'RETURN_REFUND';
   statusLabel: string;
   items: UserOrderItemProduct[];
   totalPayableMinor: number;
@@ -105,6 +106,19 @@ export interface UserNotificationItem {
   isRead: boolean;
   actionType: 'VIEW_ORDER' | 'USE_VOUCHER' | 'EXPLORE_VENDOR';
   actionLink: string;
+}
+
+export interface UnreadNotificationCountResponse {
+  unreadCount: number;
+}
+
+export interface MarkNotificationReadResponse {
+  id: string;
+  isRead: boolean;
+}
+
+export interface MarkAllNotificationsReadResponse {
+  updatedCount: number;
 }
 
 export interface UpdateProfilePayload {
@@ -134,4 +148,21 @@ export interface AvatarPresignedUploadResponse {
   uploadUrl: string;
   storageKey: string;
   publicUrl: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface UserOrdersPaginatedResult {
+  items: UserOrderItem[];
+  meta: PaginationMeta;
+}
+
+export interface UserVouchersPaginatedResult {
+  items: UserVoucherItem[];
+  meta: PaginationMeta;
 }
