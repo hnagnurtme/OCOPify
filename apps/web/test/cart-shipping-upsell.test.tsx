@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -233,10 +233,10 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     cleanup();
   });
 
-  it('F1: hiển thị thanh tiến trình, số tiền cần mua thêm và nút Gom thêm hàng khi chưa đạt ngưỡng', () => {
+  it('F1: hiển thị thông báo 1 dòng tinh gọn và thanh tiến trình khi chưa đạt ngưỡng', () => {
     renderWithProviders(<CartVendorGroupCard group={mockUnqualifiedGroup} />);
 
-    // Kiểm tra câu thông điệp tiến trình gom đơn
+    // Kiểm tra câu thông điệp tiến trình gom đơn 1 dòng
     const messageEl = screen.getByTestId('shipping-upsell-message-vendor-1');
     expect(messageEl).toBeInTheDocument();
     expect(messageEl.textContent).toMatch(/Mua thêm/i);
@@ -247,11 +247,6 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     const progressEl = screen.getByRole('progressbar');
     expect(progressEl).toBeInTheDocument();
     expect(progressEl).toHaveAttribute('aria-valuenow', '77');
-
-    // Nút Gom thêm hàng từ Shop
-    const toggleBundleBtn = screen.getByTestId('toggle-vendor-quick-bundle-vendor-1');
-    expect(toggleBundleBtn).toBeInTheDocument();
-    expect(toggleBundleBtn).toHaveTextContent(/Gom thêm hàng từ Shop/i);
   });
 
   it('F2: hiển thị trạng thái đã đạt điều kiện gom đơn (100%) khi đạt hoặc vượt ngưỡng', () => {
@@ -266,53 +261,35 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     expect(progressEl).toHaveAttribute('aria-valuenow', '100');
   });
 
-  it('F3: hiển thị dung lượng cân nặng còn trống trong nấc cước bưu chính hiện tại', () => {
-    renderWithProviders(<CartVendorGroupCard group={mockQualifiedGroup} />);
-
-    const weightCapEl = screen.getByTestId('shipping-upsell-weight-cap-vendor-1');
-    expect(weightCapEl).toBeInTheDocument();
-    expect(weightCapEl.textContent).toMatch(/Còn trống 400g/i);
-  });
-
-  it('F4: bấm nút "Gom thêm hàng từ Shop" mở khay gợi ý và hiển thị sản phẩm của Shop', async () => {
+  it('F3: link "Xem gian hàng" luôn nằm cố định bên phải với link chính xác tới trang Shop', () => {
     renderWithProviders(<CartVendorGroupCard group={mockUnqualifiedGroup} />);
 
-    const toggleBundleBtn = screen.getByTestId('toggle-vendor-quick-bundle-vendor-1');
-    fireEvent.click(toggleBundleBtn);
-
-    // Khay gợi ý gom đơn xuất hiện
-    await waitFor(() => {
-      expect(screen.getByTestId('vendor-quick-bundle-drawer-vendor-1')).toBeInTheDocument();
-    });
-
-    // Hiển thị sản phẩm gợi ý cùng Shop
-    expect(screen.getByText('Mật Ong Bạc Hà Mèo Vạc')).toBeInTheDocument();
-    expect(screen.getByText('Trà Cổ Thụ Suối Giàng')).toBeInTheDocument();
-
-    // Có link tới trang Storefront của Shop
     const storefrontLink = screen.getByTestId('vendor-storefront-upsell-link-vendor-1');
+    expect(storefrontLink).toBeInTheDocument();
     expect(storefrontLink).toHaveAttribute('href', '/vendors/htx-suoi-giang');
+    expect(storefrontLink).toHaveTextContent(/Xem gian hàng/i);
+    expect(storefrontLink).toHaveClass('ml-auto');
+    expect(storefrontLink).toHaveClass('shrink-0');
   });
 
-  it('F5: bấm nút "+ Thêm vào giỏ" trên sản phẩm gợi ý gọi useAddToCart với variantId tương ứng', async () => {
-    renderWithProviders(<CartVendorGroupCard group={mockUnqualifiedGroup} />);
+  it('F4: tên Shop dài được hỗ trợ truncate và giữ layout cùng 1 hàng không bị rớt dòng', () => {
+    const longNameGroup: CalculatedVendorGroup = {
+      ...mockUnqualifiedGroup,
+      vendor: {
+        ...mockUnqualifiedGroup.vendor,
+        name: 'Hợp tác xã Nông sản hữu cơ chế biến đặc sản vùng cao xã Tả Phìn Sa Pa',
+      },
+    };
+    renderWithProviders(<CartVendorGroupCard group={longNameGroup} />);
 
-    const toggleBundleBtn = screen.getByTestId('toggle-vendor-quick-bundle-vendor-1');
-    fireEvent.click(toggleBundleBtn);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('quick-bundle-add-btn-prod-bundle-1')).toBeInTheDocument();
-    });
-
-    const addBtn = screen.getByTestId('quick-bundle-add-btn-prod-bundle-1');
-    fireEvent.click(addBtn);
-
-    expect(mockAddToCartMutate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        variantId: 'var-bundle-1',
-        quantity: 1,
-      }),
-      expect.anything(),
+    const shopNameLink = screen.getByText(
+      'Hợp tác xã Nông sản hữu cơ chế biến đặc sản vùng cao xã Tả Phìn Sa Pa',
     );
+    expect(shopNameLink).toBeInTheDocument();
+    expect(shopNameLink).toHaveClass('truncate');
+
+    const storefrontLink = screen.getByTestId('vendor-storefront-upsell-link-vendor-1');
+    expect(storefrontLink).toBeInTheDocument();
+    expect(storefrontLink).toHaveClass('shrink-0');
   });
 });
