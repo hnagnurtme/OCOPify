@@ -1527,9 +1527,9 @@ describe('CartFinancialCalculator', () => {
   });
 
   // --------------------------------------------------------------------------
-  // 9. SHIPPING UPSELL PROGRESS TESTS (US-4.1: Gom Đơn Cùng HTX Tối Ưu Cước)
+  // 9. SHIPPING UPSELL PROGRESS TESTS (US-4.1: Gom Đơn Cùng Shop Tối Ưu Cước)
   // --------------------------------------------------------------------------
-  describe('Shipping Upsell Progress (US-4.1: Gom Đơn Cùng HTX Tối Ưu Cước)', () => {
+  describe('Shipping Upsell Progress (US-4.1: Gom Đơn Cùng Shop Tối Ưu Cước)', () => {
     it('B1: tính đúng remainingMinor và progressPercent khi kiện hàng chưa đạt ngưỡng (155.000đ / 200.000đ)', () => {
       const item = createMockCartItem({
         vendorId: 'vendor-1',
@@ -1593,7 +1593,7 @@ describe('CartFinancialCalculator', () => {
       expect(upsellOver.discountRewardMinor).toBe(20000);
     });
 
-    it('B3: xử lý an toàn khi kiện hàng HTX không có sản phẩm nào được chọn (isSelected = false, subtotal = 0)', () => {
+    it('B3: xử lý an toàn khi kiện hàng của Shop không có sản phẩm nào được chọn (isSelected = false, subtotal = 0)', () => {
       const itemUnselected = createMockCartItem({
         vendorId: 'vendor-1',
         variantPriceMinor: 100000n,

@@ -248,10 +248,10 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     expect(progressEl).toBeInTheDocument();
     expect(progressEl).toHaveAttribute('aria-valuenow', '77');
 
-    // Nút Gom thêm hàng cùng HTX
+    // Nút Gom thêm hàng từ Shop
     const toggleBundleBtn = screen.getByTestId('toggle-vendor-quick-bundle-vendor-1');
     expect(toggleBundleBtn).toBeInTheDocument();
-    expect(toggleBundleBtn).toHaveTextContent(/Gom thêm hàng cùng HTX/i);
+    expect(toggleBundleBtn).toHaveTextContent(/Gom thêm hàng từ Shop/i);
   });
 
   it('F2: hiển thị trạng thái đã đạt điều kiện gom đơn (100%) khi đạt hoặc vượt ngưỡng', () => {
@@ -274,7 +274,7 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     expect(weightCapEl.textContent).toMatch(/Còn trống 400g/i);
   });
 
-  it('F4: bấm nút "Gom thêm hàng cùng HTX" mở khay gợi ý và hiển thị sản phẩm của HTX', async () => {
+  it('F4: bấm nút "Gom thêm hàng từ Shop" mở khay gợi ý và hiển thị sản phẩm của Shop', async () => {
     renderWithProviders(<CartVendorGroupCard group={mockUnqualifiedGroup} />);
 
     const toggleBundleBtn = screen.getByTestId('toggle-vendor-quick-bundle-vendor-1');
@@ -285,11 +285,11 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
       expect(screen.getByTestId('vendor-quick-bundle-drawer-vendor-1')).toBeInTheDocument();
     });
 
-    // Hiển thị sản phẩm gợi ý cùng HTX
+    // Hiển thị sản phẩm gợi ý cùng Shop
     expect(screen.getByText('Mật Ong Bạc Hà Mèo Vạc')).toBeInTheDocument();
     expect(screen.getByText('Trà Cổ Thụ Suối Giàng')).toBeInTheDocument();
 
-    // Có link tới trang Storefront của HTX
+    // Có link tới trang Storefront của Shop
     const storefrontLink = screen.getByTestId('vendor-storefront-upsell-link-vendor-1');
     expect(storefrontLink).toHaveAttribute('href', '/vendors/htx-suoi-giang');
   });

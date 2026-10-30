@@ -634,7 +634,7 @@ export class CartFinancialCalculator {
   }
 
   /**
-   * Tính toán tiến trình gom đơn cùng HTX để tối ưu cước vận chuyển (US-4.1)
+   * Tính toán tiến trình gom đơn cùng Shop để tối ưu cước vận chuyển (US-4.1)
    */
   public static evaluateShippingUpsell(params: {
     subOrderRawSubtotal: number;
