@@ -245,6 +245,9 @@ export function ScrollRestoration(): null {
 
     // B. PUSH Navigation (New page link/button clicked by user)
     if (navigationType === NavigationType.Push) {
+      if ((location.state as { preventScrollReset?: boolean } | null)?.preventScrollReset) {
+        return undefined;
+      }
       if (location.hash) {
         const id = location.hash.slice(1);
         const element = document.getElementById(id);
@@ -260,6 +263,9 @@ export function ScrollRestoration(): null {
     // C. REPLACE Navigation
     // If navigating to a completely different pathname via replace, scroll to top
     if (prevPathname !== currentPathname) {
+      if ((location.state as { preventScrollReset?: boolean } | null)?.preventScrollReset) {
+        return undefined;
+      }
       if (location.hash) {
         const id = location.hash.slice(1);
         const element = document.getElementById(id);
@@ -272,7 +278,7 @@ export function ScrollRestoration(): null {
     }
     // If only query params changed on the same pathname (e.g. tabs or filters), preserve scroll position
     return undefined;
-  }, [location.key, location.pathname, location.hash, navigationType]);
+  }, [location.key, location.pathname, location.hash, location.state, navigationType]);
 
   return null;
 }
