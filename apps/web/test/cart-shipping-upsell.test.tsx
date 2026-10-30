@@ -251,6 +251,7 @@ describe('Cart Shipping Upsell Progress (US-4.1 - TDD)', () => {
     expect(messageEl).toBeInTheDocument();
     expect(messageEl.textContent).toMatch(/Đã đủ điều kiện/i);
     expect(messageEl.textContent).toMatch(/20\.000/);
+    expect(messageEl.textContent).toMatch(/cửa hàng/i);
   });
 
   it('F3: link "Xem gian hàng" luôn nằm cố định bên phải với link chính xác tới trang Shop', () => {

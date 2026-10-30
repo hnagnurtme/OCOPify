@@ -24,7 +24,7 @@
   "vendor": {
     "viewMore": "Xem gian hàng",
     "shippingEstimate": "Phí vận chuyển ước tính:",
-    "voucherPlaceholder": "Chọn hoặc nhập mã ưu đãi Shop",
+    "voucherPlaceholder": "Chọn hoặc nhập mã ưu đãi cửa hàng",
     "apply": "Áp dụng",
     "applied": "Đã áp dụng mã",
     "changeVoucher": "Đổi mã",
@@ -33,15 +33,15 @@
     "appliedSuccess": "Đã áp dụng mã ưu đãi của {{vendorName}}",
     "applyError": "Mã giảm giá không hợp lệ hoặc chưa đạt đơn tối thiểu",
     "removedSuccess": "Đã gỡ bỏ mã giảm giá của {{vendorName}}",
-    "bundleMore": "Gom thêm hàng từ Shop",
+    "bundleMore": "Gom thêm hàng từ cửa hàng",
     "closeBundle": "Thu gọn gợi ý",
     "upsellMessage": "Mua thêm {{amount}} để được giảm {{discount}} tiền ship",
-    "upsellQualified": "Đã đủ điều kiện! Bạn được giảm {{discount}} tiền ship từ Shop này",
+    "upsellQualified": "Đã đủ điều kiện! Bạn được giảm {{discount}} tiền ship từ cửa hàng này",
     "freeWeightCapacity": "Còn trống {{weight}}g cùng nấc cước",
     "quickAdd": "Thêm vào giỏ",
     "adding": "Đang thêm...",
     "addedSuccess": "Đã thêm {{productName}} vào giỏ hàng!",
-    "noMoreProducts": "Hiện chưa có thêm sản phẩm khác của Shop này.",
+    "noMoreProducts": "Hiện chưa có thêm sản phẩm khác của cửa hàng này.",
     "viewStorefront": "Xem tất cả tại gian hàng"
   },
   "item": {
@@ -152,8 +152,8 @@
     "removedSuccess": "Đã gỡ mã ưu đãi toàn sàn"
   },
   "vendorVoucherModal": {
-    "title": "Mã Giảm Giá Shop",
-    "searchPlaceholder": "Nhập hoặc tìm kiếm mã của Shop...",
+    "title": "Mã Giảm Giá Cửa Hàng",
+    "searchPlaceholder": "Nhập hoặc tìm kiếm mã của cửa hàng...",
     "checking": "Đang kiểm tra...",
     "apply": "Áp dụng",
     "loading": "Đang tải danh sách ưu đãi của gian hàng...",
