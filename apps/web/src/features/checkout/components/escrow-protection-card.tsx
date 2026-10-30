@@ -1,4 +1,5 @@
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { formatVnd } from '@/features/home';
 
@@ -37,6 +38,15 @@ export function EscrowProtectionCard({ amountMinor }: EscrowProtectionCardProps)
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           <span>Sản phẩm OCOP nguồn gốc rõ ràng</span>
         </div>
+      </div>
+
+      <div className="border-t border-emerald-100/60 pt-2 text-right">
+        <Link
+          to="/policies/quality"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 transition-colors hover:text-emerald-950 hover:underline"
+        >
+          <span>Tìm hiểu chính sách bảo vệ thanh toán 72 giờ →</span>
+        </Link>
       </div>
     </div>
   );
