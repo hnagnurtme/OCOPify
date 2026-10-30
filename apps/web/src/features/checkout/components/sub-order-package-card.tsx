@@ -1,13 +1,15 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Check, CheckCircle2, CircleDot, Package, Star, Store } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { ORDER_DETAIL_QUERY_KEY } from '@/features/checkout/api/use-order-detail';
 import { ConfirmEscrowModal } from '@/features/checkout/components/confirm-escrow-modal';
 import { RefundRequestModal } from '@/features/checkout/components/refund-request-modal';
 import type { SubOrderPackage } from '@/features/checkout/types';
 import { formatVnd } from '@/features/home';
 import type { ProductReviewMediaItem } from '@/features/products';
-import { ProductReviewModal } from '@/features/profile';
+import { ProductReviewModal, USER_ORDERS_QUERY_KEY } from '@/features/profile';
 import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui';
 
@@ -33,6 +35,7 @@ export function SubOrderPackageCard({
   orderCode,
   orderStatus,
 }: SubOrderPackageCardProps) {
+  const queryClient = useQueryClient();
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [selectedProductToReview, setSelectedProductToReview] = useState<{
@@ -61,6 +64,7 @@ export function SubOrderPackageCard({
         return 3;
       case 'DELIVERED':
       case 'DISPUTED':
+      case 'RETURNED':
         return 4;
       case 'COMPLETED':
         return 5;
@@ -69,18 +73,22 @@ export function SubOrderPackageCard({
     }
   })();
 
+  const isRefunded = packageData.status === 'RETURNED' || packageData.escrowStatus === 'REFUNDED';
+
   const isDisputedOrFrozen =
     packageData.status === 'DISPUTED' || packageData.escrowStatus === 'FROZEN';
 
   const canReleaseEscrow =
     packageData.status === 'DELIVERED' &&
     packageData.escrowStatus !== 'RELEASED' &&
-    !isDisputedOrFrozen;
+    !isDisputedOrFrozen &&
+    !isRefunded;
 
   const canRequestRefund =
     packageData.status === 'DELIVERED' &&
     packageData.escrowStatus !== 'RELEASED' &&
-    !isDisputedOrFrozen;
+    !isDisputedOrFrozen &&
+    !isRefunded;
 
   const isEscrowReleased = packageData.escrowStatus === 'RELEASED';
 
@@ -312,15 +320,23 @@ export function SubOrderPackageCard({
         </div>
 
         <div className="flex items-center gap-2">
-          {isDisputedOrFrozen && (
+          {isRefunded ? (
+            <span
+              data-testid="refund-completed-badge"
+              className="rounded-surface border-success-border bg-success-light text-caption text-success inline-flex items-center gap-1.5 border px-3 py-1.5 font-bold"
+            >
+              <CheckCircle2 className="size-3.5" />
+              Đã hoàn tiền thành công
+            </span>
+          ) : isDisputedOrFrozen ? (
             <span
               data-testid="escrow-frozen-badge"
               className="rounded-surface border-warning-border bg-warning-light text-caption text-warning inline-flex items-center gap-1.5 border px-3 py-1.5 font-bold"
             >
               <AlertTriangle className="text-warning size-3.5" />
-              Đang khiếu nại - Quỹ Escrow đã đóng băng
+              Đang khiếu nại - Tiền hàng đã được tạm giữ an toàn
             </span>
-          )}
+          ) : null}
 
           {canRequestRefund && (
             <Button
@@ -382,6 +398,10 @@ export function SubOrderPackageCard({
         subOrderCode={packageData.subOrderCode}
         vendorName={packageData.vendorName}
         payableMinor={packageData.payableMinor}
+        onSuccess={() => {
+          void queryClient.invalidateQueries({ queryKey: ORDER_DETAIL_QUERY_KEY });
+          void queryClient.invalidateQueries({ queryKey: USER_ORDERS_QUERY_KEY });
+        }}
       />
 
       {/* Modal Đánh giá sản phẩm OCOP */}

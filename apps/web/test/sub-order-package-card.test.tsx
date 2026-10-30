@@ -174,7 +174,7 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
     // Click to open modal
     fireEvent.click(refundBtn);
     expect(screen.getByTestId('refund-request-modal-overlay')).toBeInTheDocument();
-    expect(screen.getByText('Bảo vệ Quỹ Escrow:')).toBeInTheDocument();
+    expect(screen.getByText('Đảm bảo an toàn thanh toán:')).toBeInTheDocument();
 
     // Fill details
     const descInput = screen.getByPlaceholderText(/Quả bưởi bị dập nát/i);
@@ -208,7 +208,9 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
     renderCard(<SubOrderPackageCard packageData={disputedPackage} totalPackages={3} />);
 
     expect(screen.getByTestId('escrow-frozen-badge')).toBeInTheDocument();
-    expect(screen.getByText(/Đang khiếu nại - Quỹ Escrow đã đóng băng/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Đang khiếu nại - Tiền hàng đã được tạm giữ an toàn/i),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('release-escrow-trigger-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('request-refund-trigger-btn')).not.toBeInTheDocument();
   });

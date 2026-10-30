@@ -24,7 +24,7 @@
       "hint_other": "{{count}} đơn đã ghi nhận trong kỳ"
     },
     "held": {
-      "label": "Chờ giải ngân escrow",
+      "label": "Chờ quyết toán đảm bảo",
       "hint": "Đã bán nhưng chưa tới lượt giải ngân"
     },
     "paidOut": {

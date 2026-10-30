@@ -2190,6 +2190,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user-profile/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đếm số lượng thông báo chưa đọc của người dùng */
+        get: operations["UserProfileController_getUnreadNotificationCount_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đánh dấu tất cả thông báo là đã đọc */
+        patch: operations["UserProfileController_markAllNotificationsRead_v1"];
+        trace?: never;
+    };
+    "/api/v1/user-profile/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đánh dấu một thông báo là đã đọc */
+        patch: operations["UserProfileController_markNotificationRead_v1"];
+        trace?: never;
+    };
     "/api/v1/vendor-applications": {
         parameters: {
             query?: never;
@@ -5127,55 +5178,71 @@ export interface components {
             isDefault: boolean;
             createdAt: string;
         };
-        UserVoucherItemDto: {
-            /** Format: uuid */
-            id: string;
-            code: string;
-            title: string;
-            description: string | null;
-            /** @enum {string} */
-            voucherType: "PLATFORM" | "VENDOR" | "FREESHIP";
-            vendorName: string | null;
-            vendorSlug: string | null;
-            /** @enum {string} */
-            discountType: "PERCENTAGE" | "FIXED_AMOUNT";
-            discountValue: number;
-            minOrderValueMinor: number;
-            maxDiscountMinor: number | null;
-            expiresAt: string;
-            isExpiringSoon: boolean;
-            badgeLabel: string | null;
-        };
-        UserOrderItemDto: {
-            id: string;
-            orderCode: string;
-            subOrderId?: string;
-            vendorId: string;
-            vendorName: string;
-            vendorSlug: string;
-            shippingCarrier: string;
-            /** @enum {string} */
-            status: "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED";
-            statusLabel: string;
-            items: {
+        UserVouchersPageResponseDto: {
+            data: {
+                /** Format: uuid */
                 id: string;
-                name: string;
-                variantName: string;
-                thumbnailUrl: string | null;
-                quantity: number;
-                priceMinor: number;
-                hasReviewed?: boolean;
-                userRating?: number;
-                userReviewContent?: string;
-                userReviewMedia?: {
-                    /** @enum {string} */
-                    type: "IMAGE" | "VIDEO";
-                    url: string;
-                    thumbnailUrl?: string;
-                }[];
+                code: string;
+                title: string;
+                description: string | null;
+                /** @enum {string} */
+                voucherType: "PLATFORM" | "VENDOR" | "FREESHIP";
+                vendorName: string | null;
+                vendorSlug: string | null;
+                /** @enum {string} */
+                discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+                discountValue: number;
+                minOrderValueMinor: number;
+                maxDiscountMinor: number | null;
+                expiresAt: string;
+                isExpiringSoon: boolean;
+                badgeLabel: string | null;
             }[];
-            totalPayableMinor: number;
-            createdAt: string;
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        UserOrdersPageResponseDto: {
+            data: {
+                id: string;
+                orderCode: string;
+                subOrderId?: string;
+                vendorId: string;
+                vendorName: string;
+                vendorSlug: string;
+                shippingCarrier: string;
+                /** @enum {string} */
+                status: "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "RETURN_REFUND";
+                statusLabel: string;
+                items: {
+                    id: string;
+                    name: string;
+                    variantName: string;
+                    thumbnailUrl: string | null;
+                    quantity: number;
+                    priceMinor: number;
+                    hasReviewed?: boolean;
+                    userRating?: number;
+                    userReviewContent?: string;
+                    userReviewMedia?: {
+                        /** @enum {string} */
+                        type: "IMAGE" | "VIDEO";
+                        url: string;
+                        thumbnailUrl?: string;
+                    }[];
+                }[];
+                totalPayableMinor: number;
+                createdAt: string;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
         };
         UserNotificationItemDto: {
             id: string;
@@ -5188,6 +5255,16 @@ export interface components {
             /** @enum {string} */
             actionType: "VIEW_ORDER" | "USE_VOUCHER" | "EXPLORE_VENDOR";
             actionLink: string;
+        };
+        UnreadNotificationCountResponseDto: {
+            unreadCount: number;
+        };
+        MarkAllNotificationsReadResponseDto: {
+            updatedCount: number;
+        };
+        MarkNotificationReadResponseDto: {
+            id: string;
+            isRead: boolean;
         };
         CreateVendorApplicationDto: {
             /** @enum {string} */
@@ -24101,6 +24178,8 @@ export interface operations {
     UserProfileController_getVouchers_v1: {
         parameters: {
             query?: {
+                limit?: number;
+                page?: number;
                 q?: string;
                 type?: "ALL" | "PLATFORM" | "VENDOR";
             };
@@ -24115,7 +24194,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserVoucherItemDto"][];
+                    "application/json": components["schemas"]["UserVouchersPageResponseDto"];
                 };
             };
         };
@@ -24123,8 +24202,10 @@ export interface operations {
     UserProfileController_getOrders_v1: {
         parameters: {
             query?: {
+                limit?: number;
+                page?: number;
                 q?: string;
-                status?: "ALL" | "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED";
+                status?: "ALL" | "PENDING_PAYMENT" | "PROCESSING" | "SHIPPING" | "DELIVERING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "RETURN_REFUND";
             };
             header?: never;
             path?: never;
@@ -24137,7 +24218,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOrderItemDto"][];
+                    "application/json": components["schemas"]["UserOrdersPageResponseDto"];
                 };
             };
         };
@@ -24159,6 +24240,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserNotificationItemDto"][];
+                };
+            };
+        };
+    };
+    UserProfileController_getUnreadNotificationCount_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadNotificationCountResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_markAllNotificationsRead_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkAllNotificationsReadResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_markNotificationRead_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkNotificationReadResponseDto"];
                 };
             };
         };

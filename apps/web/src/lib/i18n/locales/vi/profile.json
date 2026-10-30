@@ -127,7 +127,8 @@
       "shipping": "Vận chuyển",
       "delivering": "Đang giao",
       "completed": "Hoàn thành",
-      "cancelled": "Đã hủy"
+      "cancelled": "Đã hủy",
+      "returnRefund": "Trả hàng / Hoàn tiền"
     },
     "searchPlaceholder": "Tìm kiếm theo Tên Shop, ID đơn hàng hoặc Tên Sản phẩm",
     "viewShop": "Xem Shop",
@@ -148,6 +149,8 @@
     "viewDetail": "Xem chi tiết",
     "useNow": "Dùng ngay",
     "explore": "Khám phá",
+    "markAllAsRead": "Đánh dấu đã đọc tất cả",
+    "markAllSuccess": "Đã đánh dấu tất cả thông báo là đã đọc",
     "noNotifications": "Không có thông báo nào trong mục này."
   },
   "vouchers": {

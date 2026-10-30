@@ -8,6 +8,10 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { MockCarrierService } from '@/modules/logistics/index.js';
+import {
+  deriveOrderCodeFromSubOrderCode,
+  insertOrderLifecycleNotification,
+} from '@/modules/user-profile/index.js';
 
 import type { QueryVendorOrdersDto } from './dto/query-vendor-orders.dto.js';
 import type { HandoverSubOrderDto, ReviewVendorCancelDto } from './dto/vendor-order-action.dto.js';
@@ -184,6 +188,13 @@ export class VendorOrdersService {
 
       await this.recordStep(row.subOrder, from, to, 'Hợp tác xã bắt đầu đóng gói đơn hàng', tx);
 
+      await insertOrderLifecycleNotification(tx, {
+        userId: row.subOrder.buyerId,
+        orderCode: deriveOrderCodeFromSubOrderCode(row.subOrder.subOrderCode),
+        subOrderCode: row.subOrder.subOrderCode,
+        event: 'ORDER_PACKING',
+      });
+
       return this.readDetail(subOrderCode, vendorId, user, tx);
     });
   }
@@ -245,6 +256,14 @@ export class VendorOrdersService {
         `Hợp tác xã bàn giao kiện hàng ${shipment.trackingCode} cho đơn vị vận chuyển`,
         tx,
       );
+
+      await insertOrderLifecycleNotification(tx, {
+        userId: row.subOrder.buyerId,
+        orderCode: deriveOrderCodeFromSubOrderCode(row.subOrder.subOrderCode),
+        subOrderCode: row.subOrder.subOrderCode,
+        event: 'ORDER_SHIPPING',
+        trackingCode: shipment.trackingCode,
+      });
 
       return this.readDetail(subOrderCode, vendorId, user, tx);
     });

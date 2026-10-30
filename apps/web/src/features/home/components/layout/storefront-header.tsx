@@ -18,6 +18,7 @@ import { broadcastLogout, selectHasActiveVendor, useAuthStore } from '@/entities
 import { AUTH_ENDPOINTS } from '@/features/auth';
 import { useCartCount } from '@/features/cart';
 import { useCategories, useRegions } from '@/features/home/api';
+import { HeaderNotificationDropdown } from '@/features/home/components/layout/header-notification-dropdown';
 import { StorefrontSearchModal } from '@/features/home/components/search';
 import { useUserProfile } from '@/features/profile';
 import { useAbility } from '@/lib/auth';
@@ -307,6 +308,9 @@ export function StorefrontHeader() {
               </span>
             ) : null}
           </Link>
+
+          {/* Notification Bell with Unread Badge & Quick-View Dropdown */}
+          <HeaderNotificationDropdown />
 
           {isVendor ? (
             <Link
