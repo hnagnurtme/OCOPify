@@ -30,6 +30,16 @@ export interface CalculatedItemQuote {
   availabilityStatus: 'AVAILABLE' | 'OUT_OF_STOCK' | 'INSUFFICIENT_STOCK' | 'UNAVAILABLE';
 }
 
+export interface CalculatedShippingUpsell {
+  thresholdMinor: number;
+  currentSubtotalMinor: number;
+  remainingMinor: number;
+  discountRewardMinor: number;
+  progressPercent: number;
+  isQualified: boolean;
+  freeWeightCapacityGrams: number;
+}
+
 export interface CalculatedSubOrderQuote {
   rawSubtotalMinor: number;
   estimatedShippingFeeMinor: number;
@@ -46,6 +56,7 @@ export interface CalculatedSubOrderQuote {
   allocatedPlatformDiscountMinor: number;
   allocatedShippingDiscountMinor: number;
   subOrderPayableMinor: number;
+  shippingUpsell: CalculatedShippingUpsell;
 }
 
 export interface CalculatedVendorGroup {
@@ -91,6 +102,8 @@ export interface CalculatedCartResult {
 
 /* eslint-disable-next-line @typescript-eslint/no-extraneous-class */
 export class CartFinancialCalculator {
+  public static readonly BUNDLE_SHIPPING_THRESHOLD_MINOR = 200_000;
+  public static readonly BUNDLE_SHIPPING_REWARD_MINOR = 20_000;
   /**
    * Tính toán toàn diện báo giá Giỏ hàng:
    * 1. Nhóm sản phẩm theo HTX.
@@ -302,6 +315,11 @@ export class CartFinancialCalculator {
         hasPerishableItem: hasSelectedPerishableItem,
       });
 
+      const shippingUpsell = this.evaluateShippingUpsell({
+        subOrderRawSubtotal,
+        totalWeightGrams: subOrderTotalWeightGrams,
+      });
+
       vendorGroups.push({
         vendor: {
           id: group.vendorInfo.id,
@@ -322,6 +340,7 @@ export class CartFinancialCalculator {
           allocatedPlatformDiscountMinor: 0,
           allocatedShippingDiscountMinor: 0,
           subOrderPayableMinor: subOrderValueAfterVendorVoucher + estimatedShippingFee,
+          shippingUpsell,
         },
       });
     }
@@ -600,5 +619,46 @@ export class CartFinancialCalculator {
 
     const extraSteps = Math.ceil((weight - 1000) / 500);
     return baseRate + extraSteps * stepRate;
+  }
+
+  /**
+   * Tính dung lượng cân nặng còn trống (freeWeightCapacityGrams) trong nấc cước bưu chính hiện tại.
+   * - Bậc 1: <= 1.000g (nội tỉnh 18k, nội vùng 28k, liên vùng 38k)
+   * - Các bậc tiếp theo: mỗi 500g
+   */
+  public static calculateFreeWeightCapacity(totalWeightGrams: number): number {
+    if (totalWeightGrams <= 0) return 1000;
+    if (totalWeightGrams <= 1000) return 1000 - totalWeightGrams;
+    const excess = (totalWeightGrams - 1000) % 500;
+    return excess === 0 ? 0 : 500 - excess;
+  }
+
+  /**
+   * Tính toán tiến trình gom đơn cùng HTX để tối ưu cước vận chuyển (US-4.1)
+   */
+  public static evaluateShippingUpsell(params: {
+    subOrderRawSubtotal: number;
+    totalWeightGrams: number;
+  }): CalculatedShippingUpsell {
+    const thresholdMinor = this.BUNDLE_SHIPPING_THRESHOLD_MINOR;
+    const discountRewardMinor = this.BUNDLE_SHIPPING_REWARD_MINOR;
+    const currentSubtotalMinor = params.subOrderRawSubtotal;
+    const remainingMinor = Math.max(0, thresholdMinor - currentSubtotalMinor);
+    const progressPercent = Math.min(
+      100,
+      Math.floor((currentSubtotalMinor / thresholdMinor) * 100),
+    );
+    const isQualified = currentSubtotalMinor >= thresholdMinor;
+    const freeWeightCapacityGrams = this.calculateFreeWeightCapacity(params.totalWeightGrams);
+
+    return {
+      thresholdMinor,
+      currentSubtotalMinor,
+      remainingMinor,
+      discountRewardMinor,
+      progressPercent,
+      isQualified,
+      freeWeightCapacityGrams,
+    };
   }
 }

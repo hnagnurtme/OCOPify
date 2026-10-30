@@ -26,6 +26,16 @@ export const CartItemResponseSchema = z.object({
   availabilityStatus: z.enum(['AVAILABLE', 'OUT_OF_STOCK', 'INSUFFICIENT_STOCK', 'UNAVAILABLE']),
 });
 
+export const ShippingUpsellSchema = z.object({
+  thresholdMinor: z.number(),
+  currentSubtotalMinor: z.number(),
+  remainingMinor: z.number(),
+  discountRewardMinor: z.number(),
+  progressPercent: z.number().int().min(0).max(100),
+  isQualified: z.boolean(),
+  freeWeightCapacityGrams: z.number().int().min(0),
+});
+
 export const SubOrderQuoteSchema = z.object({
   rawSubtotalMinor: z.number(),
   estimatedShippingFeeMinor: z.number(),
@@ -44,6 +54,7 @@ export const SubOrderQuoteSchema = z.object({
   allocatedPlatformDiscountMinor: z.number(),
   allocatedShippingDiscountMinor: z.number(),
   subOrderPayableMinor: z.number(),
+  shippingUpsell: ShippingUpsellSchema,
 });
 
 export const CartVendorGroupSchema = z.object({

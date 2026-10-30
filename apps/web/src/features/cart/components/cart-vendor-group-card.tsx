@@ -1,4 +1,4 @@
-import { ArrowRight, Store, Tag, Truck, X } from 'lucide-react';
+import { ArrowRight, PackagePlus, Sparkles, Store, Tag, Truck, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { formatVnd } from '@/features/home';
 import { useToast } from '@/shared/ui';
 
 import { CartItemRow } from './cart-item-row';
+import { VendorQuickBundleDrawer } from './vendor-quick-bundle-drawer';
 import { VendorVoucherModal } from './vendor-voucher-modal';
 
 interface CartVendorGroupCardProps {
@@ -22,8 +23,10 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
   const applyVoucherMutation = useApplyVendorVoucher();
 
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
+  const [isQuickBundleOpen, setIsQuickBundleOpen] = useState(false);
 
   const quote = group.subOrderQuote;
+  const upsell = quote.shippingUpsell;
   const appliedVoucher = quote.appliedVendorVoucher;
 
   const handleToggleVendorItems = () => {
@@ -83,14 +86,28 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
           )}
         </div>
 
-        {/* Link: Gom thêm hàng cùng HTX */}
-        <Link
-          to={`/vendors/${group.vendor.slug}`}
-          className="text-label text-primary flex items-center gap-1 font-semibold hover:underline"
-        >
-          <span>{t('vendor.viewMore')}</span>
-          <ArrowRight className="size-3" />
-        </Link>
+        {/* Action Buttons: Bundle more & View shop */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            data-testid={`toggle-vendor-quick-bundle-${group.vendor.id}`}
+            onClick={() => {
+              setIsQuickBundleOpen((prev) => !prev);
+            }}
+            className="text-label text-primary hover:text-primary-hover flex items-center gap-1.5 font-semibold transition-colors"
+          >
+            <PackagePlus className="size-3.5" />
+            <span>{isQuickBundleOpen ? t('vendor.closeBundle') : t('vendor.bundleMore')}</span>
+          </button>
+
+          <Link
+            to={`/vendors/${group.vendor.slug}`}
+            className="text-caption text-muted-foreground hover:text-primary flex items-center gap-1 font-medium transition-colors hover:underline"
+          >
+            <span>{t('vendor.viewMore')}</span>
+            <ArrowRight className="size-3" />
+          </Link>
+        </div>
       </div>
 
       {/* 2. Items List */}
@@ -100,7 +117,65 @@ export function CartVendorGroupCard({ group }: CartVendorGroupCardProps) {
         ))}
       </div>
 
-      {/* 3. Vendor Footer: Shipping Estimation & Vendor Voucher */}
+      {/* 3. Cooperative Shipping Upsell Banner */}
+      <div
+        data-testid={`shipping-upsell-banner-${group.vendor.id}`}
+        className="mt-3.5 rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3 sm:p-3.5"
+      >
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 shrink-0 text-emerald-600" />
+            <span
+              data-testid={`shipping-upsell-message-${group.vendor.id}`}
+              className="text-xs font-medium text-emerald-900"
+            >
+              {upsell.isQualified
+                ? t('vendor.upsellQualified', {
+                    discount: formatVnd(upsell.discountRewardMinor),
+                  })
+                : t('vendor.upsellMessage', {
+                    amount: formatVnd(upsell.remainingMinor),
+                    discount: formatVnd(upsell.discountRewardMinor),
+                  })}
+            </span>
+          </div>
+
+          {upsell.freeWeightCapacityGrams > 0 && quote.totalWeightGrams > 0 && (
+            <span
+              data-testid={`shipping-upsell-weight-cap-${group.vendor.id}`}
+              className="inline-flex items-center rounded-md border border-emerald-300/60 bg-emerald-100/70 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
+            >
+              {t('vendor.freeWeightCapacity', {
+                weight: upsell.freeWeightCapacityGrams,
+              })}
+            </span>
+          )}
+        </div>
+
+        {/* Progress bar */}
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-emerald-200/60">
+          <div
+            role="progressbar"
+            data-testid={`shipping-upsell-progress-${group.vendor.id}`}
+            aria-valuenow={upsell.progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+            style={{ width: `${String(Math.min(100, Math.max(0, upsell.progressPercent)))}%` }}
+          />
+        </div>
+      </div>
+
+      {/* 4. Quick Bundle Drawer (Accordion) */}
+      <VendorQuickBundleDrawer
+        isOpen={isQuickBundleOpen}
+        vendorId={group.vendor.id}
+        vendorSlug={group.vendor.slug}
+        vendorName={group.vendor.name}
+        existingProductIds={group.items.map((i) => i.productId)}
+      />
+
+      {/* 5. Vendor Footer: Shipping Estimation & Vendor Voucher */}
       <div className="rounded-overlay bg-background mt-3.5 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Estimated shipping fee */}
         <div className="text-label text-muted-foreground flex items-center gap-2">

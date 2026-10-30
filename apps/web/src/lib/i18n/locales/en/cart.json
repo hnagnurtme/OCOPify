@@ -32,7 +32,17 @@
     "freeShip": "Free",
     "appliedSuccess": "Applied voucher for {{vendorName}}",
     "applyError": "Invalid voucher or order minimum not met",
-    "removedSuccess": "Removed voucher for {{vendorName}}"
+    "removedSuccess": "Removed voucher for {{vendorName}}",
+    "bundleMore": "Bundle more from this Cooperative",
+    "closeBundle": "Collapse suggestions",
+    "upsellMessage": "Buy {{amount}} more from this Cooperative to save {{discount}} on shipping",
+    "upsellQualified": "Qualified for bundling! You save {{discount}} on shipping from this Cooperative",
+    "freeWeightCapacity": "{{weight}}g capacity remaining in current shipping tier",
+    "quickAdd": "Add to cart",
+    "adding": "Adding...",
+    "addedSuccess": "Added {{productName}} to cart!",
+    "noMoreProducts": "No other products available from this Cooperative.",
+    "viewStorefront": "View all at storefront"
   },
   "item": {
     "originalPriceLabel": "Vendor price",

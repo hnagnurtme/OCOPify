@@ -32,7 +32,17 @@
     "freeShip": "Miễn phí",
     "appliedSuccess": "Đã áp dụng mã ưu đãi của {{vendorName}}",
     "applyError": "Mã giảm giá không hợp lệ hoặc chưa đạt đơn tối thiểu",
-    "removedSuccess": "Đã gỡ bỏ mã giảm giá của {{vendorName}}"
+    "removedSuccess": "Đã gỡ bỏ mã giảm giá của {{vendorName}}",
+    "bundleMore": "Gom thêm hàng cùng HTX",
+    "closeBundle": "Thu gọn gợi ý",
+    "upsellMessage": "Mua thêm {{amount}} từ HTX này để giảm {{discount}} tiền ship",
+    "upsellQualified": "Đã đủ điều kiện gom đơn! Bạn được giảm {{discount}} tiền ship từ HTX này",
+    "freeWeightCapacity": "Còn trống {{weight}}g cùng nấc cước",
+    "quickAdd": "Thêm vào giỏ",
+    "adding": "Đang thêm...",
+    "addedSuccess": "Đã thêm {{productName}} vào giỏ hàng!",
+    "noMoreProducts": "Hiện chưa có thêm sản phẩm khác của HTX này.",
+    "viewStorefront": "Xem tất cả tại gian hàng"
   },
   "item": {
     "originalPriceLabel": "Giá niêm yết",
