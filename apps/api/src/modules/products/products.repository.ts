@@ -20,8 +20,13 @@ import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { productCertifications } from '@/core/database/schema/product-certifications.js';
 import { productImages } from '@/core/database/schema/product-images.js';
 import { productVariants } from '@/core/database/schema/product-variants.js';
-import { products } from '@/core/database/schema/products.js';
+import { products, type ProductRejectionReasonCode } from '@/core/database/schema/products.js';
 import { provinces } from '@/core/database/schema/provinces.js';
+import {
+  userNotifications,
+  type NewUserNotification,
+} from '@/core/database/schema/user-notifications.js';
+import { vendorMemberships } from '@/core/database/schema/vendor-memberships.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 
@@ -197,6 +202,14 @@ const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
   stockQuantity: AVAILABLE_STOCK_SQL,
   priceMinor: MIN_PRICE_SQL,
 };
+
+/** The four rejection columns, all back to `NULL` (Q37, migration 0033). */
+const CLEARED_REJECTION = {
+  rejectionReasonCodes: null,
+  rejectionNote: null,
+  rejectedAt: null,
+  rejectedByUserId: null,
+} as const;
 
 @Injectable()
 export class ProductsRepository {
@@ -475,9 +488,89 @@ export class ProductsRepository {
       .set({
         status,
         publishedAt,
+        // Publishing settles any earlier refusal (Q37): a product on sale
+        // must not keep telling its shop why it was turned down.
+        ...(status === 'PUBLISHED' && CLEARED_REJECTION),
         updatedAt: new Date(),
       })
       .where(eq(products.id, id));
+  }
+
+  /**
+   * Từ chối: `PENDING_REVIEW` → `DRAFT`, keeping the reasons (Q37).
+   *
+   * The status predicate is in the `WHERE`, not only in the service, so two
+   * reviewers racing on the same row cannot both reject it: the loser updates
+   * nothing and gets `null`. The four columns move together, which is what
+   * `ck_products_rejection_consistency` requires.
+   */
+  async rejectProduct(
+    id: string,
+    input: {
+      reasonCodes: ProductRejectionReasonCode[];
+      note: string | null;
+      rejectedAt: Date;
+      rejectedByUserId: string;
+    },
+    tx: Tx,
+  ): Promise<ProductEntity | null> {
+    const [updated] = await tx
+      .update(products)
+      .set({
+        status: 'DRAFT',
+        publishedAt: null,
+        rejectionReasonCodes: input.reasonCodes,
+        rejectionNote: input.note,
+        rejectedAt: input.rejectedAt,
+        rejectedByUserId: input.rejectedByUserId,
+        updatedAt: input.rejectedAt,
+      })
+      .where(
+        and(eq(products.id, id), eq(products.status, 'PENDING_REVIEW'), isNull(products.deletedAt)),
+      )
+      .returning();
+    return updated ?? null;
+  }
+
+  /** Nhật ký kiểm toán của một lần từ chối, kèm lý do để tra lại sau */
+  async auditRejection(actorId: string, product: ProductEntity, tx: Tx): Promise<void> {
+    await tx.insert(auditLogs).values({
+      actorId,
+      vendorId: product.vendorId,
+      action: 'PRODUCT_REJECTED',
+      resourceType: 'Product',
+      resourceId: product.id,
+      beforeState: { status: 'PENDING_REVIEW' },
+      afterState: {
+        status: product.status,
+        reasonCodes: product.rejectionReasonCodes,
+        note: product.rejectionNote,
+      },
+    });
+  }
+
+  /**
+   * The people a shop-level notice goes to: active `OWNER` and `ADMIN`
+   * members. `STAFF` is left out on purpose — a refusal is a decision about
+   * the catalogue, which staff do not own.
+   */
+  async findVendorManagerUserIds(vendorId: string, tx: Tx): Promise<string[]> {
+    const rows = await tx
+      .select({ userId: vendorMemberships.userId })
+      .from(vendorMemberships)
+      .where(
+        and(
+          eq(vendorMemberships.vendorId, vendorId),
+          inArray(vendorMemberships.role, ['OWNER', 'ADMIN']),
+          eq(vendorMemberships.status, 'ACTIVE'),
+        ),
+      );
+    return rows.map((row) => row.userId);
+  }
+
+  async insertNotifications(rows: NewUserNotification[], tx: Tx): Promise<void> {
+    if (rows.length === 0) return;
+    await tx.insert(userNotifications).values(rows);
   }
 
   /** Tạo biến thể mới cho sản phẩm */
@@ -973,7 +1066,10 @@ export class ProductsRepository {
   async submitProductForReview(id: string, tx: Tx): Promise<ProductEntity | null> {
     const [updated] = await tx
       .update(products)
-      .set({ status: 'PENDING_REVIEW', updatedAt: new Date() })
+      // The refusal is wiped in the same statement: the trigger allows a
+      // vendor to clear the four rejection columns only together with
+      // `DRAFT -> PENDING_REVIEW` (migration 0033).
+      .set({ status: 'PENDING_REVIEW', ...CLEARED_REJECTION, updatedAt: new Date() })
       .where(and(eq(products.id, id), eq(products.status, 'DRAFT'), isNull(products.deletedAt)))
       .returning();
     return updated ?? null;

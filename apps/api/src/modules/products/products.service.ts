@@ -18,6 +18,7 @@ import {
   type CreateProductVariantDto,
   type QueryAdminProductsDto,
   type QueryProductsDto,
+  type RejectProductDto,
   type UpdateProductCertificationDto,
   type UpdateProductImagesDto,
   type UpdateProductVariantDto,
@@ -26,11 +27,13 @@ import {
 import {
   ProductNotFoundError,
   ProductSlugConflictError,
+  ProductStatusTransitionError,
   ProductVariantNotFoundError,
 } from './errors/product.errors.js';
 import { ProductCertificationService } from './product-certification.service.js';
 import { readProductDetail } from './product-detail.reader.js';
 import { ProductPublicationService } from './product-publication.service.js';
+import { buildProductRejectionNotification } from './product-rejection.js';
 import {
   toAdminProductSummary,
   toProductCard,
@@ -541,6 +544,73 @@ export class ProductsService {
     return this.runAsAdminThenInvalidate(userId, async (tx) => {
       await this.publicationService.unpublishProduct(productId, tx);
       await this.repo.auditMutation(userId, productId, 'PRODUCT_UNPUBLISHED', tx);
+      return this.readAdminDetail(productId, tx);
+    });
+  }
+
+  /**
+   * Admin từ chối sản phẩm đang chờ duyệt (Q37): `PENDING_REVIEW` → `DRAFT`,
+   * keeping the reasons for the shop to read, and one in-app notice to each
+   * active `OWNER`/`ADMIN` member of the shop.
+   *
+   * Only from `PENDING_REVIEW`: rejecting a draft would stamp a refusal on
+   * something nobody submitted, and rejecting a product on sale is
+   * `DELETE …/publication`, a different act with a different dialog. Any other
+   * status is a 409 naming the current one.
+   *
+   * The notices are written inside the same transaction as the refusal, so a
+   * shop never receives a notice about a rejection that rolled back.
+   */
+  async rejectProduct(
+    productId: string,
+    dto: RejectProductDto,
+    userId: string,
+  ): Promise<AdminProductDetail> {
+    return this.runAsAdminThenInvalidate(userId, async (tx) => {
+      await this.repo.lockProduct(productId, tx);
+      const current = await this.repo.findById(productId, tx);
+      if (current?.deletedAt !== null) throw new ProductNotFoundError(productId);
+
+      if (current.status !== 'PENDING_REVIEW') {
+        throw new ProductStatusTransitionError(
+          current.status,
+          'DRAFT',
+          'Chỉ từ chối được sản phẩm đang chờ duyệt.',
+        );
+      }
+
+      const note = dto.note === undefined || dto.note === '' ? null : dto.note;
+      const rejected = await this.repo.rejectProduct(
+        productId,
+        {
+          reasonCodes: [...new Set(dto.reasonCodes)],
+          note,
+          rejectedAt: new Date(),
+          rejectedByUserId: userId,
+        },
+        tx,
+      );
+      if (!rejected?.rejectedAt || !rejected.rejectionReasonCodes) {
+        throw new ProductNotFoundError(productId);
+      }
+
+      await this.repo.auditRejection(userId, rejected, tx);
+
+      const { rejectedAt, rejectionReasonCodes } = rejected;
+      const recipients = await this.repo.findVendorManagerUserIds(rejected.vendorId, tx);
+      await this.repo.insertNotifications(
+        recipients.map((recipientId) =>
+          buildProductRejectionNotification({
+            userId: recipientId,
+            productId,
+            productName: rejected.name,
+            reasonCodes: rejectionReasonCodes,
+            rejectedAt,
+          }),
+        ),
+        tx,
+      );
+
       return this.readAdminDetail(productId, tx);
     });
   }

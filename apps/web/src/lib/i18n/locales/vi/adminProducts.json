@@ -153,17 +153,16 @@
     "title": "Từ chối sản phẩm",
     "reasonsLegend": "Lý do từ chối đăng bán",
     "reasons": {
-      "FRESH_OR_COLD_CHAIN": "Sản phẩm là thực phẩm tươi sống/chuỗi lạnh — không đúng MVP",
+      "PERISHABLE_NOT_MVP": "Sản phẩm là thực phẩm tươi sống/chuỗi lạnh — không đúng MVP",
       "PACKAGING_NOT_FIXED": "Quy cách đóng gói biến động, không cố định",
       "MISSING_DIMENSIONS": "Thiếu thông tin kích thước đóng gói (DxRxC)",
-      "OCOP_CERTIFICATE_INVALID": "Chứng nhận OCOP đã hết hạn hoặc không hợp lệ",
+      "CERTIFICATION_INVALID": "Chứng nhận OCOP đã hết hạn hoặc không hợp lệ",
       "IMAGES_UNCLEAR": "Hình ảnh sản phẩm không rõ ràng hoặc không đúng thực tế",
       "DESCRIPTION_VIOLATION": "Mô tả sản phẩm vi phạm quy định nội dung"
     },
     "reasonsRequired": "Chọn ít nhất một lý do từ chối.",
     "noteLabel": "Ghi chú bổ sung cho HTX (tùy chọn)",
     "notePlaceholder": "Nhập chi tiết hướng dẫn sửa đổi thông tin để HTX cập nhật lại sản phẩm đúng yêu cầu...",
-    "notDelivered": "Sản phẩm sẽ trở về bản nháp. Lý do và ghi chú chưa được lưu hay gửi cho HTX — tính năng này đang chờ chốt.",
     "confirm": "Xác nhận Từ chối"
   }
 }

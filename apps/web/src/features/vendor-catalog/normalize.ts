@@ -1,12 +1,15 @@
 import type { components } from '@repo/api-contract';
 
-import type {
-  VendorProductCertification,
-  VendorProductDetail,
-  VendorProductImage,
-  VendorProductSummary,
-  VendorProductThumbnail,
-  VendorProductVariant,
+import {
+  PRODUCT_REJECTION_REASON_CODES,
+  type ProductRejection,
+  type ProductRejectionReasonCode,
+  type VendorProductCertification,
+  type VendorProductDetail,
+  type VendorProductImage,
+  type VendorProductSummary,
+  type VendorProductThumbnail,
+  type VendorProductVariant,
 } from './types';
 
 /*
@@ -114,6 +117,33 @@ function toThumbnail(value: unknown): VendorProductThumbnail | null {
   };
 }
 
+function toRejectionCode(value: unknown): ProductRejectionReasonCode | null {
+  return PRODUCT_REJECTION_REASON_CODES.find((code) => code === value) ?? null;
+}
+
+/**
+ * `null` unless the payload carries a date and at least one code this build
+ * knows. A code added on the server before the frontend learns it is dropped
+ * rather than printed raw; a refusal left with no known code is not shown as
+ * an empty list of reasons.
+ */
+export function toRejection(value: unknown): ProductRejection | null {
+  if (!isRecord(value)) return null;
+
+  const rejectedAt = text(value['rejectedAt']);
+  const rawCodes = value['reasonCodes'];
+  if (rejectedAt === null || !Array.isArray(rawCodes)) return null;
+
+  const reasonCodes: ProductRejectionReasonCode[] = [];
+  for (const entry of rawCodes) {
+    const code = toRejectionCode(entry);
+    if (code !== null && !reasonCodes.includes(code)) reasonCodes.push(code);
+  }
+  if (reasonCodes.length === 0) return null;
+
+  return { reasonCodes, note: text(value['note']), rejectedAt };
+}
+
 export function toVendorProductSummary(raw: RawSummary): VendorProductSummary {
   return {
     id: raw.id,
@@ -133,6 +163,7 @@ export function toVendorProductSummary(raw: RawSummary): VendorProductSummary {
     publishedAt: text(raw.publishedAt),
     defaultVariant: toVariant(raw.defaultVariant),
     primaryImage: toThumbnail(raw.primaryImage),
+    rejection: toRejection(raw.rejection),
   };
 }
 
@@ -151,5 +182,6 @@ export function toVendorProductDetail(raw: RawDetail): VendorProductDetail {
     variants,
     images: raw.images.map(toImage),
     certifications: raw.certifications.map(toCertification),
+    rejection: toRejection(raw.rejection),
   };
 }

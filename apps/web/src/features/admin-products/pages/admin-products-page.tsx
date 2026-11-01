@@ -6,6 +6,7 @@ import type { ProductStatus } from '@repo/shared-types';
 
 import {
   usePublishProduct,
+  useRejectProduct,
   useUnpublishProduct,
 } from '@/features/admin-products/api/use-admin-product-mutations';
 import { useAdminProducts } from '@/features/admin-products/api/use-admin-products';
@@ -18,7 +19,9 @@ import {
   type AdminProductQuery,
   type AdminProductSortField,
   type AdminProductSummary,
+  type RejectProductBody,
 } from '@/features/admin-products/types';
+import type { ApiError } from '@/lib/http/client';
 import {
   Alert,
   Button,
@@ -109,6 +112,7 @@ export function AdminProductsPage() {
   const products = useAdminProducts(query);
   const publish = usePublishProduct();
   const unpublish = useUnpublishProduct();
+  const reject = useRejectProduct();
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   /**
@@ -153,44 +157,48 @@ export function AdminProductsPage() {
     setPendingAction({ row, kind });
   }
 
-  /**
-   * One path for the three moves. `reject` and `unpublish` are the same
-   * request — `DELETE …/publication`, back to `DRAFT` — and differ only in the
-   * dialog that asked and the toast that answers. The reasons the rejection
-   * dialog collects are not part of that request (TODO(Q37)).
-   */
+  /** Both outcomes of a move, shared by the three of them. */
+  function settle(name: string, successMessage: string) {
+    return {
+      onSuccess: () => {
+        setPendingAction(null);
+        showToast({ type: 'success', message: successMessage });
+      },
+      onError: (error: ApiError) => {
+        setPendingAction(null);
+        // `ApiError.message` is the problem document's `detail`.
+        setRefusal({ name, detail: error.message });
+        // Announced by `role="alert"`, and scrolled to as well: on a phone
+        // the band can be above the fold the reviewer is looking at.
+        requestAnimationFrame(() => {
+          refusalRef.current?.scrollIntoView({ block: 'center' });
+          refusalRef.current?.focus();
+        });
+      },
+    };
+  }
+
+  /** `publish` and `unpublish` take no body: the dialog only confirms. */
   function onConfirm() {
     if (pendingAction === null) return;
     const { row, kind } = pendingAction;
     const { id, name } = row;
-    const mutation = kind === 'publish' ? publish : unpublish;
-    const successMessage =
-      kind === 'publish'
-        ? t('toast.published')
-        : kind === 'reject'
-          ? t('toast.rejected')
-          : t('toast.unpublished');
+    if (kind === 'publish') {
+      publish.mutate({ id }, settle(name, t('toast.published')));
+    } else {
+      unpublish.mutate({ id }, settle(name, t('toast.unpublished')));
+    }
+  }
 
-    mutation.mutate(
-      { id },
-      {
-        onSuccess: () => {
-          setPendingAction(null);
-          showToast({ type: 'success', message: successMessage });
-        },
-        onError: (error) => {
-          setPendingAction(null);
-          // `ApiError.message` is the problem document's `detail`.
-          setRefusal({ name, detail: error.message });
-          // Announced by `role="alert"`, and scrolled to as well: on a phone
-          // the band can be above the fold the reviewer is looking at.
-          requestAnimationFrame(() => {
-            refusalRef.current?.scrollIntoView({ block: 'center' });
-            refusalRef.current?.focus();
-          });
-        },
-      },
-    );
+  /**
+   * `reject` sends what the dialog collected to `POST …/rejection`: the
+   * product goes back to `DRAFT` and the cooperative reads the reasons on its
+   * own product page (Q37).
+   */
+  function onConfirmReject(body: RejectProductBody) {
+    if (pendingAction === null) return;
+    const { id, name } = pendingAction.row;
+    reject.mutate({ id, body }, settle(name, t('toast.rejected')));
   }
 
   const linkTo = (patch: Record<string, string | undefined>): string => {
@@ -202,7 +210,7 @@ export function AdminProductsPage() {
     return `?${next.toString()}`;
   };
 
-  const isActionPending = publish.isPending || unpublish.isPending;
+  const isActionPending = publish.isPending || unpublish.isPending || reject.isPending;
 
   const columns = buildAdminProductColumns({
     t,
@@ -362,7 +370,7 @@ export function AdminProductsPage() {
           onCancel={() => {
             setPendingAction(null);
           }}
-          onConfirm={onConfirm}
+          onConfirm={onConfirmReject}
         />
       ) : null}
 

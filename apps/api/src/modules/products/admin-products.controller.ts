@@ -25,6 +25,7 @@ import {
   CreateProductDto,
   CreateProductVariantDto,
   QueryAdminProductsDto,
+  RejectProductDto,
   UpdateProductCertificationDto,
   UpdateProductImagesDto,
   UpdateProductVariantDto,
@@ -41,6 +42,7 @@ import {
   ApiGetAdminProductById,
   ApiGetAdminProducts,
   ApiPublishProduct,
+  ApiRejectProduct,
   ApiRevokeProductCertification,
   ApiUnpublishProduct,
   ApiUpdateProduct,
@@ -229,6 +231,20 @@ export class AdminProductsController {
     @CurrentUser() user: AuthContext,
   ): Promise<AdminProductDetail> {
     const data = await this.service.publishProduct(id, user.id);
+    return data;
+  }
+
+  @Post('admin/products/:id/rejection')
+  @HttpCode(HttpStatus.OK)
+  @ApiRejectProduct()
+  @ApiBody({ type: RejectProductDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async rejectProduct(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthContext,
+    @Body() dto: RejectProductDto,
+  ): Promise<AdminProductDetail> {
+    const data = await this.service.rejectProduct(id, dto, user.id);
     return data;
   }
 

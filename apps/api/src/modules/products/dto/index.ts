@@ -6,6 +6,7 @@ export * from './query-products.dto.js';
 export * from './query-vendor-certifications.dto.js';
 export * from './query-vendor-reviews.dto.js';
 export * from './query-vendor-products.dto.js';
+export * from './reject-product.dto.js';
 export * from './update-product-certification.dto.js';
 export * from './update-product-images.dto.js';
 export * from './update-product-variant.dto.js';

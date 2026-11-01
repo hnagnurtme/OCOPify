@@ -1738,6 +1738,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/products/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin từ chối sản phẩm đang chờ duyệt (PENDING_REVIEW → DRAFT)
+         * @description Lưu mã lý do (ít nhất một trong sáu) và ghi chú tuỳ chọn để gian hàng đọc, ghi audit `PRODUCT_REJECTED` và gửi một thông báo trong ứng dụng cho thành viên OWNER/ADMIN của gian hàng. 409 khi sản phẩm không ở trạng thái PENDING_REVIEW. Gian hàng gửi duyệt lại thì lý do bị xoá (Q37).
+         */
+        post: operations["AdminProductsController_rejectProduct_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendor/products": {
         parameters: {
             query?: never;
@@ -4993,6 +5013,11 @@ export interface components {
                     verifiedAt: string | unknown;
                     createdAt: string;
                 }[];
+                rejection: {
+                    reasonCodes: ("PERISHABLE_NOT_MVP" | "PACKAGING_NOT_FIXED" | "MISSING_DIMENSIONS" | "CERTIFICATION_INVALID" | "IMAGES_UNCLEAR" | "DESCRIPTION_VIOLATION")[];
+                    note: string | unknown;
+                    rejectedAt: string;
+                } | unknown;
                 createdAt: string;
                 updatedAt: string;
             };
@@ -5077,6 +5102,10 @@ export interface components {
             certificateNumber?: string;
             issuingAuthority?: string;
         };
+        RejectProductDto: {
+            reasonCodes: ("PERISHABLE_NOT_MVP" | "PACKAGING_NOT_FIXED" | "MISSING_DIMENSIONS" | "CERTIFICATION_INVALID" | "IMAGES_UNCLEAR" | "DESCRIPTION_VIOLATION")[];
+            note?: string;
+        };
         VendorProductSummaryPageResponseDto: {
             data: {
                 id: string;
@@ -5117,6 +5146,11 @@ export interface components {
                     height: number | unknown;
                 } | unknown;
                 publishedAt: string | unknown;
+                rejection: {
+                    reasonCodes: ("PERISHABLE_NOT_MVP" | "PACKAGING_NOT_FIXED" | "MISSING_DIMENSIONS" | "CERTIFICATION_INVALID" | "IMAGES_UNCLEAR" | "DESCRIPTION_VIOLATION")[];
+                    note: string | unknown;
+                    rejectedAt: string;
+                } | unknown;
                 createdAt: string;
                 updatedAt: string;
             }[];
@@ -19667,6 +19701,200 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Rút về bản thảo thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProductDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminProductsController_rejectProduct_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectProductDto"];
+            };
+        };
+        responses: {
+            /** @description Đã từ chối, sản phẩm về bản nháp */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -153,17 +153,16 @@
     "title": "Reject product",
     "reasonsLegend": "Reasons for rejecting the listing",
     "reasons": {
-      "FRESH_OR_COLD_CHAIN": "Fresh or cold-chain food — outside the MVP",
+      "PERISHABLE_NOT_MVP": "Fresh or cold-chain food — outside the MVP",
       "PACKAGING_NOT_FIXED": "Packaging varies and is not fixed",
       "MISSING_DIMENSIONS": "Packaging dimensions (LxWxH) are missing",
-      "OCOP_CERTIFICATE_INVALID": "The OCOP certificate has expired or is invalid",
+      "CERTIFICATION_INVALID": "The OCOP certificate has expired or is invalid",
       "IMAGES_UNCLEAR": "Product images are unclear or misleading",
       "DESCRIPTION_VIOLATION": "The product description breaks content rules"
     },
     "reasonsRequired": "Pick at least one reason.",
     "noteLabel": "Extra note for the cooperative (optional)",
     "notePlaceholder": "Describe what the cooperative should change so the product meets the requirements...",
-    "notDelivered": "The product goes back to draft. The reasons and note are not saved or sent to the cooperative yet — this is awaiting a decision.",
     "confirm": "Confirm rejection"
   }
 }

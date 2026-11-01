@@ -409,6 +409,34 @@ export function ApiUnpublishProduct(): MethodDecorator {
   );
 }
 
+export function ApiRejectProduct(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.FORBIDDEN,
+      HttpStatus.NOT_FOUND,
+      HttpStatus.CONFLICT,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Admin từ chối sản phẩm đang chờ duyệt (PENDING_REVIEW → DRAFT)',
+      description:
+        'Lưu mã lý do (ít nhất một trong sáu) và ghi chú tuỳ chọn để gian hàng đọc, ghi audit ' +
+        '`PRODUCT_REJECTED` và gửi một thông báo trong ứng dụng cho thành viên OWNER/ADMIN của ' +
+        'gian hàng. 409 khi sản phẩm không ở trạng thái PENDING_REVIEW. Gian hàng gửi duyệt lại ' +
+        'thì lý do bị xoá (Q37).',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Đã từ chối, sản phẩm về bản nháp',
+    }),
+  );
+}
+
 export function ApiGetProductReviews(): MethodDecorator {
   return applyDecorators(
     ApiProblemResponses(

@@ -26,6 +26,7 @@ import type {
   AdminProductSummarySchema,
   VendorProductCertificationSchema,
   VendorProductSummarySchema,
+  ProductRejectionSchema,
 } from './products.response.js';
 
 export type ProductEntity = typeof products.$inferSelect;
@@ -61,6 +62,22 @@ export type AdminProductImage = z.infer<typeof AdminProductImageSchema>;
 export type AdminProductCertification = z.infer<typeof AdminProductCertificationSchema>;
 
 export type AdminProductDetail = z.infer<typeof AdminProductDetailSchema>;
+
+export type ProductRejection = z.infer<typeof ProductRejectionSchema>;
+
+/**
+ * The refusal as the wire carries it. `ck_products_rejection_consistency`
+ * keeps the codes and the date set together, so either both are present or
+ * the product carries no refusal.
+ */
+export function toProductRejection(product: ProductEntity): ProductRejection {
+  if (product.rejectionReasonCodes === null || product.rejectedAt === null) return null;
+  return {
+    reasonCodes: product.rejectionReasonCodes,
+    note: product.rejectionNote,
+    rejectedAt: product.rejectedAt.toISOString(),
+  };
+}
 
 export interface PublicProductRow {
   product: ProductEntity;
@@ -344,6 +361,7 @@ export function toAdminProductDetail(
       verifiedAt: c.verifiedAt?.toISOString() ?? null,
       createdAt: c.createdAt.toISOString(),
     })),
+    rejection: toProductRejection(product),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   };
@@ -419,6 +437,7 @@ export function toVendorProductSummary(
     defaultVariant: variant ? toAdminProductVariant(variant) : null,
     primaryImage,
     publishedAt: row.product.publishedAt?.toISOString() ?? null,
+    rejection: toProductRejection(row.product),
     createdAt: row.product.createdAt.toISOString(),
     updatedAt: row.product.updatedAt.toISOString(),
   };
