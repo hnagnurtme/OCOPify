@@ -108,7 +108,12 @@ export type {
 } from './product-interactions.js';
 
 export { productReviews } from './product-reviews.js';
-export type { ProductReview, NewProductReview, ReviewMediaItem } from './product-reviews.js';
+export type {
+  ProductReview,
+  NewProductReview,
+  ProductReviewStatus,
+  ReviewMediaItem,
+} from './product-reviews.js';
 
 export { vendorVouchers } from './vendor-vouchers.js';
 export type { NewVendorVoucher, VendorVoucher, VoucherDiscountType } from './vendor-vouchers.js';
