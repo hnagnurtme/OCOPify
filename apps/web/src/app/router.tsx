@@ -134,6 +134,12 @@ const AdminVendorCertificationsPage = lazy(() =>
   })),
 );
 
+const AdminDashboardPage = lazy(() =>
+  import('@/features/admin-dashboard').then((module) => ({
+    default: module.AdminDashboardPage,
+  })),
+);
+
 const AdminProductsPage = lazy(() =>
   import('@/features/admin-products').then((module) => ({
     default: module.AdminProductsPage,
@@ -346,7 +352,7 @@ export function AppRouter() {
             <Route path="/admin/products" element={<AdminProductsPage />} />
             {/* Wave six: the Figma admin surface (plan/09, DR-0041). Registered
                 first, filled in by one lane per page. */}
-            <Route path="/admin" element={<UnderConstruction />} />
+            <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/admin/operations" element={<UnderConstruction />} />
             <Route path="/admin/operations/certifications" element={<UnderConstruction />} />
             <Route path="/admin/promotions" element={<UnderConstruction />} />

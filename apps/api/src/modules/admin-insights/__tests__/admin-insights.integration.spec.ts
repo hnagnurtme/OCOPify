@@ -442,14 +442,43 @@ describe('admin dashboard SQL', () => {
   it('buckets by Vietnam midnight, not UTC midnight', async () => {
     const day = await asAdmin((tx) => repo.findRevenueSeries(WINDOW, 'day', tx));
     // 10 Mar 20:00Z is already 11 Mar in Vietnam; the COD sale at 17:30Z is 21 Mar 00:30.
+    // O2 (12 Mar) holds only a cancelled and a returned sub-order: no GMV, but
+    // the bucket is present because the cancellation counts.
     expect(day).toEqual([
-      { bucket: '2001-03-11T00:00:00+07:00', gmvMinor: 3_500_000, subOrderCount: 2 },
-      { bucket: '2001-03-21T00:00:00+07:00', gmvMinor: 750_000, subOrderCount: 1 },
+      {
+        bucket: '2001-03-11T00:00:00+07:00',
+        gmvMinor: 3_500_000,
+        subOrderCount: 2,
+        deliveredSubOrderCount: 1,
+        cancelledSubOrderCount: 0,
+      },
+      {
+        bucket: '2001-03-12T00:00:00+07:00',
+        gmvMinor: 0,
+        subOrderCount: 0,
+        deliveredSubOrderCount: 0,
+        cancelledSubOrderCount: 1,
+      },
+      {
+        bucket: '2001-03-21T00:00:00+07:00',
+        gmvMinor: 750_000,
+        subOrderCount: 1,
+        deliveredSubOrderCount: 1,
+        cancelledSubOrderCount: 0,
+      },
     ]);
 
     const month = await asAdmin((tx) => repo.findRevenueSeries(WINDOW, 'month', tx));
+    // COMPLETED + DELIVERED succeed; RETURNED is neither; the never-paid
+    // cancellation stays out, so the month agrees with the summary's one.
     expect(month).toEqual([
-      { bucket: '2001-03-01T00:00:00+07:00', gmvMinor: 4_250_000, subOrderCount: 3 },
+      {
+        bucket: '2001-03-01T00:00:00+07:00',
+        gmvMinor: 4_250_000,
+        subOrderCount: 3,
+        deliveredSubOrderCount: 2,
+        cancelledSubOrderCount: 1,
+      },
     ]);
   });
 

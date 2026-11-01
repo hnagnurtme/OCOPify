@@ -49,6 +49,8 @@ export interface RevenueSeriesRow {
   bucket: string;
   gmvMinor: number;
   subOrderCount: number;
+  deliveredSubOrderCount: number;
+  cancelledSubOrderCount: number;
 }
 
 export interface AccountingRow {
@@ -128,6 +130,17 @@ const PAID_AT: SQL = sql`COALESCE(${orders.paidAt}, ${subOrders.createdAt})`;
 /** Q40 proposal: cancelled and returned sub-orders carry no GMV. */
 const REVENUE_BEARING: SQL = sql`${subOrders.status} NOT IN ('CANCELLED', 'RETURNED')`;
 
+/*
+ * "Giao hàng thành công" of the dashboard chart (DR-0042, chốt 2026-11-01).
+ * The carrier sets `DELIVERED`; the buyer's confirmation (or the escrow timer)
+ * moves it on to `COMPLETED`. `DISPUTED` and `RETURNED` also passed through
+ * delivery but did not end well, so they are not a success.
+ */
+const DELIVERED_SUCCESSFULLY: SQL = sql`${subOrders.status} IN ('DELIVERED', 'COMPLETED')`;
+
+/** Same predicate as `cancelledSubOrderCount` of the summary. */
+const CANCELLED: SQL = sql`${subOrders.status} = 'CANCELLED'`;
+
 function paidInPeriod(period: Period): SQL | undefined {
   return and(
     PAID_SCOPE,
@@ -206,7 +219,16 @@ export class AdminInsightsRepository {
     };
   }
 
-  /** GMV and sub-order count per bucket, bucketed in `Asia/Ho_Chi_Minh`. */
+  /**
+   * GMV and sub-order counts per bucket, bucketed in `Asia/Ho_Chi_Minh` by the
+   * instant the sub-order entered the paid population — the same population
+   * as `findSummaryTotals`, so the buckets of one period add up to its totals.
+   *
+   * `delivered`/`cancelled` are cohort counts (paid in the bucket, *now* in
+   * that status), not event counts: `cancelled_at` is not set on every path
+   * that cancels (the carrier's return branch leaves it null), so bucketing by
+   * the event instant would silently drop rows.
+   */
   async findRevenueSeries(
     period: Period,
     granularity: RevenueSeriesGranularity,
@@ -228,12 +250,14 @@ export class AdminInsightsRepository {
     const rows = await tx
       .select({
         bucket,
-        gmvMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor}), 0)`,
-        subOrderCount: sql<number>`COUNT(*)::int`,
+        gmvMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor}) FILTER (WHERE ${REVENUE_BEARING}), 0)`,
+        subOrderCount: sql<number>`(COUNT(*) FILTER (WHERE ${REVENUE_BEARING}))::int`,
+        delivered: sql<number>`(COUNT(*) FILTER (WHERE ${DELIVERED_SUCCESSFULLY}))::int`,
+        cancelled: sql<number>`(COUNT(*) FILTER (WHERE ${CANCELLED}))::int`,
       })
       .from(subOrders)
       .innerJoin(orders, eq(orders.id, subOrders.orderId))
-      .where(and(paidInPeriod(period), REVENUE_BEARING))
+      .where(paidInPeriod(period))
       .groupBy(bucket)
       .orderBy(bucket);
 
@@ -241,6 +265,8 @@ export class AdminInsightsRepository {
       bucket: row.bucket,
       gmvMinor: toMinor(row.gmvMinor),
       subOrderCount: row.subOrderCount,
+      deliveredSubOrderCount: row.delivered,
+      cancelledSubOrderCount: row.cancelled,
     }));
   }
 

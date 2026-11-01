@@ -53,8 +53,17 @@ export const DashboardSummarySchema = z.object({
 export const RevenueSeriesPointSchema = z.object({
   /** Start of the bucket as an ISO instant with the `+07:00` offset. */
   bucket: z.string(),
+  /** Same GMV definition as the summary: cancelled and returned excluded. */
   gmvMinor: z.number().int(),
+  /** Revenue-bearing sub-orders paid in the bucket. */
   subOrderCount: z.number().int(),
+  /**
+   * Sub-orders paid in the bucket that are now `DELIVERED` or `COMPLETED`
+   * ("Giao hàng thành công", DR-0042). A cohort count, not a delivery-date one.
+   */
+  deliveredSubOrderCount: z.number().int(),
+  /** Sub-orders paid in the bucket that are now `CANCELLED` ("Đơn hàng bị huỷ"). */
+  cancelledSubOrderCount: z.number().int(),
 });
 
 export const DashboardRevenueSeriesSchema = z.object({
@@ -62,7 +71,7 @@ export const DashboardRevenueSeriesSchema = z.object({
   period: PeriodSchema,
   granularity: z.enum(REVENUE_SERIES_GRANULARITIES),
   timeZone: z.string(),
-  /** Sparse: a bucket with no sale is absent, not zero. */
+  /** Sparse: a bucket with no paid sub-order is absent, not zero. */
   points: z.array(RevenueSeriesPointSchema),
 });
 
