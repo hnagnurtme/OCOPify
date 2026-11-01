@@ -106,8 +106,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Chuỗi GMV theo ngày, tuần hoặc tháng
-         * @description Nhóm theo giờ `Asia/Ho_Chi_Minh`; `bucket` là đầu kỳ nhóm kèm offset `+07:00`. Chuỗi thưa: kỳ nhóm không có đơn thì vắng mặt chứ không phải số 0. Cùng định nghĩa GMV với `summary`.
+         * Chuỗi GMV và số đơn giao thành công / bị huỷ theo ngày, tuần hoặc tháng
+         * @description Nhóm theo giờ `Asia/Ho_Chi_Minh` theo thời điểm đơn con vào tập đã thanh toán (cùng tập với `summary`); `bucket` là đầu kỳ nhóm kèm offset `+07:00`. Chuỗi thưa: kỳ nhóm không có đơn con đã thanh toán thì vắng mặt chứ không phải số 0. Cùng định nghĩa GMV với `summary`. `deliveredSubOrderCount` đếm đơn con hiện ở `DELIVERED` hoặc `COMPLETED`, `cancelledSubOrderCount` đếm đơn con hiện ở `CANCELLED` — đếm theo đợt thanh toán, không theo ngày giao hay ngày huỷ (DR-0042).
          */
         get: operations["AdminDashboardController_getRevenueSeries_v1"];
         put?: never;
@@ -3515,6 +3515,8 @@ export interface components {
                     bucket: string;
                     gmvMinor: number;
                     subOrderCount: number;
+                    deliveredSubOrderCount: number;
+                    cancelledSubOrderCount: number;
                 }[];
             };
         };
