@@ -6,21 +6,12 @@ import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 
 import {
   ApiAdminDashboard,
-  ApiDashboardAccounting,
   ApiDashboardRevenueSeries,
   ApiDashboardSummary,
 } from './admin-insights.openapi.js';
-import type {
-  DashboardAccounting,
-  DashboardRevenueSeries,
-  DashboardSummary,
-} from './admin-insights.response.js';
+import type { DashboardRevenueSeries, DashboardSummary } from './admin-insights.response.js';
 import { AdminInsightsService } from './admin-insights.service.js';
-import {
-  QueryDashboardAccountingDto,
-  QueryDashboardRevenueSeriesDto,
-  QueryDashboardSummaryDto,
-} from './dto/index.js';
+import { QueryDashboardRevenueSeriesDto, QueryDashboardSummaryDto } from './dto/index.js';
 
 /**
  * "Tổng quan" of the platform admin (`plan/09-platform-admin.md` §3.1).
@@ -52,15 +43,5 @@ export class AdminDashboardController {
     @CurrentUser() user: AuthContext,
   ): Promise<DashboardRevenueSeries> {
     return this.service.getRevenueSeries(query, user);
-  }
-
-  @Get('accounting')
-  @ApiDashboardAccounting()
-  @ApiQuery({ type: QueryDashboardAccountingDto })
-  async getAccounting(
-    @Query() query: QueryDashboardAccountingDto,
-    @CurrentUser() user: AuthContext,
-  ): Promise<DashboardAccounting> {
-    return this.service.getAccounting(query, user);
   }
 }

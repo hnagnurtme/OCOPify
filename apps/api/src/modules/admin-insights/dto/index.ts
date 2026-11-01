@@ -1,8 +1,6 @@
 export {
   QueryCertificationExpiriesDto,
   QueryCertificationExpiriesSchema,
-  QueryDashboardAccountingDto,
-  QueryDashboardAccountingSchema,
   QueryDashboardRevenueSeriesDto,
   QueryDashboardRevenueSeriesSchema,
   QueryDashboardSummaryDto,

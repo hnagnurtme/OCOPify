@@ -86,13 +86,6 @@ async function harness() {
   const repo = {
     findSummaryTotals: vi.fn<(period: Period, tx: unknown) => Promise<SummaryTotalsRow>>(),
     findRevenueSeries: vi.fn().mockResolvedValue([]),
-    findAccounting: vi.fn().mockResolvedValue({
-      commissionMinor: 1,
-      voucherSubsidyMinor: 2,
-      escrowHoldingMinor: 3,
-      vendorPayoutMinor: 4,
-      refundMinor: 5,
-    }),
     findVendorOperationRows: vi.fn<() => Promise<VendorOperationDbRow[]>>().mockResolvedValue([]),
     findCertificationRows: vi.fn<() => Promise<CertificationDbRow[]>>().mockResolvedValue([]),
     findCertificationStats: vi.fn(),

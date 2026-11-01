@@ -75,21 +75,6 @@ export const DashboardRevenueSeriesSchema = z.object({
   points: z.array(RevenueSeriesPointSchema),
 });
 
-export const DashboardAccountingSchema = z.object({
-  currencyCode: z.string(),
-  period: PeriodSchema,
-  /** `PLATFORM_COMMISSION` credited to `PLATFORM_REVENUE`. */
-  commissionMinor: z.number().int(),
-  /** `VOUCHER_SUBSIDY` booked to `PLATFORM_PROMOTION_EXPENSE`. */
-  voucherSubsidyMinor: z.number().int(),
-  /** Closing balance of `PLATFORM_ESCROW` at the end of the period. */
-  escrowHoldingMinor: z.number().int(),
-  /** `PAYOUT_OUT` debited from `VENDOR_PAYABLE`. */
-  vendorPayoutMinor: z.number().int(),
-  /** `REFUND_OUT` credited to `CUSTOMER_REFUND`. */
-  refundMinor: z.number().int(),
-});
-
 /* -------------------------------------------------------- vendor operations */
 
 export const DisciplineThresholdsSchema = z.object({
@@ -180,10 +165,6 @@ export class DashboardRevenueSeriesResponseDto extends createZodDto(
   z.object({ data: DashboardRevenueSeriesSchema }),
 ) {}
 
-export class DashboardAccountingResponseDto extends createZodDto(
-  z.object({ data: DashboardAccountingSchema }),
-) {}
-
 export class VendorOperationsPageResponseDto extends createZodDto(
   z.object({ data: z.array(VendorOperationRowSchema), meta: VendorOperationsPageMetaSchema }),
 ) {}
@@ -203,7 +184,6 @@ export class CertificationExpiryStatsResponseDto extends createZodDto(
 export type DashboardTotals = z.infer<typeof DashboardTotalsSchema>;
 export type DashboardSummary = z.infer<typeof DashboardSummarySchema>;
 export type DashboardRevenueSeries = z.infer<typeof DashboardRevenueSeriesSchema>;
-export type DashboardAccounting = z.infer<typeof DashboardAccountingSchema>;
 export type VendorOperationRow = z.infer<typeof VendorOperationRowSchema>;
 export type VendorOperationsStats = z.infer<typeof VendorOperationsStatsSchema>;
 export type CertificationExpiryRow = z.infer<typeof CertificationExpiryRowSchema>;

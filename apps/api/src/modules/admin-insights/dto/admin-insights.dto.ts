@@ -51,9 +51,6 @@ export class QueryDashboardRevenueSeriesDto extends createZodDto(
   QueryDashboardRevenueSeriesSchema,
 ) {}
 
-export const QueryDashboardAccountingSchema = z.object(periodFields).strict();
-export class QueryDashboardAccountingDto extends createZodDto(QueryDashboardAccountingSchema) {}
-
 export const QueryVendorOperationsSchema = z
   .object({
     windowDays: windowDaysField,

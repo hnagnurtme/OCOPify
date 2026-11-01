@@ -25,7 +25,6 @@ import { AdminInsightsRepository, type Period } from './admin-insights.repositor
 import type {
   CertificationExpiryRow,
   CertificationExpiryStats,
-  DashboardAccounting,
   DashboardRevenueSeries,
   DashboardSummary,
   VendorOperationRow,
@@ -33,7 +32,6 @@ import type {
 } from './admin-insights.response.js';
 import type {
   QueryCertificationExpiriesDto,
-  QueryDashboardAccountingDto,
   QueryDashboardRevenueSeriesDto,
   QueryDashboardSummaryDto,
   QueryVendorOperationsDto,
@@ -105,19 +103,6 @@ export class AdminInsightsService {
         points,
       };
     });
-  }
-
-  async getAccounting(
-    dto: QueryDashboardAccountingDto,
-    user: AuthContext,
-  ): Promise<DashboardAccounting> {
-    const period = resolvePeriod(dto.from, dto.to, new Date());
-
-    return this.txManager.runAsAdmin(user.id, async (tx) => ({
-      currencyCode: CURRENCY_CODE,
-      period: toPeriodView(period),
-      ...(await this.repo.findAccounting(period, tx)),
-    }));
   }
 
   async listVendorOperations(

@@ -118,26 +118,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/dashboard/accounting": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Thẻ kế toán của sàn đọc từ sổ cái tài chính
-         * @description Đọc `financial_ledger_entries`, không tính lại. Sổ cái ghi kép nên mỗi chỉ số chọn đúng một vế theo `account_bucket` và `direction`. `escrowHoldingMinor` là số dư cuối kỳ của bucket `PLATFORM_ESCROW`, các số còn lại là dòng chảy trong kỳ.
-         */
-        get: operations["AdminDashboardController_getAccounting_v1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/vendor-operations/stats": {
         parameters: {
             query?: never;
@@ -3518,20 +3498,6 @@ export interface components {
                     deliveredSubOrderCount: number;
                     cancelledSubOrderCount: number;
                 }[];
-            };
-        };
-        DashboardAccountingResponseDto: {
-            data: {
-                currencyCode: string;
-                period: {
-                    from: string;
-                    to: string;
-                };
-                commissionMinor: number;
-                voucherSubsidyMinor: number;
-                escrowHoldingMinor: number;
-                vendorPayoutMinor: number;
-                refundMinor: number;
             };
         };
         VendorOperationsStatsResponseDto: {
@@ -7019,134 +6985,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardRevenueSeriesResponseDto"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": {
-                        type: string;
-                        title: string;
-                        status: number;
-                        detail: string;
-                        instance?: string;
-                        code: string;
-                        traceId: string;
-                        invalidParams?: {
-                            name: string;
-                            reason: string;
-                        }[];
-                    };
-                };
-            };
-            /** @description Not authenticated, or the token is invalid or expired */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": {
-                        type: string;
-                        title: string;
-                        status: number;
-                        detail: string;
-                        instance?: string;
-                        code: string;
-                        traceId: string;
-                        invalidParams?: {
-                            name: string;
-                            reason: string;
-                        }[];
-                    };
-                };
-            };
-            /** @description Authenticated, but not allowed to do this */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": {
-                        type: string;
-                        title: string;
-                        status: number;
-                        detail: string;
-                        instance?: string;
-                        code: string;
-                        traceId: string;
-                        invalidParams?: {
-                            name: string;
-                            reason: string;
-                        }[];
-                    };
-                };
-            };
-            /** @description Rate limit exceeded; see Retry-After */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": {
-                        type: string;
-                        title: string;
-                        status: number;
-                        detail: string;
-                        instance?: string;
-                        code: string;
-                        traceId: string;
-                        invalidParams?: {
-                            name: string;
-                            reason: string;
-                        }[];
-                    };
-                };
-            };
-            /** @description Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": {
-                        type: string;
-                        title: string;
-                        status: number;
-                        detail: string;
-                        instance?: string;
-                        code: string;
-                        traceId: string;
-                        invalidParams?: {
-                            name: string;
-                            reason: string;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    AdminDashboardController_getAccounting_v1: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Số liệu kế toán của sàn */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DashboardAccountingResponseDto"];
                 };
             };
             /** @description Malformed request */

@@ -17,7 +17,7 @@ import {
 
 /**
  * The SQL of the admin dashboards against real rows: the GMV predicate, the
- * `Asia/Ho_Chi_Minh` bucketing, the single leg per ledger figure, the 9-vs-10
+ * `Asia/Ho_Chi_Minh` bucketing, the 9-vs-10
  * order boundary and the RLS-mirroring `hiddenProductCount`.
  *
  * Connected as `boilerplate_app` in `admin` access mode, as the service does
@@ -50,7 +50,6 @@ const ids = {
 };
 const orderIds: string[] = [];
 const productIds: string[] = [];
-let ledgerSeed = 0;
 
 /** March 2001, read in Vietnam time. */
 const WINDOW: Period = {
@@ -123,34 +122,6 @@ async function seedSubOrder(opts: {
     ],
   );
   return id;
-}
-
-async function seedLedger(opts: {
-  entryType: string;
-  bucket: string;
-  direction: 'CREDIT' | 'DEBIT';
-  amountMinor: number;
-  balanceAfterMinor: number;
-  occurredAt: string;
-}): Promise<void> {
-  ledgerSeed += 1;
-  const key = `OBS-${suffix}-${String(ledgerSeed)}`;
-  await ownerPool.query(
-    `INSERT INTO financial_ledger_entries
-       (transaction_ref, entry_type, direction, account_bucket, amount_minor,
-        balance_before_minor, balance_after_minor, description, dedupe_key,
-        prev_entry_hash, entry_hash, occurred_at)
-     VALUES ($1, $2, $3, $4, $5, 0, $6, 'obs fixture', $1, $1, $1, $7)`,
-    [
-      key,
-      opts.entryType,
-      opts.direction,
-      opts.bucket,
-      opts.amountMinor,
-      opts.balanceAfterMinor,
-      opts.occurredAt,
-    ],
-  );
 }
 
 async function seedProduct(status: 'PUBLISHED' | 'DRAFT', n: number): Promise<string> {
@@ -279,64 +250,6 @@ beforeAll(async () => {
     [`RF-OBS-${suffix}`, o2, returned, ids.buyer, ids.v2],
   );
 
-  // Double-entry legs: only one leg of each type may be counted.
-  await seedLedger({
-    entryType: 'PLATFORM_COMMISSION',
-    bucket: 'PLATFORM_REVENUE',
-    direction: 'CREDIT',
-    amountMinor: 280_000,
-    balanceAfterMinor: 280_000,
-    occurredAt: '2001-03-05T00:00:00Z',
-  });
-  await seedLedger({
-    entryType: 'PLATFORM_COMMISSION',
-    bucket: 'PLATFORM_ESCROW',
-    direction: 'DEBIT',
-    amountMinor: 280_000,
-    balanceAfterMinor: 5_000_000,
-    occurredAt: '2001-03-05T00:00:00Z',
-  });
-  await seedLedger({
-    entryType: 'VOUCHER_SUBSIDY',
-    bucket: 'PLATFORM_PROMOTION_EXPENSE',
-    direction: 'CREDIT',
-    amountMinor: 50_000,
-    balanceAfterMinor: 50_000,
-    occurredAt: '2001-03-06T00:00:00Z',
-  });
-  await seedLedger({
-    entryType: 'PAYOUT_OUT',
-    bucket: 'VENDOR_PAYABLE',
-    direction: 'DEBIT',
-    amountMinor: 920_000,
-    balanceAfterMinor: 0,
-    occurredAt: '2001-03-07T00:00:00Z',
-  });
-  await seedLedger({
-    entryType: 'PAYOUT_OUT',
-    bucket: 'PLATFORM_BANK',
-    direction: 'CREDIT',
-    amountMinor: 920_000,
-    balanceAfterMinor: 0,
-    occurredAt: '2001-03-07T00:00:00Z',
-  });
-  await seedLedger({
-    entryType: 'REFUND_OUT',
-    bucket: 'PLATFORM_ESCROW',
-    direction: 'DEBIT',
-    amountMinor: 400_000,
-    balanceAfterMinor: 4_600_000,
-    occurredAt: '2001-03-15T00:00:00Z',
-  });
-  await seedLedger({
-    entryType: 'REFUND_OUT',
-    bucket: 'CUSTOMER_REFUND',
-    direction: 'CREDIT',
-    amountMinor: 400_000,
-    balanceAfterMinor: 400_000,
-    occurredAt: '2001-03-15T00:00:00Z',
-  });
-
   // --- vendor discipline: recent orders, window is relative to now ---------
   const recent = await seedOrder({
     paidAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
@@ -405,9 +318,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await ownerPool.query('DELETE FROM refunds WHERE refund_code = $1', [`RF-OBS-${suffix}`]);
-  await ownerPool.query('DELETE FROM financial_ledger_entries WHERE transaction_ref LIKE $1', [
-    `OBS-${suffix}-%`,
-  ]);
   await ownerPool.query('DELETE FROM sub_orders WHERE order_id = ANY($1)', [orderIds]);
   await ownerPool.query('DELETE FROM orders WHERE id = ANY($1)', [orderIds]);
   await ownerPool.query('DELETE FROM vendor_certifications WHERE vendor_id = $1', [ids.vCert]);
@@ -480,19 +390,6 @@ describe('admin dashboard SQL', () => {
         cancelledSubOrderCount: 1,
       },
     ]);
-  });
-
-  it('reads one ledger leg per figure and the closing escrow balance', async () => {
-    const accounting = await asAdmin((tx) => repo.findAccounting(WINDOW, tx));
-
-    expect(accounting).toEqual({
-      commissionMinor: 280_000,
-      voucherSubsidyMinor: 50_000,
-      // Last PLATFORM_ESCROW entry before the window closed.
-      escrowHoldingMinor: 4_600_000,
-      vendorPayoutMinor: 920_000,
-      refundMinor: 400_000,
-    });
   });
 });
 

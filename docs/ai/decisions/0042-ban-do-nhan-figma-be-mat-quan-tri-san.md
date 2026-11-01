@@ -544,6 +544,7 @@ nhãn/giá trị (`DataList`), khoảng ngày (hai `DateTimeField`, Lệch #22),
 | Biểu đồ Tổng quan đếm đơn, không có GMV       | **Theo Figma**: `revenue-series` trả thêm `deliveredSubOrderCount` và `cancelledSubOrderCount` mỗi bucket; biểu đồ hai cột "Giao hàng thành công" / "Đơn hàng bị huỷ". KPI "Lượng truy cập" (không có nguồn) thay bằng GMV |
 | Modal voucher thiếu tên và giảm tối đa        | **Thêm hai trường**: "Tên voucher" (bắt buộc) và "Giảm tối đa" (chỉ hiện khi loại phần trăm)                                                                                                                               |
 | Nút kỳ "Tháng này" trên mọi header            | **Chỉ trang có số liệu theo kỳ**: Tổng quan và Quản lý ưu đãi, đặt ở `actions` của `PageHeader`. Header dùng chung không có nút kỳ (giữ DR-0041)                                                                           |
+| `GET admin/dashboard/accounting` (lệch #6)    | **Đã bỏ ngày 2026-11-01** vì không có người dùng: không màn nào gọi, Figma không có thẻ kế toán. Khôi phục từ git `652fc1d` khi cần.                                                                                       |
 
 ## Docs đã cập nhật kèm
 

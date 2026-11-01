@@ -6,7 +6,6 @@ import { ApiProblemResponses } from '@/common/decorators/api-problem.decorator.j
 import {
   CertificationExpiryPageResponseDto,
   CertificationExpiryStatsResponseDto,
-  DashboardAccountingResponseDto,
   DashboardRevenueSeriesResponseDto,
   DashboardSummaryResponseDto,
   VendorOperationsPageResponseDto,
@@ -57,22 +56,6 @@ export function ApiDashboardRevenueSeries(): MethodDecorator {
       type: DashboardRevenueSeriesResponseDto,
       status: 200,
       description: 'Chuỗi doanh thu toàn sàn',
-    }),
-  );
-}
-
-export function ApiDashboardAccounting(): MethodDecorator {
-  return applyDecorators(
-    ApiProblemResponses(...PROBLEMS),
-    ApiOperation({
-      summary: 'Thẻ kế toán của sàn đọc từ sổ cái tài chính',
-      description:
-        'Đọc `financial_ledger_entries`, không tính lại. Sổ cái ghi kép nên mỗi chỉ số chọn đúng một vế theo `account_bucket` và `direction`. `escrowHoldingMinor` là số dư cuối kỳ của bucket `PLATFORM_ESCROW`, các số còn lại là dòng chảy trong kỳ.',
-    }),
-    ApiResponse({
-      type: DashboardAccountingResponseDto,
-      status: 200,
-      description: 'Số liệu kế toán của sàn',
     }),
   );
 }

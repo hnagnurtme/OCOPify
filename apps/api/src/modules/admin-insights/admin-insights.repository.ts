@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, gt, gte, isNull, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, isNull, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
-  financialLedgerEntries,
   orders,
   productCertifications,
   products,
@@ -51,14 +50,6 @@ export interface RevenueSeriesRow {
   subOrderCount: number;
   deliveredSubOrderCount: number;
   cancelledSubOrderCount: number;
-}
-
-export interface AccountingRow {
-  commissionMinor: number;
-  voucherSubsidyMinor: number;
-  escrowHoldingMinor: number;
-  vendorPayoutMinor: number;
-  refundMinor: number;
 }
 
 export interface VendorOperationDbRow {
@@ -268,56 +259,6 @@ export class AdminInsightsRepository {
       deliveredSubOrderCount: row.delivered,
       cancelledSubOrderCount: row.cancelled,
     }));
-  }
-
-  /**
-   * The "AccountingDashboard" card, read from `financial_ledger_entries`.
-   *
-   * The ledger is double-entry, so every `entry_type` appears as two legs of
-   * equal amount. Each figure picks exactly one leg by `account_bucket` and
-   * `direction`; summing by `entry_type` alone would double it.
-   */
-  async findAccounting(period: Period, tx: Tx): Promise<AccountingRow> {
-    const leg = (entryType: string, bucket: string, direction: 'CREDIT' | 'DEBIT'): SQL =>
-      sql`COALESCE(SUM(${financialLedgerEntries.amountMinor}) FILTER (WHERE ${financialLedgerEntries.entryType} = ${entryType} AND ${financialLedgerEntries.accountBucket} = ${bucket} AND ${financialLedgerEntries.direction} = ${direction}), 0)`;
-
-    const flowRows = await tx
-      .select({
-        commission: sql<string>`${leg('PLATFORM_COMMISSION', 'PLATFORM_REVENUE', 'CREDIT')}`,
-        voucherSubsidy: sql<string>`${leg('VOUCHER_SUBSIDY', 'PLATFORM_PROMOTION_EXPENSE', 'CREDIT')}`,
-        vendorPayout: sql<string>`${leg('PAYOUT_OUT', 'VENDOR_PAYABLE', 'DEBIT')}`,
-        refund: sql<string>`${leg('REFUND_OUT', 'CUSTOMER_REFUND', 'CREDIT')}`,
-      })
-      .from(financialLedgerEntries)
-      .where(
-        and(
-          gte(financialLedgerEntries.occurredAt, period.from),
-          lt(financialLedgerEntries.occurredAt, period.to),
-        ),
-      );
-
-    // A stock, not a flow: the escrow balance as it stood when the period closed.
-    const escrowRows = await tx
-      .select({ balanceAfterMinor: financialLedgerEntries.balanceAfterMinor })
-      .from(financialLedgerEntries)
-      .where(
-        and(
-          eq(financialLedgerEntries.accountBucket, 'PLATFORM_ESCROW'),
-          lt(financialLedgerEntries.occurredAt, period.to),
-        ),
-      )
-      .orderBy(desc(financialLedgerEntries.sequenceNo))
-      .limit(1);
-
-    const flow = flowRows[0];
-
-    return {
-      commissionMinor: toMinor(flow?.commission),
-      voucherSubsidyMinor: toMinor(flow?.voucherSubsidy),
-      escrowHoldingMinor: toMinor(escrowRows[0]?.balanceAfterMinor),
-      vendorPayoutMinor: toMinor(flow?.vendorPayout),
-      refundMinor: toMinor(flow?.refund),
-    };
   }
 
   /**
