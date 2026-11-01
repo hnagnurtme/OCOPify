@@ -1,1 +1,120 @@
-{}
+{
+  "subtitle": "Reviews go live as soon as a customer posts them. Check the text and the customer's photos, and hide the reviews that break the rules.",
+  "actions": {
+    "retry": "Try again",
+    "reload": "Reload",
+    "clearSearch": "Clear search",
+    "clearFilters": "Clear filters",
+    "cancel": "Cancel",
+    "close": "Close",
+    "hide": "Hide review",
+    "unhide": "Show again"
+  },
+  "status": {
+    "APPROVED": "Visible",
+    "HIDDEN": "Hidden"
+  },
+  "rating": {
+    "label": "{{count}} out of 5 stars"
+  },
+  "stats": {
+    "heading": "Review metrics",
+    "error": "Could not load the review metrics",
+    "errorHint": "The list below still works.",
+    "recent": "New reviews, 7 days",
+    "recentHint": "{{count}} with photos",
+    "lowRating": "1–2 star reviews, 7 days",
+    "lowRatingHint": "Still publicly visible",
+    "hidden": "Hidden",
+    "hiddenHint": "{{count}} hidden in the last 7 days",
+    "total": "Total reviews",
+    "averageHint": "Average of visible reviews: {{rating}}/5",
+    "averageNone": "No visible reviews yet"
+  },
+  "workspace": {
+    "heading": "Moderation workspace"
+  },
+  "search": {
+    "label": "Search reviews",
+    "placeholder": "Text, reviewer, product, shop…"
+  },
+  "filters": {
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "rating": "Stars",
+    "allRatings": "All ratings",
+    "ratingOption": "{{count}} stars"
+  },
+  "vendorFilter": {
+    "active": "Filtered to one shop.",
+    "named": "Showing reviews of {{vendor}}.",
+    "clear": "Clear shop filter"
+  },
+  "list": {
+    "title": "Reviews",
+    "subtitle": "{{total}} reviews · newest first",
+    "subtitleLoading": "Loading…",
+    "viewing": "Viewing",
+    "where": "{{product}} · {{vendor}}",
+    "photos": "{{count}} photos",
+    "replied": "Shop replied",
+    "pageSummary": "{{total}} reviews",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "error": {
+    "title": "Could not load the reviews",
+    "description": "Check the connection and try again."
+  },
+  "empty": {
+    "title": "No reviews yet",
+    "description": "Customer reviews appear here as soon as they are posted."
+  },
+  "noResults": {
+    "title": "No reviews match the filters",
+    "description": "Try fewer filters or another search."
+  },
+  "detail": {
+    "eyebrow": "Product review",
+    "subtitle": "{{vendor}} · {{date}}",
+    "verified": "Verified purchase",
+    "hiddenTitle": "Hidden by {{name}} on {{date}}",
+    "reason": "Reason: {{reason}}",
+    "restoredTitle": "Shown again by {{name}} on {{date}}",
+    "previousReason": "Reason it was hidden before: {{reason}}",
+    "unknownAdmin": "an administrator",
+    "photos": "Customer photos",
+    "photoAlt": "Review photo {{index}}, opens full size in a new tab",
+    "vendorReply": "Shop reply",
+    "noReply": "The shop has not replied.",
+    "repliedAt": "Sent on {{date}}",
+    "vendorReviews": "See other reviews of {{vendor}}",
+    "logged": "Every decision is written to the audit log.",
+    "noneTitle": "Pick a review",
+    "noneDescription": "The review details appear here."
+  },
+  "hide": {
+    "title": "Hide review",
+    "effect": "The review leaves the product page and stops counting toward the average rating. It can be shown again later.",
+    "groundsLegend": "Violation",
+    "grounds": {
+      "OFF_PLATFORM_CONTACT": "Contact details outside the platform",
+      "ABUSIVE": "Personal attacks / inappropriate language",
+      "SPAM": "Spam or unrelated content",
+      "SENSITIVE_IMAGE": "Sensitive images"
+    },
+    "noteLabel": "Additional note",
+    "notePlaceholder": "Describe what breaks the rules so others understand why the review was hidden…",
+    "reasonRequired": "Pick at least one reason or write one in the note.",
+    "confirm": "Hide"
+  },
+  "unhide": {
+    "title": "Show review again",
+    "message": "The review by {{name}} will be back on the product page and count toward the average rating.",
+    "confirm": "Show again"
+  },
+  "toast": {
+    "hidden": "Review by {{name}} hidden.",
+    "restored": "Review by {{name}} shown again."
+  }
+}
