@@ -119,6 +119,121 @@
     "pending": {
       "title": "Featured sections are under construction",
       "description": "This is waiting on a decision about how products are picked for each section. Banners and Brands / Cooperatives are ready to use."
+    },
+    "add": "Add section",
+    "caption": "Featured sections on the home page",
+    "loadFailed": "Could not load the sections. Check the connection and try again.",
+    "refusal": "Could not complete the action on section \"{{name}}\"",
+    "columns": {
+      "title": "Section name",
+      "displayType": "Display type",
+      "maxItems": "Items",
+      "order": "Order",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "displayType": {
+      "CAROUSEL": "Horizontal carousel",
+      "FLASH_SALE": "Flash sale (countdown)",
+      "BRAND_LIST": "Brand list"
+    },
+    "selectionMode": {
+      "MANUAL": "Picked by hand"
+    },
+    "maxItems": {
+      "CAROUSEL_one": "{{count}} product",
+      "CAROUSEL_other": "{{count}} products",
+      "FLASH_SALE_one": "{{count}} product",
+      "FLASH_SALE_other": "{{count}} products",
+      "BRAND_LIST_one": "{{count}} brand",
+      "BRAND_LIST_other": "{{count}} brands"
+    },
+    "pickedCount_one": "{{count}} product picked",
+    "pickedCount_other": "{{count}} products picked",
+    "status": {
+      "shown": "Shown",
+      "hidden": "Hidden"
+    },
+    "actions": {
+      "edit": "Edit",
+      "hide": "Hide",
+      "show": "Show",
+      "delete": "Delete"
+    },
+    "order": {
+      "up": "Move \"{{name}}\" up",
+      "down": "Move \"{{name}}\" down"
+    },
+    "empty": {
+      "title": "No sections yet",
+      "description": "Press \"Add section\" to create the first block for the home page."
+    },
+    "confirm": {
+      "hide": {
+        "title": "Hide section",
+        "message": "Are you sure you want to hide section \"{{name}}\"? Shoppers will no longer see it.",
+        "confirm": "Hide section"
+      },
+      "show": {
+        "title": "Show section",
+        "message": "Are you sure you want to show section \"{{name}}\"? Shoppers will see it on the home page.",
+        "confirm": "Show section"
+      },
+      "delete": {
+        "title": "Delete section",
+        "message": "Are you sure you want to delete section \"{{name}}\"? It will be removed from the system entirely.",
+        "confirm": "Delete section"
+      }
+    },
+    "toast": {
+      "created": "Section \"{{name}}\" added. It stays hidden until you press \"Show\".",
+      "updated": "Changes to section \"{{name}}\" saved.",
+      "hide": "Section hidden from the home page.",
+      "show": "Section is now on the home page.",
+      "delete": "Section deleted."
+    },
+    "form": {
+      "createTitle": "Add a new section",
+      "editTitle": "Edit section",
+      "title": "Section name",
+      "titlePlaceholder": "e.g. Picked for you...",
+      "displayType": "Display type",
+      "maxItems": "Maximum items",
+      "maxItemsPlaceholder": "e.g. 15",
+      "maxItemsHint": "From 1 to {{max}}. The home page shows at most this many.",
+      "selectionMode": "How products are chosen",
+      "selectionModeHint": "Only picking by hand is available for now.",
+      "sourceHint": {
+        "CAROUSEL": "Pick the section's products below.",
+        "FLASH_SALE": "This section shows the products of the flash sale running now; there is nothing to pick. With no flash sale running, the home page leaves it out.",
+        "BRAND_LIST": "This section shows the cooperatives from the Brands / Cooperatives tab, in that order. There is nothing to pick."
+      },
+      "errors": {
+        "titleRequired": "Enter a section name.",
+        "titleTooLong": "The section name can be at most 120 characters.",
+        "maxItemsInvalid": "The maximum is a whole number from 1 to {{max}}.",
+        "saveFailed": "Could not save the section. Check the connection and try again."
+      }
+    },
+    "picker": {
+      "legend": "Section products",
+      "search": "Find a product",
+      "searchPlaceholder": "Type a product name...",
+      "searchHint": "Only products on sale on the platform are listed.",
+      "startTyping": "Type a name to find products.",
+      "noResults": "No product matches \"{{term}}\".",
+      "searchFailed": "Could not search products. Check the connection and try again.",
+      "results": "Product search results",
+      "add": "Add",
+      "added": "Added",
+      "addNamed": "Add {{name}} to the section",
+      "picked_one": "{{count}} product picked, in display order",
+      "picked_other": "{{count}} products picked, in display order",
+      "pickedList": "Picked products",
+      "none": "No product picked yet. A section with no products is not shown on the home page.",
+      "notPublic": "No longer on the platform",
+      "spare": "Spare",
+      "removeNamed": "Remove {{name}} from the section"
     }
   },
   "brands": {

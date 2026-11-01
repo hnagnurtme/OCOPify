@@ -85,5 +85,36 @@ export function isShownOnHome(vendor: StorefrontVendor): boolean {
   return vendor.isActive && vendor.operationalStatus === 'READY_FOR_SALE';
 }
 
+/* ==========================================================================
+   "Phân khu Nổi bật" (Figma 449:23138, Q39)
+   ========================================================================== */
+
+export type AdminHomeSection =
+  components['schemas']['AdminHomeSectionsResponseDto']['data'][number];
+export type HomeSectionDisplayType = AdminHomeSection['displayType'];
+export type HomeSectionProduct = AdminHomeSection['products'][number];
+export type CreateHomeSectionBody = components['schemas']['CreateHomeSectionDto'];
+export type UpdateHomeSectionBody = components['schemas']['UpdateHomeSectionDto'];
+
+/** The three display types the select offers, in the order Figma lists them. */
+export const HOME_SECTION_DISPLAY_TYPES = [
+  'CAROUSEL',
+  'FLASH_SALE',
+  'BRAND_LIST',
+] as const satisfies readonly HomeSectionDisplayType[];
+
+/** `ck_home_sections_max_items`. */
+export const HOME_SECTION_MAX_ITEMS = 50;
+
+/** One product the carousel picker offers or holds. */
+export interface PickedProduct {
+  id: string;
+  name: string;
+  /** `null` when the picker did not learn it (a product read from a section). */
+  vendorName: string | null;
+  /** `false` for a product already attached that is not on the storefront now. */
+  isPublic: boolean;
+}
+
 export const STOREFRONT_TABS = ['banners', 'sections', 'brands'] as const;
 export type StorefrontTab = (typeof STOREFRONT_TABS)[number];
