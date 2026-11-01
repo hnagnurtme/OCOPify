@@ -1,0 +1,142 @@
+import { HttpStatus, applyDecorators } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+
+import { ApiProblemResponses } from '@/common/decorators/api-problem.decorator.js';
+
+import {
+  CertificationExpiryPageResponseDto,
+  CertificationExpiryStatsResponseDto,
+  DashboardAccountingResponseDto,
+  DashboardRevenueSeriesResponseDto,
+  DashboardSummaryResponseDto,
+  VendorOperationsPageResponseDto,
+  VendorOperationsStatsResponseDto,
+} from './admin-insights.response.js';
+
+const PROBLEMS = [
+  HttpStatus.BAD_REQUEST,
+  HttpStatus.UNAUTHORIZED,
+  HttpStatus.FORBIDDEN,
+  HttpStatus.TOO_MANY_REQUESTS,
+  HttpStatus.INTERNAL_SERVER_ERROR,
+] as const;
+
+export function ApiAdminDashboard(): MethodDecorator & ClassDecorator {
+  return applyDecorators(ApiTags('Admin Dashboard'), ApiBearerAuth('access-token'));
+}
+
+export function ApiAdminVendorOperations(): MethodDecorator & ClassDecorator {
+  return applyDecorators(ApiTags('Admin Vendor Operations'), ApiBearerAuth('access-token'));
+}
+
+export function ApiAdminCertificationExpiries(): MethodDecorator & ClassDecorator {
+  return applyDecorators(ApiTags('Admin Certification Expiries'), ApiBearerAuth('access-token'));
+}
+
+export function ApiDashboardSummary(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Quản trị viên sàn xem số liệu tổng quan của một kỳ và kỳ liền trước',
+      description:
+        'Sáu chỉ số cho mỗi kỳ. GMV tạm tính (Q40, `TODO(admin-gmv-definition)`): tổng `sub_orders.payable_minor` của đơn con đã thanh toán trong kỳ, trừ `CANCELLED` và `RETURNED`; đơn COD tính từ lúc tạo vì không có thời điểm thanh toán trước. Tỷ lệ huỷ là basis point, mẫu số là mọi đơn con đã thanh toán kể cả đơn đã huỷ. Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu.',
+    }),
+    ApiResponse({ type: DashboardSummaryResponseDto, status: 200, description: 'Tổng quan' }),
+  );
+}
+
+export function ApiDashboardRevenueSeries(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Chuỗi GMV theo ngày, tuần hoặc tháng',
+      description:
+        'Nhóm theo giờ `Asia/Ho_Chi_Minh`; `bucket` là đầu kỳ nhóm kèm offset `+07:00`. Chuỗi thưa: kỳ nhóm không có đơn thì vắng mặt chứ không phải số 0. Cùng định nghĩa GMV với `summary`.',
+    }),
+    ApiResponse({
+      type: DashboardRevenueSeriesResponseDto,
+      status: 200,
+      description: 'Chuỗi doanh thu toàn sàn',
+    }),
+  );
+}
+
+export function ApiDashboardAccounting(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Thẻ kế toán của sàn đọc từ sổ cái tài chính',
+      description:
+        'Đọc `financial_ledger_entries`, không tính lại. Sổ cái ghi kép nên mỗi chỉ số chọn đúng một vế theo `account_bucket` và `direction`. `escrowHoldingMinor` là số dư cuối kỳ của bucket `PLATFORM_ESCROW`, các số còn lại là dòng chảy trong kỳ.',
+    }),
+    ApiResponse({
+      type: DashboardAccountingResponseDto,
+      status: 200,
+      description: 'Số liệu kế toán của sàn',
+    }),
+  );
+}
+
+export function ApiListVendorOperations(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Mỗi gian hàng một dòng: đơn con, đơn huỷ, tỷ lệ huỷ và mức kỷ luật',
+      description:
+        'Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ là tạm tính: mọi đơn huỷ sau thanh toán (`TODO(admin-cancel-attribution)`, Q33). Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` luôn `null` cho tới khi có khoá gian hàng.',
+    }),
+    ApiResponse({
+      type: VendorOperationsPageResponseDto,
+      status: 200,
+      description: 'Bảng kiểm soát vận hành kèm phân trang',
+    }),
+  );
+}
+
+export function ApiVendorOperationsStats(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Đếm gian hàng theo mức kỷ luật',
+      description:
+        'Cùng cửa sổ, cùng công thức với danh sách, đếm trên toàn bộ gian hàng chứ không phải trang đang xem.',
+    }),
+    ApiResponse({
+      type: VendorOperationsStatsResponseDto,
+      status: 200,
+      description: 'Số gian hàng theo từng mức kỷ luật',
+    }),
+  );
+}
+
+export function ApiListCertificationExpiries(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Chứng nhận đã hết hạn hoặc sắp hết hạn của cả sản phẩm và cơ sở',
+      description:
+        'Chỉ chứng nhận hiện hành đã xác thực. `state=EXPIRED` là đã quá hạn, `EXPIRING` là còn hạn nhưng hết trong `withinDays` ngày; bỏ trống là cả hai. `validityState` dùng ngưỡng 30 ngày của gian hàng. `hiddenProductCount` theo đúng điều kiện chứng nhận của `catalog_product_is_public`; chứng nhận cơ sở luôn là 0 vì hàm đó không đọc chúng.',
+    }),
+    ApiResponse({
+      type: CertificationExpiryPageResponseDto,
+      status: 200,
+      description: 'Danh sách chứng nhận kèm phân trang',
+    }),
+  );
+}
+
+export function ApiCertificationExpiryStats(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Thẻ KPI giám sát chứng nhận hết hạn',
+      description:
+        'Đã hết hạn; còn ≤ 30, ≤ 60, ≤ 90 ngày (cộng dồn); số sản phẩm đang bị ẩn khỏi sàn vì chứng nhận quá hạn.',
+    }),
+    ApiResponse({
+      type: CertificationExpiryStatsResponseDto,
+      status: 200,
+      description: 'Số liệu KPI chứng nhận',
+    }),
+  );
+}
