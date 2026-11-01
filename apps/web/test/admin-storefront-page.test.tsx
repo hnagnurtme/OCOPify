@@ -206,6 +206,10 @@ function mockApi(options: MockOptions = {}) {
       return json({ data: vendorRow(vendor) });
     }
 
+    if (path.endsWith('/admin/home-sections') && method === 'GET') {
+      return json({ data: [] });
+    }
+
     throw new Error(`Unmocked ${method} ${path}`);
   });
 
@@ -293,11 +297,15 @@ describe('AdminStorefrontPage — tabs', () => {
     });
   });
 
-  it('shows the sections tab as under construction (Q39)', () => {
+  it('opens the sections tab from the URL (Q39; behaviour in admin-storefront-sections.test.tsx)', async () => {
     mockApi();
     renderPage('/admin/storefront?tab=sections');
 
-    expect(screen.getByText('Phân khu Nổi bật đang được xây dựng')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Phân khu Nổi bật' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await screen.findByText('Chưa có phân khu nào')).toBeInTheDocument();
   });
 });
 

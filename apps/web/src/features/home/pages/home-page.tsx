@@ -3,6 +3,7 @@ import {
   FeaturedProductsSection,
   FlashSaleSection,
   HeroSection,
+  HomeSectionsBlock,
   RecommendationsSection,
   StorefrontFooter,
   StorefrontHeader,
@@ -29,6 +30,9 @@ export function HomePage() {
 
         {/* SECTION 4: Gợi Ý Cho Bạn (10 Products Grid) matching Figma 53:558 */}
         <RecommendationsSection />
+
+        {/* Phân khu Nổi bật do quản trị sàn sắp xếp (plan/09 Q39), theo thứ tự đã đặt */}
+        <HomeSectionsBlock />
 
         {/* SECTION 5: Sản Phẩm OCOP 5 Sao Tiêu Biểu matching Figma 53:595 */}
         <FeaturedProductsSection />

@@ -91,3 +91,16 @@ export type RecommendationMeta = ProductRecommendationsResponse['meta'];
 export type RecordProductInteractionsDto = Schemas['RecordProductInteractionsDto'];
 export type InteractionEvent = RecordProductInteractionsDto['events'][number];
 export type BrowsingSessionResponse = Schemas['BrowsingSessionResponseDto'];
+
+// Admin-managed home sections (plan/09 Q39). `flashSale` arrives as `unknown`
+// because the contract renders a nullable object that way; it is restated here
+// and narrowed in `use-home-sections.ts`.
+type RawHomeSection = Schemas['PublicHomeSectionsResponseDto']['data'][number];
+export type HomeSectionDisplayType = RawHomeSection['displayType'];
+export interface HomeSectionFlashSale {
+  campaign: FlashSaleCampaign;
+  items: FlashSaleProductItem[];
+}
+export interface HomeSectionItem extends Omit<RawHomeSection, 'flashSale'> {
+  flashSale: HomeSectionFlashSale | null;
+}

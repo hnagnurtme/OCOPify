@@ -119,6 +119,121 @@
     "pending": {
       "title": "Phân khu Nổi bật đang được xây dựng",
       "description": "Tính năng này đang chờ chốt cách chọn sản phẩm cho từng phân khu. Banner và Thương hiệu / HTX đã dùng được."
+    },
+    "add": "Thêm Phân khu",
+    "caption": "Danh sách phân khu nổi bật trên trang chủ",
+    "loadFailed": "Không tải được danh sách phân khu. Kiểm tra kết nối rồi thử lại.",
+    "refusal": "Chưa thực hiện được với phân khu \"{{name}}\"",
+    "columns": {
+      "title": "Tên phân khu",
+      "displayType": "Kiểu hiển thị",
+      "maxItems": "Số lượng SP",
+      "order": "Thứ tự",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "displayType": {
+      "CAROUSEL": "Carousel cuộn ngang",
+      "FLASH_SALE": "Flash Sale (Đếm ngược)",
+      "BRAND_LIST": "Danh sách Thương hiệu"
+    },
+    "selectionMode": {
+      "MANUAL": "Chọn thủ công"
+    },
+    "maxItems": {
+      "CAROUSEL_one": "{{count}} sản phẩm",
+      "CAROUSEL_other": "{{count}} sản phẩm",
+      "FLASH_SALE_one": "{{count}} sản phẩm",
+      "FLASH_SALE_other": "{{count}} sản phẩm",
+      "BRAND_LIST_one": "{{count}} thương hiệu",
+      "BRAND_LIST_other": "{{count}} thương hiệu"
+    },
+    "pickedCount_one": "Đã chọn {{count}} sản phẩm",
+    "pickedCount_other": "Đã chọn {{count}} sản phẩm",
+    "status": {
+      "shown": "Đang hiển thị",
+      "hidden": "Đã ẩn"
+    },
+    "actions": {
+      "edit": "Sửa",
+      "hide": "Ẩn",
+      "show": "Hiển thị",
+      "delete": "Xóa"
+    },
+    "order": {
+      "up": "Đưa \"{{name}}\" lên trên",
+      "down": "Đưa \"{{name}}\" xuống dưới"
+    },
+    "empty": {
+      "title": "Chưa có phân khu nào",
+      "description": "Bấm \"Thêm Phân khu\" để tạo khối đầu tiên cho trang chủ."
+    },
+    "confirm": {
+      "hide": {
+        "title": "Ẩn Phân khu",
+        "message": "Bạn có chắc chắn muốn ẩn phân khu \"{{name}}\"? Phân khu này sẽ không hiển thị cho người dùng.",
+        "confirm": "Ẩn phân khu"
+      },
+      "show": {
+        "title": "Hiển thị Phân khu",
+        "message": "Bạn có chắc chắn muốn hiển thị phân khu \"{{name}}\"? Khách hàng sẽ nhìn thấy phân khu này trên trang chủ.",
+        "confirm": "Hiển thị phân khu"
+      },
+      "delete": {
+        "title": "Xóa Phân khu",
+        "message": "Bạn có chắc chắn muốn xóa phân khu \"{{name}}\"? Việc này sẽ loại bỏ hoàn toàn hiển thị của phân khu khỏi hệ thống.",
+        "confirm": "Xóa phân khu"
+      }
+    },
+    "toast": {
+      "created": "Đã thêm phân khu \"{{name}}\". Phân khu đang ẩn cho tới khi bạn bấm \"Hiển thị\".",
+      "updated": "Đã lưu thay đổi của phân khu \"{{name}}\".",
+      "hide": "Đã ẩn phân khu khỏi trang chủ.",
+      "show": "Phân khu đã hiển thị trên trang chủ.",
+      "delete": "Đã xóa phân khu."
+    },
+    "form": {
+      "createTitle": "Thêm Phân khu mới",
+      "editTitle": "Chỉnh sửa Phân khu",
+      "title": "Tên phân khu",
+      "titlePlaceholder": "VD: Gợi ý cho bạn...",
+      "displayType": "Kiểu hiển thị",
+      "maxItems": "Số lượng SP tối đa",
+      "maxItemsPlaceholder": "VD: 15",
+      "maxItemsHint": "Từ 1 đến {{max}}. Trang chủ hiện tối đa chừng này mục.",
+      "selectionMode": "Tiêu chí chọn sản phẩm",
+      "selectionModeHint": "Hiện chỉ có chọn thủ công.",
+      "sourceHint": {
+        "CAROUSEL": "Chọn sản phẩm cho phân khu ở bên dưới.",
+        "FLASH_SALE": "Phân khu này hiện sản phẩm của chương trình Flash Sale đang chạy, không cần chọn sản phẩm. Khi không có Flash Sale nào đang chạy, trang chủ không hiện phân khu.",
+        "BRAND_LIST": "Phân khu này hiện các HTX ở tab Thương hiệu / HTX, theo thứ tự ở đó. Không cần chọn sản phẩm."
+      },
+      "errors": {
+        "titleRequired": "Nhập tên phân khu.",
+        "titleTooLong": "Tên phân khu tối đa 120 ký tự.",
+        "maxItemsInvalid": "Số lượng tối đa là số nguyên từ 1 đến {{max}}.",
+        "saveFailed": "Chưa lưu được phân khu. Kiểm tra kết nối rồi thử lại."
+      }
+    },
+    "picker": {
+      "legend": "Sản phẩm của phân khu",
+      "search": "Tìm sản phẩm",
+      "searchPlaceholder": "Nhập tên sản phẩm...",
+      "searchHint": "Chỉ hiện sản phẩm đang bán trên sàn.",
+      "startTyping": "Nhập tên để tìm sản phẩm.",
+      "noResults": "Không tìm thấy sản phẩm nào khớp \"{{term}}\".",
+      "searchFailed": "Không tìm được sản phẩm. Kiểm tra kết nối rồi thử lại.",
+      "results": "Kết quả tìm sản phẩm",
+      "add": "Thêm",
+      "added": "Đã thêm",
+      "addNamed": "Thêm {{name}} vào phân khu",
+      "picked_one": "Đã chọn {{count}} sản phẩm, theo thứ tự hiển thị",
+      "picked_other": "Đã chọn {{count}} sản phẩm, theo thứ tự hiển thị",
+      "pickedList": "Sản phẩm đã chọn",
+      "none": "Chưa chọn sản phẩm nào. Phân khu không có sản phẩm sẽ không hiện trên trang chủ.",
+      "notPublic": "Không còn hiển thị trên sàn",
+      "spare": "Dự phòng",
+      "removeNamed": "Bỏ {{name}} khỏi phân khu"
     }
   },
   "brands": {

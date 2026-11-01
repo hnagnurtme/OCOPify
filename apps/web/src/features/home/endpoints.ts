@@ -14,4 +14,5 @@ export const HOME_ENDPOINTS = {
   RECOMMENDATIONS_PRODUCTS: '/api/v1/recommendations/products',
   RECOMMENDATIONS_INTERACTIONS: '/api/v1/recommendations/interactions',
   BROWSING_SESSIONS: '/api/v1/browsing-sessions',
+  HOME_SECTIONS: '/api/v1/home-sections',
 } as const satisfies Record<string, keyof paths>;

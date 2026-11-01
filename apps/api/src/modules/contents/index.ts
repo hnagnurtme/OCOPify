@@ -3,6 +3,7 @@ export {
   BannersService,
   type PaginatedResult as BannersPaginatedResult,
 } from './banners.service.js';
+export { HomeSectionsService } from './home-sections.service.js';
 export {
   StoriesService,
   type PaginatedResult as StoriesPaginatedResult,
@@ -65,3 +66,15 @@ export {
   StoryPublicationFailedError,
   StorySlugConflictError,
 } from './errors/content.errors.js';
+
+export type {
+  AdminHomeSection,
+  AdminHomeSectionProduct,
+  PublicHomeSection,
+} from './home-sections.response.js';
+
+export {
+  HomeSectionNotFoundError,
+  HomeSectionOrderMismatchError,
+  HomeSectionProductsInvalidError,
+} from './errors/home-section.errors.js';
