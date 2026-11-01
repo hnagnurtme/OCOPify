@@ -2,7 +2,7 @@ import { Hammer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { NAV_ENTRIES } from '@/app/navigation/nav';
+import { navEntryFor } from '@/app/navigation/nav';
 import { EmptyState, PageShell } from '@/shared/ui';
 
 /**
@@ -22,10 +22,8 @@ export function UnderConstruction() {
   const { t } = useTranslation('nav');
   const location = useLocation();
 
-  const entry = NAV_ENTRIES.find(
-    (candidate) =>
-      location.pathname === candidate.path || location.pathname.startsWith(`${candidate.path}/`),
-  );
+  // Longest match: `/admin` is a prefix of every admin path.
+  const entry = navEntryFor(location.pathname);
 
   const title = entry === undefined ? t('sidebarLabel') : t(entry.labelKey);
 

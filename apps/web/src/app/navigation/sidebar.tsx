@@ -40,8 +40,18 @@ export function Sidebar({ isCollapsed, onToggleCollapsed, onNavigate }: SidebarP
 
   const entries = visibleNavEntries(ability, { hasActiveVendor });
 
-  const isCurrent = (entry: NavEntry): boolean =>
-    location.pathname === entry.path || location.pathname.startsWith(`${entry.path}/`);
+  /*
+   * One row is current: the visible entry with the longest matching path.
+   * `/admin` and `/vendor` are prefixes of every page in their group, so a
+   * plain prefix test lit them up next to the row actually open.
+   */
+  const currentPath = entries
+    .filter(
+      (entry) => location.pathname === entry.path || location.pathname.startsWith(`${entry.path}/`),
+    )
+    .sort((a, b) => b.path.length - a.path.length)[0]?.path;
+
+  const isCurrent = (entry: NavEntry): boolean => entry.path === currentPath;
 
   const renderedGroups = GROUP_ORDER.map((group) => ({
     group,

@@ -65,9 +65,8 @@ export function useLoginForm(): UseLoginFormReturn {
 
           const role = (user as typeof user | undefined)?.role;
           if (role === 'PLATFORM_ADMIN') {
-            // The queue, not `/admin`: there is no page at `/admin`, so the
-            // wildcard sent every platform admin back to the storefront.
-            void navigate('/admin/vendor-applications', { replace: true });
+            // The platform overview (DR-0041).
+            void navigate('/admin', { replace: true });
             return;
           }
 

@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { UnderConstruction } from '@/app/components/under-construction';
-import { NAV_ENTRIES, guardFor } from '@/app/navigation/nav';
+import { NAV_ENTRIES, guardFor, navEntryFor } from '@/app/navigation/nav';
 
 /**
  * The registry and the router have to agree on which rows a signed-in person
@@ -26,7 +26,13 @@ const REGISTERED_PATHS = [
   '/vendor/reviews',
   '/vendor/certifications',
   '/vendor/settings',
+  '/admin',
   '/admin/products',
+  '/admin/operations',
+  '/admin/operations/certifications',
+  '/admin/promotions',
+  '/admin/storefront',
+  '/admin/reviews',
   '/admin/vendor-certifications',
   '/admin/vendor-applications',
   '/admin/vendors',
@@ -60,6 +66,52 @@ describe('nav registry against the router', () => {
   });
 });
 
+describe('platform admin group (DR-0041)', () => {
+  const adminEntries = NAV_ENTRIES.filter((entry) => entry.group === 'admin');
+
+  it('lists the five Figma rows first, then the review queue, then the older rows', () => {
+    expect(adminEntries.filter((entry) => entry.inSidebar).map((entry) => entry.path)).toEqual([
+      '/admin',
+      '/admin/products',
+      '/admin/operations',
+      '/admin/promotions',
+      '/admin/storefront',
+      '/admin/reviews',
+      '/admin/vendor-applications',
+      '/admin/vendors',
+      '/admin/users',
+      '/admin/vendor-certifications',
+    ]);
+  });
+
+  it('asks `manage all` on every new row', () => {
+    const figmaPaths = [
+      '/admin',
+      '/admin/products',
+      '/admin/operations',
+      '/admin/operations/certifications',
+      '/admin/promotions',
+      '/admin/storefront',
+      '/admin/reviews',
+    ];
+
+    for (const path of figmaPaths) {
+      expect(NAV_ENTRIES.find((entry) => entry.path === path)?.can).toEqual({
+        action: 'manage',
+        subject: 'all',
+      });
+    }
+  });
+
+  it('answers a sub-page with its own entry rather than `/admin`', () => {
+    expect(navEntryFor('/admin/operations/certifications')?.labelKey).toBe(
+      'adminCertificationExpiry',
+    );
+    expect(navEntryFor('/admin/promotions')?.labelKey).toBe('adminPromotions');
+    expect(navEntryFor('/admin')?.labelKey).toBe('adminOverview');
+  });
+});
+
 describe('UnderConstruction', () => {
   it('names the row it stands in for, from the registry rather than a prop', () => {
     render(
@@ -73,5 +125,17 @@ describe('UnderConstruction', () => {
     // `nav.adminUsers`, the same key the sidebar row renders.
     expect(screen.getByText('Người dùng')).toBeInTheDocument();
     expect(screen.getByText('Phần này đang được xây dựng.')).toBeInTheDocument();
+  });
+
+  it('titles a nested admin page by its own row, not by `/admin`', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/operations/certifications']}>
+        <Routes>
+          <Route path="/admin/operations/certifications" element={<UnderConstruction />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Giám sát chứng nhận')).toBeInTheDocument();
   });
 });

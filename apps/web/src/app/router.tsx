@@ -338,6 +338,14 @@ export function AppRouter() {
                 different set of endpoints and a different rule about who may
                 publish (DR-0016). */}
             <Route path="/admin/products" element={<AdminProductsPage />} />
+            {/* Wave six: the Figma admin surface (plan/09, DR-0041). Registered
+                first, filled in by one lane per page. */}
+            <Route path="/admin" element={<UnderConstruction />} />
+            <Route path="/admin/operations" element={<UnderConstruction />} />
+            <Route path="/admin/operations/certifications" element={<UnderConstruction />} />
+            <Route path="/admin/promotions" element={<UnderConstruction />} />
+            <Route path="/admin/storefront" element={<UnderConstruction />} />
+            <Route path="/admin/reviews" element={<UnderConstruction />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
           </Route>

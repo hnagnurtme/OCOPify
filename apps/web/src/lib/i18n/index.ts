@@ -1,7 +1,12 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import enAdminDashboard from '@/lib/i18n/locales/en/adminDashboard.json';
+import enAdminOperations from '@/lib/i18n/locales/en/adminOperations.json';
 import enAdminProducts from '@/lib/i18n/locales/en/adminProducts.json';
+import enAdminPromotions from '@/lib/i18n/locales/en/adminPromotions.json';
+import enAdminReviews from '@/lib/i18n/locales/en/adminReviews.json';
+import enAdminStorefront from '@/lib/i18n/locales/en/adminStorefront.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
@@ -17,7 +22,12 @@ import enVendorFinance from '@/lib/i18n/locales/en/vendorFinance.json';
 import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
 import enVendorOps from '@/lib/i18n/locales/en/vendorOps.json';
 import enVendorOrders from '@/lib/i18n/locales/en/vendorOrders.json';
+import viAdminDashboard from '@/lib/i18n/locales/vi/adminDashboard.json';
+import viAdminOperations from '@/lib/i18n/locales/vi/adminOperations.json';
 import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
+import viAdminPromotions from '@/lib/i18n/locales/vi/adminPromotions.json';
+import viAdminReviews from '@/lib/i18n/locales/vi/adminReviews.json';
+import viAdminStorefront from '@/lib/i18n/locales/vi/adminStorefront.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
@@ -38,7 +48,12 @@ export const defaultNS = 'auth';
 
 export const resources = {
   vi: {
+    adminDashboard: viAdminDashboard,
+    adminOperations: viAdminOperations,
     adminProducts: viAdminProducts,
+    adminPromotions: viAdminPromotions,
+    adminReviews: viAdminReviews,
+    adminStorefront: viAdminStorefront,
     auth: viAuth,
     cart: viCart,
     common: viCommon,
@@ -56,7 +71,12 @@ export const resources = {
     vendorOrders: viVendorOrders,
   },
   en: {
+    adminDashboard: enAdminDashboard,
+    adminOperations: enAdminOperations,
     adminProducts: enAdminProducts,
+    adminPromotions: enAdminPromotions,
+    adminReviews: enAdminReviews,
+    adminStorefront: enAdminStorefront,
     auth: enAuth,
     cart: enCart,
     common: enCommon,
