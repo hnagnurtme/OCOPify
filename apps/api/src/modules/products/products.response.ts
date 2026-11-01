@@ -182,6 +182,15 @@ export const AdminProductSummarySchema = z.object({
   starRating: z.union([z.literal(3), z.literal(4), z.literal(5), z.null()]),
   status: z.string(),
   isFeatured: z.boolean(),
+  // Figma `396:17922` "Quy cách" and "Kích thước": the default variant's
+  // packaging, null when the shop has not filled it or there is no default.
+  packagingSpec: z.union([z.string(), z.null()]),
+  lengthCm: z.union([z.number().int(), z.null()]),
+  widthCm: z.union([z.number().int(), z.null()]),
+  heightCm: z.union([z.number().int(), z.null()]),
+  // DR-0042 §2 "Ngày đăng": the last time the shop sent it to review.
+  submittedAt: z.union([z.string(), z.null()]),
+  createdAt: z.string(),
   updatedAt: z.string(),
 });
 

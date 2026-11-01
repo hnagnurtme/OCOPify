@@ -50,6 +50,7 @@ const dearA = { id: randomUUID(), slug: `aq-dear-a-${suffix}`, priceMinor: 300_0
 const middleB = { id: randomUUID(), slug: `aq-middle-b-${suffix}`, priceMinor: 150_000 };
 const adminUser = { id: randomUUID(), email: `aq-admin-${suffix}@ocopify.test` };
 const document = { id: randomUUID() };
+const submittedAt = '2026-09-25T02:00:00.000Z';
 
 let appPool: Pool;
 let ownerPool: Pool;
@@ -112,10 +113,11 @@ beforeAll(async () => {
   );
   await ownerPool.query(
     `INSERT INTO product_variants
-       (id, product_id, vendor_id, sku, name, price_minor, stock_quantity, is_active, is_default)
-     VALUES ($1, $2, $3, $4, 'Hộp 250g', $5, 4, true, true),
-            ($6, $7, $3, $8, 'Hộp 500g', $9, 11, true, true),
-            ($10, $11, $12, $13, 'Lọ 500ml', $14, 0, true, true)`,
+       (id, product_id, vendor_id, sku, name, price_minor, stock_quantity, is_active, is_default,
+        packaging_spec, length_cm, width_cm, height_cm)
+     VALUES ($1, $2, $3, $4, 'Hộp 250g', $5, 4, true, true, 'Hộp 250g', 20, 15, 10),
+            ($6, $7, $3, $8, 'Hộp 500g', $9, 11, true, true, NULL, NULL, NULL, NULL),
+            ($10, $11, $12, $13, 'Lọ 500ml', $14, 0, true, true, NULL, NULL, NULL, NULL)`,
     [
       randomUUID(),
       cheapA.id,
@@ -141,6 +143,23 @@ beforeAll(async () => {
      VALUES ($1, $2, $3, 4, $4, 'AQ Authority', now() - interval '30 days',
              now() + interval '365 days', $5, 'VERIFIED', true, $6, now())`,
     [randomUUID(), cheapA.id, vendorA.id, `aq-cert-${suffix}`, document.id, adminUser.id],
+  );
+
+  // Two submissions of the same product: the queue's "Ngày đăng" is the newer
+  // one (DR-0042 §2), not the first and not `created_at`.
+  await ownerPool.query(
+    `INSERT INTO audit_logs (actor_id, vendor_id, action, resource_type, resource_id, created_at)
+     VALUES ($1, $2, 'VENDOR_PRODUCT_SUBMITTED', 'Product', $3, $4),
+            ($1, $2, 'VENDOR_PRODUCT_SUBMITTED', 'Product', $3, $5),
+            ($1, $2, 'VENDOR_PRODUCT_UPDATED', 'Product', $3, $6)`,
+    [
+      adminUser.id,
+      vendorA.id,
+      cheapA.id,
+      '2026-09-20T02:00:00.000Z',
+      submittedAt,
+      '2026-09-30T02:00:00.000Z',
+    ],
   );
 
   moduleRef = await Test.createTestingModule({
@@ -179,6 +198,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await moduleRef.close();
   const vendorIds = [[vendorA.id, vendorB.id]];
+  await ownerPool.query('DELETE FROM audit_logs WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM product_certifications WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM product_variants WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM products WHERE vendor_id = ANY($1)', vendorIds);
@@ -228,6 +248,29 @@ describe('ProductsService.getProductsForAdmin — hàng đợi xuyên gian hàng
     expect(middle?.starRating).toBeNull();
     expect(middle?.stockQuantity).toBe(0);
     expect(middle?.priceMinor).toBe(middleB.priceMinor);
+  });
+
+  it('trả quy cách, kích thước của biến thể mặc định và lần gửi duyệt gần nhất', async () => {
+    const result = await service.getProductsForAdmin({ ...query }, adminUser.id);
+    const cheap = result.items.find((item) => item.id === cheapA.id);
+    const dear = result.items.find((item) => item.id === dearA.id);
+
+    expect(cheap).toMatchObject({
+      packagingSpec: 'Hộp 250g',
+      lengthCm: 20,
+      widthCm: 15,
+      heightCm: 10,
+      submittedAt,
+    });
+    expect(typeof cheap?.createdAt).toBe('string');
+    // No packaging filled, no submission recorded: null, never invented.
+    expect(dear).toMatchObject({
+      packagingSpec: null,
+      lengthCm: null,
+      widthCm: null,
+      heightCm: null,
+      submittedAt: null,
+    });
   });
 
   it('sắp xếp theo giá thật sự đổi thứ tự, kể cả khi hai gian hàng xen nhau', async () => {

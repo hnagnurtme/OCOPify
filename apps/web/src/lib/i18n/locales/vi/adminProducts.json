@@ -1,6 +1,6 @@
 {
-  "title": "Kiểm duyệt sản phẩm",
-  "subtitle": "Sản phẩm của mọi gian hàng, xếp theo hàng đợi chờ duyệt.",
+  "title": "Quản lý danh mục sản phẩm",
+  "subtitle": "Sản phẩm của mọi HTX, mở trên hàng đợi chờ duyệt.",
   "tabsLabel": "Lọc theo trạng thái sản phẩm",
   "tableCaption": "Danh sách sản phẩm chờ kiểm duyệt của toàn sàn",
   "tabs": {
@@ -11,16 +11,20 @@
     "all": "Tất cả"
   },
   "columns": {
-    "product": "Sản phẩm",
-    "vendor": "Gian hàng",
-    "category": "Ngành hàng",
+    "product": "Tên sản phẩm",
+    "vendor": "HTX đăng bán",
     "ocop": "Hạng sao",
+    "packaging": "Quy cách",
+    "dimensions": "Kích thước",
+    "submitted": "Ngày đăng",
+    "created": "Ngày tạo",
+    "category": "Ngành hàng",
     "price": "Giá",
     "stock": "Tồn",
     "status": "Trạng thái",
     "featured": "Tiêu biểu",
     "updated": "Cập nhật",
-    "actions": "Hành động"
+    "actions": "Thao tác"
   },
   "vendor": {
     "unnamed": "Chưa dựng được tên gian hàng"
@@ -33,13 +37,17 @@
     "unknown": "Không rõ"
   },
   "ocop": {
-    "stars": "OCOP {{count}} sao"
+    "stars": "OCOP {{count}} sao",
+    "short": "OCOP {{count}}",
+    "starUnit": "sao"
   },
   "actions": {
-    "publish": "Duyệt hiển thị",
+    "publish": "Phê duyệt",
     "publishBlocked": "Chỉ duyệt được sản phẩm đang ở bản nháp hoặc chờ duyệt",
     "unpublish": "Khoá / Gỡ hiển thị",
     "unpublishBlocked": "Chỉ gỡ được sản phẩm đang bán",
+    "reject": "Từ chối",
+    "rejectBlocked": "Chỉ từ chối được sản phẩm đang chờ duyệt",
     "archive": "Lưu kho sản phẩm",
     "archiveBlocked": "Sản phẩm này đã ở trong kho",
     "retry": "Thử lại",
@@ -48,8 +56,8 @@
     "close": "Đóng"
   },
   "confirm": {
-    "publishTitle": "Duyệt hiển thị sản phẩm?",
-    "publishMessage": "Sau khi duyệt, {{name}} xuất hiện trên trang bán hàng và người mua đặt được ngay. Sàn thẩm định bảy điều kiện trước khi xuất bản.",
+    "publishTitle": "Phê duyệt sản phẩm?",
+    "publishMessage": "Sau khi phê duyệt, {{name}} xuất hiện trên trang bán hàng và người mua đặt được ngay. Sàn thẩm định bảy điều kiện trước khi xuất bản.",
     "unpublishTitle": "Gỡ sản phẩm khỏi trang bán hàng?",
     "unpublishMessage": "{{name}} sẽ rút về bản nháp và biến mất khỏi trang bán hàng. Tồn kho và biến thể giữ nguyên."
   },
@@ -132,9 +140,30 @@
     "save": "Lưu mục tiêu biểu"
   },
   "toast": {
-    "published": "Đã duyệt hiển thị sản phẩm.",
+    "published": "Đã phê duyệt sản phẩm.",
     "unpublished": "Đã gỡ sản phẩm khỏi trang bán hàng.",
+    "rejected": "Đã từ chối sản phẩm, sản phẩm trở về bản nháp.",
     "archived": "Đã lưu kho sản phẩm.",
     "featuredSaved": "Đã lưu mục sản phẩm tiêu biểu."
+  },
+  "dimensions": {
+    "value": "{{length}} × {{width}} × {{height}} cm"
+  },
+  "reject": {
+    "title": "Từ chối sản phẩm",
+    "reasonsLegend": "Lý do từ chối đăng bán",
+    "reasons": {
+      "FRESH_OR_COLD_CHAIN": "Sản phẩm là thực phẩm tươi sống/chuỗi lạnh — không đúng MVP",
+      "PACKAGING_NOT_FIXED": "Quy cách đóng gói biến động, không cố định",
+      "MISSING_DIMENSIONS": "Thiếu thông tin kích thước đóng gói (DxRxC)",
+      "OCOP_CERTIFICATE_INVALID": "Chứng nhận OCOP đã hết hạn hoặc không hợp lệ",
+      "IMAGES_UNCLEAR": "Hình ảnh sản phẩm không rõ ràng hoặc không đúng thực tế",
+      "DESCRIPTION_VIOLATION": "Mô tả sản phẩm vi phạm quy định nội dung"
+    },
+    "reasonsRequired": "Chọn ít nhất một lý do từ chối.",
+    "noteLabel": "Ghi chú bổ sung cho HTX (tùy chọn)",
+    "notePlaceholder": "Nhập chi tiết hướng dẫn sửa đổi thông tin để HTX cập nhật lại sản phẩm đúng yêu cầu...",
+    "notDelivered": "Sản phẩm sẽ trở về bản nháp. Lý do và ghi chú chưa được lưu hay gửi cho HTX — tính năng này đang chờ chốt.",
+    "confirm": "Xác nhận Từ chối"
   }
 }

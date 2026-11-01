@@ -85446,6 +85446,49 @@
                 "isFeatured": {
                   "type": "boolean"
                 },
+                "packagingSpec": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "lengthCm": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {}
+                  ]
+                },
+                "widthCm": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {}
+                  ]
+                },
+                "heightCm": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {}
+                  ]
+                },
+                "submittedAt": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {}
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
                 "updatedAt": {
                   "type": "string"
                 }
@@ -85462,6 +85505,12 @@
                 "starRating",
                 "status",
                 "isFeatured",
+                "packagingSpec",
+                "lengthCm",
+                "widthCm",
+                "heightCm",
+                "submittedAt",
+                "createdAt",
                 "updatedAt"
               ]
             }

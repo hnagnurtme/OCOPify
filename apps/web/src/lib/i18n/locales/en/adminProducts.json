@@ -1,6 +1,6 @@
 {
-  "title": "Product review",
-  "subtitle": "Products from every storefront, queued by what is waiting for review.",
+  "title": "Product catalogue",
+  "subtitle": "Products from every cooperative, opening on the review queue.",
   "tabsLabel": "Filter by product status",
   "tableCaption": "Platform-wide list of products awaiting review",
   "tabs": {
@@ -11,10 +11,14 @@
     "all": "All"
   },
   "columns": {
-    "product": "Product",
-    "vendor": "Storefront",
-    "category": "Category",
+    "product": "Product name",
+    "vendor": "Listed by",
     "ocop": "OCOP rating",
+    "packaging": "Packaging",
+    "dimensions": "Dimensions",
+    "submitted": "Submitted",
+    "created": "Created",
+    "category": "Category",
     "price": "Price",
     "stock": "Stock",
     "status": "Status",
@@ -33,13 +37,17 @@
     "unknown": "Unknown"
   },
   "ocop": {
-    "stars": "OCOP {{count}} stars"
+    "stars": "OCOP {{count}} stars",
+    "short": "OCOP {{count}}",
+    "starUnit": "stars"
   },
   "actions": {
-    "publish": "Approve for sale",
+    "publish": "Approve",
     "publishBlocked": "Only a draft or a product awaiting review can be approved",
     "unpublish": "Block / take off sale",
     "unpublishBlocked": "Only a product on sale can be taken off sale",
+    "reject": "Reject",
+    "rejectBlocked": "Only a product awaiting review can be rejected",
     "archive": "Archive product",
     "archiveBlocked": "This product is already archived",
     "retry": "Try again",
@@ -48,7 +56,7 @@
     "close": "Close"
   },
   "confirm": {
-    "publishTitle": "Approve this product for sale?",
+    "publishTitle": "Approve this product?",
     "publishMessage": "Once approved, {{name}} appears in the shop and buyers can order it straight away. The platform checks seven conditions before publishing.",
     "unpublishTitle": "Take this product off sale?",
     "unpublishMessage": "{{name}} returns to draft and disappears from the shop. Stock and variants are left untouched."
@@ -134,7 +142,28 @@
   "toast": {
     "published": "The product is approved and on sale.",
     "unpublished": "The product has been taken off sale.",
+    "rejected": "The product was rejected and is back in draft.",
     "archived": "The product has been archived.",
     "featuredSaved": "The featured settings have been saved."
+  },
+  "dimensions": {
+    "value": "{{length}} × {{width}} × {{height}} cm"
+  },
+  "reject": {
+    "title": "Reject product",
+    "reasonsLegend": "Reasons for rejecting the listing",
+    "reasons": {
+      "FRESH_OR_COLD_CHAIN": "Fresh or cold-chain food — outside the MVP",
+      "PACKAGING_NOT_FIXED": "Packaging varies and is not fixed",
+      "MISSING_DIMENSIONS": "Packaging dimensions (LxWxH) are missing",
+      "OCOP_CERTIFICATE_INVALID": "The OCOP certificate has expired or is invalid",
+      "IMAGES_UNCLEAR": "Product images are unclear or misleading",
+      "DESCRIPTION_VIOLATION": "The product description breaks content rules"
+    },
+    "reasonsRequired": "Pick at least one reason.",
+    "noteLabel": "Extra note for the cooperative (optional)",
+    "notePlaceholder": "Describe what the cooperative should change so the product meets the requirements...",
+    "notDelivered": "The product goes back to draft. The reasons and note are not saved or sent to the cooperative yet — this is awaiting a decision.",
+    "confirm": "Confirm rejection"
   }
 }

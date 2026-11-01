@@ -84,11 +84,17 @@ export function toAdminProductSummary(raw: RawSummary): AdminProductSummary {
     stockQuantity: raw.stockQuantity,
     status: raw.status,
     isFeatured: raw.isFeatured,
+    createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
     vendorName: text(raw.vendorName),
     categoryName: text(raw.categoryName),
     priceMinor: count(raw.priceMinor),
     starRating: count(raw.starRating),
+    packagingSpec: text(raw.packagingSpec),
+    lengthCm: count(raw.lengthCm),
+    widthCm: count(raw.widthCm),
+    heightCm: count(raw.heightCm),
+    submittedAt: text(raw.submittedAt),
   };
 }
 
