@@ -14,9 +14,13 @@ import { makeSessionContext, makeUser } from './fixtures/auth';
 /*
  * Lane admin-operations, step 3b (plan/09 §3.3, §3.7, DR-0042 §3, §7). What is
  * checked here: each page reads the endpoint it should with the filter in the
- * URL, every DataTable state is reachable, the lock button is shown but cannot
- * be pressed, the two pages reach each other through the tabs, and the CSV
- * export walks every page and writes a BOM-prefixed file with the agreed name.
+ * URL, every DataTable state is reachable, the two pages reach each other
+ * through the tabs, and the CSV export walks every page and writes a
+ * BOM-prefixed file with the agreed name.
+ *
+ * Step 4.3a (Q32, Q34): the lock dialog requires a reason and posts it, the
+ * lift button stays off before the seven-day floor, and a lift that could not
+ * reopen the shop says why.
  */
 
 const THRESHOLDS = { minSampleSize: 10, warningFromBps: 500, violationAboveBps: 1000 };
@@ -29,6 +33,7 @@ interface OperationRowFixture {
   cancelledSubOrders: number;
   cancellationRateBps: number;
   disciplineLevel: string;
+  activeSuspension?: { id: string; startsAt: string; minLiftedAt: string } | null;
 }
 
 const OPERATION_ROWS: OperationRowFixture[] = [
@@ -54,9 +59,9 @@ function operationsEnvelope(rows: readonly OperationRowFixture[]) {
   return {
     data: rows.map((row) => ({
       ...row,
-      operationalStatus: 'READY_FOR_SALE',
+      operationalStatus: row.activeSuspension ? 'OFFLINE' : 'READY_FOR_SALE',
       isActive: true,
-      activeSuspension: null,
+      activeSuspension: row.activeSuspension ?? null,
     })),
     meta: {
       page: 1,
@@ -128,11 +133,39 @@ interface MockOptions {
   certificationPages?: Record<number, ReturnType<typeof certificationRow>[]>;
   certificationTotal?: number;
   certificationsFail?: boolean;
+  /** Answer to `DELETE …/suspension`; defaults to a lift that reopened the shop. */
+  liftResult?: { reopened: boolean; reopenBlockedReason: string | null };
 }
 
+const SUSPENSION = {
+  id: 's-1',
+  vendorId: 'v-2',
+  reason: 'Tỷ lệ huỷ vượt ngưỡng',
+  source: 'MANUAL',
+  startsAt: '2026-11-01T03:00:00.000Z',
+  minLiftedAt: '2026-11-08T03:00:00.000Z',
+  liftedAt: null,
+  liftNote: null,
+  createdAt: '2026-11-01T03:00:00.000Z',
+};
+
 function mockApi(options: MockOptions = {}) {
-  const fetchMock = vi.fn(async (url: string) => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const parsed = new URL(url, 'http://localhost');
+
+    if (parsed.pathname.endsWith('/suspension')) {
+      if (init?.method === 'POST') return json({ data: SUSPENSION }, 201);
+      if (init?.method === 'DELETE') {
+        const lift = options.liftResult ?? { reopened: true, reopenBlockedReason: null };
+        return json({
+          data: {
+            suspension: { ...SUSPENSION, liftedAt: '2026-11-09T03:00:00.000Z' },
+            operationalStatus: lift.reopened ? 'READY_FOR_SALE' : 'OFFLINE',
+            ...lift,
+          },
+        });
+      }
+    }
 
     if (parsed.pathname.endsWith('/admin/vendor-operations/stats')) return json(OPERATIONS_STATS);
     if (parsed.pathname.endsWith('/admin/vendor-operations')) {
@@ -251,15 +284,14 @@ describe('AdminOperationsPage', () => {
     expect(row.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1343');
   });
 
-  it('shows "Khóa gian hàng" on violation rows only, disabled with the reason', async () => {
+  it('shows "Khóa gian hàng" on violation rows only, and it can be pressed', async () => {
     mockApi();
     renderAt('/admin/operations');
     await screen.findByText('HTX Chè Mộc Châu');
 
     const locks = screen.getAllByRole('button', { name: /Khóa gian hàng/ });
     expect(locks).toHaveLength(1);
-    expect(locks[0]).toBeDisabled();
-    expect(locks[0]).toHaveAttribute('title', 'Chờ chốt quy trình khoá');
+    expect(locks[0]).toBeEnabled();
   });
 
   it('marks the table busy while the first page loads', async () => {
@@ -321,6 +353,112 @@ describe('AdminOperationsPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent('/admin/operations/certifications');
     });
+  });
+});
+
+describe('AdminOperationsPage — shop suspension', () => {
+  const LOCKED_ROW: OperationRowFixture = {
+    ...OPERATION_ROWS[1]!,
+    activeSuspension: {
+      id: 's-1',
+      startsAt: '2026-11-01T03:00:00.000Z',
+      minLiftedAt: '2026-11-08T03:00:00.000Z',
+    },
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function bodyOf(call: [string, (RequestInit | undefined)?] | undefined): unknown {
+    const body = call?.[1]?.body;
+    return typeof body === 'string' ? JSON.parse(body) : undefined;
+  }
+
+  function suspensionCalls(fetchMock: ReturnType<typeof mockApi>['fetchMock'], method: string) {
+    return fetchMock.mock.calls.filter(
+      (call) => call[0].endsWith('/admin/vendors/v-2/suspension') && call[1]?.method === method,
+    );
+  }
+
+  it('opens the lock dialog with the Figma wording and requires a reason', async () => {
+    const { fetchMock } = mockApi();
+    renderAt('/admin/operations');
+    await screen.findByText('HTX Chè Mộc Châu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Khóa gian hàng HTX Lúa Vàng ST25' }));
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận Khóa gian hàng' }));
+    expect(dialog.getByText('HTX Lúa Vàng ST25')).toBeInTheDocument();
+    expect(dialog.getByText('13,4% (vượt ngưỡng 10%)')).toBeInTheDocument();
+    expect(dialog.getByText('9 / 67 đơn trong 30 ngày')).toBeInTheDocument();
+    expect(dialog.getByText('Gửi thông báo cho Chủ nhiệm HTX')).toBeInTheDocument();
+    expect(dialog.getByText(/tối thiểu 07 ngày/)).toBeInTheDocument();
+    expect(dialog.queryByText(/Zalo/)).toBeNull();
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Xác nhận khoá' }));
+    expect(await dialog.findByText('Nhập lý do khóa gian hàng')).toBeInTheDocument();
+    expect(suspensionCalls(fetchMock, 'POST')).toHaveLength(0);
+  });
+
+  it('posts the trimmed reason and closes on success', async () => {
+    const { fetchMock } = mockApi();
+    renderAt('/admin/operations');
+    await screen.findByText('HTX Chè Mộc Châu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Khóa gian hàng HTX Lúa Vàng ST25' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận Khóa gian hàng' }));
+    fireEvent.change(dialog.getByLabelText(/Lý do khóa/), {
+      target: { value: '  Tỷ lệ huỷ vượt ngưỡng  ' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Xác nhận khoá' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    const posts = suspensionCalls(fetchMock, 'POST');
+    expect(posts).toHaveLength(1);
+    expect(bodyOf(posts[0])).toEqual({ reason: 'Tỷ lệ huỷ vượt ngưỡng' });
+    expect(await screen.findByText('Đã khóa gian hàng HTX Lúa Vàng ST25')).toBeInTheDocument();
+  });
+
+  it('shows a locked shop as "Đã khóa" with the lift off until the floor, date printed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-05T00:00:00.000Z') });
+    mockApi({ operations: [OPERATION_ROWS[0]!, LOCKED_ROW] });
+    renderAt('/admin/operations');
+    await screen.findByText('HTX Chè Mộc Châu');
+
+    const row = within(screen.getByText('HTX Lúa Vàng ST25').closest('tr') as HTMLElement);
+    expect(row.getByText('Đã khóa')).toBeInTheDocument();
+    expect(row.queryByRole('button', { name: /Khóa gian hàng/ })).toBeNull();
+    const liftButton = row.getByRole('button', { name: 'Gỡ khoá gian hàng HTX Lúa Vàng ST25' });
+    expect(liftButton).toBeDisabled();
+    expect(row.getByText('Gỡ được từ 10:00 08/11/2026')).toBeInTheDocument();
+  });
+
+  it('lifts after the floor and says why when the shop could not reopen', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-09T00:00:00.000Z') });
+    const { fetchMock } = mockApi({
+      operations: [OPERATION_ROWS[0]!, LOCKED_ROW],
+      liftResult: { reopened: false, reopenBlockedReason: 'Thiếu logo gian hàng' },
+    });
+    renderAt('/admin/operations');
+    await screen.findByText('HTX Chè Mộc Châu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ khoá gian hàng HTX Lúa Vàng ST25' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Gỡ khoá gian hàng' }));
+    fireEvent.change(dialog.getByLabelText('Ghi chú gỡ khoá'), {
+      target: { value: 'Đã khắc phục' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Xác nhận gỡ khoá' }));
+
+    expect(await screen.findByText('Thiếu logo gian hàng')).toBeInTheDocument();
+    expect(
+      screen.getByText('Đã gỡ khoá HTX Lúa Vàng ST25 nhưng chưa mở bán lại'),
+    ).toBeInTheDocument();
+    const deletes = suspensionCalls(fetchMock, 'DELETE');
+    expect(deletes).toHaveLength(1);
+    expect(bodyOf(deletes[0])).toEqual({ note: 'Đã khắc phục' });
   });
 });
 

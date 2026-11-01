@@ -417,6 +417,34 @@ describe('admin vendor operations SQL', () => {
     expect(ten?.activeSuspension).toBeNull();
   });
 
+  it('reports the open suspension of a shop and ignores a lifted one', async () => {
+    const window: Period = { from: new Date(Date.now() - 30 * 86_400_000), to: new Date() };
+    const open = randomUUID();
+    const lifted = randomUUID();
+    await ownerPool.query(
+      `INSERT INTO vendor_suspensions
+         (id, vendor_id, reason, starts_at, min_lifted_at, lifted_at, lifted_by_user_id, created_by_user_id)
+       VALUES ($1, $3, 'Đã gỡ', now() - interval '20 days', now() - interval '13 days',
+               now() - interval '12 days', $4, $4),
+              ($2, $3, 'Đang khoá', now(), now() + interval '7 days', NULL, NULL, $4)`,
+      [lifted, open, ids.v9, ids.buyer],
+    );
+    try {
+      const rows = await asAdmin((tx) => repo.findVendorOperationRows(window, suffix, tx));
+      const byId = new Map(rows.map((row) => [row.vendorId, toVendorOperationRow(row)]));
+
+      // One row per shop: the lifted suspension does not duplicate it.
+      expect(rows.filter((row) => row.vendorId === ids.v9)).toHaveLength(1);
+      expect(byId.get(ids.v9)?.activeSuspension).toMatchObject({ id: open });
+      expect(Date.parse(byId.get(ids.v9)?.activeSuspension?.minLiftedAt ?? '')).toBeGreaterThan(
+        Date.now(),
+      );
+      expect(byId.get(ids.v10)?.activeSuspension).toBeNull();
+    } finally {
+      await ownerPool.query('DELETE FROM vendor_suspensions WHERE id = ANY($1)', [[open, lifted]]);
+    }
+  });
+
   describe('paged read', () => {
     const window = (): Period => ({ from: new Date(Date.now() - 30 * 86_400_000), to: new Date() });
     const page = (query: { level?: DisciplineLevel; page: number; limit: number }) =>

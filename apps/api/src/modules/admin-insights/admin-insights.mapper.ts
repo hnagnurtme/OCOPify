@@ -60,8 +60,14 @@ export function toVendorOperationRow(row: VendorOperationDbRow): VendorOperation
     disciplineLevel: deriveDisciplineLevel(row.totalSubOrders, cancellationRateBps),
     operationalStatus: row.operationalStatus,
     isActive: row.isActive,
-    // Phase 4 (`vendor_suspensions`, Q32) fills this in.
-    activeSuspension: null,
+    activeSuspension:
+      row.activeSuspension === null
+        ? null
+        : {
+            id: row.activeSuspension.id,
+            startsAt: row.activeSuspension.startsAt.toISOString(),
+            minLiftedAt: row.activeSuspension.minLiftedAt.toISOString(),
+          },
   };
 }
 

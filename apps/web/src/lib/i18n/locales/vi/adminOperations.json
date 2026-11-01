@@ -8,7 +8,9 @@
     "retry": "Thử lại",
     "reload": "Tải lại",
     "clearFilters": "Xoá bộ lọc",
-    "clearSearch": "Xoá từ khoá"
+    "clearSearch": "Xoá từ khoá",
+    "cancel": "Hủy",
+    "close": "Đóng"
   },
   "table": {
     "pageSummary": "{{total}} dòng",
@@ -42,7 +44,9 @@
     },
     "lock": "Khóa gian hàng",
     "lockLabel": "Khóa gian hàng {{name}}",
-    "lockPending": "Chờ chốt quy trình khoá",
+    "lift": "Gỡ khoá",
+    "liftLabel": "Gỡ khoá gian hàng {{name}}",
+    "liftNotYet": "Gỡ được từ {{date}}",
     "filter": {
       "label": "Mức kỷ luật",
       "all": "Mọi mức",
@@ -64,6 +68,35 @@
       "title": "Không tải được bảng vận hành",
       "description": "Kiểm tra kết nối rồi bấm Thử lại."
     }
+  },
+  "suspend": {
+    "title": "Xác nhận Khóa gian hàng",
+    "vendor": "Tên HTX:",
+    "rate": "Tỷ lệ hủy đơn:",
+    "rateOverLimit": "{{rate}} (vượt ngưỡng {{limit}})",
+    "cancelled": "Số đơn hủy:",
+    "cancelledValue": "{{cancelled}} / {{total}} đơn",
+    "cancelledValueWindow": "{{cancelled}} / {{total}} đơn trong {{days}} ngày",
+    "body": "Toàn bộ sản phẩm của HTX sẽ bị ẩn khỏi sàn tối thiểu 07 ngày. Sau mốc này, gian hàng chỉ mở bán lại khi Quản trị viên Sàn gỡ khoá.",
+    "notify": "Gửi thông báo cho Chủ nhiệm HTX",
+    "reasonLabel": "Lý do khóa",
+    "reasonPlaceholder": "Nêu vi phạm cụ thể; Chủ nhiệm HTX sẽ đọc được lý do này",
+    "reasonRequired": "Nhập lý do khóa gian hàng",
+    "confirm": "Xác nhận khoá",
+    "done": "Đã khóa gian hàng {{name}}"
+  },
+  "lift": {
+    "title": "Gỡ khoá gian hàng",
+    "vendor": "Tên HTX",
+    "startsAt": "Khóa từ",
+    "minLiftedAt": "Gỡ được từ",
+    "body": "Gỡ khoá xong, hệ thống thử mở bán lại gian hàng. Nếu hồ sơ chưa đủ điều kiện mở bán, gian hàng ở trạng thái tạm ngừng và bạn sẽ thấy lý do.",
+    "noteLabel": "Ghi chú gỡ khoá",
+    "notePlaceholder": "Không bắt buộc, ví dụ HTX đã khắc phục vi phạm",
+    "confirm": "Xác nhận gỡ khoá",
+    "reopened": "Đã gỡ khoá và mở bán lại {{name}}",
+    "notReopenedTitle": "Đã gỡ khoá {{name}} nhưng chưa mở bán lại",
+    "notReopenedFallback": "Gian hàng chưa đủ điều kiện mở bán."
   },
   "certifications": {
     "title": "Giám sát chứng nhận hết hạn",
