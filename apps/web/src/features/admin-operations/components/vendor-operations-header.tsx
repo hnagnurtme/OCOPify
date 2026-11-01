@@ -12,8 +12,9 @@ export interface VendorOperationsHeaderProps {
 /**
  * The card title of `420:21242` and its "Chu kỳ … • Ngưỡng …" line, with the
  * cycle and both thresholds read from the API rather than restated (plan/09
- * §3.3), followed by the provisional-count note of DR-0042 Lệch #17: the title
- * says "do lỗi Người bán", and the count cannot tell that yet (Q33).
+ * §3.3), followed by the note that says what "do lỗi Người bán" counts (DR-0042
+ * Lệch #17, Q33): only cancellations the cooperative caused — `cancel_initiator`
+ * `VENDOR` or `SYSTEM_SLA` — against every paid sub-order.
  */
 export function VendorOperationsHeader({ settings }: VendorOperationsHeaderProps) {
   const { t, i18n } = useTranslation('adminOperations');

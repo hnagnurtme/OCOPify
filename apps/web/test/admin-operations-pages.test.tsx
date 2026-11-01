@@ -242,7 +242,9 @@ describe('AdminOperationsPage', () => {
     expect(
       screen.getByText('Chu kỳ 30 ngày gần nhất • Ngưỡng cảnh báo: 5% • Ngưỡng phạt: 10%'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Tạm tính mọi đơn huỷ sau thanh toán')).toBeInTheDocument();
+    // Q33: the note states the shop-caused definition, not the old provisional count.
+    expect(screen.getByText('Chỉ tính đơn huỷ do HTX')).toBeInTheDocument();
+    expect(screen.queryByText('Tạm tính mọi đơn huỷ sau thanh toán')).not.toBeInTheDocument();
 
     const violation = screen.getByText('HTX Lúa Vàng ST25').closest('tr');
     expect(violation).not.toBeNull();

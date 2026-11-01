@@ -19,9 +19,9 @@
     "title": "Giám sát Tỷ lệ Hủy đơn do lỗi Người bán",
     "subtitle": "Chu kỳ {{days}} ngày gần nhất • Ngưỡng cảnh báo: {{warning}} • Ngưỡng phạt: {{violation}}",
     "attribution": {
-      "title": "Tạm tính mọi đơn huỷ sau thanh toán",
-      "body": "Hệ thống chưa tách được đơn do người bán huỷ với đơn huỷ theo yêu cầu của khách, nên cột Đơn hủy đang đếm mọi đơn con bị huỷ sau khi đã thanh toán.",
-      "bodyWithSample": "Hệ thống chưa tách được đơn do người bán huỷ với đơn huỷ theo yêu cầu của khách, nên cột Đơn hủy đang đếm mọi đơn con bị huỷ sau khi đã thanh toán. HTX có dưới {{count}} đơn con đã thanh toán trong chu kỳ chưa được xếp mức."
+      "title": "Chỉ tính đơn huỷ do HTX",
+      "body": "Cột Đơn hủy chỉ đếm đơn con đã thanh toán bị huỷ do HTX từ chối hoặc huỷ, hoặc do HTX quá hạn xác nhận. Đơn khách tự huỷ hay khách yêu cầu huỷ, đơn quá hạn thanh toán và đơn do sàn huỷ không tính vào tỷ lệ.",
+      "bodyWithSample": "Cột Đơn hủy chỉ đếm đơn con đã thanh toán bị huỷ do HTX từ chối hoặc huỷ, hoặc do HTX quá hạn xác nhận. Đơn khách tự huỷ hay khách yêu cầu huỷ, đơn quá hạn thanh toán và đơn do sàn huỷ không tính vào tỷ lệ. HTX có dưới {{count}} đơn con đã thanh toán trong chu kỳ chưa được xếp mức."
     },
     "tableCaption": "Tỷ lệ huỷ đơn theo HTX",
     "columns": {

@@ -32,7 +32,10 @@ export const DashboardTotalsSchema = z.object({
   gmvMinor: z.number().int(),
   /** Paid sub-orders, cancelled ones included: the denominator of the rate. */
   paidSubOrderCount: z.number().int(),
-  /** Paid sub-orders that ended `CANCELLED`, whoever cancelled. */
+  /**
+   * Paid sub-orders that ended `CANCELLED`, whoever cancelled: a platform
+   * statistic, not the shop penalty of `/admin/operations` (Q33).
+   */
   cancelledSubOrderCount: z.number().int(),
   cancellationRateBps: z.number().int(),
   /** Sub-orders with at least one `SUCCEEDED` refund in the period. */
@@ -94,7 +97,10 @@ export const VendorOperationRowSchema = z.object({
   vendorId: z.string(),
   vendorName: z.string(),
   totalSubOrders: z.number().int(),
-  /** `TODO(admin-cancel-attribution)`: every cancellation after payment. */
+  /**
+   * Paid sub-orders cancelled by the shop or by the confirmation SLA
+   * (`cancel_initiator IN ('VENDOR', 'SYSTEM_SLA')`, Q33).
+   */
   cancelledSubOrders: z.number().int(),
   cancellationRateBps: z.number().int(),
   disciplineLevel: z.enum(DISCIPLINE_LEVELS),

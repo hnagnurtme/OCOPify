@@ -44,6 +44,17 @@ export const DISCIPLINE_THRESHOLDS = {
   violationAboveBps: 1000,
 } as const;
 
+/**
+ * Q33 (chốt 2026-11-01): the discipline rate of `/admin/operations` counts only
+ * cancellations the shop is answerable for — it refused or cancelled the
+ * sub-order itself (`VENDOR`), or let the confirmation deadline lapse
+ * (`SYSTEM_SLA`). A buyer's request the shop approved (`BUYER`), an unpaid
+ * order expiring (`SYSTEM_PAYMENT`) and a platform decision (`ADMIN`) are not
+ * held against it. The dashboard's platform-wide counts are statistics, not
+ * a penalty, and keep counting every cancellation.
+ */
+export const SHOP_ATTRIBUTABLE_CANCEL_INITIATORS = ['VENDOR', 'SYSTEM_SLA'] as const;
+
 export const DEFAULT_WINDOW_DAYS = 30;
 export const MAX_WINDOW_DAYS = 90;
 

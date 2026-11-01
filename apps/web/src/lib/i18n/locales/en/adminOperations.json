@@ -19,9 +19,9 @@
     "title": "Seller-caused cancellation rate",
     "subtitle": "Last {{days}} days • Warning threshold: {{warning}} • Penalty threshold: {{violation}}",
     "attribution": {
-      "title": "Provisional: every cancellation after payment is counted",
-      "body": "The system cannot yet tell a seller's cancellation from one the buyer asked for, so the Cancelled column counts every sub-order cancelled after payment.",
-      "bodyWithSample": "The system cannot yet tell a seller's cancellation from one the buyer asked for, so the Cancelled column counts every sub-order cancelled after payment. Cooperatives with fewer than {{count}} paid sub-orders in the cycle are not graded yet."
+      "title": "Only cancellations caused by the cooperative count",
+      "body": "The Cancelled column counts only paid sub-orders the cooperative refused or cancelled, or let pass the confirmation deadline. Cancellations by or at the request of the buyer, expired payments and platform cancellations are left out of the rate.",
+      "bodyWithSample": "The Cancelled column counts only paid sub-orders the cooperative refused or cancelled, or let pass the confirmation deadline. Cancellations by or at the request of the buyer, expired payments and platform cancellations are left out of the rate. Cooperatives with fewer than {{count}} paid sub-orders in the cycle are not graded yet."
     },
     "tableCaption": "Cancellation rate by cooperative",
     "columns": {

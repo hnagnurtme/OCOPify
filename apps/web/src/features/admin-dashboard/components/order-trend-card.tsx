@@ -21,6 +21,10 @@ export interface OrderTrendCardProps {
  * sub-orders per day. Grouped columns instead of Figma's two filled lines
  * (Lệch #5) — same two series, same colours.
  *
+ * "Đơn hàng bị huỷ" is a platform statistic: every cancelled sub-order,
+ * whoever cancelled it. The discipline rate of `/admin/operations` counts only
+ * the cooperative's own (Q33); the note under the chart says so.
+ *
  * The wire is sparse; every day of the period gets a column here, so a quiet
  * day reads as zero rather than disappearing from the axis.
  */
@@ -88,6 +92,8 @@ export function OrderTrendCard({
           ]}
         />
       )}
+
+      <p className="text-muted-foreground text-label">{t('chart.cancelledNote')}</p>
     </Card>
   );
 }

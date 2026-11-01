@@ -330,7 +330,7 @@
     },
     "/api/v1/admin/dashboard/summary": {
       "get": {
-        "description": "Sáu chỉ số cho mỗi kỳ. GMV tạm tính (Q40, `TODO(admin-gmv-definition)`): tổng `sub_orders.payable_minor` của đơn con đã thanh toán trong kỳ, trừ `CANCELLED` và `RETURNED`; đơn COD tính từ lúc tạo vì không có thời điểm thanh toán trước. Tỷ lệ huỷ là basis point, mẫu số là mọi đơn con đã thanh toán kể cả đơn đã huỷ. Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu.",
+        "description": "Sáu chỉ số cho mỗi kỳ. GMV tạm tính (Q40, `TODO(admin-gmv-definition)`): tổng `sub_orders.payable_minor` của đơn con đã thanh toán trong kỳ, trừ `CANCELLED` và `RETURNED`; đơn COD tính từ lúc tạo vì không có thời điểm thanh toán trước. Tỷ lệ huỷ là basis point, mẫu số là mọi đơn con đã thanh toán kể cả đơn đã huỷ; tử số đếm mọi đơn huỷ bất kể ai huỷ — đây là số thống kê toàn sàn, khác tỷ lệ phạt gian hàng của `vendor-operations` (Q33). Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu.",
         "operationId": "AdminDashboardController_getSummary_v1",
         "parameters": [
           {
@@ -672,7 +672,7 @@
     },
     "/api/v1/admin/dashboard/revenue-series": {
       "get": {
-        "description": "Nhóm theo giờ `Asia/Ho_Chi_Minh` theo thời điểm đơn con vào tập đã thanh toán (cùng tập với `summary`); `bucket` là đầu kỳ nhóm kèm offset `+07:00`. Chuỗi thưa: kỳ nhóm không có đơn con đã thanh toán thì vắng mặt chứ không phải số 0. Cùng định nghĩa GMV với `summary`. `deliveredSubOrderCount` đếm đơn con hiện ở `DELIVERED` hoặc `COMPLETED`, `cancelledSubOrderCount` đếm đơn con hiện ở `CANCELLED` — đếm theo đợt thanh toán, không theo ngày giao hay ngày huỷ (DR-0042).",
+        "description": "Nhóm theo giờ `Asia/Ho_Chi_Minh` theo thời điểm đơn con vào tập đã thanh toán (cùng tập với `summary`); `bucket` là đầu kỳ nhóm kèm offset `+07:00`. Chuỗi thưa: kỳ nhóm không có đơn con đã thanh toán thì vắng mặt chứ không phải số 0. Cùng định nghĩa GMV với `summary`. `deliveredSubOrderCount` đếm đơn con hiện ở `DELIVERED` hoặc `COMPLETED`, `cancelledSubOrderCount` đếm mọi đơn con hiện ở `CANCELLED` bất kể ai huỷ (thống kê, không phải tỷ lệ phạt của Q33) — đếm theo đợt thanh toán, không theo ngày giao hay ngày huỷ (DR-0042).",
         "operationId": "AdminDashboardController_getRevenueSeries_v1",
         "parameters": [
           {
@@ -1360,7 +1360,7 @@
     },
     "/api/v1/admin/vendor-operations": {
       "get": {
-        "description": "Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ là tạm tính: mọi đơn huỷ sau thanh toán (`TODO(admin-cancel-attribution)`, Q33). Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` luôn `null` cho tới khi có khoá gian hàng.",
+        "description": "Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ chỉ đếm đơn con đã thanh toán bị huỷ do gian hàng (`cancel_initiator` là `VENDOR` hoặc `SYSTEM_SLA`, Q33); mẫu số vẫn là mọi đơn con đã thanh toán trong cửa sổ. Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` luôn `null` cho tới khi có khoá gian hàng.",
         "operationId": "AdminVendorOperationsController_list_v1",
         "parameters": [
           {
