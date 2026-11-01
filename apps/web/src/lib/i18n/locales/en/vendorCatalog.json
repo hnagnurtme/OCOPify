@@ -38,7 +38,8 @@
     "PENDING_REVIEW": "In review",
     "PUBLISHED": "On sale",
     "ARCHIVED": "Archived",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "REJECTED": "Rejected"
   },
   "ocop": {
     "stars": "OCOP {{count}}"
@@ -300,5 +301,21 @@
       "hint": "Review usually takes 1–2 working days."
     },
     "preview": "Preview"
+  },
+  "rejection": {
+    "title": "The platform rejected this product on {{date}}",
+    "reasons": {
+      "PERISHABLE_NOT_MVP": "Fresh or cold-chain food — outside the MVP",
+      "PACKAGING_NOT_FIXED": "Packaging varies and is not fixed",
+      "MISSING_DIMENSIONS": "Packaging dimensions (LxWxH) are missing",
+      "CERTIFICATION_INVALID": "The OCOP certificate has expired or is invalid",
+      "IMAGES_UNCLEAR": "Product images are unclear or misleading",
+      "DESCRIPTION_VIOLATION": "The product description breaks content rules"
+    },
+    "noteLabel": "Note from the platform:",
+    "nextStep": "Fix the points above, then send it for review again. The reasons are cleared when you resubmit.",
+    "listTitle_one": "{{count}} product was rejected by the platform",
+    "listTitle_other": "{{count}} products were rejected by the platform",
+    "listHint": "Open a product to read the full reasons and note, edit it, then send it for review again."
   }
 }

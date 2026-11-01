@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useAdminProductDetail } from '@/features/admin-products/api/use-admin-products';
 import {
   PRODUCT_REJECTION_REASONS,
+  isProductRejectionReason,
   type AdminProductSummary,
+  type RejectProductBody,
 } from '@/features/admin-products/types';
-import { Alert, Badge, Button, CheckboxGroup, Dialog, Stack, Textarea } from '@/shared/ui';
+import { Badge, Button, CheckboxGroup, Dialog, Stack, Textarea } from '@/shared/ui';
 
 /** Same ceiling as the refusal note of the onboarding review. */
 const MAX_NOTE_LENGTH = 1000;
@@ -17,24 +19,19 @@ export interface ProductRejectionDialogProps {
   isPending: boolean;
   onCancel: () => void;
   /**
-   * Called with what the reviewer picked. The page sends only the product id
-   * today: `DELETE …/publication` takes no body, and the endpoint that would
-   * keep the reasons is Q37's `POST …/rejection`, not built yet.
+   * Called with the body of `POST …/rejection`: at least one reason code, and
+   * the note only when the reviewer wrote one.
    */
-  onConfirm: (input: { reasons: string[]; note: string }) => void;
+  onConfirm: (body: RejectProductBody) => void;
 }
 
 /**
  * "Từ chối sản phẩm" — Figma `419:20796`: a summary of the product, six
  * reasons to tick, an optional note to the cooperative, and a red confirm.
  *
- * One honest difference from the drawing: an `Alert` says the reasons are not
- * delivered yet. The dialog moves the product back to `DRAFT` and nothing
- * else, and a form that reads as "the cooperative will see this" when it will
- * not is the kind of promise rule 11 §F2 forbids.
- *
- * TODO(Q37): send `{ reasonCodes, note }` to `POST admin/products/:id/rejection`
- * once the migration and endpoint exist, and drop the `Alert`.
+ * What is ticked here is stored on the product and shown to the cooperative
+ * on `/vendor/products` until it resubmits, and its owners get an in-app
+ * notice (Q37).
  */
 export function ProductRejectionDialog({
   product,
@@ -56,8 +53,10 @@ export function ProductRejectionDialog({
 
   function submit() {
     setIsSubmitted(true);
-    if (reasons.length === 0) return;
-    onConfirm({ reasons, note: note.trim() });
+    const reasonCodes = reasons.filter(isProductRejectionReason);
+    if (reasonCodes.length === 0) return;
+    const trimmed = note.trim();
+    onConfirm(trimmed === '' ? { reasonCodes } : { reasonCodes, note: trimmed });
   }
 
   return (
@@ -127,8 +126,6 @@ export function ProductRejectionDialog({
             setNote(event.target.value);
           }}
         />
-
-        <Alert tone="info">{t('reject.notDelivered')}</Alert>
       </Stack>
     </Dialog>
   );

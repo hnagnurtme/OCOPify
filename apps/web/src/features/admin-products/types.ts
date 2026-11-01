@@ -132,10 +132,9 @@ export interface AdminProductQuery {
  * Which publication move a confirmation dialog is about to make.
  *
  * `reject` is the queue's "Từ chối" (Figma `419:20796`): `PENDING_REVIEW →
- * DRAFT` through the same `DELETE …/publication` as `unpublish` — the service
- * accepts any non-archived status there. It is a separate action only because
- * the legal source status and the dialog differ. Until Q37 adds
- * `POST …/rejection`, the reasons picked in the dialog are not sent anywhere.
+ * DRAFT` through `POST …/rejection`, which also stores the reasons for the
+ * cooperative to read and notifies its owners (Q37). It is not `unpublish`:
+ * that one takes a product off sale and keeps no reason.
  */
 export const ADMIN_PRODUCT_ACTIONS = ['publish', 'unpublish', 'reject', 'archive'] as const;
 export type AdminProductAction = (typeof ADMIN_PRODUCT_ACTIONS)[number];
@@ -149,16 +148,24 @@ export function isActionLegal(action: AdminProductAction, status: ProductStatus 
   return status !== 'ARCHIVED';
 }
 
+/** The body of `POST admin/products/:id/rejection`. */
+export type RejectProductBody = components['schemas']['RejectProductDto'];
+export type ProductRejectionReason = RejectProductBody['reasonCodes'][number];
+
 /**
- * The six refusal reasons of Figma `419:20796`, in the order drawn. The values
- * are the codes Q37 proposes for `reasonCodes`; the labels live in i18n.
+ * The six refusal reasons of Figma `419:20796`, in the order drawn. Typed
+ * against the contract, so a code the API renames is a compile error; the
+ * labels live in i18n under `reject.reasons`.
  */
 export const PRODUCT_REJECTION_REASONS = [
-  'FRESH_OR_COLD_CHAIN',
+  'PERISHABLE_NOT_MVP',
   'PACKAGING_NOT_FIXED',
   'MISSING_DIMENSIONS',
-  'OCOP_CERTIFICATE_INVALID',
+  'CERTIFICATION_INVALID',
   'IMAGES_UNCLEAR',
   'DESCRIPTION_VIOLATION',
-] as const;
-export type ProductRejectionReason = (typeof PRODUCT_REJECTION_REASONS)[number];
+] as const satisfies readonly ProductRejectionReason[];
+
+export function isProductRejectionReason(value: string): value is ProductRejectionReason {
+  return PRODUCT_REJECTION_REASONS.some((candidate) => candidate === value);
+}

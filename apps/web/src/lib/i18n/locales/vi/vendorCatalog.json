@@ -38,7 +38,8 @@
     "PENDING_REVIEW": "Chờ duyệt",
     "PUBLISHED": "Đang bán",
     "ARCHIVED": "Đã lưu kho",
-    "unknown": "Không xác định"
+    "unknown": "Không xác định",
+    "REJECTED": "Bị từ chối"
   },
   "ocop": {
     "stars": "OCOP {{count}}"
@@ -300,5 +301,21 @@
       "hint": "Thời gian kiểm duyệt dự kiến: 1–2 ngày làm việc."
     },
     "preview": "Xem trước"
+  },
+  "rejection": {
+    "title": "Sàn đã từ chối sản phẩm ngày {{date}}",
+    "reasons": {
+      "PERISHABLE_NOT_MVP": "Sản phẩm là thực phẩm tươi sống/chuỗi lạnh — không đúng MVP",
+      "PACKAGING_NOT_FIXED": "Quy cách đóng gói biến động, không cố định",
+      "MISSING_DIMENSIONS": "Thiếu thông tin kích thước đóng gói (DxRxC)",
+      "CERTIFICATION_INVALID": "Chứng nhận OCOP đã hết hạn hoặc không hợp lệ",
+      "IMAGES_UNCLEAR": "Hình ảnh sản phẩm không rõ ràng hoặc không đúng thực tế",
+      "DESCRIPTION_VIOLATION": "Mô tả sản phẩm vi phạm quy định nội dung"
+    },
+    "noteLabel": "Ghi chú của sàn:",
+    "nextStep": "Chỉnh sửa theo các lý do trên rồi gửi duyệt lại. Lý do sẽ được xoá khi bạn gửi duyệt lại.",
+    "listTitle_one": "{{count}} sản phẩm bị sàn từ chối",
+    "listTitle_other": "{{count}} sản phẩm bị sàn từ chối",
+    "listHint": "Mở sản phẩm để xem đầy đủ lý do và ghi chú, chỉnh sửa rồi gửi duyệt lại."
   }
 }

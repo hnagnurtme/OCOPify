@@ -2,7 +2,11 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 
 import { ADMIN_PRODUCT_ENDPOINTS } from '@/features/admin-products/endpoints';
 import { toAdminProductDetail } from '@/features/admin-products/normalize';
-import type { AdminProductDetail, UpdateAdminProductBody } from '@/features/admin-products/types';
+import type {
+  AdminProductDetail,
+  RejectProductBody,
+  UpdateAdminProductBody,
+} from '@/features/admin-products/types';
 import { apiClient, type ApiError } from '@/lib/http/client';
 
 import { adminProductKeys } from './keys';
@@ -13,7 +17,7 @@ import { adminProductKeys } from './keys';
  * and into `Đang bán`, and a narrower invalidation leaves it visible in a queue
  * it no longer belongs to — the one thing a review queue must not do.
  *
- * The four mutations are written out one by one rather than through a shared
+ * The mutations are written out one by one rather than through a shared
  * helper taking a path: the request body type is derived from the literal path,
  * and a helper over a union of paths cannot resolve it — which is exactly how an
  * `as never` gets into a mutation and unties the client from the contract.
@@ -65,6 +69,33 @@ export function useUnpublishProduct(): UseMutationResult<
     mutationFn: async ({ id }) =>
       toAdminProductDetail(
         await apiClient.delete(ADMIN_PRODUCT_ENDPOINTS.PUBLICATION, { params: { id } }),
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+export interface RejectProductVariables {
+  id: string;
+  body: RejectProductBody;
+}
+
+/**
+ * `Từ chối`: `PENDING_REVIEW → DRAFT` with the reasons kept (Q37). The API
+ * answers 409 when the product is no longer waiting for review — another
+ * reviewer got there first — and that sentence reaches the screen unedited,
+ * like a refused publication.
+ */
+export function useRejectProduct(): UseMutationResult<
+  AdminProductDetail,
+  ApiError,
+  RejectProductVariables
+> {
+  const invalidate = useInvalidateAdminProducts();
+
+  return useMutation<AdminProductDetail, ApiError, RejectProductVariables>({
+    mutationFn: async ({ id, body }) =>
+      toAdminProductDetail(
+        await apiClient.post(ADMIN_PRODUCT_ENDPOINTS.REJECTION, body, { params: { id } }),
       ),
     onSuccess: invalidate,
   });

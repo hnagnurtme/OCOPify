@@ -15,9 +15,8 @@ import { makeSessionContext, makeUser } from './fixtures/auth';
  * `396:17922` (DR-0042 §2). What is checked here: the Figma columns in Figma's
  * order with the three values the list DTO gained (packaging, box size,
  * submission date), the date column changing meaning off the queue, and the
- * "Từ chối sản phẩm" dialog reaching `DELETE …/publication` — the only
- * existing move from `PENDING_REVIEW` back to `DRAFT` — without sending the
- * reasons anywhere (TODO(Q37)).
+ * "Từ chối sản phẩm" dialog sending the ticked reasons and the note to
+ * `POST …/rejection` (step 4.5a, Q37) rather than to `DELETE …/publication`.
  */
 
 interface Row {
@@ -111,7 +110,7 @@ function mockApi(options: MockOptions = {}) {
     const method = (init?.method ?? 'GET').toUpperCase();
     const path = new URL(url, 'http://localhost').pathname;
 
-    if (path.endsWith('/publication')) {
+    if (path.endsWith('/publication') || path.endsWith('/rejection')) {
       // The body of either move is the product detail, normalised on arrival;
       // the page then invalidates and refetches the list.
       return json({ data: detailBody });
@@ -147,6 +146,17 @@ function renderPage(route = '/admin/products') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+/** The JSON a request carried; `{}` when it carried none. */
+function jsonBody(init: RequestInit | undefined): unknown {
+  return typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+}
+
+function rejectionCalls(fetchMock: ReturnType<typeof mockApi>['fetchMock']) {
+  return fetchMock.mock.calls
+    .filter(([url]) => url.includes('/rejection'))
+    .map(([url, init]) => ({ url, method: (init?.method ?? 'GET').toUpperCase(), init }));
 }
 
 function publicationCalls(fetchMock: ReturnType<typeof mockApi>['fetchMock']) {
@@ -258,7 +268,7 @@ describe('admin-moderation — /admin/products on Figma 396:17922', () => {
     expect(await screen.findByText('Đã phê duyệt sản phẩm.')).toBeInTheDocument();
   });
 
-  it('rejects through DELETE …/publication once a reason is ticked, sending no reasons', async () => {
+  it('rejects through POST …/rejection with the ticked codes and the note', async () => {
     const { fetchMock } = mockApi();
     renderPage();
     await screen.findByText('Chè Shan Tuyết Mộc Châu');
@@ -266,33 +276,57 @@ describe('admin-moderation — /admin/products on Figma 396:17922', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
     const dialog = await screen.findByRole('dialog', { name: 'Từ chối sản phẩm' });
 
-    // The honest line: nothing picked here reaches the cooperative yet.
-    expect(within(dialog).getByText(/chưa được lưu hay gửi cho HTX/)).toBeInTheDocument();
+    // The pre-Q37 disclaimer is gone: the reasons are stored now.
+    expect(within(dialog).queryByText(/chưa được lưu/)).not.toBeInTheDocument();
 
     // No reason ticked: refused locally, nothing sent.
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận Từ chối' }));
     expect(await within(dialog).findByText('Chọn ít nhất một lý do từ chối.')).toBeInTheDocument();
-    expect(publicationCalls(fetchMock)).toHaveLength(0);
+    expect(rejectionCalls(fetchMock)).toHaveLength(0);
 
     fireEvent.click(within(dialog).getByLabelText('Thiếu thông tin kích thước đóng gói (DxRxC)'));
+    fireEvent.click(within(dialog).getByLabelText('Chứng nhận OCOP đã hết hạn hoặc không hợp lệ'));
     fireEvent.change(within(dialog).getByLabelText('Ghi chú bổ sung cho HTX (tùy chọn)'), {
-      target: { value: 'Bổ sung kích thước hộp.' },
+      target: { value: '  Bổ sung kích thước hộp.  ' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận Từ chối' }));
 
     await waitFor(() => {
-      expect(publicationCalls(fetchMock)).toHaveLength(1);
+      expect(rejectionCalls(fetchMock)).toHaveLength(1);
     });
-    const [call] = publicationCalls(fetchMock);
-    expect(call?.url).toContain('/admin/products/product-1/publication');
-    expect(call?.method).toBe('DELETE');
-    // No body: the reasons only travel once Q37's `POST …/rejection` exists.
-    expect(call?.init?.body ?? null).toBeNull();
+    const [call] = rejectionCalls(fetchMock);
+    expect(call?.url).toContain('/admin/products/product-1/rejection');
+    expect(call?.method).toBe('POST');
+    expect(jsonBody(call?.init)).toEqual({
+      reasonCodes: ['MISSING_DIMENSIONS', 'CERTIFICATION_INVALID'],
+      note: 'Bổ sung kích thước hộp.',
+    });
+    // Rejecting is its own move, never the unpublish request.
+    expect(publicationCalls(fetchMock)).toHaveLength(0);
     // The success path, not the refusal band: the toast names the outcome.
     expect(
       await screen.findByText('Đã từ chối sản phẩm, sản phẩm trở về bản nháp.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Từ chối sản phẩm' })).not.toBeInTheDocument();
+  });
+
+  it('omits the note when the reviewer leaves it blank', async () => {
+    const { fetchMock } = mockApi();
+    renderPage();
+    await screen.findByText('Chè Shan Tuyết Mộc Châu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Từ chối sản phẩm' });
+    fireEvent.click(
+      within(dialog).getByLabelText('Hình ảnh sản phẩm không rõ ràng hoặc không đúng thực tế'),
+    );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận Từ chối' }));
+
+    await waitFor(() => {
+      expect(rejectionCalls(fetchMock)).toHaveLength(1);
+    });
+    const [call] = rejectionCalls(fetchMock);
+    expect(jsonBody(call?.init)).toEqual({ reasonCodes: ['IMAGES_UNCLEAR'] });
   });
 
   it('keeps "Khoá / Gỡ hiển thị" for a product on sale instead of "Từ chối"', async () => {

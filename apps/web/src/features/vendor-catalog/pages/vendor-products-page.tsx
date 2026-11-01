@@ -14,6 +14,7 @@ import { useVendorCertifications } from '@/features/vendor-catalog/api/use-vendo
 import { useVendorProducts } from '@/features/vendor-catalog/api/use-vendor-products';
 import { CertificationAlert } from '@/features/vendor-catalog/components/certification-alert';
 import { buildProductColumns } from '@/features/vendor-catalog/components/product-table-columns';
+import { RejectedProductsAlert } from '@/features/vendor-catalog/components/rejection-alert';
 import {
   CERTIFICATION_STATES,
   VENDOR_PRODUCT_SORT_FIELDS,
@@ -314,6 +315,7 @@ export function VendorProductsPage() {
       }
     >
       <CertificationAlert rows={certifications.data?.items ?? []} />
+      <RejectedProductsAlert rows={rows} />
 
       <Tabs
         label={t('tabsLabel')}

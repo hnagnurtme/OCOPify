@@ -42,6 +42,14 @@ export interface ProductFixture {
   imageUrls: readonly string[];
   /** The scan behind the current certificate; `undefined` means no certificate. */
   certificateUrl?: string | null;
+  /** The platform's refusal (Q37); `undefined` means the product carries none. */
+  rejection?: RejectionFixture | null;
+}
+
+export interface RejectionFixture {
+  reasonCodes: readonly string[];
+  note: string | null;
+  rejectedAt: string;
 }
 
 export function makeVariant(overrides: Partial<VariantFixture> = {}): VariantFixture {
@@ -110,6 +118,7 @@ export function listEnvelope(products: readonly ProductFixture[]): Record<string
           ? null
           : { url: product.primaryImageUrl, altText: '', width: 800, height: 800 },
       publishedAt: product.status === 'PUBLISHED' ? '2026-09-01T00:00:00.000Z' : null,
+      rejection: product.rejection ?? null,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-10-01T00:00:00.000Z',
     })),
@@ -169,6 +178,7 @@ export function detailEnvelope(product: ProductFixture): Record<string, unknown>
                 createdAt: '2025-06-15T00:00:00.000Z',
               },
             ],
+      rejection: product.rejection ?? null,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-10-01T00:00:00.000Z',
     },

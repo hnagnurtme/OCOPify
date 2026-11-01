@@ -1,7 +1,7 @@
 import type { paths } from '@repo/api-contract';
 
 /**
- * The platform-facing half of the product module, narrowed to the six paths
+ * The platform-facing half of the product module, narrowed to the paths
  * this screen uses. The other seven admin endpoints (variants, images,
  * certifications, verification) are absent on purpose: moderation reads those
  * three regions and never writes them, and a path that is not in this map
@@ -14,4 +14,6 @@ export const ADMIN_PRODUCT_ENDPOINTS = {
   PRODUCTS: '/api/v1/admin/products',
   PRODUCT: '/api/v1/admin/products/{id}',
   PUBLICATION: '/api/v1/admin/products/{id}/publication',
+  /** "Từ chối sản phẩm" with stored reasons — Q37. */
+  REJECTION: '/api/v1/admin/products/{id}/rejection',
 } as const satisfies Record<string, keyof paths>;
