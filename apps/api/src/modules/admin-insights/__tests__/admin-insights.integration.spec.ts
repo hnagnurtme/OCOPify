@@ -99,6 +99,8 @@ async function seedOrder(opts: {
   return id;
 }
 
+type CancelInitiator = 'BUYER' | 'VENDOR' | 'SYSTEM_SLA' | 'SYSTEM_PAYMENT' | 'ADMIN';
+
 let subOrderSeq = 0;
 async function seedSubOrder(opts: {
   orderId: string;
@@ -106,14 +108,15 @@ async function seedSubOrder(opts: {
   status: string;
   payableMinor: number;
   createdAt: string;
+  cancelInitiator?: CancelInitiator | null;
 }): Promise<string> {
   const id = randomUUID();
   subOrderSeq += 1;
   await ownerPool.query(
     `INSERT INTO sub_orders
        (id, sub_order_code, order_id, vendor_id, buyer_id, status,
-        raw_subtotal_minor, sub_order_value_minor, payable_minor, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $7, $8)`,
+        raw_subtotal_minor, sub_order_value_minor, payable_minor, created_at, cancel_initiator)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $7, $8, $9)`,
     [
       id,
       `SO-OBS-${suffix}-${String(subOrderSeq)}`,
@@ -123,6 +126,7 @@ async function seedSubOrder(opts: {
       opts.status,
       opts.payableMinor,
       opts.createdAt,
+      opts.cancelInitiator ?? null,
     ],
   );
   return id;
@@ -217,12 +221,14 @@ beforeAll(async () => {
     payableMinor: 2_500_000,
     createdAt: created,
   });
+  // The buyer cancelled it: the dashboard statistic still counts it (Q33).
   await seedSubOrder({
     orderId: o2,
     vendorId: ids.v1,
     status: 'CANCELLED',
     payableMinor: 700_000,
     createdAt: created,
+    cancelInitiator: 'BUYER',
   });
   const returned = await seedSubOrder({
     orderId: o2,
@@ -237,6 +243,7 @@ beforeAll(async () => {
     status: 'CANCELLED',
     payableMinor: 900_000,
     createdAt: created,
+    cancelInitiator: 'SYSTEM_PAYMENT',
   });
   // COD: counted from creation, 2001-03-20T17:30Z = 21 Mar 00:30 in Vietnam.
   await seedSubOrder({
@@ -261,6 +268,7 @@ beforeAll(async () => {
     status: 'PAID',
   });
   const now = new Date().toISOString();
+  // v9: nine shop-caused cancellations, refusals and missed SLAs both count.
   for (let i = 0; i < 9; i += 1) {
     await seedSubOrder({
       orderId: recent,
@@ -268,15 +276,28 @@ beforeAll(async () => {
       status: 'CANCELLED',
       payableMinor: 100_000,
       createdAt: now,
+      cancelInitiator: i % 2 === 0 ? 'VENDOR' : 'SYSTEM_SLA',
     });
   }
+  // v10: ten paid, five cancelled, but only the first is the shop's doing
+  // (Q33). The buyer's, the payment window's, the admin's and an
+  // unattributed (NULL) one stay out of the numerator, not the denominator.
+  const v10Initiators: (CancelInitiator | null)[] = [
+    'VENDOR',
+    'BUYER',
+    'SYSTEM_PAYMENT',
+    'ADMIN',
+    null,
+  ];
   for (let i = 0; i < 10; i += 1) {
+    const initiator = v10Initiators[i];
     await seedSubOrder({
       orderId: recent,
       vendorId: ids.v10,
-      status: i === 0 ? 'CANCELLED' : 'COMPLETED',
+      status: initiator === undefined ? 'COMPLETED' : 'CANCELLED',
       payableMinor: 100_000,
       createdAt: now,
+      cancelInitiator: initiator ?? null,
     });
   }
 
@@ -348,6 +369,7 @@ describe('admin dashboard SQL', () => {
     expect(totals.gmvMinor).toBe(4_250_000);
     // Paid population: S1, S2, S3 (cancelled), S4 (returned), COD. Not the unpaid one.
     expect(totals.paidSubOrderCount).toBe(5);
+    // The buyer-initiated S3: the statistic counts every cancellation (Q33).
     expect(totals.cancelledSubOrderCount).toBe(1);
     expect(totals.refundedSubOrderCount).toBe(1);
     expect(totals.activeVendorCount).toBe(2);
@@ -398,7 +420,7 @@ describe('admin dashboard SQL', () => {
 });
 
 describe('admin vendor operations SQL', () => {
-  it('levels 9 paid sub-orders INSUFFICIENT_DATA and 10 with a real level', async () => {
+  it('levels 9 paid sub-orders INSUFFICIENT_DATA and 10 with a real level, counting only shop-caused cancellations', async () => {
     const window: Period = { from: new Date(Date.now() - 30 * 86_400_000), to: new Date() };
     const rows = await asAdmin((tx) => repo.findVendorOperationRows(window, suffix, tx));
     const byId = new Map(rows.map((row) => [row.vendorId, toVendorOperationRow(row)]));
@@ -407,6 +429,7 @@ describe('admin vendor operations SQL', () => {
     expect(nine).toMatchObject({ totalSubOrders: 9, cancelledSubOrders: 9 });
     expect(nine?.disciplineLevel).toBe('INSUFFICIENT_DATA');
 
+    // Five cancelled, one by the shop: 10%, not 50% (Q33).
     const ten = byId.get(ids.v10);
     expect(ten).toMatchObject({
       totalSubOrders: 10,

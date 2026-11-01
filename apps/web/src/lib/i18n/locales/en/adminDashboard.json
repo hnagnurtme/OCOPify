@@ -34,6 +34,7 @@
     "ariaLabel": "Delivered and cancelled orders per day",
     "delivered": "Delivered",
     "cancelled": "Cancelled",
+    "cancelledNote": "Cancelled counts every cancellation after payment, including the buyer's own. The rate that grades cooperatives under Operations control counts only cancellations caused by the cooperative.",
     "empty": "No orders in this period yet.",
     "loadFailed": "Could not load the order chart"
   },

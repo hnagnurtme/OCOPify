@@ -267,6 +267,10 @@ describe('AdminDashboardPage', () => {
     expect(within(table).getByText('2')).toBeInTheDocument();
     expect(within(table).getByText('Giao hàng thành công')).toBeInTheDocument();
     expect(within(table).getByText('Đơn hàng bị huỷ')).toBeInTheDocument();
+    // Q33: the chart's cancellations are a statistic, not the cooperative penalty.
+    expect(
+      screen.getByText(/đếm mọi đơn huỷ sau thanh toán, kể cả do khách huỷ/),
+    ).toBeInTheDocument();
   });
 
   it('shows a skeleton while the chart loads and a message when the period is empty', async () => {

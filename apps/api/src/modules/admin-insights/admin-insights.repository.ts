@@ -22,6 +22,7 @@ import {
   DISCIPLINE_LEVELS,
   DISCIPLINE_THRESHOLDS,
   MS_PER_DAY,
+  SHOP_ATTRIBUTABLE_CANCEL_INITIATORS,
   type CertificationStateFilter,
   type DisciplineLevel,
   type RevenueSeriesGranularity,
@@ -180,8 +181,28 @@ const REVENUE_BEARING: SQL = sql`${subOrders.status} NOT IN ('CANCELLED', 'RETUR
  */
 const DELIVERED_SUCCESSFULLY: SQL = sql`${subOrders.status} IN ('DELIVERED', 'COMPLETED')`;
 
-/** Same predicate as `cancelledSubOrderCount` of the summary. */
+/*
+ * Every cancelled sub-order, whoever cancelled it. This is the statistic of
+ * the dashboard — the summary's `cancelledSubOrderCount`/`cancellationRateBps`
+ * and the "Đơn hàng bị huỷ" line of the chart describe what happened on the
+ * platform, not what a shop is penalised for, so the buyer's own cancellations
+ * belong in them.
+ */
 const CANCELLED: SQL = sql`${subOrders.status} = 'CANCELLED'`;
+
+/*
+ * The penalty predicate of `/admin/operations` (Q33): cancelled, and the shop
+ * is answerable for it — see `SHOP_ATTRIBUTABLE_CANCEL_INITIATORS`. A null
+ * `cancel_initiator` (a cancellation the backfill of migration 0032 could not
+ * attribute) is not held against the shop.
+ */
+const SHOP_ATTRIBUTABLE_CANCELLED: SQL = sql`(
+  ${subOrders.status} = 'CANCELLED'
+  AND ${subOrders.cancelInitiator} IN (${sql.join(
+    SHOP_ATTRIBUTABLE_CANCEL_INITIATORS.map((initiator) => sql`${initiator}`),
+    sql`, `,
+  )})
+)`;
 
 function paidInPeriod(period: Period): SQL | undefined {
   return and(
@@ -231,7 +252,7 @@ export class AdminInsightsRepository {
       .select({
         gmvMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor}) FILTER (WHERE ${REVENUE_BEARING}), 0)`,
         paid: sql<number>`COUNT(*)::int`,
-        cancelled: sql<number>`(COUNT(*) FILTER (WHERE ${subOrders.status} = 'CANCELLED'))::int`,
+        cancelled: sql<number>`(COUNT(*) FILTER (WHERE ${CANCELLED}))::int`,
         activeVendors: sql<number>`(COUNT(DISTINCT ${subOrders.vendorId}) FILTER (WHERE ${REVENUE_BEARING}))::int`,
       })
       .from(subOrders)
@@ -317,10 +338,8 @@ export class AdminInsightsRepository {
    * window. Shops still `ONBOARDING` are left out: they cannot have sold.
    * Unpaged: the strip of counts above the table needs every shop.
    *
-   * `TODO(admin-cancel-attribution)`: `cancelledSubOrders` counts every
-   * cancellation after payment, including the ones where the shop merely
-   * approved a buyer's request (`mock-carrier.service.ts:428`). Q33 /
-   * `sub_orders.cancel_initiator` replaces the predicate below.
+   * `cancelledSubOrders` counts only `SHOP_ATTRIBUTABLE_CANCELLED` (Q33); the
+   * denominator stays every paid sub-order of the shop in the window.
    */
   async findVendorOperationRows(
     window: Period,
@@ -379,7 +398,7 @@ export class AdminInsightsRepository {
       .select({
         vendorId: subOrders.vendorId,
         total: sql<number>`COUNT(*)::int`.as('total'),
-        cancelled: sql<number>`(COUNT(*) FILTER (WHERE ${subOrders.status} = 'CANCELLED'))::int`.as(
+        cancelled: sql<number>`(COUNT(*) FILTER (WHERE ${SHOP_ATTRIBUTABLE_CANCELLED}))::int`.as(
           'cancelled',
         ),
       })

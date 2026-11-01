@@ -34,6 +34,7 @@
     "ariaLabel": "Số đơn giao hàng thành công và bị huỷ theo ngày",
     "delivered": "Giao hàng thành công",
     "cancelled": "Đơn hàng bị huỷ",
+    "cancelledNote": "Đơn hàng bị huỷ đếm mọi đơn huỷ sau thanh toán, kể cả do khách huỷ. Tỷ lệ huỷ dùng để xếp mức HTX ở Kiểm soát vận hành chỉ tính đơn huỷ do HTX.",
     "empty": "Chưa có đơn hàng nào trong kỳ này.",
     "loadFailed": "Không tải được biểu đồ đơn hàng"
   },
