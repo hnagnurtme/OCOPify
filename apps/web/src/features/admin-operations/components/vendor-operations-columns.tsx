@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import { BPS_PER_UNIT, formatRateBps } from '@/features/admin-operations/format';
+import { BPS_PER_UNIT, formatDateTime, formatRateBps } from '@/features/admin-operations/format';
 import type { DisciplineLevel, VendorOperationRow } from '@/features/admin-operations/types';
 import {
   ActionsCell,
@@ -34,6 +34,10 @@ const LEVEL_BAR: Record<DisciplineLevel, 'primary' | 'warning' | 'danger'> = {
 export interface VendorOperationsColumnsOptions {
   t: TFunction<'adminOperations'>;
   language: string;
+  /** The moment the lift button is judged against; a parameter so a test can pin it. */
+  now: Date;
+  onSuspend: (row: VendorOperationRow) => void;
+  onLift: (row: VendorOperationRow) => void;
 }
 
 /**
@@ -48,6 +52,9 @@ export interface VendorOperationsColumnsOptions {
 export function buildVendorOperationsColumns({
   t,
   language,
+  now,
+  onSuspend,
+  onLift,
 }: VendorOperationsColumnsOptions): readonly DataTableColumn<VendorOperationRow>[] {
   return [
     {
@@ -110,27 +117,57 @@ export function buildVendorOperationsColumns({
       kind: 'actions',
       hideable: false,
       /*
-       * Figma puts "Khóa gian hàng" on violation rows only. It is disabled with
-       * a reason until phase 4 builds the lock (Q32, Q34): plan/09 §3.3 and
-       * rule 11 §E3, the way DR-0018 shows an action that is not yet allowed.
+       * Figma puts "Khóa gian hàng" on violation rows only (DR-0042 §3). A
+       * locked shop shows "Gỡ khoá" instead, switched off until the seven-day
+       * floor with the date it opens printed under it — not only in a tooltip
+       * (rule 11 §E3). The API refuses an early lift with 409 regardless.
        * "Xem chi tiết" is left out — there is no admin shop page to open yet.
        */
-      cell: (row) =>
-        row.disciplineLevel === 'VIOLATION' && row.activeSuspension === null ? (
+      cell: (row) => {
+        const suspension = row.activeSuspension;
+        if (suspension !== null) {
+          const isDue = Date.parse(suspension.minLiftedAt) <= now.getTime();
+          const opensAt = formatDateTime(language, suspension.minLiftedAt);
+          return (
+            <ActionsCell>
+              <div className="flex flex-col items-end gap-1">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!isDue}
+                  title={isDue ? undefined : t('operations.liftNotYet', { date: opensAt })}
+                  aria-label={t('operations.liftLabel', { name: row.vendorName })}
+                  onClick={() => {
+                    onLift(row);
+                  }}
+                >
+                  {t('operations.lift')}
+                </Button>
+                {isDue ? null : (
+                  <span className="text-muted-foreground text-caption">
+                    {t('operations.liftNotYet', { date: opensAt })}
+                  </span>
+                )}
+              </div>
+            </ActionsCell>
+          );
+        }
+        if (row.disciplineLevel !== 'VIOLATION') return <EmptyCell />;
+        return (
           <ActionsCell>
             <Button
               size="sm"
               variant="destructive"
-              disabled
-              title={t('operations.lockPending')}
               aria-label={t('operations.lockLabel', { name: row.vendorName })}
+              onClick={() => {
+                onSuspend(row);
+              }}
             >
               {t('operations.lock')}
             </Button>
           </ActionsCell>
-        ) : (
-          <EmptyCell />
-        ),
+        );
+      },
     },
   ];
 }

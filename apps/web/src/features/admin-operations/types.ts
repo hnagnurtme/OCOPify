@@ -36,8 +36,23 @@ export interface ActiveSuspension {
 }
 
 export interface VendorOperationRow extends Omit<RawVendorOperationRow, 'activeSuspension'> {
-  /** Always `null` until phase 4 (`vendor_suspensions`, Q32). */
+  /** The open suspension (`vendor_suspensions`, Q32); `null` when the shop is not locked. */
   activeSuspension: ActiveSuspension | null;
+}
+
+export type SuspendVendorBody = components['schemas']['CreateVendorSuspensionDto'];
+/** The suspension just opened. Only `minLiftedAt` and the ids are read; the nullable fields stay raw. */
+export type VendorSuspensionRecord = components['schemas']['VendorSuspensionResponseDto']['data'];
+export type LiftVendorSuspensionBody = components['schemas']['LiftVendorSuspensionDto'];
+
+type RawSuspensionLift = components['schemas']['VendorSuspensionLiftResponseDto']['data'];
+
+/** What lifting answered: the lift always stands, reopening may not have. */
+export interface SuspensionLiftResult {
+  reopened: boolean;
+  operationalStatus: RawSuspensionLift['operationalStatus'];
+  /** Why the shop stayed `OFFLINE`; `null` when it reopened. */
+  reopenBlockedReason: string | null;
 }
 
 export interface VendorOperationsPage {

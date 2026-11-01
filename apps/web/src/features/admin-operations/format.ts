@@ -40,6 +40,24 @@ export function formatDate(language: string, iso: string): string {
   });
 }
 
+/**
+ * `HH:mm dd/mm/yyyy` in Vietnam time. The lift floor of a suspension falls at
+ * the minute it was opened, so a date alone would leave a whole day in which
+ * the button is off while the label says "today".
+ */
+export function formatDateTime(language: string, iso: string): string {
+  const value = new Date(iso);
+  if (Number.isNaN(value.getTime())) return iso;
+  return value.toLocaleString(language, {
+    timeZone: ADMIN_TIME_ZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 /** `YYYYMMDD` of today in Vietnam time, for the export's file name. */
 export function compactDate(now: Date): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
