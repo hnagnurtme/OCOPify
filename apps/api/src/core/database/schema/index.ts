@@ -50,7 +50,14 @@ export type {
 } from './media-assets.js';
 
 export { products } from './products.js';
-export type { NewProduct, Product, ProductSpecificationItem, ProductStatus } from './products.js';
+export { PRODUCT_REJECTION_REASON_CODES } from './products.js';
+export type {
+  NewProduct,
+  Product,
+  ProductRejectionReasonCode,
+  ProductSpecificationItem,
+  ProductStatus,
+} from './products.js';
 
 export { productVariants } from './product-variants.js';
 export type {

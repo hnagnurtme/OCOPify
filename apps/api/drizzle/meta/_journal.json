@@ -225,6 +225,13 @@
       "when": 1793490000000,
       "tag": "0032_sub_orders_cancel_initiator",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793500000000,
+      "tag": "0033_product_rejection",
+      "breakpoints": true
     }
   ]
 }

@@ -231,3 +231,97 @@ describe('trg_products_vendor_status_guard', () => {
     expect(rows).toEqual([{ status: 'PUBLISHED' }]);
   });
 });
+
+describe('trg_products_vendor_status_guard — rejection columns (0033)', () => {
+  const reject = `UPDATE products
+                     SET rejection_reason_codes = ARRAY['IMAGES_UNCLEAR', 'MISSING_DIMENSIONS'],
+                         rejection_note = 'Chụp lại ảnh', rejected_at = now()
+                   WHERE id = $1`;
+  const clear = `UPDATE products
+                    SET rejection_reason_codes = NULL, rejection_note = NULL,
+                        rejected_at = NULL, rejected_by_user_id = NULL
+                  WHERE id = $1`;
+
+  async function asMode(client: PoolClient, mode: 'admin' | 'vendor'): Promise<void> {
+    await client.query(`SELECT set_config('app.access_mode', $1, true)`, [mode]);
+    await client.query(`SELECT set_config('app.vendor_id', $1, true)`, [
+      mode === 'vendor' ? vendorA.id : '',
+    ]);
+  }
+
+  it('lets admin mode reject a product, then lets the vendor read why', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:reject' }, async (client) => {
+      await client.query(reject, [productA.id]);
+      await asMode(client, 'vendor');
+      const { rows } = await client.query<{ rejection_reason_codes: string[] }>(
+        'SELECT rejection_reason_codes FROM products WHERE id = $1',
+        [productA.id],
+      );
+      expect(rows[0]?.rejection_reason_codes).toEqual(['IMAGES_UNCLEAR', 'MISSING_DIMENSIONS']);
+    });
+  });
+
+  it('refuses a vendor writing a rejection, even on its own draft', async () => {
+    await expect(
+      withContext({ accessMode: 'vendor', vendorId: vendorA.id }, (client) =>
+        client.query(reject, [productA.id]),
+      ),
+    ).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('refuses a vendor editing or clearing the rejection while the product stays a draft', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:reject' }, async (client) => {
+      await client.query(reject, [productA.id]);
+      await asMode(client, 'vendor');
+      await expect(
+        (async () => {
+          await client.query('SAVEPOINT s');
+          try {
+            await client.query(clear, [productA.id]);
+          } catch (error) {
+            await client.query('ROLLBACK TO SAVEPOINT s');
+            throw error;
+          }
+        })(),
+      ).rejects.toMatchObject({ code: '42501' });
+      await expect(
+        client.query(`UPDATE products SET rejection_note = 'sửa lại' WHERE id = $1`, [productA.id]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+  });
+
+  it('lets a vendor wipe the rejection in the same statement that resubmits the product', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:reject' }, async (client) => {
+      await client.query(reject, [productA.id]);
+      await asMode(client, 'vendor');
+      const { rows } = await client.query<{ status: string; rejection_reason_codes: unknown }>(
+        `UPDATE products
+            SET status = 'PENDING_REVIEW', rejection_reason_codes = NULL, rejection_note = NULL,
+                rejected_at = NULL, rejected_by_user_id = NULL
+          WHERE id = $1
+          RETURNING status, rejection_reason_codes`,
+        [productA.id],
+      );
+      expect(rows).toEqual([{ status: 'PENDING_REVIEW', rejection_reason_codes: null }]);
+    });
+  });
+
+  it('enforces the six-code set, at least one code, and the all-or-nothing rule', async () => {
+    const bad = async (setClause: string): Promise<unknown> =>
+      withContext({ accessMode: 'admin', reason: 'test:check' }, (client) =>
+        client.query(`UPDATE products SET ${setClause} WHERE id = $1`, [productA.id]),
+      );
+
+    await expect(
+      bad(`rejection_reason_codes = ARRAY['NOT_A_CODE'], rejected_at = now()`),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      bad(`rejection_reason_codes = ARRAY[]::text[], rejected_at = now()`),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(bad(`rejection_reason_codes = ARRAY['IMAGES_UNCLEAR']`)).rejects.toMatchObject({
+      code: '23514',
+    });
+    await expect(bad(`rejected_at = now()`)).rejects.toMatchObject({ code: '23514' });
+    await expect(bad(`rejection_note = 'lẻ loi'`)).rejects.toMatchObject({ code: '23514' });
+  });
+});
