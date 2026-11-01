@@ -147,7 +147,7 @@ export interface paths {
         };
         /**
          * Mỗi gian hàng một dòng: đơn con, đơn huỷ, tỷ lệ huỷ và mức kỷ luật
-         * @description Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ là tạm tính: mọi đơn huỷ sau thanh toán (`TODO(admin-cancel-attribution)`, Q33). Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` luôn `null` cho tới khi có khoá gian hàng.
+         * @description Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ là tạm tính: mọi đơn huỷ sau thanh toán (`TODO(admin-cancel-attribution)`, Q33). Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` là lượt khoá đang mở (`vendor_suspensions`), `null` khi gian hàng không bị khoá.
          */
         get: operations["AdminVendorOperationsController_list_v1"];
         put?: never;
@@ -3340,6 +3340,30 @@ export interface paths {
          * @description Hồ sơ đang chờ chuyển sang REJECTED; hồ sơ đã duyệt chuyển sang REVOKED và rời mặt tiền ngay. Lý do đi kèm để gian hàng biết phải sửa gì.
          */
         delete: operations["AdminVendorCertificationsController_revokeCertification_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vendors/{id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin khoá gian hàng HTX (tối thiểu 07 ngày)
+         * @description Tạo một lượt khoá thủ công (Q32): gian hàng chuyển `OFFLINE`, toàn bộ sản phẩm rụng khỏi sàn, `minLiftedAt = startsAt + 7 ngày`. Chủ nhiệm HTX (OWNER) nhận thông báo trong ứng dụng và email (Q34). 409 `VENDOR_ALREADY_SUSPENDED` nếu đang có lượt khoá chưa gỡ.
+         */
+        post: operations["AdminVendorSuspensionsController_suspend_v1"];
+        /**
+         * Admin gỡ khoá gian hàng HTX
+         * @description Ghi `liftedAt` rồi thử mở bán lại qua đúng các điều kiện của `PATCH admin/vendors/:id/operation`. Điều kiện không đạt thì gian hàng ở lại `OFFLINE` (không còn khoá) và `reopenBlockedReason` nói lý do. 409 `VENDOR_SUSPENSION_TOO_EARLY` trước `minLiftedAt`, 409 `VENDOR_NOT_SUSPENDED` khi không có lượt khoá đang mở.
+         */
+        delete: operations["AdminVendorSuspensionsController_lift_v1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6563,6 +6587,46 @@ export interface components {
         };
         RejectVendorCertificationDto: {
             rejectionReason: string;
+        };
+        CreateVendorSuspensionDto: {
+            reason: string;
+        };
+        VendorSuspensionResponseDto: {
+            data: {
+                id: string;
+                vendorId: string;
+                reason: string;
+                /** @enum {string} */
+                source: "MANUAL";
+                startsAt: string;
+                minLiftedAt: string;
+                liftedAt: string | unknown;
+                liftNote: string | unknown;
+                createdAt: string;
+            };
+        };
+        LiftVendorSuspensionDto: {
+            note?: string;
+        };
+        VendorSuspensionLiftResponseDto: {
+            data: {
+                suspension: {
+                    id: string;
+                    vendorId: string;
+                    reason: string;
+                    /** @enum {string} */
+                    source: "MANUAL";
+                    startsAt: string;
+                    minLiftedAt: string;
+                    liftedAt: string | unknown;
+                    liftNote: string | unknown;
+                    createdAt: string;
+                };
+                reopened: boolean;
+                /** @enum {string} */
+                operationalStatus: "ONBOARDING" | "READY_FOR_SALE" | "OFFLINE";
+                reopenBlockedReason: string | unknown;
+            };
         };
         SupportTicketPageResponseDto: {
             data: {
@@ -35024,6 +35088,394 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VendorCertificationResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorSuspensionsController_suspend_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateVendorSuspensionDto"];
+            };
+        };
+        responses: {
+            /** @description Lượt khoá vừa tạo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorSuspensionResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorSuspensionsController_lift_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LiftVendorSuspensionDto"];
+            };
+        };
+        responses: {
+            /** @description Kết quả gỡ khoá và mở bán lại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorSuspensionLiftResponseDto"];
                 };
             };
             /** @description Malformed request */

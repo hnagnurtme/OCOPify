@@ -75,6 +75,7 @@ function vendorRow(
     isActive: true,
     totalSubOrders: total,
     cancelledSubOrders: cancelled,
+    activeSuspension: null,
     ...overrides,
   };
 }
@@ -240,6 +241,26 @@ describe('AdminInsightsService vendor operations', () => {
     expect(page.items.every((row) => row.activeSuspension === null)).toBe(true);
     expect(page.meta.thresholds).toEqual(DISCIPLINE_THRESHOLDS);
     expect(page.meta.windowDays).toBe(30);
+  });
+
+  it('passes the open suspension through with ISO dates', async () => {
+    const { service, repo } = await harness();
+    const startsAt = new Date('2026-11-01T03:00:00.000Z');
+    const minLiftedAt = new Date('2026-11-08T03:00:00.000Z');
+    repo.findVendorOperationPage.mockResolvedValue({
+      rows: [
+        vendorRow('locked', 20, 5, { activeSuspension: { id: 's-1', startsAt, minLiftedAt } }),
+      ],
+      total: 1,
+    });
+
+    const page = await service.listVendorOperations({ windowDays: 30, page: 1, limit: 20 }, ADMIN);
+
+    expect(page.items[0]?.activeSuspension).toEqual({
+      id: 's-1',
+      startsAt: '2026-11-01T03:00:00.000Z',
+      minLiftedAt: '2026-11-08T03:00:00.000Z',
+    });
   });
 
   it('hands the filter and the page to the repository and totals from its count', async () => {

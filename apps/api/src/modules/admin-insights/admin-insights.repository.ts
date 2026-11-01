@@ -10,6 +10,7 @@ import {
   refunds,
   subOrders,
   vendorCertifications,
+  vendorSuspensions,
   vendors,
 } from '@/core/database/schema/index.js';
 
@@ -64,6 +65,8 @@ export interface VendorOperationDbRow {
   isActive: boolean;
   totalSubOrders: number;
   cancelledSubOrders: number;
+  /** The open suspension (`lifted_at IS NULL`), at most one per shop. */
+  activeSuspension: { id: string; startsAt: Date; minLiftedAt: Date } | null;
 }
 
 export interface VendorOperationQuery {
@@ -112,6 +115,9 @@ function toVendorOperationDbRow(row: {
   isActive: boolean;
   total: number;
   cancelled: number;
+  suspensionId: string | null;
+  suspensionStartsAt: Date | null;
+  suspensionMinLiftedAt: Date | null;
 }): VendorOperationDbRow {
   return {
     vendorId: row.vendorId,
@@ -120,6 +126,16 @@ function toVendorOperationDbRow(row: {
     isActive: row.isActive,
     totalSubOrders: row.total,
     cancelledSubOrders: row.cancelled,
+    activeSuspension:
+      row.suspensionId === null ||
+      row.suspensionStartsAt === null ||
+      row.suspensionMinLiftedAt === null
+        ? null
+        : {
+            id: row.suspensionId,
+            startsAt: row.suspensionStartsAt,
+            minLiftedAt: row.suspensionMinLiftedAt,
+          },
   };
 }
 
@@ -391,35 +407,50 @@ export class AdminInsightsRepository {
       sql` `,
     )} END)`;
 
-    return tx
-      .select({
-        vendorId: sql<string>`${vendors.id}`.as('vendor_id'),
-        vendorName: sql<string>`COALESCE(${vendors.displayName}, ${vendors.name})`.as(
-          'vendor_name',
-        ),
-        operationalStatus: vendors.operationalStatus,
-        isActive: vendors.isActive,
-        total: sql<number>`${paidTotal}::int`.as('paid_total'),
-        cancelled: sql<number>`${paidCancelled}::int`.as('paid_cancelled'),
-        rateBps: sql<number>`${rateBps}::int`.as('rate_bps'),
-        level: sql<DisciplineLevel>`${level}`.as('discipline_level'),
-        severity: sql<number>`${severity}`.as('severity'),
-      })
-      .from(vendors)
-      .leftJoin(paid, eq(paid.vendorId, vendors.id))
-      .where(
-        and(
-          isNull(vendors.deletedAt),
-          ne(vendors.operationalStatus, 'ONBOARDING'),
-          q === undefined
-            ? undefined
-            : or(
-                sql`${vendors.name} ILIKE ${likePattern(q)}`,
-                sql`${vendors.displayName} ILIKE ${likePattern(q)}`,
-              ),
-        ),
-      )
-      .as('ops');
+    return (
+      tx
+        .select({
+          vendorId: sql<string>`${vendors.id}`.as('vendor_id'),
+          vendorName: sql<string>`COALESCE(${vendors.displayName}, ${vendors.name})`.as(
+            'vendor_name',
+          ),
+          operationalStatus: vendors.operationalStatus,
+          isActive: vendors.isActive,
+          total: sql<number>`${paidTotal}::int`.as('paid_total'),
+          cancelled: sql<number>`${paidCancelled}::int`.as('paid_cancelled'),
+          rateBps: sql<number>`${rateBps}::int`.as('rate_bps'),
+          level: sql<DisciplineLevel>`${level}`.as('discipline_level'),
+          severity: sql<number>`${severity}`.as('severity'),
+          suspensionId: sql<string | null>`${vendorSuspensions.id}`.as('suspension_id'),
+          suspensionStartsAt: sql<Date | null>`${vendorSuspensions.startsAt}`
+            .mapWith(vendorSuspensions.startsAt)
+            .as('suspension_starts_at'),
+          suspensionMinLiftedAt: sql<Date | null>`${vendorSuspensions.minLiftedAt}`
+            .mapWith(vendorSuspensions.minLiftedAt)
+            .as('suspension_min_lifted_at'),
+        })
+        .from(vendors)
+        .leftJoin(paid, eq(paid.vendorId, vendors.id))
+        // At most one open suspension per shop (`uq_vendor_suspensions_open_vendor`),
+        // so the join never multiplies a row.
+        .leftJoin(
+          vendorSuspensions,
+          and(eq(vendorSuspensions.vendorId, vendors.id), isNull(vendorSuspensions.liftedAt)),
+        )
+        .where(
+          and(
+            isNull(vendors.deletedAt),
+            ne(vendors.operationalStatus, 'ONBOARDING'),
+            q === undefined
+              ? undefined
+              : or(
+                  sql`${vendors.name} ILIKE ${likePattern(q)}`,
+                  sql`${vendors.displayName} ILIKE ${likePattern(q)}`,
+                ),
+          ),
+        )
+        .as('ops')
+    );
   }
 
   /**

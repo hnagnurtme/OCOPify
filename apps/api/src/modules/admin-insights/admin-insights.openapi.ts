@@ -66,7 +66,7 @@ export function ApiListVendorOperations(): MethodDecorator {
     ApiOperation({
       summary: 'Mỗi gian hàng một dòng: đơn con, đơn huỷ, tỷ lệ huỷ và mức kỷ luật',
       description:
-        'Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ là tạm tính: mọi đơn huỷ sau thanh toán (`TODO(admin-cancel-attribution)`, Q33). Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` luôn `null` cho tới khi có khoá gian hàng.',
+        'Cửa sổ `windowDays` ngày gần nhất. Đơn huỷ là tạm tính: mọi đơn huỷ sau thanh toán (`TODO(admin-cancel-attribution)`, Q33). Dưới 10 đơn đã thanh toán thì mức là `INSUFFICIENT_DATA`. Ngưỡng nằm trong `meta.thresholds`. `activeSuspension` là lượt khoá đang mở (`vendor_suspensions`), `null` khi gian hàng không bị khoá.',
     }),
     ApiResponse({
       type: VendorOperationsPageResponseDto,

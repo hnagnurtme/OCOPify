@@ -83,7 +83,7 @@ export const DisciplineThresholdsSchema = z.object({
   violationAboveBps: z.number().int(),
 });
 
-/** Reserved for phase 4 (`vendor_suspensions`); always `null` until then. */
+/** The shop's open suspension (`vendor_suspensions`, Q32); `null` when none. */
 export const ActiveSuspensionSchema = z.object({
   id: z.string(),
   startsAt: z.string(),
