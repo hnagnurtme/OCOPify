@@ -152,6 +152,18 @@ const AdminStorefrontPage = lazy(() =>
   })),
 );
 
+const AdminOperationsPage = lazy(() =>
+  import('@/features/admin-operations').then((module) => ({
+    default: module.AdminOperationsPage,
+  })),
+);
+
+const AdminCertificationsPage = lazy(() =>
+  import('@/features/admin-operations').then((module) => ({
+    default: module.AdminCertificationsPage,
+  })),
+);
+
 const ApplicationsListPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.ApplicationsListPage,
@@ -353,8 +365,8 @@ export function AppRouter() {
             {/* Wave six: the Figma admin surface (plan/09, DR-0041). Registered
                 first, filled in by one lane per page. */}
             <Route path="/admin" element={<AdminDashboardPage />} />
-            <Route path="/admin/operations" element={<UnderConstruction />} />
-            <Route path="/admin/operations/certifications" element={<UnderConstruction />} />
+            <Route path="/admin/operations" element={<AdminOperationsPage />} />
+            <Route path="/admin/operations/certifications" element={<AdminCertificationsPage />} />
             <Route path="/admin/promotions" element={<UnderConstruction />} />
             <Route path="/admin/storefront" element={<AdminStorefrontPage />} />
             <Route path="/admin/reviews" element={<UnderConstruction />} />
