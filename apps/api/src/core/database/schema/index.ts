@@ -254,6 +254,13 @@ export type {
   OutboxEventType,
 } from './outbox-events.js';
 
+export { vendorSuspensions } from './vendor-suspensions.js';
+export type {
+  NewVendorSuspension,
+  VendorSuspension,
+  VendorSuspensionSource,
+} from './vendor-suspensions.js';
+
 export { userNotifications } from './user-notifications.js';
 export type {
   NewUserNotification,
