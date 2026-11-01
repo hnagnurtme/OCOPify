@@ -45,12 +45,28 @@ export interface AdminProductCertification extends Omit<
 
 export interface AdminProductSummary extends Omit<
   RawSummary,
-  'vendorName' | 'categoryName' | 'priceMinor' | 'starRating'
+  | 'vendorName'
+  | 'categoryName'
+  | 'priceMinor'
+  | 'starRating'
+  | 'packagingSpec'
+  | 'lengthCm'
+  | 'widthCm'
+  | 'heightCm'
+  | 'submittedAt'
 > {
   vendorName: string | null;
   categoryName: string | null;
   priceMinor: number | null;
   starRating: number | null;
+  /** The default variant's packaging — Figma `396:17922` "Quy cách". */
+  packagingSpec: string | null;
+  /** The default variant's box, in centimetres — Figma "Kích thước". */
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  /** When the shop last sent it to review — DR-0042 §2 "Ngày đăng". */
+  submittedAt: string | null;
 }
 
 export interface AdminProductDetail extends Omit<
@@ -112,8 +128,16 @@ export interface AdminProductQuery {
   sortOrder: 'asc' | 'desc';
 }
 
-/** Which publication move a confirmation dialog is about to make. */
-export const ADMIN_PRODUCT_ACTIONS = ['publish', 'unpublish', 'archive'] as const;
+/**
+ * Which publication move a confirmation dialog is about to make.
+ *
+ * `reject` is the queue's "Từ chối" (Figma `419:20796`): `PENDING_REVIEW →
+ * DRAFT` through the same `DELETE …/publication` as `unpublish` — the service
+ * accepts any non-archived status there. It is a separate action only because
+ * the legal source status and the dialog differ. Until Q37 adds
+ * `POST …/rejection`, the reasons picked in the dialog are not sent anywhere.
+ */
+export const ADMIN_PRODUCT_ACTIONS = ['publish', 'unpublish', 'reject', 'archive'] as const;
 export type AdminProductAction = (typeof ADMIN_PRODUCT_ACTIONS)[number];
 
 /** May this status take that move? The service and the trigger agree with this. */
@@ -121,5 +145,20 @@ export function isActionLegal(action: AdminProductAction, status: ProductStatus 
   if (status === null) return false;
   if (action === 'publish') return status === 'DRAFT' || status === 'PENDING_REVIEW';
   if (action === 'unpublish') return status === 'PUBLISHED';
+  if (action === 'reject') return status === 'PENDING_REVIEW';
   return status !== 'ARCHIVED';
 }
+
+/**
+ * The six refusal reasons of Figma `419:20796`, in the order drawn. The values
+ * are the codes Q37 proposes for `reasonCodes`; the labels live in i18n.
+ */
+export const PRODUCT_REJECTION_REASONS = [
+  'FRESH_OR_COLD_CHAIN',
+  'PACKAGING_NOT_FIXED',
+  'MISSING_DIMENSIONS',
+  'OCOP_CERTIFICATE_INVALID',
+  'IMAGES_UNCLEAR',
+  'DESCRIPTION_VIOLATION',
+] as const;
+export type ProductRejectionReason = (typeof PRODUCT_REJECTION_REASONS)[number];

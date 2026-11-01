@@ -9,7 +9,9 @@ import {
   useUnpublishProduct,
 } from '@/features/admin-products/api/use-admin-product-mutations';
 import { useAdminProducts } from '@/features/admin-products/api/use-admin-products';
+import { ProductRejectionDialog } from '@/features/admin-products/components/product-rejection-dialog';
 import { ProductReviewPanel } from '@/features/admin-products/components/product-review-panel';
+import type { ProductRowAction } from '@/features/admin-products/components/product-row-actions';
 import { buildAdminProductColumns } from '@/features/admin-products/components/product-table-columns';
 import {
   isAdminProductSortField,
@@ -62,9 +64,8 @@ const TAB_STATUS: Record<TabValue, ProductStatus | undefined> = {
 };
 
 interface PendingAction {
-  id: string;
-  name: string;
-  kind: 'publish' | 'unpublish';
+  row: AdminProductSummary;
+  kind: ProductRowAction;
 }
 
 /**
@@ -147,25 +148,35 @@ export function AdminProductsPage() {
     setParams(next, { replace: true });
   }
 
-  function onRequestAction(row: AdminProductSummary, kind: 'publish' | 'unpublish') {
+  function onRequestAction(row: AdminProductSummary, kind: ProductRowAction) {
     setRefusal(null);
-    setPendingAction({ id: row.id, name: row.name, kind });
+    setPendingAction({ row, kind });
   }
 
+  /**
+   * One path for the three moves. `reject` and `unpublish` are the same
+   * request — `DELETE …/publication`, back to `DRAFT` — and differ only in the
+   * dialog that asked and the toast that answers. The reasons the rejection
+   * dialog collects are not part of that request (TODO(Q37)).
+   */
   function onConfirm() {
     if (pendingAction === null) return;
-    const { id, name, kind } = pendingAction;
+    const { row, kind } = pendingAction;
+    const { id, name } = row;
     const mutation = kind === 'publish' ? publish : unpublish;
+    const successMessage =
+      kind === 'publish'
+        ? t('toast.published')
+        : kind === 'reject'
+          ? t('toast.rejected')
+          : t('toast.unpublished');
 
     mutation.mutate(
       { id },
       {
         onSuccess: () => {
           setPendingAction(null);
-          showToast({
-            type: 'success',
-            message: kind === 'publish' ? t('toast.published') : t('toast.unpublished'),
-          });
+          showToast({ type: 'success', message: successMessage });
         },
         onError: (error) => {
           setPendingAction(null);
@@ -198,7 +209,9 @@ export function AdminProductsPage() {
     language: i18n.language,
     linkTo,
     onRequestAction,
-    pendingId: isActionPending && pendingAction !== null ? pendingAction.id : undefined,
+    pendingId: isActionPending && pendingAction !== null ? pendingAction.row.id : undefined,
+    // The queue reads "Ngày đăng" (submission); every other tab "Ngày tạo".
+    dateColumn: tab === 'pending' ? 'submitted' : 'created',
   });
   const columnVisibility = useColumnVisibility('admin-products', columns);
 
@@ -342,7 +355,18 @@ export function AdminProductsPage() {
         </Tabs>
       </Stack>
 
-      {pendingAction === null ? null : (
+      {pendingAction?.kind === 'reject' ? (
+        <ProductRejectionDialog
+          product={pendingAction.row}
+          isPending={isActionPending}
+          onCancel={() => {
+            setPendingAction(null);
+          }}
+          onConfirm={onConfirm}
+        />
+      ) : null}
+
+      {pendingAction === null || pendingAction.kind === 'reject' ? null : (
         <ConfirmDialog
           title={
             pendingAction.kind === 'publish'
@@ -351,8 +375,8 @@ export function AdminProductsPage() {
           }
           message={
             pendingAction.kind === 'publish'
-              ? t('confirm.publishMessage', { name: pendingAction.name })
-              : t('confirm.unpublishMessage', { name: pendingAction.name })
+              ? t('confirm.publishMessage', { name: pendingAction.row.name })
+              : t('confirm.unpublishMessage', { name: pendingAction.row.name })
           }
           confirmLabel={
             pendingAction.kind === 'publish' ? t('actions.publish') : t('actions.unpublish')
