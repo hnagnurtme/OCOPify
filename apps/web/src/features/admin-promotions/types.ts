@@ -56,6 +56,10 @@ export interface PlatformVoucherQuery {
 }
 
 export type CreatePlatformVoucherBody = components['schemas']['CreatePlatformVoucherDto'];
+export type UpsertPlatformVoucherBudgetBody =
+  components['schemas']['UpsertPlatformVoucherBudgetDto'];
+export type PlatformVoucherBudget =
+  components['schemas']['PlatformVoucherBudgetResponseDto']['data'];
 export type UpdatePlatformVoucherBody = components['schemas']['UpdatePlatformVoucherDto'];
 
 /**

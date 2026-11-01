@@ -137,6 +137,13 @@ export function AdminPromotionsPage() {
         onRetry={() => {
           void stats.refetch();
         }}
+        onEditBudget={() => {
+          setDialog({
+            kind: 'budget',
+            month,
+            allocatedMinor: stats.data?.budget.allocatedMinor ?? null,
+          });
+        }}
       />
 
       <VoucherTable

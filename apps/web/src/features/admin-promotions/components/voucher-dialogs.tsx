@@ -1,13 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
+import { VoucherBudgetDialog } from '@/features/admin-promotions/components/voucher-budget-dialog';
 import { VoucherExtendDialog } from '@/features/admin-promotions/components/voucher-extend-dialog';
 import { VoucherFormDialog } from '@/features/admin-promotions/components/voucher-form-dialog';
 import type { PlatformVoucher } from '@/features/admin-promotions/types';
 import { ConfirmDialog } from '@/shared/ui';
 
-/** The five modals of DR-0042 §4; at most one is open. */
+/** The five modals of DR-0042 §4 plus the monthly budget (Q35); at most one is open. */
 export type VoucherDialog =
   | { kind: 'create' }
+  | { kind: 'budget'; month: string; allocatedMinor: number | null }
   | { kind: 'edit'; voucher: PlatformVoucher }
   | { kind: 'extend'; voucher: PlatformVoucher }
   | { kind: 'pause'; voucher: PlatformVoucher }
@@ -49,6 +51,15 @@ export function VoucherDialogs({
         <VoucherFormDialog
           key={dialog.voucher.id}
           voucher={dialog.voucher}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
+      );
+    case 'budget':
+      return (
+        <VoucherBudgetDialog
+          month={dialog.month}
+          allocatedMinor={dialog.allocatedMinor}
           onClose={onClose}
           onSaved={onSaved}
         />
