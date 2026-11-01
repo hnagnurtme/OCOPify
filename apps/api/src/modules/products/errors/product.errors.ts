@@ -132,3 +132,27 @@ export class ProductReviewNotFoundError extends AppError {
     super(`Không tìm thấy đánh giá "${id}" trên sản phẩm của gian hàng`, { id });
   }
 }
+
+/** The platform's view: any review of any shop, so no "của gian hàng". */
+export class AdminProductReviewNotFoundError extends AppError {
+  readonly code = ERROR_CODES.PRODUCT_REVIEW_NOT_FOUND;
+  readonly status = HttpStatus.NOT_FOUND;
+
+  constructor(id: string) {
+    super(`Không tìm thấy đánh giá "${id}"`, { id });
+  }
+}
+
+/**
+ * Hiding is a decision with a reason and an author (Q38). A second hide would
+ * overwrite who hid the review and why, so it is refused rather than repeated:
+ * most often it means another admin got there first.
+ */
+export class ProductReviewAlreadyHiddenError extends AppError {
+  readonly code = ERROR_CODES.PRODUCT_REVIEW_ALREADY_HIDDEN;
+  readonly status = HttpStatus.CONFLICT;
+
+  constructor(id: string) {
+    super(`Đánh giá "${id}" đã bị ẩn trước đó`, { id });
+  }
+}
