@@ -1,1 +1,157 @@
-{}
+{
+  "subtitle": "Tạo và theo dõi voucher áp dụng cho mọi gian hàng trên sàn.",
+  "common": {
+    "retry": "Thử lại",
+    "close": "Đóng",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "period": {
+    "label": "Kỳ thống kê",
+    "thisMonth": "Tháng này",
+    "month": "Tháng {{month}}/{{year}}"
+  },
+  "actions": {
+    "create": "Tạo Voucher toàn sàn",
+    "edit": "Sửa",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "extend": "Gia hạn",
+    "delete": "Xoá",
+    "deleteBlocked": "Voucher đã có lượt dùng nên không xoá được. Hãy tạm dừng thay vì xoá."
+  },
+  "stats": {
+    "running": "Voucher đang hoạt động",
+    "usageThisMonth": "Tổng lượt sử dụng tháng này",
+    "usageInMonth": "Tổng lượt sử dụng tháng {{month}}/{{year}}",
+    "deltaUp": "Tăng {{percent}}% so với tháng trước",
+    "deltaDown": "Giảm {{percent}}% so với tháng trước",
+    "deltaFlat": "Không đổi so với tháng trước",
+    "budget": "Ngân sách trợ giá đã dùng",
+    "budgetValue": "{{spent}} / {{allocated}}",
+    "budgetUsed": "{{percent}}% ngân sách đã sử dụng",
+    "budgetUnset": "Chưa đặt ngân sách",
+    "budgetBar": "Tỷ lệ ngân sách trợ giá đã dùng",
+    "loadFailed": "Không tải được số liệu ưu đãi",
+    "loadFailedHint": "Bảng voucher bên dưới vẫn dùng được. Hãy thử tải lại số liệu."
+  },
+  "table": {
+    "title": "Danh sách Voucher Toàn sàn",
+    "caption": "Danh sách voucher toàn sàn",
+    "filterLabel": "Lọc voucher theo trạng thái",
+    "runningSummary_one": "{{formatted}} voucher đang hoạt động",
+    "runningSummary_other": "{{formatted}} voucher đang hoạt động",
+    "pageSummary": "Tổng {{total}} voucher",
+    "loadFailed": "Không tải được danh sách voucher",
+    "empty": {
+      "title": "Chưa có voucher toàn sàn nào",
+      "description": "Bấm \"Tạo Voucher toàn sàn\" để tạo voucher đầu tiên.",
+      "noResults": "Không có voucher nào ở trạng thái này"
+    }
+  },
+  "tabs": {
+    "all": "Tất cả",
+    "RUNNING": "Đang hoạt động",
+    "SCHEDULED": "Chưa kích hoạt",
+    "PAUSED": "Tạm dừng",
+    "EXPIRED": "Hết hạn hoặc hết lượt"
+  },
+  "columns": {
+    "code": "Mã voucher",
+    "type": "Loại giảm",
+    "value": "Giá trị",
+    "minOrder": "Đơn tối thiểu",
+    "usage": "Đã dùng / Tổng",
+    "validity": "Thời hạn",
+    "status": "Trạng thái",
+    "actions": "Thao tác"
+  },
+  "discountType": {
+    "FIXED_AMOUNT": "Cố định",
+    "PERCENTAGE": "% Giảm giá",
+    "SHIPPING": "Miễn phí ship"
+  },
+  "value": {
+    "percentage": "{{value}}%",
+    "percentageCapped": "{{value}}% (tối đa {{cap}})"
+  },
+  "usage": "{{used}}/{{limit}}",
+  "usageUnlimited": "{{used}}/Không giới hạn",
+  "validity": "{{start}} - {{end}}",
+  "status": {
+    "RUNNING": "Đang hoạt động",
+    "SCHEDULED": "Chưa kích hoạt",
+    "PAUSED": "Tạm dừng",
+    "EXHAUSTED": "Hết lượt",
+    "EXPIRED": "Hết hạn"
+  },
+  "form": {
+    "createTitle": "Tạo Voucher mới",
+    "editTitle": "Chỉnh sửa Voucher",
+    "lockedTitle": "Một số trường đã bị khoá",
+    "lockedBody": "Voucher đã có {{used}} lượt dùng nên chỉ đổi được Tổng số lượng và ngày kết thúc. Muốn ngừng phát hành, hãy tạm dừng voucher.",
+    "lockedField": "Đã có lượt dùng, không đổi được",
+    "code": "Mã voucher",
+    "codePlaceholder": "VD: OCOP50K",
+    "codeHint": "Chữ in hoa, chữ số, dấu gạch ngang hoặc gạch dưới",
+    "title": "Tên voucher",
+    "titlePlaceholder": "VD: Giảm 50.000đ cho đơn từ 300.000đ",
+    "discountType": "Loại giảm",
+    "discountValue": "Giá trị giảm",
+    "amountPlaceholder": "VD: 50000",
+    "percentPlaceholder": "VD: 20",
+    "unitCurrency": "đ",
+    "unitPercent": "%",
+    "maxDiscount": "Giảm tối đa",
+    "maxDiscountPlaceholder": "VD: 100000",
+    "maxDiscountHint": "Để trống nếu không giới hạn số tiền giảm",
+    "minOrder": "Đơn tối thiểu",
+    "minOrderPlaceholder": "VD: 300000",
+    "usageLimit": "Tổng số lượng",
+    "usageLimitPlaceholder": "VD: 500",
+    "usageLimitHint": "Để trống nếu không giới hạn lượt dùng",
+    "startsAt": "Bắt đầu",
+    "expiresAt": "Kết thúc",
+    "cancel": "Huỷ",
+    "create": "Tạo voucher",
+    "save": "Lưu thay đổi",
+    "errors": {
+      "codeRequired": "Nhập mã voucher",
+      "codeFormat": "Mã voucher chỉ gồm chữ in hoa, chữ số, dấu gạch ngang và gạch dưới",
+      "titleRequired": "Nhập tên voucher",
+      "valueRequired": "Nhập giá trị giảm",
+      "valuePositive": "Giá trị giảm phải lớn hơn 0",
+      "percentageRange": "Giảm theo phần trăm phải nằm trong khoảng 1 đến 100",
+      "usageLimitMin": "Tổng số lượng phải từ {{min}} trở lên",
+      "datesRequired": "Chọn ngày bắt đầu và ngày kết thúc",
+      "dateOrder": "Ngày kết thúc phải sau ngày bắt đầu"
+    }
+  },
+  "extend": {
+    "title": "Gia hạn Voucher",
+    "description": "Chỉ đổi được Tổng số lượng và ngày kết thúc. Voucher hết lượt cần tăng Tổng số lượng thì mới dùng tiếp được.",
+    "used": "Đã dùng",
+    "usageLimitHint": "Đã dùng {{used}} lượt. Đặt lớn hơn số này để voucher dùng tiếp được.",
+    "errors": {
+      "laterEnd": "Ngày kết thúc mới phải sau ngày kết thúc hiện tại"
+    }
+  },
+  "pause": {
+    "title": "Tạm dừng Voucher",
+    "message": "Bạn có chắc chắn muốn tạm dừng voucher {{code}}? Voucher sẽ không thể sử dụng cho đến khi được kích hoạt lại.",
+    "confirm": "Tạm dừng"
+  },
+  "delete": {
+    "title": "Xoá Voucher",
+    "message": "Bạn có chắc chắn muốn xoá voucher {{code}}? Hành động này không thể hoàn tác.",
+    "confirm": "Xoá voucher"
+  },
+  "toast": {
+    "created": "Đã tạo voucher {{code}}.",
+    "updated": "Đã lưu thay đổi của voucher {{code}}.",
+    "extended": "Đã gia hạn voucher {{code}}.",
+    "paused": "Đã tạm dừng voucher {{code}}.",
+    "resumed": "Voucher {{code}} đã hoạt động trở lại.",
+    "deleted": "Đã xoá voucher {{code}}."
+  }
+}
