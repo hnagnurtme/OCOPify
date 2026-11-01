@@ -8,12 +8,14 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { getEnv } from '@/config/index.js';
+import { passThroughCache } from '@/core/cache/__tests__/cache.test-double.js';
 import { CacheService } from '@/core/cache/index.js';
 import { DATABASE } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { STORAGE_PROVIDER } from '@/integrations/storage/storage.interface.js';
 import { MediaService } from '@/modules/media/index.js';
+import { ProductStatusTransitionError } from '@/modules/products/errors/product.errors.js';
 import { ProductCertificationService } from '@/modules/products/product-certification.service.js';
 import { ProductPublicationService } from '@/modules/products/product-publication.service.js';
 import { ProductsPublicRepository } from '@/modules/products/products-public.repository.js';
@@ -49,6 +51,12 @@ const cheapA = { id: randomUUID(), slug: `aq-cheap-a-${suffix}`, priceMinor: 50_
 const dearA = { id: randomUUID(), slug: `aq-dear-a-${suffix}`, priceMinor: 300_000 };
 const middleB = { id: randomUUID(), slug: `aq-middle-b-${suffix}`, priceMinor: 150_000 };
 const adminUser = { id: randomUUID(), email: `aq-admin-${suffix}@ocopify.test` };
+// Q37: a product of B waiting for review, refused below. Its name carries no
+// `marker`, so the list assertions above never see it.
+const rejectB = { id: randomUUID(), slug: `aq-reject-b-${suffix}` };
+const ownerB = { id: randomUUID(), email: `aq-owner-b-${suffix}@ocopify.test` };
+const managerB = { id: randomUUID(), email: `aq-manager-b-${suffix}@ocopify.test` };
+const staffB = { id: randomUUID(), email: `aq-staff-b-${suffix}@ocopify.test` };
 const document = { id: randomUUID() };
 const submittedAt = '2026-09-25T02:00:00.000Z';
 
@@ -82,6 +90,23 @@ beforeAll(async () => {
     `INSERT INTO users (id, email, password_hash, full_name, role)
      VALUES ($1, $2, 'x', 'AQ Admin', 'PLATFORM_ADMIN')`,
     [adminUser.id, adminUser.email],
+  );
+  await ownerPool.query(
+    `INSERT INTO users (id, email, password_hash, full_name, role, vendor_id)
+     VALUES ($1, $2, 'x', 'AQ Owner B', 'VENDOR_ADMIN', $7),
+            ($3, $4, 'x', 'AQ Manager B', 'VENDOR_ADMIN', $7),
+            ($5, $6, 'x', 'AQ Staff B', 'VENDOR_STAFF', $7)`,
+    [ownerB.id, ownerB.email, managerB.id, managerB.email, staffB.id, staffB.email, vendorB.id],
+  );
+  await ownerPool.query(
+    `INSERT INTO vendor_memberships (user_id, vendor_id, role, status)
+     VALUES ($1, $4, 'OWNER', 'ACTIVE'), ($2, $4, 'ADMIN', 'ACTIVE'), ($3, $4, 'STAFF', 'ACTIVE')`,
+    [ownerB.id, managerB.id, staffB.id, vendorB.id],
+  );
+  await ownerPool.query(
+    `INSERT INTO products (id, vendor_id, category_id, origin_province_id, name, slug, status)
+     VALUES ($1, $2, $3, $4, 'AQ Reject B', $5, 'PENDING_REVIEW')`,
+    [rejectB.id, vendorB.id, category.id, province.id, rejectB.slug],
   );
   await ownerPool.query(
     `INSERT INTO media_assets
@@ -187,8 +212,9 @@ beforeAll(async () => {
       { provide: MediaService, useValue: {} },
       { provide: ProductsPublicRepository, useValue: {} },
       { provide: ReviewsRepository, useValue: {} },
-      // The admin queue is not a cached read path.
-      { provide: CacheService, useValue: {} },
+      // The admin queue is not a cached read path; the rejection write only
+      // bumps the catalog generation, which the pass-through double accepts.
+      { provide: CacheService, useValue: passThroughCache() },
     ],
   }).compile();
 
@@ -199,11 +225,17 @@ afterAll(async () => {
   await moduleRef.close();
   const vendorIds = [[vendorA.id, vendorB.id]];
   await ownerPool.query('DELETE FROM audit_logs WHERE vendor_id = ANY($1)', vendorIds);
+  await ownerPool.query('DELETE FROM user_notifications WHERE user_id = ANY($1)', [
+    [ownerB.id, managerB.id, staffB.id],
+  ]);
+  await ownerPool.query('DELETE FROM vendor_memberships WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM product_certifications WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM product_variants WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM products WHERE vendor_id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM media_assets WHERE id = $1', [document.id]);
-  await ownerPool.query('DELETE FROM users WHERE id = $1', [adminUser.id]);
+  await ownerPool.query('DELETE FROM users WHERE id = ANY($1)', [
+    [adminUser.id, ownerB.id, managerB.id, staffB.id],
+  ]);
   await ownerPool.query('DELETE FROM vendors WHERE id = ANY($1)', vendorIds);
   await ownerPool.query('DELETE FROM categories WHERE id = $1', [category.id]);
   await ownerPool.query('DELETE FROM provinces WHERE id = $1', [province.id]);
@@ -306,5 +338,70 @@ describe('ProductsService.getProductsForAdmin — hàng đợi xuyên gian hàng
       `${marker} Che B`,
       `${marker} Mat ong C`,
     ]);
+  });
+});
+
+describe('ProductsService.rejectProduct — từ chối có lưu lý do (Q37)', () => {
+  it('đưa PENDING_REVIEW về DRAFT, lưu lý do, ghi audit và báo cho OWNER/ADMIN', async () => {
+    const detail = await service.rejectProduct(
+      rejectB.id,
+      { reasonCodes: ['MISSING_DIMENSIONS', 'IMAGES_UNCLEAR'], note: 'Bổ sung kích thước hộp.' },
+      adminUser.id,
+    );
+
+    expect(detail.status).toBe('DRAFT');
+    expect(detail.rejection).toMatchObject({
+      reasonCodes: ['MISSING_DIMENSIONS', 'IMAGES_UNCLEAR'],
+      note: 'Bổ sung kích thước hộp.',
+    });
+
+    const row = await ownerPool.query<{ rejected_by_user_id: string; rejected_at: Date | null }>(
+      'SELECT rejected_by_user_id, rejected_at FROM products WHERE id = $1',
+      [rejectB.id],
+    );
+    expect(row.rows[0]?.rejected_by_user_id).toBe(adminUser.id);
+    expect(row.rows[0]?.rejected_at).not.toBeNull();
+
+    const audit = await ownerPool.query<{
+      actor_id: string;
+      vendor_id: string;
+      after_state: unknown;
+    }>(
+      `SELECT actor_id, vendor_id, after_state FROM audit_logs
+        WHERE resource_id = $1 AND action = 'PRODUCT_REJECTED'`,
+      [rejectB.id],
+    );
+    expect(audit.rows).toEqual([
+      {
+        actor_id: adminUser.id,
+        vendor_id: vendorB.id,
+        after_state: {
+          status: 'DRAFT',
+          reasonCodes: ['MISSING_DIMENSIONS', 'IMAGES_UNCLEAR'],
+          note: 'Bổ sung kích thước hộp.',
+        },
+      },
+    ]);
+
+    const notices = await ownerPool.query<{ user_id: string; action_link: string }>(
+      `SELECT user_id, action_link FROM user_notifications WHERE user_id = ANY($1)`,
+      [[ownerB.id, managerB.id, staffB.id]],
+    );
+    expect(notices.rows.map((notice) => notice.user_id).sort()).toEqual(
+      [ownerB.id, managerB.id].sort(),
+    );
+    expect(notices.rows[0]?.action_link).toBe(`/vendor/products/${rejectB.id}`);
+  });
+
+  it('trả 409 khi sản phẩm không còn chờ duyệt, không ghi thêm gì', async () => {
+    await expect(
+      service.rejectProduct(rejectB.id, { reasonCodes: ['IMAGES_UNCLEAR'] }, adminUser.id),
+    ).rejects.toThrow(ProductStatusTransitionError);
+
+    const audit = await ownerPool.query(
+      `SELECT 1 FROM audit_logs WHERE resource_id = $1 AND action = 'PRODUCT_REJECTED'`,
+      [rejectB.id],
+    );
+    expect(audit.rowCount).toBe(1);
   });
 });
