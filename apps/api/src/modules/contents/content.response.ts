@@ -27,6 +27,7 @@ export const PublicBannerCardSchema = z.object({
 export const AdminBannerSummarySchema = z.object({
   id: z.string(),
   title: z.string(),
+  desktopImage: PublicImageSchema,
   placement: z.literal('HOME_HERO'),
   startsAt: z.string(),
   endsAt: z.union([z.string(), z.null()]),

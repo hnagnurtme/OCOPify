@@ -4381,6 +4381,12 @@ export interface components {
             data: {
                 id: string;
                 title: string;
+                desktopImage: {
+                    url: string;
+                    altText: string;
+                    width: number | unknown;
+                    height: number | unknown;
+                };
                 /** @enum {string} */
                 placement: "HOME_HERO";
                 startsAt: string;

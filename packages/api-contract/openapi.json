@@ -82917,6 +82917,39 @@
                 "title": {
                   "type": "string"
                 },
+                "desktopImage": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "altText": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {}
+                      ]
+                    },
+                    "height": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "altText",
+                    "width",
+                    "height"
+                  ]
+                },
                 "placement": {
                   "type": "string",
                   "enum": [
@@ -82963,6 +82996,7 @@
               "required": [
                 "id",
                 "title",
+                "desktopImage",
                 "placement",
                 "startsAt",
                 "endsAt",
