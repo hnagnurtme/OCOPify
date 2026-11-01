@@ -9,3 +9,4 @@ export * from './vietnam-ocop-svg-map';
 export * from './vietnam-ocop-tile-map';
 export * from './province-spotlight-card';
 export * from './ocop-interactive-map-section';
+export * from './home-sections-block';
