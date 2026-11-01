@@ -59,5 +59,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0037](0037-be-mat-don-hang-cua-gian-hang.md) | Bề mặt đơn hàng của gian hàng dựng trên sub-order, bốn bước, hai trang | `vendor-orders` | Đã chốt | 2026-10-27 |
 | [DR-0038](0038-man-doanh-so-doi-soat-cua-gian-hang.md) | Màn Doanh số & Đối soát đọc sổ cái theo từng đơn, và nói đúng cơ chế chi trả thay vì mã kỳ | `vendor-finance` | Đã chốt | 2026-10-27 |
 | [DR-0039](0039-man-tong-quan-cua-gian-hang.md) | Màn Tổng quan chỉ đọc bốn endpoint đã có; khối tiền nằm sau `CanAction` nên STAFF không bắn request, khối không có dữ liệu thì bị bỏ | `vendor-ui` | Đã chốt | 2026-10-27 |
+| [DR-0041](0041-be-mat-quan-tri-san-bay-trang.md) | Bề mặt quản trị sàn bảy trang; năm mục Figma đứng đầu nhóm admin, "Quản lý danh mục" là `/admin/products` | `ui-foundation` | Đã chốt | 2026-11-01 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

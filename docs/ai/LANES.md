@@ -2,7 +2,7 @@
 title: Bảng lane
 description: Bảng sống — ai giữ lane nào, trạng thái, cái đang chặn, câu hỏi mở
 status: living
-updated: 2026-10-22
+updated: 2026-11-01
 owner: Solution Architecture
 ---
 
@@ -127,6 +127,20 @@ ghi chú tại chỗ nói ai đọc và vì sao. Không export cũ nào bị đ�
 nào của ba feature kia đổi hành vi. Chi tiết và các phương án đã loại:
 [DR-0039](decisions/0039-man-tong-quan-cua-gian-hang.md).
 
+Đợt sáu — bề mặt Quản trị viên Sàn, mở ngày 2026-11-01, nhánh gốc `feat/platform-admin` (từ `main` @ `9315f07`), theo [`plan/09-platform-admin.md`](../../plan/09-platform-admin.md). Route, thứ tự sidebar và việc giao lại quyền sở hữu module cho đợt này: [DR-0041](decisions/0041-be-mat-quan-tri-san-bay-trang.md). Cột `Sở hữu` đầy đủ ở `plan/09` §5; mỗi lane tự cập nhật dòng của mình.
+
+| Lane               | Chủ (model) | Nhánh | Trạng thái | Plan                       | Việc tiếp theo                                                     | Chặn bởi                                  |
+| :----------------- | :---------- | :---- | :--------- | :------------------------- | :----------------------------------------------------------------- | :---------------------------------------- |
+| `ui-designer`      | —           | —     | Chưa mở    | `plan/09` §6 bước 0a       | Đọc mọi node Figma của `plan/09`, ghi DR-0042                      | —                                         |
+| `ui-foundation`    | —           | —     | Chưa mở    | `plan/09` §6 bước 0b       | Bảy entry nav, route stub, `nav.json`, đăng ký năm namespace admin | 0a (chỉ phần primitive)                   |
+| `auth-polish`      | —           | —     | Chưa mở    | `plan/09` §6 bước 0c       | Admin đăng nhập về `/admin`                                        | 0b                                        |
+| `admin-storefront` | —           | —     | Chưa mở    | `plan/09` §3.5             | Bước 1a: tab Banner + Thương hiệu / HTX                            | Gate 0; tab Phân khu chờ Q39              |
+| `admin-moderation` | —           | —     | Chưa mở    | `plan/09` §3.2, §3.6       | Bước 1b: bảng `/admin/products` theo Figma                         | Gate 0; từ chối chờ Q37, đánh giá chờ Q38 |
+| `admin-insights`   | —           | —     | Chưa mở    | `plan/09` §3.1, §3.3, §3.7 | Bước 2a rồi 3a                                                     | Gate 0                                    |
+| `admin-promotions` | —           | —     | Chưa mở    | `plan/09` §3.4             | Bước 2b rồi 3c                                                     | Gate 0; ngân sách chờ Q35, Q36            |
+| `admin-operations` | —           | —     | Chưa mở    | `plan/09` §3.3, §3.7       | Bước 3b                                                            | 2a; khoá gian hàng chờ Q32, Q34           |
+| `contract`         | —           | —     | Chưa mở    | `plan/09` §4               | Mỗi câu Q32/Q33/Q35/Q37/Q38/Q39 chốt sinh một migration            | Câu hỏi tương ứng                         |
+
 Phạm vi và cột `Sở hữu` của từng lane: [`00-orchestration.md`](00-orchestration.md) §2.
 
 ---
@@ -190,6 +204,22 @@ phiên giao ("11 câu bạn quyết") — thẩm quyền đó ghi trong mục B�
 | Q31 | Phiếu `ESCALATED` thì gian hàng còn thấy và còn nhắn được không? | Đã chốt    | DR-0025 — còn cả hai. Thứ bị khoá là quyền chuyển phiếu ra khỏi `ESCALATED`                                                            |
 
 Q18 ("Gian hàng khai chứng nhận OCOP bằng tài liệu nào?", trạng thái cũ: chờ lane `media`) được `plan/07` §2 trả lời: bề mặt media cho gian hàng, giao cho lane `contract` vì nó đi kèm migration RLS. Q18 chuyển sang **chờ thi công**, không còn chờ một lane chưa tồn tại.
+
+Đợt sáu (2026-11-01), bề mặt Quản trị viên Sàn. Mười một câu, **chờ người**. Chi tiết, đề xuất và lý do: [`plan/09-platform-admin.md`](../../plan/09-platform-admin.md) §7.
+
+| #   | Câu hỏi                                                                                                   | Mã dùng trong code               | Trạng thái | Đề xuất của kiến trúc sư                                                                           | Chặn                  |
+| :-- | :-------------------------------------------------------------------------------------------------------- | :------------------------------- | :--------- | :------------------------------------------------------------------------------------------------- | :-------------------- |
+| Q32 | Khoá gian hàng thủ công (Figma) hay tự động (Spec §8.3)? Đảo DR-0013 Q-V4?                                | `TODO(admin-vendor-suspension)`  | Chờ người  | Thủ công, bảng `vendor_suspensions`, khoá = `OFFLINE`, gỡ sau tối thiểu 7 ngày; tự động là đợt sau | `plan/09` bước 4.3    |
+| Q33 | "Đơn huỷ" trong tỷ lệ huỷ là huỷ nào? Dữ liệu không tách HTX từ chối khỏi HTX duyệt yêu cầu huỷ của khách | `TODO(admin-cancel-attribution)` | Chờ người  | Cột `sub_orders.cancel_initiator`; ngưỡng là hằng số, không làm màn cấu hình                       | 4.4, cột Trạng thái   |
+| Q34 | "Thông báo Zalo" có thật gửi không? Không có tích hợp Zalo OA                                             | `TODO(admin-zalo-notice)`        | Chờ người  | Thông báo trong ứng dụng + email; đổi chữ trên modal                                               | 4.3a                  |
+| Q35 | Ngân sách trợ giá: theo voucher hay theo tháng toàn sàn? Chạm trần có tự dừng không?                      | `TODO(admin-voucher-budget)`     | Chờ người  | `budget_minor` trên từng voucher, không tự dừng                                                    | 4.7                   |
+| Q36 | Voucher đã có lượt dùng được sửa trường nào, xoá được không?                                              | `TODO(admin-voucher-edit-rules)` | Chờ người  | Chỉ sửa tiêu đề, mô tả, giới hạn lượt, hạn; xoá khi chưa ai dùng                                   | 2b, 4.7               |
+| Q37 | Từ chối sản phẩm: `PENDING_REVIEW → DRAFT` có lưu lý do, HTX thấy lý do? Đảo ghi chú DR-0018              | `TODO(admin-product-rejection)`  | Chờ người  | Có; xoá lý do khi gửi duyệt lại                                                                    | 4.5                   |
+| Q38 | Kiểm duyệt đánh giá: hậu kiểm hay tiền kiểm? Có báo cáo từ người dùng không?                              | `TODO(admin-review-moderation)`  | Chờ người  | Hậu kiểm, `APPROVED`/`HIDDEN`, không làm báo cáo                                                   | 4.6                   |
+| Q39 | "Phân khu Nổi bật" là thực thể gì, có hiện trên trang chủ không?                                          | `TODO(admin-home-sections)`      | Chờ người  | Chờ designer đọc `449:23138`; nghiêng về bảng `home_sections`                                      | 4.8                   |
+| Q40 | GMV tính thế nào?                                                                                         | `TODO(admin-gmv-definition)`     | Chờ người  | Tổng `payable_minor` đơn con đã thanh toán, trừ huỷ/trả; giờ VN                                    | 2a (chạy với đề xuất) |
+| Q41 | Giám sát chứng nhận: loại nào, cửa sổ bao lâu, thông báo 90/60/30 có vào đợt này?                         | `TODO(admin-cert-expiry-scope)`  | Chờ người  | Cả OCOP và ATTP, 90 ngày, thông báo ngoài đợt                                                      | 2a (chạy với đề xuất) |
+| Q42 | "Thương hiệu" có khác HTX không?                                                                          | —                                | Chờ người  | Không, dùng `vendors.is_featured`                                                                  | 1a (chạy với đề xuất) |
 
 Thêm câu hỏi mở: thêm một dòng vào bảng này **và** ghi `TODO(<mã>)` tại chỗ trong code.
 
