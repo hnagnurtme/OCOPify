@@ -299,5 +299,15 @@ describe('MockCarrierService (TDD)', () => {
     expect(result.approved).toBe(true);
     expect(result.status).toBe('CANCELLED');
     expect(mockTx.update).toHaveBeenCalled();
+
+    // Q33: the vendor agreed to the buyer's request, so the buyer is the
+    // initiator and the shop's cancellation rate is untouched.
+    const writes: Record<string, unknown>[] = mockTx.update.mock.results.flatMap(
+      (r: { value: { set: { mock: { calls: Record<string, unknown>[][] } } } }) =>
+        r.value.set.mock.calls.map((c) => c[0] ?? {}),
+    );
+    const cancelled = writes.filter((w) => w['status'] === 'CANCELLED' && 'cancelInitiator' in w);
+    expect(cancelled).toHaveLength(1);
+    expect(cancelled[0]).toMatchObject({ cancelInitiator: 'BUYER' });
   });
 });

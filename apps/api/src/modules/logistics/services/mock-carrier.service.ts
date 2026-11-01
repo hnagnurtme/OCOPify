@@ -169,6 +169,9 @@ export class MockCarrierService {
           })
           .where(eq(schema.subOrders.id, subOrder.id));
       } else if (isReturned) {
+        // No cancel_initiator here on purpose: a shipment the carrier returned is
+        // nobody's cancellation decision, and the cancellation rate must not
+        // charge it to the vendor (Q33).
         await tx
           .update(schema.subOrders)
           .set({
@@ -499,6 +502,9 @@ export class MockCarrierService {
           status: 'CANCELLED',
           cancelledAt: now,
           cancelReason,
+          // The buyer asked and the vendor agreed: the vendor did not cause this
+          // cancellation, so it must not count against the shop's rate (Q33).
+          cancelInitiator: 'BUYER',
           updatedAt: now,
         })
         .where(eq(schema.subOrders.id, subOrder.id));

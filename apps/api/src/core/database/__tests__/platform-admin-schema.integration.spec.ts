@@ -195,3 +195,55 @@ describe('0031 vendor_suspensions', () => {
     );
   });
 });
+
+describe('0032 sub_orders.cancel_initiator', () => {
+  /** Inserts a CANCELLED sub-order as owner (fixtures), rolls back afterwards. */
+  async function withSubOrder<T>(fn: (client: PoolClient, subOrderId: string) => Promise<T>) {
+    const client = await ownerPool.connect();
+    try {
+      await client.query('BEGIN');
+      const orderId = randomUUID();
+      const subOrderId = randomUUID();
+      const code = randomUUID().slice(0, 8);
+      await client.query(
+        `INSERT INTO orders (id, order_code, numeric_order_code, buyer_id, idempotency_key, status,
+                             selected_payment_method, grand_total_minor, delivery_address_snapshot, expires_at)
+         VALUES ($1, $2, $3, $4, $5, 'CANCELLED', 'COD', 1000, '{}'::jsonb, now())`,
+        [orderId, `CI-${code}`, Math.floor(Math.random() * 1_000_000_000), admin.id, `ci-${code}`],
+      );
+      await client.query(
+        `INSERT INTO sub_orders (id, sub_order_code, order_id, vendor_id, buyer_id, status,
+                                 raw_subtotal_minor, sub_order_value_minor, payable_minor)
+         VALUES ($1, $2, $3, $4, $5, 'CANCELLED', 1000, 1000, 1000)`,
+        [subOrderId, `CI-${code}-S1`, orderId, vendorA.id, admin.id],
+      );
+      return await fn(client, subOrderId);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+  }
+
+  it('defaults to NULL and accepts exactly the five initiators', async () => {
+    await withSubOrder(async (client, subOrderId) => {
+      const initial = await client.query<{ cancel_initiator: string | null }>(
+        'SELECT cancel_initiator FROM sub_orders WHERE id = $1',
+        [subOrderId],
+      );
+      expect(initial.rows[0]?.cancel_initiator).toBeNull();
+
+      for (const value of ['BUYER', 'VENDOR', 'SYSTEM_SLA', 'SYSTEM_PAYMENT', 'ADMIN']) {
+        await client.query('UPDATE sub_orders SET cancel_initiator = $2 WHERE id = $1', [
+          subOrderId,
+          value,
+        ]);
+      }
+      expect(
+        await failureCode(client, 'UPDATE sub_orders SET cancel_initiator = $2 WHERE id = $1', [
+          subOrderId,
+          'SYSTEM_CRON',
+        ]),
+      ).toBe(CHECK_VIOLATION);
+    });
+  });
+});

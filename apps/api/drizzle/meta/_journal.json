@@ -218,6 +218,13 @@
       "when": 1793480000000,
       "tag": "0031_vendor_suspensions",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793490000000,
+      "tag": "0032_sub_orders_cancel_initiator",
+      "breakpoints": true
     }
   ]
 }

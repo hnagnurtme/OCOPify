@@ -1515,6 +1515,7 @@ export class CheckoutService {
           status: 'CANCELLED',
           cancelledAt: now,
           cancelReason,
+          cancelInitiator: 'BUYER',
           updatedAt: now,
         })
         .where(eq(schema.subOrders.orderId, order.id));
