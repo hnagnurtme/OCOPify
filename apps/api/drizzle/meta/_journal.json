@@ -204,6 +204,13 @@
       "when": 1793380000000,
       "tag": "0029_user_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793470000000,
+      "tag": "0030_audit_logs_resource_action_index",
+      "breakpoints": true
     }
   ]
 }

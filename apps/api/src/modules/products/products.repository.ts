@@ -190,24 +190,6 @@ function defaultVariantDimension(column: 'length_cm' | 'width_cm' | 'height_cm')
   );
 }
 
-/**
- * When the shop last sent this product to review: the newest
- * `VENDOR_PRODUCT_SUBMITTED` entry the vendor surface writes on
- * `DRAFT → PENDING_REVIEW` (`VendorProductsService.submitForReview`). DR-0042
- * §2 reads the queue's "Ngày đăng" as this moment, not `created_at`, so a
- * product refused and resubmitted moves to the date of the new submission.
- * `null` for a product that reached the queue without that entry (seeded or
- * inserted outside the API) — the screen prints it as missing rather than
- * inventing a date.
- */
-const SUBMITTED_AT_SQL = sql<Date | null>`(
-    SELECT max(a.created_at)
-    FROM public.audit_logs a
-    WHERE a.resource_type = 'Product'
-      AND a.resource_id = public.products.id::text
-      AND a.action = 'VENDOR_PRODUCT_SUBMITTED'
-  )`.mapWith((value: unknown) => (value === null ? null : new Date(value as string)));
-
 const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
@@ -379,6 +361,29 @@ export class ProductsRepository {
 
     const offset = (dto.page - 1) * dto.limit;
     const direction = dto.sortOrder === 'asc' ? asc : desc;
+    // When the shop last sent this product to review: the newest
+    // `VENDOR_PRODUCT_SUBMITTED` entry the vendor surface writes on
+    // `DRAFT -> PENDING_REVIEW` (`VendorProductsService.submitForReview`).
+    // DR-0042 §2 reads the queue's "Ngày đăng" as this moment, not
+    // `created_at`, so a product refused and resubmitted moves to the date of
+    // the new submission. NULL for a product that reached the queue without
+    // that entry (seeded or inserted outside the API). A LATERAL join keeps it
+    // one statement for the whole page, served by
+    // `idx_audit_logs_resource_action_created`.
+    const submitted = tx
+      .select({ createdAt: auditLogs.createdAt })
+      .from(auditLogs)
+      .where(
+        and(
+          eq(auditLogs.resourceType, 'Product'),
+          eq(auditLogs.resourceId, sql`${products.id}::text`),
+          eq(auditLogs.action, 'VENDOR_PRODUCT_SUBMITTED'),
+        ),
+      )
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(1)
+      .as('submitted');
+
     const items = await tx
       .select({
         product: products,
@@ -391,9 +396,10 @@ export class ProductsRepository {
         lengthCm: defaultVariantDimension('length_cm'),
         widthCm: defaultVariantDimension('width_cm'),
         heightCm: defaultVariantDimension('height_cm'),
-        submittedAt: SUBMITTED_AT_SQL,
+        submittedAt: submitted.createdAt,
       })
       .from(products)
+      .leftJoinLateral(submitted, sql`true`)
       .where(whereClause)
       // Same tiebreaker as the vendor surface: without it two products sharing
       // a sort value drift between pages.
