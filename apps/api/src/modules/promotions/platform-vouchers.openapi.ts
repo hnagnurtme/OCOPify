@@ -4,6 +4,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { ApiProblemResponses } from '@/common/decorators/api-problem.decorator.js';
 
 import {
+  PlatformVoucherBudgetResponseDto,
   PlatformVoucherPageResponseDto,
   PlatformVoucherResponseDto,
   PlatformVoucherStatsResponseDto,
@@ -53,8 +54,9 @@ export function ApiGetPlatformVoucherStats(): MethodDecorator {
     ApiOperation({
       summary: 'Admin xem ba thẻ thống kê ưu đãi toàn sàn',
       description:
-        'Tháng tính theo giờ Việt Nam; bỏ `month` thì lấy tháng hiện tại. `budget.allocatedMinor` là null ' +
-        'cho tới khi chốt Q35. `spentMinor` không tính đơn mà mọi đơn con đều đã huỷ (voucher được hoàn).',
+        'Tháng tính theo giờ Việt Nam; bỏ `month` thì lấy tháng hiện tại. `budget.allocatedMinor` là ngân sách ' +
+        'toàn sàn của tháng (Q35), null khi chưa đặt. `spentMinor` không tính đơn mà mọi đơn con đều đã huỷ ' +
+        '(voucher được hoàn). `spentMinor > allocatedMinor` là vượt trần: chỉ để cảnh báo, không voucher nào bị dừng.',
     }),
     ApiResponse({
       type: PlatformVoucherStatsResponseDto,
@@ -86,9 +88,9 @@ export function ApiUpdatePlatformVoucher(): MethodDecorator {
     ApiOperation({
       summary: 'Admin sửa hoặc gia hạn ưu đãi toàn sàn',
       description:
-        'Gia hạn là PATCH chỉ gửi `expiresAt`. Tạm theo Q36 (chưa chốt): khi `usedCount > 0` chỉ sửa được ' +
-        '`expiresAt` (phải muộn hơn hiện tại), `usageLimit` (không nhỏ hơn `usedCount`) và `isActive`; ' +
-        'trường khác trả 409.',
+        'Gia hạn là PATCH chỉ gửi `expiresAt`. Theo Q36: khi `usedCount > 0` chỉ sửa được `title`, ' +
+        '`description`, `expiresAt` (phải muộn hơn hiện tại), `usageLimit` (không nhỏ hơn `usedCount`) và ' +
+        '`isActive`; trường khác (liệt kê ở `lockedFields`) trả 409.',
     }),
     ApiResponse({
       type: PlatformVoucherResponseDto,
@@ -127,9 +129,27 @@ export function ApiDeletePlatformVoucher(): MethodDecorator {
     ApiOperation({
       summary: 'Admin xoá mềm ưu đãi toàn sàn',
       description:
-        'Tạm theo Q36 (chưa chốt): ưu đãi đã có lượt dùng không xoá được (409), chỉ tạm dừng. ' +
+        'Theo Q36: ưu đãi đã có lượt dùng không xoá được (409), chỉ tạm dừng. ' +
         'Mã của ưu đãi đã xoá dùng lại được.',
     }),
     ApiResponse({ status: 204, description: 'Đã xoá' }),
+  );
+}
+
+export function ApiPutPlatformVoucherBudget(): MethodDecorator {
+  return applyDecorators(
+    problems(),
+    ApiOperation({
+      summary: 'Admin đặt hoặc sửa ngân sách trợ giá toàn sàn của một tháng',
+      description:
+        '`month` là YYYY-MM theo giờ Việt Nam. Tạo mới hoặc thay giá trị cũ — idempotent, nên dùng PUT. ' +
+        '`amountMinor` là số nguyên không âm. Chạm hay vượt ngân sách chỉ hiện cảnh báo ở `stats`, ' +
+        'không tự dừng voucher (Q35).',
+    }),
+    ApiResponse({
+      type: PlatformVoucherBudgetResponseDto,
+      status: 200,
+      description: 'Ngân sách của tháng sau khi lưu',
+    }),
   );
 }

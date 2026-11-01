@@ -49039,7 +49039,7 @@
     },
     "/api/v1/admin/platform-vouchers/stats": {
       "get": {
-        "description": "Tháng tính theo giờ Việt Nam; bỏ `month` thì lấy tháng hiện tại. `budget.allocatedMinor` là null cho tới khi chốt Q35. `spentMinor` không tính đơn mà mọi đơn con đều đã huỷ (voucher được hoàn).",
+        "description": "Tháng tính theo giờ Việt Nam; bỏ `month` thì lấy tháng hiện tại. `budget.allocatedMinor` là ngân sách toàn sàn của tháng (Q35), null khi chưa đặt. `spentMinor` không tính đơn mà mọi đơn con đều đã huỷ (voucher được hoàn). `spentMinor > allocatedMinor` là vượt trần: chỉ để cảnh báo, không voucher nào bị dừng.",
         "operationId": "AdminPlatformVouchersController_stats_v1",
         "parameters": [
           {
@@ -49549,7 +49549,7 @@
     },
     "/api/v1/admin/platform-vouchers/{id}": {
       "patch": {
-        "description": "Gia hạn là PATCH chỉ gửi `expiresAt`. Tạm theo Q36 (chưa chốt): khi `usedCount > 0` chỉ sửa được `expiresAt` (phải muộn hơn hiện tại), `usageLimit` (không nhỏ hơn `usedCount`) và `isActive`; trường khác trả 409.",
+        "description": "Gia hạn là PATCH chỉ gửi `expiresAt`. Theo Q36: khi `usedCount > 0` chỉ sửa được `title`, `description`, `expiresAt` (phải muộn hơn hiện tại), `usageLimit` (không nhỏ hơn `usedCount`) và `isActive`; trường khác (liệt kê ở `lockedFields`) trả 409.",
         "operationId": "AdminPlatformVouchersController_update_v1",
         "parameters": [
           {
@@ -50067,7 +50067,7 @@
         ]
       },
       "delete": {
-        "description": "Tạm theo Q36 (chưa chốt): ưu đãi đã có lượt dùng không xoá được (409), chỉ tạm dừng. Mã của ưu đãi đã xoá dùng lại được.",
+        "description": "Theo Q36: ưu đãi đã có lượt dùng không xoá được (409), chỉ tạm dừng. Mã của ưu đãi đã xoá dùng lại được.",
         "operationId": "AdminPlatformVouchersController_remove_v1",
         "parameters": [
           {
@@ -51580,6 +51580,527 @@
           }
         ],
         "summary": "Admin tạm dừng ưu đãi toàn sàn",
+        "tags": [
+          "Admin Platform Vouchers"
+        ]
+      }
+    },
+    "/api/v1/admin/platform-voucher-budgets/{month}": {
+      "put": {
+        "description": "`month` là YYYY-MM theo giờ Việt Nam. Tạo mới hoặc thay giá trị cũ — idempotent, nên dùng PUT. `amountMinor` là số nguyên không âm. Chạm hay vượt ngân sách chỉ hiện cảnh báo ở `stats`, không tự dừng voucher (Q35).",
+        "operationId": "AdminPlatformVoucherBudgetsController_upsert_v1",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "description": "YYYY-MM, theo giờ Việt Nam",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertPlatformVoucherBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ngân sách của tháng sau khi lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformVoucherBudgetResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource, or the caller may not know it exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is in a state that forbids this change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The payload failed validation",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Admin đặt hoặc sửa ngân sách trợ giá toàn sàn của một tháng",
         "tags": [
           "Admin Platform Vouchers"
         ]
@@ -87622,7 +88143,7 @@
                 "type": "object",
                 "properties": {
                   "allocatedMinor": {
-                    "description": "null cho tới khi chốt Q35",
+                    "description": "Ngân sách toàn sàn của tháng; null khi tháng đó chưa đặt ngân sách",
                     "oneOf": [
                       {
                         "type": "number"
@@ -87631,6 +88152,7 @@
                     ]
                   },
                   "spentMinor": {
+                    "description": "Đã chi trong tháng. Lớn hơn allocatedMinor là vượt trần: chỉ cảnh báo, không dừng voucher",
                     "type": "number"
                   }
                 },
@@ -87902,6 +88424,49 @@
             "type": "boolean"
           }
         }
+      },
+      "UpsertPlatformVoucherBudgetDto": {
+        "type": "object",
+        "properties": {
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": false,
+            "maximum": 9007199254740991,
+            "exclusiveMaximum": false
+          }
+        },
+        "required": [
+          "amountMinor"
+        ]
+      },
+      "PlatformVoucherBudgetResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "description": "YYYY-MM, theo giờ Việt Nam (UTC+7)",
+                "type": "string"
+              },
+              "amountMinor": {
+                "type": "integer"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "month",
+              "amountMinor",
+              "updatedAt"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
       },
       "RecordProductInteractionsDto": {
         "type": "object",

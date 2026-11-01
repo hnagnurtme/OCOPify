@@ -61,6 +61,9 @@ describe('PlatformVouchersService', () => {
       setActivation: vi.fn(),
       softDelete: vi.fn(),
       getStats: vi.fn(),
+      findBudget: vi.fn().mockResolvedValue(null),
+      lockBudget: vi.fn().mockResolvedValue(null),
+      upsertBudget: vi.fn(),
       audit: vi.fn().mockResolvedValue(undefined),
     };
 
@@ -169,17 +172,64 @@ describe('PlatformVouchersService', () => {
       );
     });
 
-    describe('after the first redemption (temporary rule, Q36)', () => {
+    describe('after the first redemption (Q36)', () => {
       const used = () =>
         makeVoucher({ usedCount: 5, usageLimit: 10, expiresAt: new Date(Date.now() + HOUR) });
 
-      it('locks every field except expiresAt, usageLimit and isActive', async () => {
+      it.each([
+        ['code', { code: 'OCOP99' }],
+        ['discountType', { discountType: 'PERCENTAGE' as const }],
+        ['discountValue', { discountValue: 1 }],
+        ['minOrderValueMinor', { minOrderValueMinor: 1 }],
+        ['maxDiscountMinor', { maxDiscountMinor: null }],
+        ['startsAt', { startsAt: new Date().toISOString() }],
+      ])('locks %s', async (field, dto) => {
+        repo.lockById.mockResolvedValue(used());
+
+        await expect(service.update('voucher-1', dto, ACTOR)).rejects.toMatchObject({
+          constructor: PlatformVoucherLockedError,
+          details: { fields: [field] },
+        });
+        expect(repo.update).not.toHaveBeenCalled();
+      });
+
+      it('rejects a locked field even when sent next to an editable one', async () => {
         repo.lockById.mockResolvedValue(used());
 
         await expect(
           service.update('voucher-1', { title: 'x', discountValue: 1 }, ACTOR),
         ).rejects.toMatchObject({ constructor: PlatformVoucherLockedError });
         expect(repo.update).not.toHaveBeenCalled();
+      });
+
+      it('accepts a new title and description, and audits both', async () => {
+        const current = used();
+        const renamed = { ...current, title: 'Giảm 60k', description: 'Mô tả mới' };
+        repo.lockById.mockResolvedValue(current);
+        repo.update.mockResolvedValue(renamed);
+
+        const view = await service.update(
+          'voucher-1',
+          { title: 'Giảm 60k', description: 'Mô tả mới' },
+          ACTOR,
+        );
+
+        expect(view.title).toBe('Giảm 60k');
+        expect(view.lockedFields).not.toContain('title');
+        expect(view.lockedFields).not.toContain('description');
+        expect(repo.audit).toHaveBeenCalledWith(
+          ACTOR,
+          'voucher-1',
+          'PLATFORM_VOUCHER_UPDATED',
+          {
+            before: expect.objectContaining({ title: 'Giảm 50k', description: null }) as unknown,
+            after: expect.objectContaining({
+              title: 'Giảm 60k',
+              description: 'Mô tả mới',
+            }) as unknown,
+          },
+          expect.anything(),
+        );
       });
 
       it('requires an extension to be later than the current expiry', async () => {
@@ -275,7 +325,7 @@ describe('PlatformVouchersService', () => {
       expect(repo.audit).toHaveBeenCalledOnce();
     });
 
-    it('answers 409 for a used voucher (temporary rule, Q36)', async () => {
+    it('answers 409 for a used voucher (Q36)', async () => {
       repo.lockById.mockResolvedValue(makeVoucher({ usedCount: 1 }));
 
       await expect(service.remove('voucher-1', ACTOR)).rejects.toBeInstanceOf(
@@ -293,17 +343,98 @@ describe('PlatformVouchersService', () => {
   });
 
   describe('getStats', () => {
-    it('leaves the budget allocation null until Q35', async () => {
+    it('leaves the allocation null for a month with no budget', async () => {
       repo.getStats.mockResolvedValue({ runningCount: 2, monthlyUsageCount: 7, spentMinor: 900 });
 
       const stats = await service.getStats('2026-10', ACTOR);
 
+      expect(repo.findBudget).toHaveBeenCalledWith('2026-10-01', expect.anything());
       expect(stats).toEqual({
         month: '2026-10',
         runningCount: 2,
         monthlyUsageCount: 7,
         budget: { allocatedMinor: null, spentMinor: 900 },
       });
+    });
+
+    it('returns the month budget, and reports an overspend without touching any voucher', async () => {
+      repo.getStats.mockResolvedValue({ runningCount: 2, monthlyUsageCount: 7, spentMinor: 1500 });
+      repo.findBudget.mockResolvedValue({
+        month: '2026-10-01',
+        amountMinor: 1000,
+        updatedByUserId: ACTOR,
+        updatedAt: new Date(),
+      });
+
+      const stats = await service.getStats('2026-10', ACTOR);
+
+      expect(stats.budget).toEqual({ allocatedMinor: 1000, spentMinor: 1500 });
+      expect(repo.setActivation).not.toHaveBeenCalled();
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setBudget', () => {
+    const updatedAt = new Date('2026-11-01T03:00:00.000Z');
+
+    it('creates the budget of a month and audits it with no before state', async () => {
+      repo.upsertBudget.mockResolvedValue({
+        month: '2026-11-01',
+        amountMinor: 100_000_000,
+        updatedByUserId: ACTOR,
+        updatedAt,
+      });
+
+      const view = await service.setBudget('2026-11', 100_000_000, ACTOR);
+
+      expect(view).toEqual({
+        month: '2026-11',
+        amountMinor: 100_000_000,
+        updatedAt: updatedAt.toISOString(),
+      });
+      expect(repo.upsertBudget).toHaveBeenCalledWith(
+        '2026-11-01',
+        100_000_000,
+        ACTOR,
+        expect.anything(),
+      );
+      expect(repo.audit).toHaveBeenCalledWith(
+        ACTOR,
+        '2026-11-01',
+        'PLATFORM_PROMOTION_BUDGET_SET',
+        { before: null, after: { month: '2026-11', amountMinor: 100_000_000 } },
+        expect.anything(),
+        'PlatformPromotionBudget',
+      );
+    });
+
+    it('replaces an existing budget and audits the old amount', async () => {
+      repo.lockBudget.mockResolvedValue({
+        month: '2026-11-01',
+        amountMinor: 50,
+        updatedByUserId: ACTOR,
+        updatedAt,
+      });
+      repo.upsertBudget.mockResolvedValue({
+        month: '2026-11-01',
+        amountMinor: 80,
+        updatedByUserId: ACTOR,
+        updatedAt,
+      });
+
+      await service.setBudget('2026-11', 80, ACTOR);
+
+      expect(repo.audit).toHaveBeenCalledWith(
+        ACTOR,
+        '2026-11-01',
+        'PLATFORM_PROMOTION_BUDGET_SET',
+        {
+          before: { month: '2026-11', amountMinor: 50 },
+          after: { month: '2026-11', amountMinor: 80 },
+        },
+        expect.anything(),
+        'PlatformPromotionBudget',
+      );
     });
   });
 });

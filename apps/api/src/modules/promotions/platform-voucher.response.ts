@@ -35,9 +35,22 @@ export const PlatformVoucherStatsSchema = z.object({
   runningCount: z.number().int(),
   monthlyUsageCount: z.number().int(),
   budget: z.object({
-    allocatedMinor: z.union([z.number(), z.null()]).describe('null cho tới khi chốt Q35'),
-    spentMinor: z.number(),
+    allocatedMinor: z
+      .union([z.number(), z.null()])
+      .describe('Ngân sách toàn sàn của tháng; null khi tháng đó chưa đặt ngân sách'),
+    spentMinor: z
+      .number()
+      .describe(
+        'Đã chi trong tháng. Lớn hơn allocatedMinor là vượt trần: chỉ cảnh báo, không dừng voucher',
+      ),
   }),
+});
+
+/** The platform-wide promotion budget of one month (plan/09 Q35). */
+export const PlatformVoucherBudgetSchema = z.object({
+  month: z.string().describe('YYYY-MM, theo giờ Việt Nam (UTC+7)'),
+  amountMinor: z.number().int(),
+  updatedAt: z.string(),
 });
 
 const PageMetaSchema = z.object({
@@ -53,6 +66,10 @@ export class PlatformVoucherResponseDto extends createZodDto(
 
 export class PlatformVoucherPageResponseDto extends createZodDto(
   z.object({ data: z.array(PlatformVoucherSchema), meta: PageMetaSchema }),
+) {}
+
+export class PlatformVoucherBudgetResponseDto extends createZodDto(
+  z.object({ data: PlatformVoucherBudgetSchema }),
 ) {}
 
 export class PlatformVoucherStatsResponseDto extends createZodDto(

@@ -2115,7 +2115,7 @@ export interface paths {
         };
         /**
          * Admin xem ba thẻ thống kê ưu đãi toàn sàn
-         * @description Tháng tính theo giờ Việt Nam; bỏ `month` thì lấy tháng hiện tại. `budget.allocatedMinor` là null cho tới khi chốt Q35. `spentMinor` không tính đơn mà mọi đơn con đều đã huỷ (voucher được hoàn).
+         * @description Tháng tính theo giờ Việt Nam; bỏ `month` thì lấy tháng hiện tại. `budget.allocatedMinor` là ngân sách toàn sàn của tháng (Q35), null khi chưa đặt. `spentMinor` không tính đơn mà mọi đơn con đều đã huỷ (voucher được hoàn). `spentMinor > allocatedMinor` là vượt trần: chỉ để cảnh báo, không voucher nào bị dừng.
          */
         get: operations["AdminPlatformVouchersController_stats_v1"];
         put?: never;
@@ -2138,14 +2138,14 @@ export interface paths {
         post?: never;
         /**
          * Admin xoá mềm ưu đãi toàn sàn
-         * @description Tạm theo Q36 (chưa chốt): ưu đãi đã có lượt dùng không xoá được (409), chỉ tạm dừng. Mã của ưu đãi đã xoá dùng lại được.
+         * @description Theo Q36: ưu đãi đã có lượt dùng không xoá được (409), chỉ tạm dừng. Mã của ưu đãi đã xoá dùng lại được.
          */
         delete: operations["AdminPlatformVouchersController_remove_v1"];
         options?: never;
         head?: never;
         /**
          * Admin sửa hoặc gia hạn ưu đãi toàn sàn
-         * @description Gia hạn là PATCH chỉ gửi `expiresAt`. Tạm theo Q36 (chưa chốt): khi `usedCount > 0` chỉ sửa được `expiresAt` (phải muộn hơn hiện tại), `usageLimit` (không nhỏ hơn `usedCount`) và `isActive`; trường khác trả 409.
+         * @description Gia hạn là PATCH chỉ gửi `expiresAt`. Theo Q36: khi `usedCount > 0` chỉ sửa được `title`, `description`, `expiresAt` (phải muộn hơn hiện tại), `usageLimit` (không nhỏ hơn `usedCount`) và `isActive`; trường khác (liệt kê ở `lockedFields`) trả 409.
          */
         patch: operations["AdminPlatformVouchersController_update_v1"];
         trace?: never;
@@ -2166,6 +2166,26 @@ export interface paths {
          * @description Ưu đãi tạm dừng không xuất hiện ở `GET cart/platform-vouchers`.
          */
         delete: operations["AdminPlatformVouchersController_pause_v1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/platform-voucher-budgets/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin đặt hoặc sửa ngân sách trợ giá toàn sàn của một tháng
+         * @description `month` là YYYY-MM theo giờ Việt Nam. Tạo mới hoặc thay giá trị cũ — idempotent, nên dùng PUT. `amountMinor` là số nguyên không âm. Chạm hay vượt ngân sách chỉ hiện cảnh báo ở `stats`, không tự dừng voucher (Q35).
+         */
+        put: operations["AdminPlatformVoucherBudgetsController_upsert_v1"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5415,8 +5435,9 @@ export interface components {
                 runningCount: number;
                 monthlyUsageCount: number;
                 budget: {
-                    /** @description null cho tới khi chốt Q35 */
+                    /** @description Ngân sách toàn sàn của tháng; null khi tháng đó chưa đặt ngân sách */
                     allocatedMinor: number | unknown;
+                    /** @description Đã chi trong tháng. Lớn hơn allocatedMinor là vượt trần: chỉ cảnh báo, không dừng voucher */
                     spentMinor: number;
                 };
             };
@@ -5479,6 +5500,17 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
             isActive?: boolean;
+        };
+        UpsertPlatformVoucherBudgetDto: {
+            amountMinor: number;
+        };
+        PlatformVoucherBudgetResponseDto: {
+            data: {
+                /** @description YYYY-MM, theo giờ Việt Nam (UTC+7) */
+                month: string;
+                amountMinor: number;
+                updatedAt: string;
+            };
         };
         RecordProductInteractionsDto: {
             events: {
@@ -26139,6 +26171,201 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformVoucherResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminPlatformVoucherBudgetsController_upsert_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description YYYY-MM, theo giờ Việt Nam */
+                month: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertPlatformVoucherBudgetDto"];
+            };
+        };
+        responses: {
+            /** @description Ngân sách của tháng sau khi lưu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformVoucherBudgetResponseDto"];
                 };
             };
             /** @description Malformed request */
