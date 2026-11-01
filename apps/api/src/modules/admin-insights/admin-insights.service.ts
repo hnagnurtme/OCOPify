@@ -16,7 +16,6 @@ import {
   type DisciplineLevel,
 } from './admin-insights.constants.js';
 import {
-  compareVendorOperationRows,
   toCertificationExpiryRow,
   toDashboardTotals,
   toVendorOperationRow,
@@ -111,21 +110,18 @@ export class AdminInsightsService {
   ): Promise<VendorOperationsPage> {
     const window = windowOf(dto.windowDays, new Date());
 
-    const rows = await this.txManager.runAsAdmin(user.id, (tx) =>
-      this.repo.findVendorOperationRows(window, dto.q, tx),
+    const { rows, total } = await this.txManager.runAsAdmin(user.id, (tx) =>
+      this.repo.findVendorOperationPage(
+        window,
+        { q: dto.q, level: dto.level, page: dto.page, limit: dto.limit },
+        tx,
+      ),
     );
 
-    const matching = rows
-      .map(toVendorOperationRow)
-      .filter((row) => dto.level === undefined || row.disciplineLevel === dto.level)
-      .sort(compareVendorOperationRows);
-
-    const start = (dto.page - 1) * dto.limit;
-
     return {
-      items: matching.slice(start, start + dto.limit),
+      items: rows.map(toVendorOperationRow),
       meta: {
-        ...toPageMeta(dto.page, dto.limit, matching.length),
+        ...toPageMeta(dto.page, dto.limit, total),
         windowDays: dto.windowDays,
         window: toPeriodView(window),
         thresholds: DISCIPLINE_THRESHOLDS,
@@ -166,25 +162,18 @@ export class AdminInsightsService {
   ): Promise<CertificationExpiryPage> {
     const now = new Date();
 
-    const rows = await this.txManager.runAsAdmin(user.id, (tx) =>
-      this.repo.findCertificationRows(
+    const { rows, total } = await this.txManager.runAsAdmin(user.id, (tx) =>
+      this.repo.findCertificationPage(
         { now, withinDays: dto.withinDays, state: dto.state, q: dto.q },
         dto.kind === undefined ? CERTIFICATION_KINDS : [dto.kind],
+        { page: dto.page, limit: dto.limit },
         tx,
       ),
     );
 
-    // Soonest-to-lapse first; the already-expired lead, oldest lapse on top.
-    const sorted = [...rows].sort(
-      (a, b) => a.expiresAt.getTime() - b.expiresAt.getTime() || a.id.localeCompare(b.id),
-    );
-    const start = (dto.page - 1) * dto.limit;
-
     return {
-      items: sorted
-        .slice(start, start + dto.limit)
-        .map((row) => toCertificationExpiryRow(row, now)),
-      meta: toPageMeta(dto.page, dto.limit, sorted.length),
+      items: rows.map((row) => toCertificationExpiryRow(row, now)),
+      meta: toPageMeta(dto.page, dto.limit, total),
     };
   }
 

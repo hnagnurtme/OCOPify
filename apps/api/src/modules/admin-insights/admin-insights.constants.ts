@@ -26,6 +26,14 @@ export const MAX_PERIOD_DAYS = 366;
 export const DISCIPLINE_LEVELS = ['NORMAL', 'WARNING', 'VIOLATION', 'INSUFFICIENT_DATA'] as const;
 export type DisciplineLevel = (typeof DISCIPLINE_LEVELS)[number];
 
+/** Lower sorts first: worst shops on top, a tiny sample never outranks a real violation. */
+export const DISCIPLINE_LEVEL_SEVERITY: Record<DisciplineLevel, number> = {
+  VIOLATION: 0,
+  WARNING: 1,
+  NORMAL: 2,
+  INSUFFICIENT_DATA: 3,
+};
+
 /**
  * Spec §8.3: sanctions apply only from 10 paid sub-orders. Below 5% is
  * `NORMAL`, 5% to 10% inclusive is `WARNING`, above 10% is `VIOLATION`.

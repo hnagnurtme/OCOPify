@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, gt, gte, isNull, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, isNull, lt, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
@@ -16,8 +17,12 @@ import {
   ADMIN_TIME_ZONE,
   ADMIN_UTC_OFFSET,
   CERTIFICATION_EXPIRY_BANDS_DAYS,
+  DISCIPLINE_LEVEL_SEVERITY,
+  DISCIPLINE_LEVELS,
+  DISCIPLINE_THRESHOLDS,
   MS_PER_DAY,
   type CertificationStateFilter,
+  type DisciplineLevel,
   type RevenueSeriesGranularity,
 } from './admin-insights.constants.js';
 
@@ -61,6 +66,18 @@ export interface VendorOperationDbRow {
   cancelledSubOrders: number;
 }
 
+export interface VendorOperationQuery {
+  q?: string | undefined;
+  level?: DisciplineLevel | undefined;
+  page: number;
+  limit: number;
+}
+
+export interface PageQuery {
+  page: number;
+  limit: number;
+}
+
 export interface CertificationDbRow {
   id: string;
   kind: 'PRODUCT_OCOP' | 'VENDOR_FACILITY';
@@ -86,6 +103,24 @@ export interface CertificationStatsRow {
   expiringWithin60Days: number;
   expiringWithin90Days: number;
   hiddenProductCount: number;
+}
+
+function toVendorOperationDbRow(row: {
+  vendorId: string;
+  vendorName: string;
+  operationalStatus: VendorOperationDbRow['operationalStatus'];
+  isActive: boolean;
+  total: number;
+  cancelled: number;
+}): VendorOperationDbRow {
+  return {
+    vendorId: row.vendorId,
+    vendorName: row.vendorName,
+    operationalStatus: row.operationalStatus,
+    isActive: row.isActive,
+    totalSubOrders: row.total,
+    cancelledSubOrders: row.cancelled,
+  };
 }
 
 /** `SUM` over a `bigint` comes back from `pg` as a numeric string. */
@@ -264,11 +299,7 @@ export class AdminInsightsRepository {
   /**
    * One row per selling shop with its paid and cancelled sub-orders in the
    * window. Shops still `ONBOARDING` are left out: they cannot have sold.
-   *
-   * The discipline level is deliberately **not** computed here. It is derived
-   * once, in `toVendorOperationRow`, and filtered/paginated in memory: the
-   * population is the number of cooperatives, and a SQL `CASE` would be a
-   * second copy of the threshold formula.
+   * Unpaged: the strip of counts above the table needs every shop.
    *
    * `TODO(admin-cancel-attribution)`: `cancelledSubOrders` counts every
    * cancellation after payment, including the ones where the shop merely
@@ -280,6 +311,54 @@ export class AdminInsightsRepository {
     q: string | undefined,
     tx: Tx,
   ): Promise<VendorOperationDbRow[]> {
+    const ops = this.vendorOperations(window, q, tx);
+    const rows = await tx.select().from(ops).orderBy(asc(ops.vendorName), asc(ops.vendorId));
+
+    return rows.map(toVendorOperationDbRow);
+  }
+
+  /**
+   * One page of the same population, filtered, ordered and cut in SQL. The
+   * order is the table's: worst level first, then higher rate, more paid
+   * sub-orders, name. `total` counts the rows that survive the filters, not
+   * the page, so it stays right when the page is past the end.
+   */
+  async findVendorOperationPage(
+    window: Period,
+    query: VendorOperationQuery,
+    tx: Tx,
+  ): Promise<{ rows: VendorOperationDbRow[]; total: number }> {
+    const ops = this.vendorOperations(window, query.q, tx);
+    const where = query.level === undefined ? undefined : eq(ops.level, query.level);
+
+    const [rows, totals] = await Promise.all([
+      tx
+        .select()
+        .from(ops)
+        .where(where)
+        .orderBy(
+          asc(ops.severity),
+          sql`${ops.rateBps} DESC`,
+          sql`${ops.total} DESC`,
+          asc(ops.vendorName),
+          asc(ops.vendorId),
+        )
+        .limit(query.limit)
+        .offset((query.page - 1) * query.limit),
+      tx.select({ value: count() }).from(ops).where(where),
+    ]);
+
+    return { rows: rows.map(toVendorOperationDbRow), total: totals[0]?.value ?? 0 };
+  }
+
+  /**
+   * The shops plus their derived discipline columns, as a sub-query so the
+   * level can be filtered and sorted on. The `CASE` below is the SQL half of
+   * `deriveDisciplineLevel` (admin-insights.mapper.ts): both read
+   * `DISCIPLINE_THRESHOLDS`, and the integration spec holds them to the same
+   * answer. Thresholds go in as parameters, not as copied numbers.
+   */
+  private vendorOperations(window: Period, q: string | undefined, tx: Tx) {
     const paid = tx
       .select({
         vendorId: subOrders.vendorId,
@@ -294,16 +373,37 @@ export class AdminInsightsRepository {
       .groupBy(subOrders.vendorId)
       .as('paid');
 
-    const name = sql<string>`COALESCE(${vendors.displayName}, ${vendors.name})`;
+    const paidTotal = sql`COALESCE(${paid.total}, 0)`;
+    const paidCancelled = sql`COALESCE(${paid.cancelled}, 0)`;
+    // `ROUND` on numeric rounds half away from zero, as `Math.round` does for
+    // the non-negative rates here.
+    const rateBps = sql`(CASE WHEN ${paidTotal} > 0 THEN ROUND(${paidCancelled} * 10000::numeric / ${paidTotal}) ELSE 0 END)`;
+    const level = sql`(CASE
+      WHEN ${paidTotal} < ${DISCIPLINE_THRESHOLDS.minSampleSize}::int THEN ${'INSUFFICIENT_DATA'}::text
+      WHEN ${rateBps} > ${DISCIPLINE_THRESHOLDS.violationAboveBps}::int THEN ${'VIOLATION'}::text
+      WHEN ${rateBps} >= ${DISCIPLINE_THRESHOLDS.warningFromBps}::int THEN ${'WARNING'}::text
+      ELSE ${'NORMAL'}::text
+    END)`;
+    const severity = sql`(CASE ${level} ${sql.join(
+      DISCIPLINE_LEVELS.map(
+        (name) => sql`WHEN ${name}::text THEN ${DISCIPLINE_LEVEL_SEVERITY[name]}::int`,
+      ),
+      sql` `,
+    )} END)`;
 
-    const rows = await tx
+    return tx
       .select({
-        vendorId: vendors.id,
-        vendorName: name,
+        vendorId: sql<string>`${vendors.id}`.as('vendor_id'),
+        vendorName: sql<string>`COALESCE(${vendors.displayName}, ${vendors.name})`.as(
+          'vendor_name',
+        ),
         operationalStatus: vendors.operationalStatus,
         isActive: vendors.isActive,
-        total: sql<number>`COALESCE(${paid.total}, 0)::int`,
-        cancelled: sql<number>`COALESCE(${paid.cancelled}, 0)::int`,
+        total: sql<number>`${paidTotal}::int`.as('paid_total'),
+        cancelled: sql<number>`${paidCancelled}::int`.as('paid_cancelled'),
+        rateBps: sql<number>`${rateBps}::int`.as('rate_bps'),
+        level: sql<DisciplineLevel>`${level}`.as('discipline_level'),
+        severity: sql<number>`${severity}`.as('severity'),
       })
       .from(vendors)
       .leftJoin(paid, eq(paid.vendorId, vendors.id))
@@ -319,34 +419,56 @@ export class AdminInsightsRepository {
               ),
         ),
       )
-      .orderBy(name);
-
-    return rows.map((row) => ({
-      vendorId: row.vendorId,
-      vendorName: row.vendorName,
-      operationalStatus: row.operationalStatus,
-      isActive: row.isActive,
-      totalSubOrders: row.total,
-      cancelledSubOrders: row.cancelled,
-    }));
+      .as('ops');
   }
 
   /**
    * Current, verified certificates of both kinds that are expired or expire
-   * inside the window. Merged, sorted and paginated by the service: the set is
-   * bounded by the number of live certificates, not by the order history.
+   * inside the window, soonest to lapse first (the already-expired lead,
+   * oldest lapse on top). Unpaged; the page read below is the one the screen
+   * uses.
    */
   async findCertificationRows(
     filter: CertificationFilter,
     kinds: readonly ('PRODUCT_OCOP' | 'VENDOR_FACILITY')[],
     tx: Tx,
   ): Promise<CertificationDbRow[]> {
-    const [productRows, facilityRows] = await Promise.all([
-      kinds.includes('PRODUCT_OCOP') ? this.findProductCertificationRows(filter, tx) : [],
-      kinds.includes('VENDOR_FACILITY') ? this.findFacilityCertificationRows(filter, tx) : [],
+    const source = certificationSource(filter, kinds);
+    if (source === null) return [];
+
+    const result = await tx.execute(
+      sql`SELECT * FROM (${source}) AS certs ORDER BY expires_at ASC, id ASC`,
+    );
+    return result.rows.map((row) => toCertificationDbRow(CertificationSqlRowSchema.parse(row)));
+  }
+
+  /**
+   * One page of the same set: product and facility certificates are merged
+   * with `UNION ALL`, then filtered, ordered and cut in SQL. `total` is a
+   * separate count over the same source so it stays right past the last page.
+   */
+  async findCertificationPage(
+    filter: CertificationFilter,
+    kinds: readonly ('PRODUCT_OCOP' | 'VENDOR_FACILITY')[],
+    page: PageQuery,
+    tx: Tx,
+  ): Promise<{ rows: CertificationDbRow[]; total: number }> {
+    const source = certificationSource(filter, kinds);
+    if (source === null) return { rows: [], total: 0 };
+
+    const [result, counted] = await Promise.all([
+      tx.execute(sql`
+        SELECT * FROM (${source}) AS certs
+        ORDER BY expires_at ASC, id ASC
+        LIMIT ${page.limit} OFFSET ${(page.page - 1) * page.limit}
+      `),
+      tx.execute(sql`SELECT COUNT(*)::int AS total FROM (${source}) AS certs`),
     ]);
 
-    return [...productRows, ...facilityRows];
+    return {
+      rows: result.rows.map((row) => toCertificationDbRow(CertificationSqlRowSchema.parse(row))),
+      total: CertificationCountSchema.parse(counted.rows[0]).total,
+    };
   }
 
   /** KPI strip over both kinds of current, verified certificates. */
@@ -391,99 +513,114 @@ export class AdminInsightsRepository {
       hiddenProductCount: p?.hidden ?? 0,
     };
   }
+}
 
-  private async findProductCertificationRows(
-    filter: CertificationFilter,
-    tx: Tx,
-  ): Promise<CertificationDbRow[]> {
-    const vendorName = sql<string>`COALESCE(${vendors.displayName}, ${vendors.name})`;
+const CertificationSqlRowSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['PRODUCT_OCOP', 'VENDOR_FACILITY']),
+  certificate_number: z.string(),
+  issuing_authority: z.string(),
+  expires_at: z.coerce.date(),
+  vendor_id: z.string(),
+  vendor_name: z.string(),
+  product_id: z.string().nullable(),
+  product_name: z.string().nullable(),
+  star_rating: z.number().nullable(),
+  hidden: z.boolean(),
+});
 
-    const rows = await tx
-      .select({
-        id: productCertifications.id,
-        certificateNumber: productCertifications.certificateNumber,
-        issuingAuthority: productCertifications.issuingAuthority,
-        expiresAt: productCertifications.expiresAt,
-        starRating: productCertifications.starRating,
-        productId: products.id,
-        productName: products.name,
-        vendorId: vendors.id,
-        vendorName,
-        hidden: sql<boolean>`${HIDDEN_BY_THIS_CERTIFICATION}`,
-      })
-      .from(productCertifications)
-      .innerJoin(products, eq(products.id, productCertifications.productId))
-      .innerJoin(vendors, eq(vendors.id, productCertifications.vendorId))
-      .where(
-        and(
-          CURRENT_PRODUCT_CERTIFICATION,
-          expiryPredicate(productCertifications.expiresAt, filter),
-          filter.q === undefined
-            ? undefined
-            : or(
-                sql`${productCertifications.certificateNumber} ILIKE ${likePattern(filter.q)}`,
-                sql`${products.name} ILIKE ${likePattern(filter.q)}`,
-                sql`${vendorName} ILIKE ${likePattern(filter.q)}`,
-              ),
-        ),
-      );
+const CertificationCountSchema = z.object({ total: z.number() });
 
-    return rows.map((row) => ({
-      id: row.id,
-      kind: 'PRODUCT_OCOP',
-      certificateNumber: row.certificateNumber,
-      issuingAuthority: row.issuingAuthority,
-      expiresAt: row.expiresAt,
-      vendorId: row.vendorId,
-      vendorName: row.vendorName,
-      product: { id: row.productId, name: row.productName, starRating: row.starRating },
-      hiddenProductCount: row.hidden ? 1 : 0,
-    }));
+function toCertificationDbRow(row: z.infer<typeof CertificationSqlRowSchema>): CertificationDbRow {
+  return {
+    id: row.id,
+    kind: row.kind,
+    certificateNumber: row.certificate_number,
+    issuingAuthority: row.issuing_authority,
+    expiresAt: row.expires_at,
+    vendorId: row.vendor_id,
+    vendorName: row.vendor_name,
+    product:
+      row.product_id === null || row.product_name === null || row.star_rating === null
+        ? null
+        : { id: row.product_id, name: row.product_name, starRating: row.star_rating },
+    hiddenProductCount: row.hidden ? 1 : 0,
+  };
+}
+
+/**
+ * Product and facility certificates under one column list, filtered. `null`
+ * when no kind was asked for. `q` matches the certificate number, the vendor
+ * and, for product papers, the product name.
+ *
+ * `hidden` is the product-only `HIDDEN_BY_THIS_CERTIFICATION`; facility papers
+ * are not read by `catalog_product_is_public` (migration 0006), so false.
+ */
+function certificationSource(
+  filter: CertificationFilter,
+  kinds: readonly ('PRODUCT_OCOP' | 'VENDOR_FACILITY')[],
+): SQL | null {
+  const branches: SQL[] = [];
+
+  if (kinds.includes('PRODUCT_OCOP')) {
+    const vendorName = sql`COALESCE(${vendors.displayName}, ${vendors.name})`;
+    branches.push(sql`
+      SELECT ${productCertifications.id} AS id,
+             'PRODUCT_OCOP'::text AS kind,
+             ${productCertifications.certificateNumber} AS certificate_number,
+             ${productCertifications.issuingAuthority} AS issuing_authority,
+             ${productCertifications.expiresAt} AS expires_at,
+             ${vendors.id} AS vendor_id,
+             ${vendorName} AS vendor_name,
+             ${products.id} AS product_id,
+             ${products.name} AS product_name,
+             ${productCertifications.starRating}::int AS star_rating,
+             ${HIDDEN_BY_THIS_CERTIFICATION} AS hidden
+      FROM ${productCertifications}
+      INNER JOIN ${products} ON ${products.id} = ${productCertifications.productId}
+      INNER JOIN ${vendors} ON ${vendors.id} = ${productCertifications.vendorId}
+      WHERE ${and(
+        CURRENT_PRODUCT_CERTIFICATION,
+        expiryPredicate(productCertifications.expiresAt, filter),
+        filter.q === undefined
+          ? undefined
+          : or(
+              sql`${productCertifications.certificateNumber} ILIKE ${likePattern(filter.q)}`,
+              sql`${products.name} ILIKE ${likePattern(filter.q)}`,
+              sql`${vendorName} ILIKE ${likePattern(filter.q)}`,
+            ),
+      )}`);
   }
 
-  private async findFacilityCertificationRows(
-    filter: CertificationFilter,
-    tx: Tx,
-  ): Promise<CertificationDbRow[]> {
-    const vendorName = sql<string>`COALESCE(${vendors.displayName}, ${vendors.name})`;
-
-    const rows = await tx
-      .select({
-        id: vendorCertifications.id,
-        certificateNumber: vendorCertifications.certificateNumber,
-        issuingAuthority: vendorCertifications.issuingAuthority,
-        expiresAt: vendorCertifications.expiresAt,
-        vendorId: vendors.id,
-        vendorName,
-      })
-      .from(vendorCertifications)
-      .innerJoin(vendors, eq(vendors.id, vendorCertifications.vendorId))
-      .where(
-        and(
-          CURRENT_FACILITY_CERTIFICATION,
-          expiryPredicate(vendorCertifications.expiresAt, filter),
-          filter.q === undefined
-            ? undefined
-            : or(
-                sql`${vendorCertifications.certificateNumber} ILIKE ${likePattern(filter.q)}`,
-                sql`${vendorName} ILIKE ${likePattern(filter.q)}`,
-              ),
-        ),
-      );
-
-    return rows.map((row) => ({
-      id: row.id,
-      kind: 'VENDOR_FACILITY',
-      certificateNumber: row.certificateNumber,
-      issuingAuthority: row.issuingAuthority,
-      expiresAt: row.expiresAt,
-      vendorId: row.vendorId,
-      vendorName: row.vendorName,
-      product: null,
-      // `catalog_product_is_public` reads product certificates only (0006).
-      hiddenProductCount: 0,
-    }));
+  if (kinds.includes('VENDOR_FACILITY')) {
+    const vendorName = sql`COALESCE(${vendors.displayName}, ${vendors.name})`;
+    branches.push(sql`
+      SELECT ${vendorCertifications.id} AS id,
+             'VENDOR_FACILITY'::text AS kind,
+             ${vendorCertifications.certificateNumber} AS certificate_number,
+             ${vendorCertifications.issuingAuthority} AS issuing_authority,
+             ${vendorCertifications.expiresAt} AS expires_at,
+             ${vendors.id} AS vendor_id,
+             ${vendorName} AS vendor_name,
+             NULL::uuid AS product_id,
+             NULL::text AS product_name,
+             NULL::int AS star_rating,
+             false AS hidden
+      FROM ${vendorCertifications}
+      INNER JOIN ${vendors} ON ${vendors.id} = ${vendorCertifications.vendorId}
+      WHERE ${and(
+        CURRENT_FACILITY_CERTIFICATION,
+        expiryPredicate(vendorCertifications.expiresAt, filter),
+        filter.q === undefined
+          ? undefined
+          : or(
+              sql`${vendorCertifications.certificateNumber} ILIKE ${likePattern(filter.q)}`,
+              sql`${vendorName} ILIKE ${likePattern(filter.q)}`,
+            ),
+      )}`);
   }
+
+  return branches.length === 0 ? null : sql.join(branches, sql` UNION ALL `);
 }
 
 function expiryPredicate(

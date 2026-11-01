@@ -9,6 +9,10 @@ import { getEnv } from '@/config/index.js';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { ACCESS_MODE_SETTING, VENDOR_SETTING } from '@/core/database/request-context.js';
 import * as schema from '@/core/database/schema/index.js';
+import {
+  DISCIPLINE_LEVELS,
+  type DisciplineLevel,
+} from '@/modules/admin-insights/admin-insights.constants.js';
 import { toVendorOperationRow } from '@/modules/admin-insights/admin-insights.mapper.js';
 import {
   AdminInsightsRepository,
@@ -412,6 +416,50 @@ describe('admin vendor operations SQL', () => {
     expect(ten?.disciplineLevel).toBe('WARNING');
     expect(ten?.activeSuspension).toBeNull();
   });
+
+  describe('paged read', () => {
+    const window = (): Period => ({ from: new Date(Date.now() - 30 * 86_400_000), to: new Date() });
+    const page = (query: { level?: DisciplineLevel; page: number; limit: number }) =>
+      asAdmin((tx) => repo.findVendorOperationPage(window(), { q: suffix, ...query }, tx));
+
+    it('orders worst level first and reports the unpaged total on every page', async () => {
+      const first = await page({ page: 1, limit: 2 });
+      // WARNING leads; among INSUFFICIENT_DATA the 100% rate of 9 sub-orders beats the idle shops.
+      expect(first.rows.map((row) => row.vendorId)).toEqual([ids.v10, ids.v9]);
+      expect(first.total).toBe(5);
+
+      const second = await page({ page: 2, limit: 2 });
+      expect(second.rows).toHaveLength(2);
+      expect(second.total).toBe(5);
+
+      const third = await page({ page: 3, limit: 2 });
+      expect(third.rows).toHaveLength(1);
+
+      const past = await page({ page: 4, limit: 2 });
+      expect(past.rows).toEqual([]);
+      expect(past.total).toBe(5);
+
+      const seen = [...first.rows, ...second.rows, ...third.rows].map((row) => row.vendorId);
+      expect(new Set(seen)).toEqual(new Set([ids.v1, ids.v2, ids.v9, ids.v10, ids.vCert]));
+    });
+
+    it('filters by level in SQL and agrees with the JavaScript derivation', async () => {
+      const warning = await page({ level: 'WARNING', page: 1, limit: 10 });
+      expect(warning.rows.map((row) => row.vendorId)).toEqual([ids.v10]);
+      expect(warning.total).toBe(1);
+
+      const all = await asAdmin((tx) => repo.findVendorOperationRows(window(), suffix, tx));
+      for (const level of DISCIPLINE_LEVELS) {
+        const expected = all
+          .filter((row) => toVendorOperationRow(row).disciplineLevel === level)
+          .map((row) => row.vendorId)
+          .sort();
+        const got = await page({ level, page: 1, limit: 100 });
+        expect(got.rows.map((row) => row.vendorId).sort()).toEqual(expected);
+        expect(got.total).toBe(expected.length);
+      }
+    });
+  });
 });
 
 describe('admin certification expiries SQL', () => {
@@ -471,5 +519,52 @@ describe('admin certification expiries SQL', () => {
     expect(stats.expiringWithin60Days).toBeGreaterThanOrEqual(stats.expiringWithin30Days);
     expect(stats.expiringWithin90Days).toBeGreaterThanOrEqual(stats.expiringWithin60Days);
     expect(stats.hiddenProductCount).toBeGreaterThanOrEqual(1);
+  });
+
+  describe('paged read', () => {
+    const both = ['PRODUCT_OCOP', 'VENDOR_FACILITY'] as const;
+    const read = (
+      filter: { state?: 'EXPIRED' | 'EXPIRING'; q?: string },
+      kinds: readonly ('PRODUCT_OCOP' | 'VENDOR_FACILITY')[],
+      page: number,
+      limit: number,
+    ) =>
+      asAdmin((tx) =>
+        repo.findCertificationPage(
+          { now, withinDays: 90, q: suffix, ...filter },
+          kinds,
+          { page, limit },
+          tx,
+        ),
+      );
+
+    it('merges both kinds, soonest to lapse first, and counts the whole set', async () => {
+      const first = await read({}, both, 1, 3);
+      // Two expired product papers (-10 days), the facility paper (-1 day), then the one expiring in 20 days.
+      expect(first.total).toBe(4);
+      expect(first.rows.map((row) => row.kind)).toEqual([
+        'PRODUCT_OCOP',
+        'PRODUCT_OCOP',
+        'VENDOR_FACILITY',
+      ]);
+      expect(first.rows[2]?.product).toBeNull();
+      expect(first.rows.map((row) => row.hiddenProductCount).sort()).toEqual([0, 0, 1]);
+
+      const second = await read({}, both, 2, 3);
+      expect(second.total).toBe(4);
+      expect(second.rows.map((row) => row.product?.name)).toEqual([`SP OBS ${suffix} 3`]);
+
+      const past = await read({}, both, 3, 3);
+      expect(past.rows).toEqual([]);
+      expect(past.total).toBe(4);
+    });
+
+    it('pushes kind, state and q into the query', async () => {
+      expect((await read({}, ['VENDOR_FACILITY'], 1, 20)).total).toBe(1);
+      expect((await read({ state: 'EXPIRING' }, both, 1, 20)).total).toBe(1);
+      expect((await read({ state: 'EXPIRED' }, both, 1, 20)).total).toBe(3);
+      expect((await read({ q: `ATTP-${suffix}` }, both, 1, 20)).total).toBe(1);
+      expect(await read({}, [], 1, 20)).toEqual({ rows: [], total: 0 });
+    });
   });
 });

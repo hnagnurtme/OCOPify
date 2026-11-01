@@ -90,20 +90,3 @@ export function toCertificationExpiryRow(
     hiddenProductCount: row.hiddenProductCount,
   };
 }
-
-const LEVEL_SEVERITY: Record<DisciplineLevel, number> = {
-  VIOLATION: 0,
-  WARNING: 1,
-  NORMAL: 2,
-  INSUFFICIENT_DATA: 3,
-};
-
-/** Worst shops first; a tiny sample never outranks a real violation. */
-export function compareVendorOperationRows(a: VendorOperationRow, b: VendorOperationRow): number {
-  return (
-    LEVEL_SEVERITY[a.disciplineLevel] - LEVEL_SEVERITY[b.disciplineLevel] ||
-    b.cancellationRateBps - a.cancellationRateBps ||
-    b.totalSubOrders - a.totalSubOrders ||
-    a.vendorName.localeCompare(b.vendorName, 'vi')
-  );
-}

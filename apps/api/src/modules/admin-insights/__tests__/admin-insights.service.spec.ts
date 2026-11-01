@@ -15,9 +15,12 @@ import {
 import {
   AdminInsightsRepository,
   type CertificationDbRow,
+  type CertificationFilter,
+  type PageQuery,
   type Period,
   type SummaryTotalsRow,
   type VendorOperationDbRow,
+  type VendorOperationQuery,
 } from '@/modules/admin-insights/admin-insights.repository.js';
 import {
   AdminInsightsService,
@@ -25,10 +28,19 @@ import {
   resolvePeriod,
 } from '@/modules/admin-insights/admin-insights.service.js';
 
+interface VendorPage {
+  rows: VendorOperationDbRow[];
+  total: number;
+}
+interface CertPage {
+  rows: CertificationDbRow[];
+  total: number;
+}
+
 /**
  * No database here: the repository is a mock, so these tests prove the rules
  * the service and mapper own (windows, rates, levels, paging). The SQL itself
- * — GMV predicate, ledger legs, the RLS-mirroring `hiddenProductCount` — is
+ * — GMV predicate, the SQL paging, the RLS-mirroring `hiddenProductCount` — is
  * covered by `admin-insights.integration.spec.ts`, which needs the migrated
  * test database (`just test-integration`).
  */
@@ -87,7 +99,19 @@ async function harness() {
     findSummaryTotals: vi.fn<(period: Period, tx: unknown) => Promise<SummaryTotalsRow>>(),
     findRevenueSeries: vi.fn().mockResolvedValue([]),
     findVendorOperationRows: vi.fn<() => Promise<VendorOperationDbRow[]>>().mockResolvedValue([]),
-    findCertificationRows: vi.fn<() => Promise<CertificationDbRow[]>>().mockResolvedValue([]),
+    findVendorOperationPage: vi
+      .fn<(window: Period, query: VendorOperationQuery, tx: unknown) => Promise<VendorPage>>()
+      .mockResolvedValue({ rows: [], total: 0 }),
+    findCertificationPage: vi
+      .fn<
+        (
+          filter: CertificationFilter,
+          kinds: readonly string[],
+          page: PageQuery,
+          tx: unknown,
+        ) => Promise<CertPage>
+      >()
+      .mockResolvedValue({ rows: [], total: 0 }),
     findCertificationStats: vi.fn(),
   };
   const runAsAdmin = vi
@@ -200,12 +224,10 @@ describe('AdminInsightsService.getSummary', () => {
 describe('AdminInsightsService vendor operations', () => {
   it('levels 9 orders as INSUFFICIENT_DATA and 10 orders with a real level', async () => {
     const { service, repo } = await harness();
-    repo.findVendorOperationRows.mockResolvedValue([
-      vendorRow('nine', 9, 9),
-      vendorRow('ten', 10, 2),
-      vendorRow('fine', 40, 1),
-      vendorRow('none', 0, 0),
-    ]);
+    repo.findVendorOperationPage.mockResolvedValue({
+      rows: [vendorRow('ten', 10, 2), vendorRow('fine', 40, 1), vendorRow('nine', 9, 9)],
+      total: 3,
+    });
 
     const page = await service.listVendorOperations({ windowDays: 30, page: 1, limit: 20 }, ADMIN);
     const level = (id: string) => page.items.find((row) => row.vendorId === id)?.disciplineLevel;
@@ -213,27 +235,28 @@ describe('AdminInsightsService vendor operations', () => {
     expect(level('nine')).toBe('INSUFFICIENT_DATA');
     expect(level('ten')).toBe('VIOLATION');
     expect(level('fine')).toBe('NORMAL');
-    expect(level('none')).toBe('INSUFFICIENT_DATA');
-    // Worst first; thin samples last.
-    expect(page.items.map((row) => row.vendorId)).toEqual(['ten', 'fine', 'nine', 'none']);
+    // Order is the repository's (SQL); the service keeps it.
+    expect(page.items.map((row) => row.vendorId)).toEqual(['ten', 'fine', 'nine']);
     expect(page.items.every((row) => row.activeSuspension === null)).toBe(true);
     expect(page.meta.thresholds).toEqual(DISCIPLINE_THRESHOLDS);
     expect(page.meta.windowDays).toBe(30);
   });
 
-  it('filters by level before paginating', async () => {
+  it('hands the filter and the page to the repository and totals from its count', async () => {
     const { service, repo } = await harness();
-    repo.findVendorOperationRows.mockResolvedValue([
-      vendorRow('a', 10, 2),
-      vendorRow('b', 10, 3),
-      vendorRow('c', 10, 0),
-    ]);
+    repo.findVendorOperationPage.mockResolvedValue({ rows: [vendorRow('a', 10, 2)], total: 2 });
 
     const page = await service.listVendorOperations(
-      { windowDays: 30, level: 'VIOLATION', page: 2, limit: 1 },
+      { windowDays: 30, level: 'VIOLATION', q: 'htx', page: 2, limit: 1 },
       ADMIN,
     );
 
+    expect(repo.findVendorOperationPage.mock.calls[0]?.[1]).toEqual({
+      q: 'htx',
+      level: 'VIOLATION',
+      page: 2,
+      limit: 1,
+    });
     expect(page.meta.total).toBe(2);
     expect(page.meta.totalPages).toBe(2);
     expect(page.items.map((row) => row.vendorId)).toEqual(['a']);
@@ -262,15 +285,17 @@ describe('AdminInsightsService vendor operations', () => {
 });
 
 describe('AdminInsightsService certification expiries', () => {
-  it('sorts the lapsed first, labels each row and paginates', async () => {
+  it('labels each row and totals from the repository count', async () => {
     const { service, repo } = await harness();
     const now = Date.now();
     const inDays = (days: number): string => new Date(now + days * MS_PER_DAY).toISOString();
-    repo.findCertificationRows.mockResolvedValue([
-      certRow('late', inDays(80)),
-      certRow('soon', inDays(10), { kind: 'VENDOR_FACILITY', product: null }),
-      certRow('gone', inDays(-3), { hiddenProductCount: 1 }),
-    ]);
+    repo.findCertificationPage.mockResolvedValue({
+      rows: [
+        certRow('gone', inDays(-3), { hiddenProductCount: 1 }),
+        certRow('soon', inDays(10), { kind: 'VENDOR_FACILITY', product: null }),
+      ],
+      total: 3,
+    });
 
     const page = await service.listCertificationExpiries(
       { withinDays: 90, page: 1, limit: 2 },
@@ -286,20 +311,17 @@ describe('AdminInsightsService certification expiries', () => {
     expect(page.meta).toMatchObject({ total: 3, totalPages: 2 });
   });
 
-  it('asks only for the kind the caller named', async () => {
+  it('asks only for the kind the caller named, with the page', async () => {
     const { service, repo } = await harness();
 
     await service.listCertificationExpiries(
-      { kind: 'VENDOR_FACILITY', state: 'EXPIRED', withinDays: 90, page: 1, limit: 20 },
+      { kind: 'VENDOR_FACILITY', state: 'EXPIRED', withinDays: 90, page: 2, limit: 5 },
       ADMIN,
     );
 
-    expect(repo.findCertificationRows.mock.calls[0]).toBeDefined();
-    const args = repo.findCertificationRows.mock.calls[0] as unknown as [
-      { state: string },
-      string[],
-    ];
-    expect(args[0].state).toBe('EXPIRED');
-    expect(args[1]).toEqual(['VENDOR_FACILITY']);
+    const [filter, kinds, paging] = repo.findCertificationPage.mock.calls[0] ?? [];
+    expect(filter?.state).toBe('EXPIRED');
+    expect(kinds).toEqual(['VENDOR_FACILITY']);
+    expect(paging).toEqual({ page: 2, limit: 5 });
   });
 });
