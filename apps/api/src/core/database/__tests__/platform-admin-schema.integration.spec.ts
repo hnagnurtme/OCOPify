@@ -247,3 +247,46 @@ describe('0032 sub_orders.cancel_initiator', () => {
     });
   });
 });
+
+describe('0035 platform_promotion_budgets', () => {
+  const upsert = `INSERT INTO platform_promotion_budgets (month, amount_minor, updated_by_user_id)
+                  VALUES ($1, $2, $3)`;
+
+  it('is readable and writable in admin mode only', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:budget' }, async (client) => {
+      await client.query(upsert, ['2026-11-01', 50_000_000, admin.id]);
+      expect(await count(client, 'SELECT count(*) FROM platform_promotion_budgets')).toBe(1);
+    });
+
+    await ownerPool.query(upsert, ['2026-12-01', 1, admin.id]);
+    try {
+      for (const context of [
+        { accessMode: 'vendor', vendorId: vendorA.id },
+        { accessMode: 'public' },
+        { accessMode: 'customer', userId: admin.id },
+      ] satisfies AccessContext[]) {
+        await withContext(context, async (client) => {
+          expect(await count(client, 'SELECT count(*) FROM platform_promotion_budgets')).toBe(0);
+          expect(await failureCode(client, upsert, ['2027-01-01', 1, admin.id])).toBe(
+            RLS_VIOLATION,
+          );
+        });
+      }
+    } finally {
+      await ownerPool.query(`DELETE FROM platform_promotion_budgets WHERE month = '2026-12-01'`);
+    }
+  });
+
+  it('keeps one row per month, on the first day, with a non-negative amount', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:budget' }, async (client) => {
+      await client.query(upsert, ['2026-11-01', 100, admin.id]);
+      expect(await failureCode(client, upsert, ['2026-11-01', 200, admin.id])).toBe(
+        UNIQUE_VIOLATION,
+      );
+      expect(await failureCode(client, upsert, ['2026-11-15', 200, admin.id])).toBe(
+        CHECK_VIOLATION,
+      );
+      expect(await failureCode(client, upsert, ['2026-10-01', -1, admin.id])).toBe(CHECK_VIOLATION);
+    });
+  });
+});

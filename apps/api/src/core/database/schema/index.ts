@@ -266,6 +266,12 @@ export type {
   OutboxEventType,
 } from './outbox-events.js';
 
+export { platformPromotionBudgets } from './platform-promotion-budgets.js';
+export type {
+  NewPlatformPromotionBudget,
+  PlatformPromotionBudget,
+} from './platform-promotion-budgets.js';
+
 export { vendorSuspensions } from './vendor-suspensions.js';
 export type {
   NewVendorSuspension,

@@ -239,6 +239,13 @@
       "when": 1793510000000,
       "tag": "0034_product_reviews_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793520000000,
+      "tag": "0035_platform_promotion_budgets",
+      "breakpoints": true
     }
   ]
 }
