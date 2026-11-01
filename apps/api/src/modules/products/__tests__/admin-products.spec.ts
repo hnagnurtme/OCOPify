@@ -49,6 +49,11 @@ function row(overrides: Partial<AdminProductRow> = {}): AdminProductRow {
     availableStock: '42',
     minPriceMinor: '250000',
     currentStarRating: 4,
+    packagingSpec: 'Hộp 500g',
+    lengthCm: 20,
+    widthCm: 15,
+    heightCm: 10,
+    submittedAt: new Date('2026-10-18T01:00:00.000Z'),
     ...overrides,
   };
 }
@@ -71,6 +76,12 @@ describe('toAdminProductSummary', () => {
       starRating: 4,
       status: 'PENDING_REVIEW',
       isFeatured: false,
+      packagingSpec: 'Hộp 500g',
+      lengthCm: 20,
+      widthCm: 15,
+      heightCm: 10,
+      submittedAt: '2026-10-18T01:00:00.000Z',
+      createdAt: '2026-10-17T03:04:05.000Z',
       updatedAt: '2026-10-17T03:04:05.000Z',
     });
     expect(AdminProductSummarySchema.parse(summary)).toEqual(summary);
@@ -98,6 +109,27 @@ describe('toAdminProductSummary', () => {
     expect(summary.categoryName).toBeNull();
     expect(summary.stockQuantity).toBe(0);
     expect(Object.values(summary)).not.toContain(undefined);
+  });
+
+  it('trả null cho quy cách, kích thước và ngày gửi duyệt khi chưa có', () => {
+    const summary = toAdminProductSummary(
+      row({
+        packagingSpec: null,
+        lengthCm: null,
+        widthCm: null,
+        heightCm: null,
+        submittedAt: null,
+      }),
+    );
+
+    expect(summary).toMatchObject({
+      packagingSpec: null,
+      lengthCm: null,
+      widthCm: null,
+      heightCm: null,
+      submittedAt: null,
+    });
+    expect(AdminProductSummarySchema.safeParse(summary).success).toBe(true);
   });
 
   it('đổi số tiền và tồn kho từ chuỗi Postgres sang số', () => {

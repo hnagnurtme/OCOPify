@@ -103,6 +103,13 @@ export interface AdminProductRow {
   availableStock: string;
   minPriceMinor: string | null;
   currentStarRating: number | null;
+  /** The default variant's packaging (Figma "Quy cách" / "Kích thước"). */
+  packagingSpec: string | null;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  /** Newest `VENDOR_PRODUCT_SUBMITTED` audit entry; DR-0042 §2 "Ngày đăng". */
+  submittedAt: Date | null;
 }
 
 /** The three counters above the table (plan/02-vendor-catalog.md §5.1). */
@@ -364,6 +371,12 @@ export function toAdminProductSummary(row: AdminProductRow): AdminProductSummary
     starRating: starRating === null ? null : (starRating as 3 | 4 | 5),
     status: row.product.status,
     isFeatured: row.product.isFeatured,
+    packagingSpec: row.packagingSpec,
+    lengthCm: row.lengthCm,
+    widthCm: row.widthCm,
+    heightCm: row.heightCm,
+    submittedAt: row.submittedAt === null ? null : row.submittedAt.toISOString(),
+    createdAt: row.product.createdAt.toISOString(),
     updatedAt: row.product.updatedAt.toISOString(),
   };
 }

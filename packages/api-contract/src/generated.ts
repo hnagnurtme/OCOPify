@@ -4905,6 +4905,12 @@ export interface components {
                 starRating: number | unknown;
                 status: string;
                 isFeatured: boolean;
+                packagingSpec: string | unknown;
+                lengthCm: number | unknown;
+                widthCm: number | unknown;
+                heightCm: number | unknown;
+                submittedAt: string | unknown;
+                createdAt: string;
                 updatedAt: string;
             }[];
             meta: {

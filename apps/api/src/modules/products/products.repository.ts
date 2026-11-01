@@ -157,6 +157,57 @@ const CATEGORY_NAME_SQL = sql<string | null>`(
     LIMIT 1
   )`;
 
+/*
+ * The default variant's packaging, for the four columns of the admin queue
+ * (Figma `396:17922`: "Quy cách", "Kích thước"). One sub-select per value,
+ * like the other derived columns here, so the page stays one statement. The
+ * partial unique index `uq_product_variants_one_default` guarantees at most
+ * one row; `LIMIT 1` only states it.
+ *
+ * `.mapWith(...)` for the same reason as `CURRENT_CERT_EXPIRES_AT_SQL`: a
+ * scalar sub-query carries no column type, so the driver may hand back text.
+ */
+function defaultVariantSelect(
+  column: 'packaging_spec' | 'length_cm' | 'width_cm' | 'height_cm',
+): SQL {
+  return sql`(
+    SELECT v.${sql.raw(column)}
+    FROM public.product_variants v
+    WHERE v.product_id = public.products.id
+      AND v.is_default
+      AND v.deleted_at IS NULL
+    LIMIT 1
+  )`;
+}
+
+const DEFAULT_PACKAGING_SPEC_SQL = defaultVariantSelect('packaging_spec').mapWith(
+  (value: unknown): string | null => (typeof value === 'string' ? value : null),
+);
+
+function defaultVariantDimension(column: 'length_cm' | 'width_cm' | 'height_cm') {
+  return defaultVariantSelect(column).mapWith((value: unknown): number | null =>
+    value === null ? null : Number(value),
+  );
+}
+
+/**
+ * When the shop last sent this product to review: the newest
+ * `VENDOR_PRODUCT_SUBMITTED` entry the vendor surface writes on
+ * `DRAFT → PENDING_REVIEW` (`VendorProductsService.submitForReview`). DR-0042
+ * §2 reads the queue's "Ngày đăng" as this moment, not `created_at`, so a
+ * product refused and resubmitted moves to the date of the new submission.
+ * `null` for a product that reached the queue without that entry (seeded or
+ * inserted outside the API) — the screen prints it as missing rather than
+ * inventing a date.
+ */
+const SUBMITTED_AT_SQL = sql<Date | null>`(
+    SELECT max(a.created_at)
+    FROM public.audit_logs a
+    WHERE a.resource_type = 'Product'
+      AND a.resource_id = public.products.id::text
+      AND a.action = 'VENDOR_PRODUCT_SUBMITTED'
+  )`.mapWith((value: unknown) => (value === null ? null : new Date(value as string)));
+
 const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
@@ -336,6 +387,11 @@ export class ProductsRepository {
         availableStock: AVAILABLE_STOCK_SQL,
         minPriceMinor: MIN_PRICE_SQL,
         currentStarRating: CURRENT_STAR_RATING_SQL,
+        packagingSpec: DEFAULT_PACKAGING_SPEC_SQL,
+        lengthCm: defaultVariantDimension('length_cm'),
+        widthCm: defaultVariantDimension('width_cm'),
+        heightCm: defaultVariantDimension('height_cm'),
+        submittedAt: SUBMITTED_AT_SQL,
       })
       .from(products)
       .where(whereClause)
