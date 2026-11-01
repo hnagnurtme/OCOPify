@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 import { MediaModule } from '@/modules/media/index.js';
 
 import { AdminProductsController } from './admin-products.controller.js';
+import { AdminReviewsController } from './admin-reviews.controller.js';
+import { AdminReviewsService } from './admin-reviews.service.js';
 import { ProductCertificationService } from './product-certification.service.js';
 import { ProductPublicationService } from './product-publication.service.js';
 import { ProductsPublicRepository } from './products-public.repository.js';
@@ -21,6 +23,7 @@ import { VendorReviewsService } from './vendor-reviews.service.js';
   controllers: [
     ProductsController,
     AdminProductsController,
+    AdminReviewsController,
     VendorProductsController,
     VendorReviewsController,
   ],
@@ -34,6 +37,7 @@ import { VendorReviewsService } from './vendor-reviews.service.js';
     ReviewsService,
     VendorProductsService,
     VendorReviewsService,
+    AdminReviewsService,
   ],
   exports: [ProductsService, ReviewsService],
 })
