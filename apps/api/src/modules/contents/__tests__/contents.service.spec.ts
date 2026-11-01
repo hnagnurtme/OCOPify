@@ -99,7 +99,10 @@ describe('Contents Module - Service Unit Tests', () => {
       mockBannersRepo = {
         findActivePublicBanners: vi.fn().mockResolvedValue([sampleBannerWithAssets]),
         findBannerById: vi.fn().mockResolvedValue(sampleBannerWithAssets),
-        findAdminBanners: vi.fn().mockResolvedValue({ items: [sampleBanner], total: 1 }),
+        findAdminBanners: vi.fn().mockResolvedValue({
+          items: [{ banner: sampleBanner, desktopAsset: sampleMedia }],
+          total: 1,
+        }),
         lockBanner: vi.fn().mockResolvedValue(sampleBanner),
         createBanner: vi.fn().mockResolvedValue(sampleBanner),
         updateBanner: vi.fn().mockResolvedValue(sampleBanner),
@@ -121,6 +124,16 @@ describe('Contents Module - Service Unit Tests', () => {
       expect(result).toHaveLength(1);
       expect(result[0]?.id).toBe('banner-1');
       expect(result[0]?.desktopImage.url).toBe('https://cdn.ocop.vn/public/banners/hero.jpg');
+    });
+
+    it('getAdminBanners: mỗi dòng mang ảnh desktop để lưới quản trị in được ảnh thật', async () => {
+      const result = await service.getAdminBanners(
+        { placement: 'HOME_HERO', page: 1, limit: 20 },
+        mockUserId,
+      );
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]?.desktopImage.url).toBe('https://cdn.ocop.vn/public/banners/hero.jpg');
+      expect(result.meta).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 });
     });
 
     it('getAdminBannerById: ném BannerNotFoundError khi không tìm thấy id', async () => {
