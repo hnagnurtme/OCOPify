@@ -531,6 +531,15 @@ nhãn/giá trị (`DataList`), khoảng ngày (hai `DateTimeField`, Lệch #22),
 | 43  | Ký tự "⚠" làm icon modal khoá                                                                                | `AlertTriangle` lucide, `aria-hidden`                                                                                                                         | Rule 11 §C3, §C4                                                                                                                                     |
 | 44  | Màu viết bằng giá trị cố định trong Figma                                                                    | Token tầng 2 theo bảng "Quy màu về token"                                                                                                                     | Rule 11 §A4, §A4b                                                                                                                                    |
 
+## Người dùng chốt ngày 2026-11-01 (sau khi đọc bảng lệch)
+
+| Lệch                                          | Chốt                                                                                                                                                                                                                       |
+| :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tab "Thương hiệu / HTX" vẽ đối tác nhập tự do | **Chọn HTX có sẵn**: dùng `vendors.is_featured` và `PATCH admin/vendors/:id/featured`. Modal "Thêm Thương hiệu / HTX" thành ô chọn HTX, không nhập tên/logo/website. Không migration; làm ở pha 1. Q42 đóng                |
+| Biểu đồ Tổng quan đếm đơn, không có GMV       | **Theo Figma**: `revenue-series` trả thêm `deliveredSubOrderCount` và `cancelledSubOrderCount` mỗi bucket; biểu đồ hai cột "Giao hàng thành công" / "Đơn hàng bị huỷ". KPI "Lượng truy cập" (không có nguồn) thay bằng GMV |
+| Modal voucher thiếu tên và giảm tối đa        | **Thêm hai trường**: "Tên voucher" (bắt buộc) và "Giảm tối đa" (chỉ hiện khi loại phần trăm)                                                                                                                               |
+| Nút kỳ "Tháng này" trên mọi header            | **Chỉ trang có số liệu theo kỳ**: Tổng quan và Quản lý ưu đãi, đặt ở `actions` của `PageHeader`. Header dùng chung không có nút kỳ (giữ DR-0041)                                                                           |
+
 ## Docs đã cập nhật kèm
 
 - [ ] `docs/rules/11-ui-design-system.md` — thêm `StatTile`, `SeriesChart`, `CheckboxGroup` vào §E2 khi lane `ui-foundation` dựng xong (bước 0b)
