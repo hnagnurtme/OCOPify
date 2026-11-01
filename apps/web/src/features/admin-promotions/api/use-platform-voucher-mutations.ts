@@ -5,6 +5,7 @@ import { toPlatformVoucher } from '@/features/admin-promotions/normalize';
 import type {
   CreatePlatformVoucherBody,
   PlatformVoucher,
+  PlatformVoucherBudget,
   UpdatePlatformVoucherBody,
 } from '@/features/admin-promotions/types';
 import { apiClient, type ApiError } from '@/lib/http/client';
@@ -98,6 +99,30 @@ export function useDeletePlatformVoucher(): UseMutationResult<undefined, ApiErro
       await apiClient.delete(ADMIN_PROMOTION_ENDPOINTS.VOUCHER, { params: { id } });
       return undefined;
     },
+    onSuccess: invalidate,
+  });
+}
+
+export interface SetPlatformVoucherBudgetVariables {
+  /** `YYYY-MM`, Vietnam time. */
+  month: string;
+  amountMinor: number;
+}
+
+/**
+ * Sets or replaces the platform-wide budget of one month (Q35). `PUT`: the same
+ * amount twice is the same row. Invalidating `all` refreshes the budget tile.
+ */
+export function useSetPlatformVoucherBudget(): UseMutationResult<
+  PlatformVoucherBudget,
+  ApiError,
+  SetPlatformVoucherBudgetVariables
+> {
+  const invalidate = useInvalidateAdminPromotions();
+
+  return useMutation<PlatformVoucherBudget, ApiError, SetPlatformVoucherBudgetVariables>({
+    mutationFn: async ({ month, amountMinor }) =>
+      apiClient.put(ADMIN_PROMOTION_ENDPOINTS.BUDGET, { amountMinor }, { params: { month } }),
     onSuccess: invalidate,
   });
 }

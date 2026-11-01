@@ -20,6 +20,8 @@ export const VOUCHER_CODE_PATTERN = /^[A-Z0-9_-]+$/;
 export interface VoucherFormValues {
   code: string;
   title: string;
+  /** Optional; `''` clears the column. */
+  description: string;
   discountType: VoucherDiscountType;
   discountValue: string;
   maxDiscountMinor: string;
@@ -32,6 +34,7 @@ export interface VoucherFormValues {
 export const VOUCHER_FORM_FIELDS = [
   'code',
   'title',
+  'description',
   'discountType',
   'discountValue',
   'maxDiscountMinor',
@@ -45,6 +48,7 @@ export const VOUCHER_FORM_FIELDS = [
 export const BLANK_VOUCHER_FORM: VoucherFormValues = {
   code: '',
   title: '',
+  description: '',
   discountType: 'FIXED_AMOUNT',
   discountValue: '',
   maxDiscountMinor: '',
@@ -58,6 +62,7 @@ export function toVoucherFormValues(voucher: PlatformVoucher): VoucherFormValues
   return {
     code: voucher.code,
     title: voucher.title,
+    description: voucher.description ?? '',
     discountType: voucher.discountType,
     discountValue: String(voucher.discountValue),
     maxDiscountMinor: voucher.maxDiscountMinor === null ? '' : String(voucher.maxDiscountMinor),
@@ -66,6 +71,12 @@ export function toVoucherFormValues(voucher: PlatformVoucher): VoucherFormValues
     startsAt: toLocalInput(voucher.startsAt),
     expiresAt: toLocalInput(voucher.expiresAt),
   };
+}
+
+/** `''` is "no description", which the column stores as `null`. */
+function optionalText(value: string): string | null {
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
 }
 
 /** A fixed amount has no ceiling to cap, so its `maxDiscountMinor` is always `null`. */
@@ -86,6 +97,7 @@ export function toCreateBody(values: VoucherFormValues): CreatePlatformVoucherBo
   return {
     code: values.code.trim(),
     title: values.title.trim(),
+    description: optionalText(values.description),
     ...pricing(values),
     minOrderValueMinor: requiredInt(values.minOrderValueMinor),
     usageLimit: optionalInt(values.usageLimit),
@@ -116,6 +128,7 @@ export function toUpdateBody(
   return {
     ...(changed('code') ? { code: values.code.trim() } : {}),
     ...(changed('title') ? { title: values.title.trim() } : {}),
+    ...(changed('description') ? { description: optionalText(values.description) } : {}),
     ...(pricingChanged ? pricing(values) : {}),
     ...(changed('minOrderValueMinor')
       ? { minOrderValueMinor: requiredInt(values.minOrderValueMinor) }

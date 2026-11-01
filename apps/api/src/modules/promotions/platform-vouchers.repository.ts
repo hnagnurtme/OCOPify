@@ -18,6 +18,10 @@ import { type Tx } from '@/core/database/drizzle.module.js';
 import { auditLogs } from '@/core/database/schema/audit-logs.js';
 import { orders } from '@/core/database/schema/orders.js';
 import {
+  platformPromotionBudgets,
+  type PlatformPromotionBudget,
+} from '@/core/database/schema/platform-promotion-budgets.js';
+import {
   platformVouchers,
   type NewPlatformVoucher,
   type PlatformVoucher,
@@ -258,18 +262,69 @@ export class PlatformVouchersRepository {
     };
   }
 
+  /**
+   * The platform-wide budget of one month (Q35), keyed by the first day of the
+   * month (`YYYY-MM-01`, `ck_platform_promotion_budgets_month_start`).
+   */
+  async findBudget(monthStart: string, tx: Tx): Promise<PlatformPromotionBudget | null> {
+    const [row] = await tx
+      .select()
+      .from(platformPromotionBudgets)
+      .where(eq(platformPromotionBudgets.month, monthStart))
+      .limit(1);
+
+    return row ?? null;
+  }
+
+  /**
+   * `FOR UPDATE` on the existing row, so two admins setting the same month
+   * write their audit `before` against the value they actually replaced. A
+   * month with no row yet has nothing to lock; the upsert below still keeps
+   * one row per month through the primary key.
+   */
+  async lockBudget(monthStart: string, tx: Tx): Promise<PlatformPromotionBudget | null> {
+    const [row] = await tx
+      .select()
+      .from(platformPromotionBudgets)
+      .where(eq(platformPromotionBudgets.month, monthStart))
+      .for('update');
+
+    return row ?? null;
+  }
+
+  async upsertBudget(
+    monthStart: string,
+    amountMinor: number,
+    actorId: string,
+    tx: Tx,
+  ): Promise<PlatformPromotionBudget> {
+    const now = new Date();
+    const [row] = await tx
+      .insert(platformPromotionBudgets)
+      .values({ month: monthStart, amountMinor, updatedByUserId: actorId, updatedAt: now })
+      .onConflictDoUpdate({
+        target: platformPromotionBudgets.month,
+        set: { amountMinor, updatedByUserId: actorId, updatedAt: now },
+      })
+      .returning();
+
+    if (!row) throw new Error('Không thể lưu ngân sách ưu đãi toàn sàn');
+    return row;
+  }
+
   async audit(
     actorId: string,
-    voucherId: string,
+    resourceId: string,
     action: string,
     states: { before?: Record<string, unknown> | null; after?: Record<string, unknown> | null },
     tx: Tx,
+    resourceType: 'PlatformVoucher' | 'PlatformPromotionBudget' = 'PlatformVoucher',
   ): Promise<void> {
     await tx.insert(auditLogs).values({
       actorId,
       action,
-      resourceType: 'PlatformVoucher',
-      resourceId: voucherId,
+      resourceType,
+      resourceId,
       beforeState: states.before ?? undefined,
       afterState: states.after ?? undefined,
     });

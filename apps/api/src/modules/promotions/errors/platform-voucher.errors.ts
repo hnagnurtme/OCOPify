@@ -21,20 +21,20 @@ export class PlatformVoucherCodeConflictError extends AppError {
   }
 }
 
-/** Tạm theo Q36: sau lượt dùng đầu chỉ còn gia hạn, đổi giới hạn lượt dùng và tạm dừng. */
+/** Q36: sau lượt dùng đầu chỉ còn sửa tên, mô tả, gia hạn, đổi giới hạn lượt dùng và tạm dừng. */
 export class PlatformVoucherLockedError extends AppError {
   readonly code = ERROR_CODES.PLATFORM_VOUCHER_LOCKED;
   readonly status = HttpStatus.CONFLICT;
 
   constructor(fields: string[]) {
     super(
-      `Ưu đãi đã có lượt dùng nên không sửa được: ${fields.join(', ')}. Chỉ được gia hạn, đổi giới hạn lượt dùng hoặc tạm dừng.`,
+      `Ưu đãi đã có lượt dùng nên không sửa được: ${fields.join(', ')}. Chỉ được sửa tên, mô tả, gia hạn, đổi giới hạn lượt dùng hoặc tạm dừng.`,
       { fields },
     );
   }
 }
 
-/** Tạm theo Q36: voucher đã có lượt dùng thì không xoá, chỉ tạm dừng. */
+/** Q36: voucher đã có lượt dùng thì không xoá, chỉ tạm dừng. */
 export class PlatformVoucherHasUsageError extends AppError {
   readonly code = ERROR_CODES.PLATFORM_VOUCHER_HAS_USAGE;
   readonly status = HttpStatus.CONFLICT;

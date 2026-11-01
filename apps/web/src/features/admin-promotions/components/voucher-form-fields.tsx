@@ -6,9 +6,11 @@ import {
   type VoucherFormValues,
 } from '@/features/admin-promotions/components/voucher-form-values';
 import { requiredInt } from '@/features/admin-promotions/format';
-import { DateTimeField, Input, NumberField, Select } from '@/shared/ui';
+import { DateTimeField, Input, NumberField, Select, Textarea } from '@/shared/ui';
 
 const PERCENT_CEILING = 100;
+/** Same ceiling as `voucherFields.description` on the server. */
+const DESCRIPTION_MAX_LENGTH = 2000;
 
 interface VoucherFormFieldsProps {
   form: UseFormReturn<VoucherFormValues>;
@@ -20,7 +22,8 @@ interface VoucherFormFieldsProps {
 /**
  * The two-column grid of the Figma voucher modal, plus the two fields the user
  * added on 2026-11-01: "Tên voucher" (required, `title` is NOT NULL) and "Giảm
- * tối đa" (shown only for a percentage). "Thời hạn" is two date-time controls
+ * tối đa" (shown only for a percentage), and "Mô tả" — with the name, the one
+ * text a redeemed voucher still lets the admin change (Q36). "Thời hạn" is two date-time controls
  * rather than one free-text range (DR-0042 Lệch #22).
  */
 export function VoucherFormFields({ form, isLocked, usedCount }: VoucherFormFieldsProps) {
@@ -58,6 +61,23 @@ export function VoucherFormFields({ form, isLocked, usedCount }: VoucherFormFiel
         disabled={isLocked('title')}
         {...register('title', { required: t('form.errors.titleRequired') })}
       />
+      <div className="sm:col-span-2">
+        <Textarea
+          label={t('form.description')}
+          placeholder={t('form.descriptionPlaceholder')}
+          rows={2}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          error={errors.description?.message}
+          hint={lockedHint('description')}
+          disabled={isLocked('description')}
+          {...register('description', {
+            maxLength: {
+              value: DESCRIPTION_MAX_LENGTH,
+              message: t('form.errors.descriptionLength', { max: DESCRIPTION_MAX_LENGTH }),
+            },
+          })}
+        />
+      </div>
 
       <Select
         label={t('form.discountType')}

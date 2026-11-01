@@ -8,13 +8,13 @@ import type { PlatformVoucherSchema } from './platform-voucher.response.js';
 export type PlatformVoucherView = z.infer<typeof PlatformVoucherSchema>;
 
 /**
- * Tạm theo Q36 (chưa chốt): sau lượt dùng đầu khoá mọi trường ngoài
- * `expiresAt` và `usageLimit`. Đổi luật này thì đổi ở đây và ở service.
+ * Q36 (plan/09 §7.1): sau lượt dùng đầu chỉ còn sửa được `title`,
+ * `description`, `usageLimit` (không nhỏ hơn `used_count`), `expiresAt` và
+ * `isActive`. Mọi trường quyết định giá trị của voucher đã được một đơn dùng
+ * thì khoá. Đổi luật này thì đổi ở đây và ở service.
  */
 export const PLATFORM_VOUCHER_FIELDS_LOCKED_BY_USAGE = [
   'code',
-  'title',
-  'description',
   'discountType',
   'discountValue',
   'minOrderValueMinor',

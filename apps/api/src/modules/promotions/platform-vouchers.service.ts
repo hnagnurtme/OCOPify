@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { type PlatformPromotionBudget } from '@/core/database/schema/platform-promotion-budgets.js';
 import { type PlatformVoucher } from '@/core/database/schema/platform-vouchers.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 
@@ -33,6 +34,21 @@ export interface PlatformVoucherStats {
   budget: { allocatedMinor: number | null; spentMinor: number };
 }
 
+export interface PlatformVoucherBudgetView {
+  month: string;
+  amountMinor: number;
+  updatedAt: string;
+}
+
+/** `YYYY-MM` → the `YYYY-MM-01` key of `platform_promotion_budgets`. */
+export function monthStartOf(month: string): string {
+  return `${month}-01`;
+}
+
+function toBudgetView(month: string, row: PlatformPromotionBudget): PlatformVoucherBudgetView {
+  return { month, amountMinor: row.amountMinor, updatedAt: row.updatedAt.toISOString() };
+}
+
 /** Vietnam is UTC+7 with no daylight saving; "tháng" on the admin screen is a Vietnamese month. */
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -58,6 +74,7 @@ function snapshot(voucher: PlatformVoucher): Record<string, unknown> {
   return {
     code: voucher.code,
     title: voucher.title,
+    description: voucher.description,
     discountType: voucher.discountType,
     discountValue: voucher.discountValue,
     minOrderValueMinor: Number(voucher.minOrderValueMinor),
@@ -77,9 +94,13 @@ function snapshot(voucher: PlatformVoucher): Record<string, unknown> {
  * Runs `runAsAdmin` (`platform_vouchers` RLS admits `admin` mode only for
  * writes) and writes one `audit_logs` row per mutation.
  *
- * Q36 is still open. Until it is decided, a voucher with `used_count > 0`
- * accepts only: a later `expiresAt` (extension), a `usageLimit` not below
+ * Q36 (plan/09 §7.1): a voucher with `used_count > 0` accepts only `title`,
+ * `description`, a later `expiresAt` (extension), a `usageLimit` not below
  * `used_count`, and pause/resume. Deleting it is a 409.
+ *
+ * Q35: the promotion budget is one platform-wide figure per month. Going over
+ * it is reported (`spentMinor > allocatedMinor` in `stats`) and nothing else:
+ * no voucher is paused, because stopping one would change checkout.
  */
 @Injectable()
 export class PlatformVouchersService {
@@ -114,14 +135,44 @@ export class PlatformVouchersService {
 
     return this.txManager.runAsAdmin(`platform-vouchers:stats:${actorId}`, async (tx) => {
       const stats = await this.repo.getStats(from, to, tx);
+      const budget = await this.repo.findBudget(monthStartOf(resolved), tx);
 
       return {
         month: resolved,
         runningCount: stats.runningCount,
         monthlyUsageCount: stats.monthlyUsageCount,
-        // Q35 (budget source) is open: there is nothing to allocate against yet.
-        budget: { allocatedMinor: null, spentMinor: stats.spentMinor },
+        budget: { allocatedMinor: budget?.amountMinor ?? null, spentMinor: stats.spentMinor },
       };
+    });
+  }
+
+  /**
+   * Sets (or replaces) the budget of `month`. `PUT`: the same request twice
+   * leaves the same row, with one audit entry per call.
+   */
+  async setBudget(
+    month: string,
+    amountMinor: number,
+    actorId: string,
+  ): Promise<PlatformVoucherBudgetView> {
+    const monthStart = monthStartOf(month);
+
+    return this.txManager.runAsAdmin(`platform-vouchers:budget:${actorId}`, async (tx) => {
+      const before = await this.repo.lockBudget(monthStart, tx);
+      const saved = await this.repo.upsertBudget(monthStart, amountMinor, actorId, tx);
+
+      await this.repo.audit(
+        actorId,
+        monthStart,
+        'PLATFORM_PROMOTION_BUDGET_SET',
+        {
+          before: before === null ? null : { month, amountMinor: before.amountMinor },
+          after: { month, amountMinor: saved.amountMinor },
+        },
+        tx,
+        'PlatformPromotionBudget',
+      );
+      return toBudgetView(month, saved);
     });
   }
 
@@ -152,7 +203,7 @@ export class PlatformVouchersService {
       if (!current) throw new PlatformVoucherNotFoundError(id);
 
       if (current.usedCount > 0) {
-        // Tạm theo Q36: chỉ `expiresAt`, `usageLimit` và `isActive` còn sửa được.
+        // Q36: chỉ `title`, `description`, `expiresAt`, `usageLimit` và `isActive` còn sửa được.
         const locked = PLATFORM_VOUCHER_FIELDS_LOCKED_BY_USAGE.filter((field) =>
           Object.hasOwn(dto, field),
         );
@@ -231,7 +282,7 @@ export class PlatformVouchersService {
       const current = await this.repo.lockById(id, tx);
       if (!current) throw new PlatformVoucherNotFoundError(id);
 
-      // Tạm theo Q36: voucher đã có lượt dùng thì chỉ tạm dừng, không xoá.
+      // Q36: voucher đã có lượt dùng thì chỉ tạm dừng, không xoá.
       if (current.usedCount > 0) throw new PlatformVoucherHasUsageError(id, current.usedCount);
 
       await this.repo.softDelete(id, tx);

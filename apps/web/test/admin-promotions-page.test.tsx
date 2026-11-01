@@ -34,10 +34,9 @@ interface VoucherFixture {
   lockedFields: string[];
 }
 
+/** Q36: a redeemed voucher keeps its name and description editable. */
 const LOCKED_BY_USAGE = [
   'code',
-  'title',
-  'description',
   'discountType',
   'discountValue',
   'minOrderValueMinor',
@@ -122,6 +121,7 @@ interface MockOptions {
   listFails?: boolean;
   listHangs?: boolean;
   allocatedMinor?: number | null;
+  spentMinor?: number;
 }
 
 function mockApi(options: MockOptions = {}) {
@@ -142,7 +142,7 @@ function mockApi(options: MockOptions = {}) {
           monthlyUsageCount: isPrevious ? 2000 : 2400,
           budget: {
             allocatedMinor: options.allocatedMinor ?? null,
-            spentMinor: 45_200_000,
+            spentMinor: options.spentMinor ?? 45_200_000,
           },
         },
       });
@@ -165,6 +165,14 @@ function mockApi(options: MockOptions = {}) {
 
     if (path.includes('/activation')) {
       return json({ data: toWire({ ...RUNNING, isActive: method === 'POST' }) });
+    }
+
+    if (path.includes('/admin/platform-voucher-budgets/') && method === 'PUT') {
+      const month = path.split('/').pop() ?? '';
+      const body = bodyOf([url, init]) as { amountMinor: number };
+      return json({
+        data: { month, amountMinor: body.amountMinor, updatedAt: '2026-11-01T00:00:00.000Z' },
+      });
     }
 
     if (method === 'PATCH') return json({ data: toWire(RUNNING) });
@@ -258,6 +266,71 @@ describe('AdminPromotionsPage — tiles and states', () => {
 
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
     expect(screen.getByText('45% ngân sách đã sử dụng')).toBeInTheDocument();
+  });
+
+  it.each([
+    [80_000_000, 'bg-primary'],
+    [80_000_001, 'bg-warning'],
+    [100_000_000, 'bg-warning'],
+    [100_000_001, 'bg-destructive'],
+  ])('colours the budget bar for %d spent of 100M as %s', async (spentMinor, fill) => {
+    mockApi({ allocatedMinor: 100_000_000, spentMinor });
+    renderPage();
+
+    const bar = await screen.findByRole('progressbar');
+    expect(bar.firstElementChild).toHaveClass(fill);
+  });
+
+  it('raises an alert only once spending goes over the budget, and keeps vouchers running', async () => {
+    const { fetchMock } = mockApi({ allocatedMinor: 40_000_000 });
+    renderPage();
+
+    expect(await screen.findByText(/Đã vượt ngân sách trợ giá tháng/)).toBeInTheDocument();
+    expect(calls(fetchMock, 'DELETE', '/activation')).toHaveLength(0);
+  });
+
+  it('shows no overspend alert within the budget', async () => {
+    mockApi({ allocatedMinor: 100_000_000 });
+    renderPage();
+
+    await screen.findByRole('progressbar');
+    expect(screen.queryByText(/Đã vượt ngân sách trợ giá tháng/)).not.toBeInTheDocument();
+  });
+
+  it('sets the budget of the selected month with PUT', async () => {
+    const { fetchMock } = mockApi();
+    renderPage();
+    await screen.findByText('Chưa đặt ngân sách');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt ngân sách' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Đặt ngân sách tháng' }));
+    fireEvent.change(dialog.getByLabelText(/Ngân sách tháng/), {
+      target: { value: '100000000' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Lưu ngân sách' }));
+
+    const path = `/admin/platform-voucher-budgets/${currentVnMonth()}`;
+    await waitFor(() => {
+      expect(calls(fetchMock, 'PUT', path)).toHaveLength(1);
+    });
+    expect(bodyOf(calls(fetchMock, 'PUT', path)[0])).toStrictEqual({ amountMinor: 100_000_000 });
+  });
+
+  it('prefills the edit dialog and refuses a negative or fractional amount', async () => {
+    const { fetchMock } = mockApi({ allocatedMinor: 100_000_000 });
+    renderPage();
+    await screen.findByRole('progressbar');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa ngân sách' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Sửa ngân sách tháng' }));
+    const amount = dialog.getByLabelText(/Ngân sách tháng/);
+    expect(amount).toHaveValue(100_000_000);
+
+    fireEvent.change(amount, { target: { value: '1.5' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Lưu ngân sách' }));
+
+    expect(await dialog.findByText('Ngân sách phải là số nguyên không âm')).toBeInTheDocument();
+    expect(calls(fetchMock, 'PUT', '/admin/platform-voucher-budgets/')).toHaveLength(0);
   });
 
   it('asks stats for the month the period select picks', async () => {
@@ -368,7 +441,7 @@ describe('AdminPromotionsPage — rows and actions', () => {
     fireEvent.click(within(rowOf('OCOP50K')).getByRole('button', { name: 'Sửa' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Chỉnh sửa Voucher' }));
     expect(dialog.getByLabelText(/Mã voucher/)).toBeDisabled();
-    expect(dialog.getByLabelText(/Tên voucher/)).toBeDisabled();
+    expect(dialog.getByLabelText(/Giá trị giảm/)).toBeDisabled();
 
     fireEvent.change(dialog.getByLabelText('Tổng số lượng'), { target: { value: '800' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
@@ -379,6 +452,28 @@ describe('AdminPromotionsPage — rows and actions', () => {
     expect(
       bodyOf(calls(fetchMock, 'PATCH', '/admin/platform-vouchers/v-running')[0]),
     ).toStrictEqual({ usageLimit: 800 });
+  });
+
+  it('lets a redeemed voucher change its name and description (Q36)', async () => {
+    const { fetchMock } = mockApi();
+    renderPage();
+    await screen.findByText('OCOP50K');
+
+    fireEvent.click(within(rowOf('OCOP50K')).getByRole('button', { name: 'Sửa' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Chỉnh sửa Voucher' }));
+    expect(dialog.getByLabelText(/Tên voucher/)).toBeEnabled();
+    expect(dialog.getByLabelText('Mô tả')).toBeEnabled();
+
+    fireEvent.change(dialog.getByLabelText(/Tên voucher/), { target: { value: 'Giảm 60K' } });
+    fireEvent.change(dialog.getByLabelText('Mô tả'), { target: { value: '  Toàn sàn  ' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(calls(fetchMock, 'PATCH', '/admin/platform-vouchers/v-running')).toHaveLength(1);
+    });
+    expect(
+      bodyOf(calls(fetchMock, 'PATCH', '/admin/platform-vouchers/v-running')[0]),
+    ).toStrictEqual({ title: 'Giảm 60K', description: 'Toàn sàn' });
   });
 
   it('pauses through the confirmation dialog with DELETE /activation', async () => {

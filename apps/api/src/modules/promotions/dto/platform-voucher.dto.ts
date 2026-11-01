@@ -7,6 +7,8 @@ import {
   // eslint-disable-next-line boundaries/entry-point -- plan/09 §3.4 requires reusing the vendor voucher validation rules; the vendors barrel does not export them and vendors/index.ts belongs to another lane.
 } from '@/modules/vendors/dto/vendor-voucher.dto.js';
 
+import { MONTH_PATTERN, MONTH_PATTERN_MESSAGE } from './platform-voucher-budget.dto.js';
+
 /**
  * Platform vouchers reuse the vendor voucher input schemas as they are
  * (plan/09 §3.4): every field means the same thing, and the validation rules
@@ -38,10 +40,7 @@ export class QueryPlatformVouchersDto extends createZodDto(QueryPlatformVouchers
 
 export const QueryPlatformVoucherStatsSchema = z
   .object({
-    month: z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Tháng phải có dạng YYYY-MM')
-      .optional(),
+    month: z.string().regex(MONTH_PATTERN, MONTH_PATTERN_MESSAGE).optional(),
   })
   .strict();
 
