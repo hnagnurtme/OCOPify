@@ -1,1 +1,164 @@
-{}
+{
+  "title": "Quản lý hiển thị",
+  "subtitle": "Banner, phân khu và thương hiệu nổi bật trên trang chủ sàn",
+  "tabs": {
+    "label": "Khu vực hiển thị",
+    "banners": "Banner Trang chủ",
+    "sections": "Phân khu Nổi bật",
+    "brands": "Thương hiệu / HTX"
+  },
+  "common": {
+    "cancel": "Huỷ",
+    "save": "Lưu thay đổi",
+    "close": "Đóng",
+    "retry": "Thử lại",
+    "loading": "Đang tải"
+  },
+  "banners": {
+    "title": "Banner Trang chủ",
+    "description": "Quản lý các banner hiển thị trên trang chủ sàn thương mại",
+    "add": "Thêm Banner mới",
+    "loadFailed": "Không tải được danh sách banner. Kiểm tra kết nối rồi thử lại.",
+    "position": "Vị trí #{{value}}",
+    "refusal": "Chưa thực hiện được với banner \"{{name}}\"",
+    "status": {
+      "PUBLISHED": "Đang hiển thị",
+      "DRAFT": "Đã ẩn",
+      "ARCHIVED": "Đã xoá"
+    },
+    "schedule": {
+      "ended": "Đã qua ngày kết thúc, trang chủ không còn hiển thị",
+      "upcoming": "Lên trang chủ từ {{date}}"
+    },
+    "actions": {
+      "edit": "Sửa",
+      "hide": "Ẩn",
+      "show": "Hiển thị",
+      "delete": "Xóa",
+      "editBlocked": "Ẩn banner trước khi sửa: chỉ banner đã ẩn mới sửa được."
+    },
+    "empty": {
+      "title": "Chưa có banner nào",
+      "description": "Bấm \"Thêm Banner mới\" để tạo banner đầu tiên cho trang chủ."
+    },
+    "confirm": {
+      "hide": {
+        "title": "Ẩn Banner",
+        "message": "Bạn có chắc chắn muốn ẩn banner \"{{name}}\"? Banner sẽ không được hiển thị trên trang chủ nữa.",
+        "confirm": "Ẩn banner"
+      },
+      "show": {
+        "title": "Hiển thị Banner",
+        "message": "Bạn có chắc chắn muốn hiển thị banner \"{{name}}\"? Khách hàng sẽ nhìn thấy banner này trên trang chủ.",
+        "confirm": "Hiển thị banner"
+      },
+      "delete": {
+        "title": "Xóa Banner",
+        "message": "Bạn có chắc chắn muốn xóa banner \"{{name}}\"? Hành động này không thể hoàn tác.",
+        "confirm": "Xóa banner"
+      }
+    },
+    "toast": {
+      "created": "Đã thêm banner. Banner đang ẩn cho tới khi bạn bấm \"Hiển thị\".",
+      "updated": "Đã lưu thay đổi của banner.",
+      "hide": "Đã ẩn banner khỏi trang chủ.",
+      "show": "Banner đã hiển thị trên trang chủ.",
+      "delete": "Đã xóa banner."
+    },
+    "form": {
+      "createTitle": "Thêm Banner mới",
+      "editTitle": "Chỉnh sửa Banner",
+      "detailFailed": "Không tải được chi tiết banner. Thử lại để chỉnh sửa.",
+      "title": "Tên banner",
+      "titlePlaceholder": "Nhập tên banner...",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Một câu giới thiệu hiện dưới tên banner",
+      "image": "Hình ảnh",
+      "mobileImage": "Ảnh cho điện thoại (tuỳ chọn)",
+      "sortOrder": "Vị trí hiển thị",
+      "sortOrderPlaceholder": "VD: 1",
+      "sortOrderHint": "Số nhỏ hơn hiện trước trên trang chủ.",
+      "ctaGroup": "Nút trên banner",
+      "targetType": "Trỏ tới",
+      "targetNone": "Không có nút",
+      "target": {
+        "PRODUCT": "Sản phẩm",
+        "VENDOR": "Gian hàng HTX",
+        "STORY": "Câu chuyện",
+        "CATEGORY": "Danh mục",
+        "CATALOG": "Trang danh sách sản phẩm"
+      },
+      "ctaLabel": "Chữ trên nút",
+      "ctaLabelPlaceholder": "VD: Mua ngay",
+      "targetSlug": "Đường dẫn đích",
+      "targetSlugPlaceholder": "VD: tra-shan-tuyet",
+      "targetSlugHint": "Phần cuối đường dẫn của trang đích. Trang đó phải đang công khai.",
+      "targetSlugCatalogHint": "Đường dẫn của một danh mục để lọc sẵn, hoặc để trống để mở toàn bộ sản phẩm.",
+      "startsAt": "Hiển thị từ",
+      "endsAt": "Đến",
+      "endsAtHint": "Để trống nếu banner không có ngày kết thúc.",
+      "errors": {
+        "titleRequired": "Nhập tên banner.",
+        "titleTooLong": "Tên banner tối đa 255 ký tự.",
+        "descriptionTooLong": "Mô tả tối đa 1000 ký tự.",
+        "imageRequired": "Chọn ảnh cho banner.",
+        "sortOrderInvalid": "Vị trí hiển thị là số nguyên từ 0 trở lên.",
+        "ctaLabelRequired": "Nhập chữ trên nút, hoặc chọn \"Không có nút\".",
+        "ctaLabelTooLong": "Chữ trên nút tối đa 100 ký tự.",
+        "targetSlugRequired": "Nhập đường dẫn của trang đích.",
+        "startsAtRequired": "Chọn thời điểm bắt đầu hiển thị.",
+        "endsAtBeforeStart": "Thời điểm kết thúc phải sau thời điểm bắt đầu.",
+        "uploadFailed": "Tải ảnh lên không thành công. Thử lại hoặc chọn ảnh khác.",
+        "saveFailed": "Chưa lưu được banner. Kiểm tra kết nối rồi thử lại."
+      }
+    }
+  },
+  "sections": {
+    "title": "Phân khu Nổi bật",
+    "description": "Quản lý các danh mục và block sản phẩm nổi bật trên trang chủ",
+    "pending": {
+      "title": "Phân khu Nổi bật đang được xây dựng",
+      "description": "Tính năng này đang chờ chốt cách chọn sản phẩm cho từng phân khu. Banner và Thương hiệu / HTX đã dùng được."
+    }
+  },
+  "brands": {
+    "title": "Thương hiệu & HTX nổi bật",
+    "description": "Quản lý danh sách hợp tác xã hiển thị nổi bật trên trang chủ",
+    "add": "Thêm Thương hiệu / HTX",
+    "loadFailed": "Không tải được danh sách HTX nổi bật. Kiểm tra kết nối rồi thử lại.",
+    "logoAlt": "Logo {{name}}",
+    "viewStore": "Xem gian hàng",
+    "remove": "Gỡ",
+    "status": {
+      "shown": "Đang hiển thị",
+      "notShown": "Chưa hiển thị trên trang chủ",
+      "notShownHint": "Gian hàng chưa sẵn sàng bán nên trang chủ chưa hiện."
+    },
+    "empty": {
+      "title": "Chưa có HTX nổi bật",
+      "description": "Bấm \"Thêm Thương hiệu / HTX\" để chọn HTX hiển thị trên trang chủ."
+    },
+    "confirmRemove": {
+      "title": "Gỡ HTX nổi bật",
+      "message": "Gỡ \"{{name}}\" khỏi danh sách nổi bật? Gian hàng vẫn bán bình thường, chỉ không còn ở khối nổi bật trên trang chủ.",
+      "confirm": "Gỡ khỏi nổi bật"
+    },
+    "toast": {
+      "added": "Đã thêm \"{{name}}\" vào danh sách nổi bật.",
+      "removed": "Đã gỡ \"{{name}}\" khỏi danh sách nổi bật."
+    },
+    "dialog": {
+      "title": "Thêm Thương hiệu / HTX",
+      "search": "Tìm HTX",
+      "searchPlaceholder": "Nhập tên HTX...",
+      "searchHint": "Chỉ hiện HTX chưa nằm trong danh sách nổi bật.",
+      "startTyping": "Nhập tên để tìm HTX.",
+      "noResults": "Không tìm thấy HTX nào khớp \"{{term}}\".",
+      "searchFailed": "Không tìm được HTX. Kiểm tra kết nối rồi thử lại.",
+      "select": "Chọn",
+      "selected": "Đã chọn",
+      "selectNamed": "Chọn {{name}}",
+      "selectionRequired": "Chọn một HTX để thêm."
+    }
+  }
+}

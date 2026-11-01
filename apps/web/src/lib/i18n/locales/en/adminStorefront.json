@@ -1,1 +1,164 @@
-{}
+{
+  "title": "Storefront display",
+  "subtitle": "Banners, sections and featured brands on the marketplace home page",
+  "tabs": {
+    "label": "Display areas",
+    "banners": "Home banners",
+    "sections": "Featured sections",
+    "brands": "Brands / Cooperatives"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "close": "Close",
+    "retry": "Try again",
+    "loading": "Loading"
+  },
+  "banners": {
+    "title": "Home banners",
+    "description": "Manage the banners shown on the marketplace home page",
+    "add": "Add banner",
+    "loadFailed": "Could not load the banners. Check your connection and try again.",
+    "position": "Position #{{value}}",
+    "refusal": "Could not update banner \"{{name}}\"",
+    "status": {
+      "PUBLISHED": "Shown",
+      "DRAFT": "Hidden",
+      "ARCHIVED": "Deleted"
+    },
+    "schedule": {
+      "ended": "End date has passed, no longer on the home page",
+      "upcoming": "On the home page from {{date}}"
+    },
+    "actions": {
+      "edit": "Edit",
+      "hide": "Hide",
+      "show": "Show",
+      "delete": "Delete",
+      "editBlocked": "Hide the banner before editing: only hidden banners can be edited."
+    },
+    "empty": {
+      "title": "No banners yet",
+      "description": "Select \"Add banner\" to create the first banner for the home page."
+    },
+    "confirm": {
+      "hide": {
+        "title": "Hide banner",
+        "message": "Hide banner \"{{name}}\"? It will no longer be shown on the home page.",
+        "confirm": "Hide banner"
+      },
+      "show": {
+        "title": "Show banner",
+        "message": "Show banner \"{{name}}\"? Shoppers will see it on the home page.",
+        "confirm": "Show banner"
+      },
+      "delete": {
+        "title": "Delete banner",
+        "message": "Delete banner \"{{name}}\"? This cannot be undone.",
+        "confirm": "Delete banner"
+      }
+    },
+    "toast": {
+      "created": "Banner added. It stays hidden until you select \"Show\".",
+      "updated": "Banner changes saved.",
+      "hide": "Banner hidden from the home page.",
+      "show": "Banner is now shown on the home page.",
+      "delete": "Banner deleted."
+    },
+    "form": {
+      "createTitle": "Add banner",
+      "editTitle": "Edit banner",
+      "detailFailed": "Could not load the banner. Try again to edit it.",
+      "title": "Banner name",
+      "titlePlaceholder": "Enter a banner name...",
+      "description": "Description",
+      "descriptionPlaceholder": "One line shown under the banner name",
+      "image": "Image",
+      "mobileImage": "Phone image (optional)",
+      "sortOrder": "Display position",
+      "sortOrderPlaceholder": "e.g. 1",
+      "sortOrderHint": "Lower numbers appear first on the home page.",
+      "ctaGroup": "Banner button",
+      "targetType": "Links to",
+      "targetNone": "No button",
+      "target": {
+        "PRODUCT": "Product",
+        "VENDOR": "Cooperative shop",
+        "STORY": "Story",
+        "CATEGORY": "Category",
+        "CATALOG": "Product listing page"
+      },
+      "ctaLabel": "Button text",
+      "ctaLabelPlaceholder": "e.g. Shop now",
+      "targetSlug": "Target path",
+      "targetSlugPlaceholder": "e.g. tra-shan-tuyet",
+      "targetSlugHint": "The last part of the target page's path. That page must be public.",
+      "targetSlugCatalogHint": "A category path to pre-filter, or leave empty to open all products.",
+      "startsAt": "Show from",
+      "endsAt": "Until",
+      "endsAtHint": "Leave empty if the banner has no end date.",
+      "errors": {
+        "titleRequired": "Enter a banner name.",
+        "titleTooLong": "Banner name can be at most 255 characters.",
+        "descriptionTooLong": "Description can be at most 1000 characters.",
+        "imageRequired": "Choose an image for the banner.",
+        "sortOrderInvalid": "Display position must be a whole number, 0 or more.",
+        "ctaLabelRequired": "Enter the button text, or choose \"No button\".",
+        "ctaLabelTooLong": "Button text can be at most 100 characters.",
+        "targetSlugRequired": "Enter the target page's path.",
+        "startsAtRequired": "Choose when the banner starts showing.",
+        "endsAtBeforeStart": "The end must be after the start.",
+        "uploadFailed": "The image did not upload. Try again or choose another image.",
+        "saveFailed": "Could not save the banner. Check your connection and try again."
+      }
+    }
+  },
+  "sections": {
+    "title": "Featured sections",
+    "description": "Manage the featured categories and product blocks on the home page",
+    "pending": {
+      "title": "Featured sections are under construction",
+      "description": "This is waiting on a decision about how products are picked for each section. Banners and Brands / Cooperatives are ready to use."
+    }
+  },
+  "brands": {
+    "title": "Featured brands & cooperatives",
+    "description": "Manage the cooperatives featured on the home page",
+    "add": "Add brand / cooperative",
+    "loadFailed": "Could not load the featured cooperatives. Check your connection and try again.",
+    "logoAlt": "{{name}} logo",
+    "viewStore": "View shop",
+    "remove": "Remove",
+    "status": {
+      "shown": "Shown",
+      "notShown": "Not shown on the home page",
+      "notShownHint": "The shop is not ready for sale, so the home page does not show it yet."
+    },
+    "empty": {
+      "title": "No featured cooperatives",
+      "description": "Select \"Add brand / cooperative\" to choose one for the home page."
+    },
+    "confirmRemove": {
+      "title": "Remove featured cooperative",
+      "message": "Remove \"{{name}}\" from the featured list? The shop keeps selling; it just leaves the featured block on the home page.",
+      "confirm": "Remove from featured"
+    },
+    "toast": {
+      "added": "Added \"{{name}}\" to the featured list.",
+      "removed": "Removed \"{{name}}\" from the featured list."
+    },
+    "dialog": {
+      "title": "Add brand / cooperative",
+      "search": "Find a cooperative",
+      "searchPlaceholder": "Enter a cooperative name...",
+      "searchHint": "Only cooperatives not already featured are listed.",
+      "startTyping": "Type a name to find a cooperative.",
+      "noResults": "No cooperative matches \"{{term}}\".",
+      "searchFailed": "Could not search cooperatives. Check your connection and try again.",
+      "select": "Select",
+      "selected": "Selected",
+      "selectNamed": "Select {{name}}",
+      "selectionRequired": "Select a cooperative to add."
+    }
+  }
+}

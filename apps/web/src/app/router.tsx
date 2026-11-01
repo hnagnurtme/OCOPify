@@ -140,6 +140,12 @@ const AdminProductsPage = lazy(() =>
   })),
 );
 
+const AdminStorefrontPage = lazy(() =>
+  import('@/features/admin-storefront').then((module) => ({
+    default: module.AdminStorefrontPage,
+  })),
+);
+
 const ApplicationsListPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.ApplicationsListPage,
@@ -344,7 +350,7 @@ export function AppRouter() {
             <Route path="/admin/operations" element={<UnderConstruction />} />
             <Route path="/admin/operations/certifications" element={<UnderConstruction />} />
             <Route path="/admin/promotions" element={<UnderConstruction />} />
-            <Route path="/admin/storefront" element={<UnderConstruction />} />
+            <Route path="/admin/storefront" element={<AdminStorefrontPage />} />
             <Route path="/admin/reviews" element={<UnderConstruction />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
