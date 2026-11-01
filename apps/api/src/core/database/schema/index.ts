@@ -266,6 +266,16 @@ export type {
   OutboxEventType,
 } from './outbox-events.js';
 
+export { homeSectionProducts, homeSections } from './home-sections.js';
+export type {
+  HomeSection,
+  HomeSectionDisplayType,
+  HomeSectionProduct,
+  HomeSectionSelectionMode,
+  NewHomeSection,
+  NewHomeSectionProduct,
+} from './home-sections.js';
+
 export { platformPromotionBudgets } from './platform-promotion-budgets.js';
 export type {
   NewPlatformPromotionBudget,
