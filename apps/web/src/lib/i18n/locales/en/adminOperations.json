@@ -1,1 +1,173 @@
-{}
+{
+  "tabs": {
+    "label": "Operations control",
+    "cancellation": "Cancellation rate",
+    "certifications": "Expiring certificates"
+  },
+  "actions": {
+    "retry": "Try again",
+    "reload": "Reload",
+    "clearFilters": "Clear filters",
+    "clearSearch": "Clear search"
+  },
+  "table": {
+    "pageSummary": "{{total}} rows",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "operations": {
+    "title": "Seller-caused cancellation rate",
+    "subtitle": "Last {{days}} days • Warning threshold: {{warning}} • Penalty threshold: {{violation}}",
+    "attribution": {
+      "title": "Provisional: every cancellation after payment is counted",
+      "body": "The system cannot yet tell a seller's cancellation from one the buyer asked for, so the Cancelled column counts every sub-order cancelled after payment.",
+      "bodyWithSample": "The system cannot yet tell a seller's cancellation from one the buyer asked for, so the Cancelled column counts every sub-order cancelled after payment. Cooperatives with fewer than {{count}} paid sub-orders in the cycle are not graded yet."
+    },
+    "tableCaption": "Cancellation rate by cooperative",
+    "columns": {
+      "vendor": "Cooperative",
+      "total": "Sub-orders",
+      "cancelled": "Cancelled",
+      "rate": "Cancellation rate (%)",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "rateLabel": "Cancellation rate of {{name}}: {{rate}}",
+    "status": {
+      "NORMAL": "Normal",
+      "WARNING": "Warning",
+      "VIOLATION": "Violation",
+      "INSUFFICIENT_DATA": "Not enough data",
+      "SUSPENDED": "Locked"
+    },
+    "lock": "Lock shop",
+    "lockLabel": "Lock shop {{name}}",
+    "lockPending": "Waiting for the lock procedure to be approved",
+    "filter": {
+      "label": "Discipline level",
+      "all": "All levels",
+      "withCount": "{{label}} ({{count}})"
+    },
+    "search": {
+      "label": "Search cooperatives",
+      "placeholder": "Search by cooperative name"
+    },
+    "empty": {
+      "title": "No cooperative is selling yet",
+      "description": "Cooperatives that are open for sale appear here with their cancellation rate for the cycle."
+    },
+    "noResults": {
+      "title": "No cooperative matches the filters",
+      "description": "Try removing the selected level or search term."
+    },
+    "error": {
+      "title": "Could not load the operations table",
+      "description": "Check your connection, then select Try again."
+    }
+  },
+  "certifications": {
+    "title": "Expiring certificate monitor",
+    "subtitle": "Track expired and expiring certificates and the products hidden automatically, per OCOP entity.",
+    "export": {
+      "action": "Export list",
+      "done": "Exported {{count}} certificates to a CSV file.",
+      "failed": "Could not export the list. Try again in a few minutes."
+    },
+    "stats": {
+      "heading": "Certificate indicators",
+      "expired": "Expired",
+      "within30": "Expiring within 30 days",
+      "within30Hint": "{{within60}} within 60 days · {{within90}} within 90 days",
+      "hidden": "Products hidden automatically",
+      "hiddenHint": "As the compliance rule requires",
+      "error": "Could not load the certificate indicators",
+      "errorHint": "The table below still works. Select Try again to reload the indicators."
+    },
+    "alert": {
+      "title": "Expired certificates: {{count}}",
+      "body": "{{hidden}} products are hidden from the marketplace until their certificate is renewed. Products tied to an OCOP certificate that is about to expire hide themselves when it expires."
+    },
+    "list": {
+      "title": "Certificates to watch",
+      "subtitle": "Expired certificates first, then those expiring soonest"
+    },
+    "filters": {
+      "window": "Time window",
+      "windowOption": "Next {{days}} days",
+      "kind": "Certificate type",
+      "kindAll": "All types",
+      "state": "Status",
+      "stateAll": "All statuses",
+      "stateOption": {
+        "EXPIRED": "Expired",
+        "EXPIRING": "Expiring soon"
+      }
+    },
+    "search": {
+      "label": "Search certificates",
+      "placeholder": "Certificate number, cooperative or product"
+    },
+    "columns": {
+      "certificate": "Certificate",
+      "subject": "Seller / product",
+      "expiresAt": "Expires",
+      "validity": "Status",
+      "hidden": "Auto-hidden products",
+      "actions": "Actions"
+    },
+    "kind": {
+      "PRODUCT_OCOP": "Product OCOP",
+      "VENDOR_FACILITY": "Facility certificate"
+    },
+    "facility": "Production facility",
+    "validity": {
+      "EXPIRED": "Expired",
+      "EXPIRING_SOON": "Expiring soon",
+      "VALID": "Valid"
+    },
+    "remaining": {
+      "future": "{{count}} days left",
+      "today": "Expires today",
+      "past": "{{count}} days overdue"
+    },
+    "details": "Details",
+    "detailsLabel": "Details of certificate {{number}}",
+    "detail": {
+      "heading": "Certificate details",
+      "close": "Close certificate details",
+      "kind": "Certificate type",
+      "issuingAuthority": "Issuing authority",
+      "starRating": "Star rating",
+      "starValue": "OCOP {{count}} stars",
+      "expiresAt": "Expiry date",
+      "product": "Related product",
+      "hidden": "Hidden automatically",
+      "hiddenValue": "{{count}} products",
+      "owner": "Seller"
+    },
+    "empty": {
+      "title": "No certificate needs watching",
+      "description": "No certificate has expired or expires in the next 90 days."
+    },
+    "noResults": {
+      "title": "No certificate matches the filters",
+      "description": "Try a longer time window or remove the selected filters."
+    },
+    "error": {
+      "title": "Could not load the certificate list",
+      "description": "Check your connection, then select Try again."
+    },
+    "csv": {
+      "certificateNumber": "Certificate number",
+      "kind": "Type",
+      "issuingAuthority": "Issuing authority",
+      "vendor": "Seller",
+      "product": "Product",
+      "starRating": "Star rating",
+      "expiresAt": "Expiry date",
+      "daysRemaining": "Days remaining",
+      "validityState": "Status",
+      "hiddenProducts": "Auto-hidden products"
+    }
+  }
+}
