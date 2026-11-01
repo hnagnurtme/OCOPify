@@ -1,1 +1,69 @@
-{}
+{
+  "subtitle": "Platform-wide figures for the selected period",
+  "common": {
+    "retry": "Try again"
+  },
+  "period": {
+    "label": "Reporting period",
+    "options": {
+      "this-month": "This month",
+      "last-month": "Last month",
+      "last-30-days": "Last 30 days"
+    }
+  },
+  "kpi": {
+    "comparedToPrevious": "vs. previous period",
+    "loadFailed": "Could not load the overview figures. Reload the page to try again.",
+    "activeVendors": {
+      "label": "Active cooperatives"
+    },
+    "products": {
+      "label": "OCOP products",
+      "pendingHint": "awaiting review"
+    },
+    "gmv": {
+      "label": "Gross merchandise value (GMV)"
+    },
+    "cancellationRate": {
+      "label": "Average order cancellation rate"
+    }
+  },
+  "chart": {
+    "title": "Order trend",
+    "subtitle": "Daily, from {{from}} to {{to}}",
+    "ariaLabel": "Delivered and cancelled orders per day",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled",
+    "empty": "No orders in this period yet.",
+    "loadFailed": "Could not load the order chart"
+  },
+  "queue": {
+    "title": "Needs attention",
+    "subtitle": "Tasks that need action now",
+    "empty": "Nothing is waiting for action.",
+    "loadFailed": "Could not load the task list",
+    "products": {
+      "title_one": "{{formatted}} product awaiting review",
+      "title_other": "{{formatted}} products awaiting review",
+      "action": "Review now"
+    },
+    "violations": {
+      "title_one": "{{formatted}} cooperative over the cancellation limit",
+      "title_other": "{{formatted}} cooperatives over the cancellation limit",
+      "detail": "Above {{threshold}}, needs a check",
+      "action": "Check now"
+    },
+    "applications": {
+      "title_one": "{{formatted}} shop application awaiting review",
+      "title_other": "{{formatted}} shop applications awaiting review",
+      "overdue_one": "{{formatted}} application is overdue",
+      "overdue_other": "{{formatted}} applications are overdue",
+      "action": "Review"
+    },
+    "certifications": {
+      "title_one": "{{formatted}} facility certificate awaiting verification",
+      "title_other": "{{formatted}} facility certificates awaiting verification",
+      "action": "Verify"
+    }
+  }
+}

@@ -1,1 +1,69 @@
-{}
+{
+  "subtitle": "Số liệu toàn sàn trong kỳ đã chọn",
+  "common": {
+    "retry": "Thử lại"
+  },
+  "period": {
+    "label": "Kỳ báo cáo",
+    "options": {
+      "this-month": "Tháng này",
+      "last-month": "Tháng trước",
+      "last-30-days": "30 ngày gần nhất"
+    }
+  },
+  "kpi": {
+    "comparedToPrevious": "so với kỳ trước",
+    "loadFailed": "Không tải được số liệu tổng quan. Tải lại trang để thử lại.",
+    "activeVendors": {
+      "label": "Tổng HTX Hoạt động"
+    },
+    "products": {
+      "label": "Sản phẩm OCOP",
+      "pendingHint": "SP chờ duyệt"
+    },
+    "gmv": {
+      "label": "Tổng giá trị giao dịch (GMV)"
+    },
+    "cancellationRate": {
+      "label": "Tỷ lệ huỷ đơn hàng trung bình"
+    }
+  },
+  "chart": {
+    "title": "Biến động đơn hàng",
+    "subtitle": "Theo ngày, từ {{from}} đến {{to}}",
+    "ariaLabel": "Số đơn giao hàng thành công và bị huỷ theo ngày",
+    "delivered": "Giao hàng thành công",
+    "cancelled": "Đơn hàng bị huỷ",
+    "empty": "Chưa có đơn hàng nào trong kỳ này.",
+    "loadFailed": "Không tải được biểu đồ đơn hàng"
+  },
+  "queue": {
+    "title": "Cảnh báo cần xử lý",
+    "subtitle": "Các công việc yêu cầu hành động ngay",
+    "empty": "Không có việc nào đang chờ xử lý.",
+    "loadFailed": "Không tải được danh sách việc cần xử lý",
+    "products": {
+      "title_one": "{{formatted}} sản phẩm đang chờ duyệt",
+      "title_other": "{{formatted}} sản phẩm đang chờ duyệt",
+      "action": "Xử lý ngay"
+    },
+    "violations": {
+      "title_one": "{{formatted}} HTX vi phạm tỷ lệ huỷ đơn",
+      "title_other": "{{formatted}} HTX vi phạm tỷ lệ huỷ đơn",
+      "detail": "Vượt mức {{threshold}}, cần kiểm tra lại",
+      "action": "Kiểm tra ngay"
+    },
+    "applications": {
+      "title_one": "{{formatted}} hồ sơ đăng ký gian hàng chờ thẩm định",
+      "title_other": "{{formatted}} hồ sơ đăng ký gian hàng chờ thẩm định",
+      "overdue_one": "{{formatted}} hồ sơ đã quá hạn thẩm định",
+      "overdue_other": "{{formatted}} hồ sơ đã quá hạn thẩm định",
+      "action": "Thẩm định"
+    },
+    "certifications": {
+      "title_one": "{{formatted}} chứng nhận cơ sở chờ xác minh",
+      "title_other": "{{formatted}} chứng nhận cơ sở chờ xác minh",
+      "action": "Xác minh"
+    }
+  }
+}
