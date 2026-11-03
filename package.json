@@ -64,7 +64,8 @@
       "source-map-js": "1.2.2",
       "proxy-addr": "2.0.8",
       "systeminformation": ">=5.33.18",
-      "qs": ">=6.17.1"
+      "qs": ">=6.17.1",
+      "node-forge": ">=1.4.1"
     }
   },
   "lint-staged": {
