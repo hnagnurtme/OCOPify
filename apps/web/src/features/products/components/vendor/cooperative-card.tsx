@@ -1,10 +1,10 @@
 import { CheckCircle2, MapPin, MessageSquare, Store } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
+import { useChatDockStore } from '@/features/chat';
 import { useVendorDetail } from '@/features/products/api/use-vendor-detail';
 import type { ProductDetailItem } from '@/features/products/types';
-import { useToast } from '@/shared/ui/use-toast';
 
 export interface CooperativeCardProps {
   product: ProductDetailItem;
@@ -12,7 +12,8 @@ export interface CooperativeCardProps {
 
 export function CooperativeCard({ product }: CooperativeCardProps) {
   const { t } = useTranslation('product');
-  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const { openChatWithVendor } = useChatDockStore();
 
   const { data: vendor } = useVendorDetail(product.vendor.slug);
 
@@ -48,11 +49,26 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
     product.thumbnail?.url ??
     'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=120&q=80';
 
+  const defaultVariant = product.variants.find((v) => v.isDefault) ?? product.variants[0];
+
   const handleConsult = () => {
-    showToast({
-      type: 'info',
-      message: `Đang kết nối tới tổng đài hỗ trợ của ${vendorName}...`,
+    openChatWithVendor({
+      vendor: {
+        id: vendor?.id ?? product.vendor.id,
+        slug: product.vendor.slug,
+        name: vendorName,
+        logoUrl,
+      },
+      product: {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        thumbnailUrl: product.thumbnail?.url ?? logoUrl,
+        priceMinor: defaultVariant ? defaultVariant.priceMinor : 0,
+        ocopStarRating: product.ocopStarRating,
+      },
     });
+    void navigate(`/chat?vendor=${product.vendor.slug}&productId=${product.id}`);
   };
 
   return (

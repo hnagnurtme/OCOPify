@@ -261,3 +261,15 @@ export type {
   UserNotificationActionType,
   UserNotificationCategory,
 } from './user-notifications.js';
+
+export { chatConversations, chatMessages } from './chat.js';
+export type {
+  ChatConversation,
+  ChatMessage,
+  ChatMessageReaction,
+  ChatMessageType,
+  ChatProductPayload,
+  ChatSenderRole,
+  NewChatConversation,
+  NewChatMessage,
+} from './chat.js';

@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Award,
   ChevronDown,
   Compass,
   LogOut,
   Map,
+  MessageCircle,
   QrCode,
   Search,
   ShoppingCart,
@@ -17,6 +19,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { broadcastLogout, selectHasActiveVendor, useAuthStore } from '@/entities/session';
 import { AUTH_ENDPOINTS } from '@/features/auth';
 import { useCartCount } from '@/features/cart';
+import { useCustomerConversations, useChatDockStore } from '@/features/chat';
 import { useCategories, useRegions } from '@/features/home/api';
 import { HeaderNotificationDropdown } from '@/features/home/components/layout/header-notification-dropdown';
 import { StorefrontSearchModal } from '@/features/home/components/search';
@@ -46,17 +49,22 @@ export function StorefrontHeader() {
   const { data: regions = [] } = useRegions();
   const { data: cartCount } = useCartCount();
   const totalCartItems = cartCount?.totalDistinctItems ?? 0;
+  const { data: chatData } = useCustomerConversations();
+  const totalChatUnread = isAuthenticated ? (chatData?.totalUnreadCount ?? 0) : 0;
 
   /*
    * The same question `RouteGuard` asks before `/vendor`. Asking
    * `can('manage', 'Product')` instead is the type-level trap in rule 07 §B2,
    * and asking the role column shows the link to people the guard bounces.
    */
+  const queryClient = useQueryClient();
   const isVendor = useAuthStore(selectHasActiveVendor);
 
   const handleLogout = () => {
     void apiClient.post(AUTH_ENDPOINTS.LOGOUT).catch(() => undefined);
     clearAuth();
+    queryClient.clear();
+    useChatDockStore.getState().resetDock();
     broadcastLogout();
     setIsUserMenuOpen(false);
     void navigate('/');
@@ -64,15 +72,15 @@ export function StorefrontHeader() {
 
   return (
     <header className="border-border sticky top-0 z-40 border-b bg-white/95 backdrop-blur-md">
-      <div className="h-18 max-w-storefront mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="h-18 max-w-storefront mx-auto flex items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8 xl:gap-8">
         {/* 1. Left: Brand Logo matching Figma logo_OCOPify_3 */}
         <OcopifyLogo variant="full" size="md" className="shrink-0" />
 
         {/* 2. Center: Navigation Links matching Figma Nav */}
-        <nav className="hidden items-center gap-7 lg:flex">
+        <nav className="2xl:gap-6.5 hidden shrink-0 items-center gap-3.5 lg:flex xl:gap-5">
           <Link
             to="/"
-            className="text-primary hover:text-primary-hover text-body font-bold transition-colors"
+            className="text-primary hover:text-primary-hover xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-bold transition-colors"
           >
             {t('header.home')}
           </Link>
@@ -90,12 +98,12 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'text-body flex cursor-pointer items-center gap-1 py-2 font-semibold transition-colors',
+                'xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
                 isCategoryMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
               <span>{t('header.categories')}</span>
-              <ChevronDown className="size-4 opacity-70" />
+              <ChevronDown className="size-3.5 opacity-70 xl:size-4" />
             </button>
 
             {isCategoryMenuOpen && (
@@ -143,12 +151,12 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'text-body flex cursor-pointer items-center gap-1 py-2 font-semibold transition-colors',
+                'xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
                 isOcopMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
               <span>{t('header.ocop')}</span>
-              <ChevronDown className="size-4 opacity-70" />
+              <ChevronDown className="size-3.5 opacity-70 xl:size-4" />
             </button>
 
             {isOcopMenuOpen && (
@@ -205,12 +213,12 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'text-body flex cursor-pointer items-center gap-1 py-2 font-semibold transition-colors',
+                'xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
                 isRegionMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
               <span>{t('header.regions')}</span>
-              <ChevronDown className="size-4 opacity-70" />
+              <ChevronDown className="size-3.5 opacity-70 xl:size-4" />
             </button>
 
             {isRegionMenuOpen && (
@@ -248,62 +256,74 @@ export function StorefrontHeader() {
 
           <Link
             to="/map"
-            className="text-foreground hover:text-primary text-body flex items-center gap-1 font-semibold transition-colors"
+            className="text-foreground hover:text-primary xl:text-body flex shrink-0 items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
           >
             <span>Bản đồ OCOP</span>
           </Link>
 
           <Link
             to="/catalog?flashSale=true"
-            className="text-foreground hover:text-terracotta text-body font-semibold transition-colors"
+            className="text-foreground hover:text-terracotta xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
           >
             {t('header.deals')}
           </Link>
 
           <Link
             to="/stories"
-            className="text-foreground hover:text-primary text-body font-semibold transition-colors"
+            className="text-foreground hover:text-primary xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
           >
             {t('header.stories')}
           </Link>
         </nav>
 
         {/* 3. Right: Utility matching Figma Button_Search, QR, Cart, User */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 xl:gap-2">
           {/* Search Trigger matching Figma Button_Search */}
           <button
             type="button"
             onClick={() => {
               setIsSearchOpen(true);
             }}
-            className="text-foreground hover:bg-muted rounded-overlay flex size-10 cursor-pointer items-center justify-center transition-colors"
+            className="text-foreground hover:bg-muted rounded-overlay flex size-9 shrink-0 cursor-pointer items-center justify-center transition-colors xl:size-10"
             title={t('header.searchPlaceholder')}
             aria-label={t('header.searchPlaceholder')}
           >
-            <Search className="size-5" />
+            <Search className="size-4.5 xl:size-5" />
           </button>
 
           {/* QR Code Scanner (OCOP Traceability) */}
           <Link
             to="/catalog?verify=qr"
-            className="text-foreground rounded-overlay hover:bg-muted flex size-10 items-center justify-center transition-colors"
+            className="text-foreground rounded-overlay hover:bg-muted flex size-9 shrink-0 items-center justify-center transition-colors xl:size-10"
             title={t('header.traceQr')}
           >
-            <QrCode className="size-5" />
+            <QrCode className="size-4.5 xl:size-5" />
+          </Link>
+
+          {/* Messages Link with unread count */}
+          <Link
+            to={isAuthenticated ? '/chat' : '/login?redirect=/chat'}
+            className="text-foreground rounded-overlay hover:bg-muted relative flex size-9 shrink-0 items-center justify-center transition-colors xl:size-10"
+            title="Tin nhắn tư vấn"
+            aria-label="Tin nhắn tư vấn"
+          >
+            <MessageCircle className="size-4.5 xl:size-5" />
+            {totalChatUnread > 0 ? (
+              <span className="bg-primary rounded-pill xl:text-caption text-primary-foreground absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center px-1 text-[10px] font-bold">
+                {totalChatUnread > 99 ? '99+' : totalChatUnread}
+              </span>
+            ) : null}
           </Link>
 
           {/* Cart Icon with badge matching Figma Button_Cart */}
           <Link
             to="/cart"
-            className="text-foreground rounded-overlay hover:bg-muted relative flex size-10 items-center justify-center transition-colors"
+            className="text-foreground rounded-overlay hover:bg-muted relative flex size-9 shrink-0 items-center justify-center transition-colors xl:size-10"
             title={t('header.cart')}
           >
-            <ShoppingCart className="size-5" />
-            {/* The count comes from the cart store (origin/main); the classes
-                are the token ones, because the raw Tailwind size, radius and
-                type-step utilities are three lint-ui violations in one line. */}
+            <ShoppingCart className="size-4.5 xl:size-5" />
             {totalCartItems > 0 ? (
-              <span className="bg-primary rounded-pill text-caption text-primary-foreground absolute right-1.5 top-1.5 flex size-4 min-w-4 items-center justify-center px-1 font-bold">
+              <span className="bg-primary rounded-pill xl:text-caption text-primary-foreground absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center px-1 text-[10px] font-bold">
                 {totalCartItems > 99 ? '99+' : totalCartItems}
               </span>
             ) : null}
@@ -315,7 +335,7 @@ export function StorefrontHeader() {
           {isVendor ? (
             <Link
               to="/vendor"
-              className="text-primary hover:bg-primary-light border-primary/20 rounded-pill text-label hidden items-center gap-1.5 border px-3 py-1.5 font-bold transition-colors md:flex"
+              className="text-primary hover:bg-primary-light border-primary/20 rounded-pill text-label hidden shrink-0 items-center gap-1.5 whitespace-nowrap border px-2.5 py-1.5 font-bold transition-colors xl:flex"
             >
               <Store className="size-4" />
               <span>{t('header.vendorPortal')}</span>
@@ -324,15 +344,15 @@ export function StorefrontHeader() {
 
           {/* User Profile / Login & Register */}
           {isAuthenticated && user ? (
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setIsUserMenuOpen(!isUserMenuOpen);
                 }}
-                className="text-foreground rounded-overlay hover:bg-muted flex cursor-pointer items-center gap-2 p-1.5 transition-colors"
+                className="text-foreground rounded-overlay hover:bg-muted flex shrink-0 cursor-pointer items-center gap-1.5 p-1 transition-colors sm:gap-2 sm:p-1.5"
               >
-                <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-8 items-center justify-center overflow-hidden border font-bold">
+                <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-8 shrink-0 items-center justify-center overflow-hidden border font-bold">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -346,11 +366,11 @@ export function StorefrontHeader() {
                   )}
                 </div>
                 <div className="hidden text-left sm:block">
-                  <p className="text-label text-foreground max-w-30 truncate font-bold leading-tight">
+                  <p className="text-label text-foreground max-w-24 truncate font-bold leading-tight sm:max-w-28 xl:max-w-36">
                     {user.fullName}
                   </p>
                 </div>
-                <ChevronDown className="size-3.5 opacity-60" />
+                <ChevronDown className="size-3.5 shrink-0 opacity-60" />
               </button>
 
               {isUserMenuOpen && (

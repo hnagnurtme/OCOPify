@@ -1,7 +1,9 @@
 import { Check, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
+import { useChatDockStore } from '@/features/chat';
 import type { VendorDetailItem } from '@/features/vendors/types';
 import { useToast } from '@/shared/ui/use-toast';
 
@@ -23,6 +25,7 @@ export interface VendorHeaderCardProps {
 export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
   const { t } = useTranslation('vendor');
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [isFollowing, setIsFollowing] = useState(false);
 
   const displayName = vendor.displayName;
@@ -51,11 +54,18 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
     });
   };
 
+  const { openChatWithVendor } = useChatDockStore();
+
   const handleOpenChat = () => {
-    showToast({
-      type: 'info',
-      message: t('header.chatConnecting', { name: displayName }),
+    openChatWithVendor({
+      vendor: {
+        id: vendor.id,
+        slug: vendor.slug,
+        name: displayName,
+        logoUrl: logoUrl ?? null,
+      },
     });
+    void navigate(`/chat?vendor=${vendor.slug}`);
   };
 
   const logoUrl =
