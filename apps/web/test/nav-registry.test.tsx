@@ -21,6 +21,7 @@ const REGISTERED_PATHS = [
   '/vendor/products',
   '/vendor/orders',
   '/vendor/orders/:subOrderCode',
+  '/vendor/chat',
   '/vendor/finance',
   '/vendor/promotions',
   '/vendor/reviews',

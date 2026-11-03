@@ -778,6 +778,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khách hàng: Lấy danh sách cuộc hội thoại với các Cửa hàng */
+        get: operations["ChatController_listCustomerConversations_v1"];
+        put?: never;
+        /** Khách hàng: Bắt đầu hoặc mở lại cuộc trò chuyện với Cửa hàng */
+        post: operations["ChatController_startConversation_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khách hàng: Xem chi tiết tin nhắn trong cuộc hội thoại */
+        get: operations["ChatController_getCustomerMessages_v1"];
+        put?: never;
+        /** Khách hàng: Gửi tin nhắn mới đến Cửa hàng (kèm sản phẩm/ảnh/sticker) */
+        post: operations["ChatController_sendCustomerMessage_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/vendor/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cửa hàng: Lấy danh sách khách hàng đang nhắn tin tư vấn */
+        get: operations["ChatController_listVendorConversations_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/vendor/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cửa hàng: Xem chi tiết tin nhắn với khách hàng và đánh dấu đã đọc */
+        get: operations["ChatController_getVendorMessages_v1"];
+        put?: never;
+        /** Cửa hàng: Gửi tin nhắn phản hồi cho khách hàng */
+        post: operations["ChatController_sendVendorMessage_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/media/presigned-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lấy Presigned URL để upload ảnh trong chat */
+        post: operations["ChatController_getChatMediaPresignedUrl_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/messages/{id}/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thả hoặc hủy cảm xúc tin nhắn (Messenger style) */
+        post: operations["ChatController_toggleMessageReaction_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/checkout": {
         parameters: {
             query?: never;
@@ -3689,6 +3794,53 @@ export interface components {
             fileSizeBytes: number;
         };
         ConfirmVendorMediaUploadDto: Record<string, never>;
+        StartConversationDto: {
+            /** Format: uuid */
+            vendorId?: string;
+            vendorSlug?: string;
+            /** Format: uuid */
+            productId?: string;
+            productPayload?: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                thumbnailUrl?: string | null;
+                priceMinor: number;
+                ocopStarRating?: number | null;
+            };
+            orderCode?: string;
+        };
+        SendChatMessageDto: {
+            /**
+             * @default TEXT
+             * @enum {string}
+             */
+            messageType: "TEXT" | "IMAGE" | "STICKER" | "PRODUCT_CARD";
+            content?: string;
+            stickerId?: string;
+            mediaUrls?: string[];
+            productPayload?: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                thumbnailUrl?: string | null;
+                priceMinor: number;
+                ocopStarRating?: number | null;
+            };
+            orderCodeRef?: string;
+        };
+        PresignedChatMediaDto: {
+            fileName: string;
+            /** @enum {string} */
+            mimeType: "image/jpeg" | "image/png" | "image/webp";
+            fileSizeBytes: number;
+        };
+        PresignedChatMediaResponseDto: Record<string, never>;
+        ToggleMessageReactionDto: {
+            emoji: string;
+        };
         PlaceOrderDto: {
             /** Format: uuid */
             addressId?: string;
@@ -11239,6 +11391,202 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    ChatController_listCustomerConversations_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách cuộc hội thoại và tổng số tin chưa đọc */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_startConversation_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartConversationDto"];
+            };
+        };
+        responses: {
+            /** @description Thông tin cuộc trò chuyện tìm thấy hoặc mới tạo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getCustomerMessages_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách tin nhắn của cuộc hội thoại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_sendCustomerMessage_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageDto"];
+            };
+        };
+        responses: {
+            /** @description Tin nhắn vừa được gửi */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_listVendorConversations_v1: {
+        parameters: {
+            query?: {
+                filter?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách hội thoại của Cửa hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getVendorMessages_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách tin nhắn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_sendVendorMessage_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessageDto"];
+            };
+        };
+        responses: {
+            /** @description Tin nhắn vừa được gửi */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getChatMediaPresignedUrl_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresignedChatMediaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignedChatMediaResponseDto"];
+                };
+            };
+        };
+    };
+    ChatController_toggleMessageReaction_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToggleMessageReactionDto"];
+            };
+        };
+        responses: {
+            /** @description Tin nhắn sau khi cập nhật cảm xúc */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

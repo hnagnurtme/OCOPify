@@ -116,6 +116,18 @@ const VendorOrdersPage = lazy(() =>
   })),
 );
 
+const VendorChatPage = lazy(() =>
+  import('@/features/chat').then((module) => ({
+    default: module.VendorChatPage,
+  })),
+);
+
+const CustomerChatPage = lazy(() =>
+  import('@/features/chat').then((module) => ({
+    default: module.CustomerChatPage,
+  })),
+);
+
 const VendorOrderDetailPage = lazy(() =>
   import('@/features/vendor-orders').then((module) => ({
     default: module.VendorOrderDetailPage,
@@ -221,6 +233,14 @@ export function AppRouter() {
           <Route path="/catalog" element={<SearchResultsPage />} />
           <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route
+            path="/chat"
+            element={
+              <RouteGuard>
+                <CustomerChatPage />
+              </RouteGuard>
+            }
+          />
           <Route path="/checkout" element={<DeliveryPage />} />
           <Route path="/delivery" element={<DeliveryPage />} />
           <Route
@@ -321,6 +341,7 @@ export function AppRouter() {
                 reason DR-0031 gives for the product detail screen. */}
             <Route path="/vendor/orders" element={<VendorOrdersPage />} />
             <Route path="/vendor/orders/:subOrderCode" element={<VendorOrderDetailPage />} />
+            <Route path="/vendor/chat" element={<VendorChatPage />} />
             {/* "Doanh số & Đối soát", read-only (plan/08 §4.2, DR-0038). The
                 sidebar row is gated on `manage Payout`, which only OWNER
                 holds, and the page's endpoints refuse anybody else. */}

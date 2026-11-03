@@ -12699,6 +12699,305 @@
         ]
       }
     },
+    "/api/v1/chat/conversations": {
+      "get": {
+        "operationId": "ChatController_listCustomerConversations_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Danh sách cuộc hội thoại và tổng số tin chưa đọc"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khách hàng: Lấy danh sách cuộc hội thoại với các Cửa hàng",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      },
+      "post": {
+        "operationId": "ChatController_startConversation_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartConversationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thông tin cuộc trò chuyện tìm thấy hoặc mới tạo"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khách hàng: Bắt đầu hoặc mở lại cuộc trò chuyện với Cửa hàng",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      }
+    },
+    "/api/v1/chat/conversations/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_getCustomerMessages_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách tin nhắn của cuộc hội thoại"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khách hàng: Xem chi tiết tin nhắn trong cuộc hội thoại",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      },
+      "post": {
+        "operationId": "ChatController_sendCustomerMessage_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tin nhắn vừa được gửi"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Khách hàng: Gửi tin nhắn mới đến Cửa hàng (kèm sản phẩm/ảnh/sticker)",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      }
+    },
+    "/api/v1/chat/vendor/conversations": {
+      "get": {
+        "operationId": "ChatController_listVendorConversations_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách hội thoại của Cửa hàng"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cửa hàng: Lấy danh sách khách hàng đang nhắn tin tư vấn",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      }
+    },
+    "/api/v1/chat/vendor/conversations/{id}/messages": {
+      "get": {
+        "operationId": "ChatController_getVendorMessages_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách tin nhắn"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cửa hàng: Xem chi tiết tin nhắn với khách hàng và đánh dấu đã đọc",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      },
+      "post": {
+        "operationId": "ChatController_sendVendorMessage_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tin nhắn vừa được gửi"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cửa hàng: Gửi tin nhắn phản hồi cho khách hàng",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      }
+    },
+    "/api/v1/chat/media/presigned-url": {
+      "post": {
+        "operationId": "ChatController_getChatMediaPresignedUrl_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignedChatMediaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignedChatMediaResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lấy Presigned URL để upload ảnh trong chat",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      }
+    },
+    "/api/v1/chat/messages/{id}/reactions": {
+      "post": {
+        "operationId": "ChatController_toggleMessageReaction_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleMessageReactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tin nhắn sau khi cập nhật cảm xúc"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Thả hoặc hủy cảm xúc tin nhắn (Messenger style)",
+        "tags": [
+          "Chat Tư Vấn (Customer ↔ Vendor)"
+        ]
+      }
+    },
     "/api/v1/checkout": {
       "post": {
         "operationId": "CheckoutController_placeOrder_v1",
@@ -74877,6 +75176,186 @@
       "ConfirmVendorMediaUploadDto": {
         "type": "object",
         "properties": {}
+      },
+      "StartConversationDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vendorSlug": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productPayload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "slug": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "thumbnailUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "priceMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "ocopStarRating": {
+                "type": "integer",
+                "minimum": 1,
+                "exclusiveMinimum": false,
+                "maximum": 5,
+                "exclusiveMaximum": false,
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "priceMinor"
+            ]
+          },
+          "orderCode": {
+            "type": "string"
+          }
+        }
+      },
+      "SendChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "messageType": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "IMAGE",
+              "STICKER",
+              "PRODUCT_CARD"
+            ],
+            "default": "TEXT"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "stickerId": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "mediaUrls": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "productPayload": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "slug": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "thumbnailUrl": {
+                "type": "string",
+                "nullable": true
+              },
+              "priceMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "ocopStarRating": {
+                "type": "integer",
+                "minimum": 1,
+                "exclusiveMinimum": false,
+                "maximum": 5,
+                "exclusiveMaximum": false,
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "slug",
+              "name",
+              "priceMinor"
+            ]
+          },
+          "orderCodeRef": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "PresignedChatMediaDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "fileSizeBytes": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 5242880,
+            "exclusiveMaximum": false
+          }
+        },
+        "required": [
+          "fileName",
+          "mimeType",
+          "fileSizeBytes"
+        ]
+      },
+      "PresignedChatMediaResponseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ToggleMessageReactionDto": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          }
+        },
+        "required": [
+          "emoji"
+        ]
       },
       "PlaceOrderDto": {
         "type": "object",
