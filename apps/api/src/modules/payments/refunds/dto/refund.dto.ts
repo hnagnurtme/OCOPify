@@ -14,8 +14,8 @@ export const RefundReasonEnum = z.enum([
 
 /**
  * What the customer complains about (`disputes.reason_code`, DR-0047). Only
- * read for `QUALITY_DISPUTE` / `DISPUTE_WON`; `NEAR_EXPIRY` skips the Q52
- * yearly quota. Optional so existing clients keep working (DR-0046 §6).
+ * read for `QUALITY_DISPUTE` / `DISPUTE_WON`. Customer-chosen, so it never
+ * skips the Q52 quota; `NEAR_EXPIRY` goes to an officer. Optional so existing clients keep working (DR-0046 §6).
  */
 export const DisputeReasonCodeEnum = z.enum([
   'QUALITY_ISSUE',

@@ -51,21 +51,31 @@ export interface DisputeAssessment {
   isSmallClaim: boolean;
   isQuotaExceeded: boolean;
   /**
-   * A near-expiry complaint (`NEAR_EXPIRY`) skips the yearly quota: the goods
-   * cannot wait for a return trip (Q52 exception, DR-0046 §6).
+   * The Q52 near-expiry exception (the goods cannot wait for a return trip).
+   * Always `false` today: it must be proven from server-side data (lot expiry
+   * against the delivery date), and no table stores a lot's expiry date
+   * (`product_variants.shelf_life_days` alone does not date the parcel). The
+   * customer's own `NEAR_EXPIRY` reason is not trusted to skip the quota
+   * (DR-0046 §6). TODO(Q52): derive it once lot expiry is stored.
    */
   isNearExpiryException: boolean;
-  /** Small claim, no return, and inside the quota or excepted: the Q51 job refunds it. */
+  /** Small claim, no return, inside the quota, not a near-expiry claim: the Q51 job refunds it. */
   isFastTrack: boolean;
 }
 
-/** The "Đánh giá hệ thống" box (Figma `400:20148`): 150k, 2 per 12 months, near-expiry. */
+/**
+ * The "Đánh giá hệ thống" box (Figma `400:20148`): 150k, 2 per 12 months.
+ * A `NEAR_EXPIRY` claim is never fast-tracked: the reason is chosen by the
+ * customer, so an officer checks the expiry label before any refund
+ * (DR-0046 §6, TODO(Q52)).
+ */
 export function assessDispute(input: DisputeAssessmentInput): DisputeAssessment {
   const isSmallClaim = input.claimedAmountMinor <= SMALL_CLAIM_THRESHOLD_MINOR;
   const isQuotaExceeded = input.quotaUsed >= FAST_REFUND_QUOTA;
-  const isNearExpiryException = input.reasonCode === 'NEAR_EXPIRY';
+  const isNearExpiryClaim = input.reasonCode === 'NEAR_EXPIRY';
+  const isNearExpiryException = false;
   const isFastTrack =
-    isSmallClaim && !input.isReturnRequired && (!isQuotaExceeded || isNearExpiryException);
+    isSmallClaim && !input.isReturnRequired && !isQuotaExceeded && !isNearExpiryClaim;
   return { isSmallClaim, isQuotaExceeded, isNearExpiryException, isFastTrack };
 }
 
@@ -83,6 +93,20 @@ export function quotaWindowStart(now: Date): Date {
  */
 export function fastRefundInWindow(now: Date): SQL {
   return sql`(${schema.disputes.createdAt} >= ${quotaWindowStart(now).toISOString()}::timestamptz AND (${schema.disputes.status} = 'APPROVED_NO_RETURN' OR (${schema.disputes.status} = 'PENDING' AND ${schema.disputes.isFastTrack})))`;
+}
+
+/**
+ * Serializes Q52 quota decisions of one customer: a transaction-scoped
+ * advisory lock keyed by `buyer_id`, released at commit or rollback. Taken
+ * before `countFastRefundsInWindow` in the transaction that inserts the
+ * dispute, so two concurrent filings cannot both read "1 used" and both be
+ * fast-tracked. The first key namespaces the lock away from other
+ * `hashtext` users.
+ */
+export async function lockFastRefundQuota(tx: Tx, buyerId: string): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext('dispute-fast-refund-quota'), hashtext(${buyerId}))`,
+  );
 }
 
 /**
@@ -119,7 +143,8 @@ export interface OpenDisputeInput {
 
 /**
  * Inserts the dispute (and its evidence) for a refund the customer just
- * filed, in the refund's transaction. The evaluator decides fast-track; the
+ * filed, in the refund's transaction, holding the customer's quota lock
+ * until that transaction ends. The evaluator decides fast-track; the
  * Q51 job refunds a fast-track case at `auto_resolve_at`.
  */
 export async function openDisputeForRefund(
@@ -127,6 +152,8 @@ export async function openDisputeForRefund(
   input: OpenDisputeInput,
 ): Promise<schema.Dispute> {
   const { refund, subOrder, now } = input;
+  // Count and insert under one per-buyer lock (Q52 quota race).
+  await lockFastRefundQuota(tx, refund.buyerId);
   const quotaUsed = await countFastRefundsInWindow(tx, refund.buyerId, now);
   const assessment = assessDispute({
     claimedAmountMinor: refund.amountMinor,

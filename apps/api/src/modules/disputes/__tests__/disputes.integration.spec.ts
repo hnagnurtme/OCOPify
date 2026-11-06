@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -10,6 +10,7 @@ import { type Tx } from '@/core/database/drizzle.module.js';
 import { ACCESS_MODE_SETTING, VENDOR_SETTING } from '@/core/database/request-context.js';
 import * as schema from '@/core/database/schema/index.js';
 import { DisputesRepository } from '@/modules/disputes/disputes.repository.js';
+import { openDisputeForRefund } from '@/modules/payments/refunds/dispute-intake.js';
 
 /**
  * The SQL of the dispute desk against real rows (DR-0046 §6, step 4f): the
@@ -62,7 +63,12 @@ async function asAdmin<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
   });
 }
 
-async function seedSubOrder(code: string, escrowStatus: string, payableMinor: number) {
+async function seedSubOrder(
+  code: string,
+  escrowStatus: string,
+  payableMinor: number,
+  buyerId: string = ids.buyer,
+) {
   const id = randomUUID();
   subOrderIds.push(id);
   await ownerPool.query(
@@ -70,7 +76,7 @@ async function seedSubOrder(code: string, escrowStatus: string, payableMinor: nu
        (id, sub_order_code, order_id, vendor_id, buyer_id, status, escrow_status,
         raw_subtotal_minor, sub_order_value_minor, payable_minor)
      VALUES ($1, $2, $3, $4, $5, 'DISPUTED', $6, $7, $7, $7)`,
-    [id, code, ids.order, ids.vendor, ids.buyer, escrowStatus, payableMinor],
+    [id, code, ids.order, ids.vendor, buyerId, escrowStatus, payableMinor],
   );
   return id;
 }
@@ -84,6 +90,7 @@ async function seedRefund(opts: {
   createdAt: string;
   processedAt?: string | null;
   isReturnRequired?: boolean;
+  buyerId?: string;
 }) {
   const id = randomUUID();
   refundIds[opts.key] = id;
@@ -97,7 +104,7 @@ async function seedRefund(opts: {
       `RFD-${suffix}-${opts.key}`,
       ids.order,
       opts.subOrderId,
-      ids.buyer,
+      opts.buyerId ?? ids.buyer,
       ids.vendor,
       opts.amountMinor,
       opts.reason,
@@ -524,5 +531,108 @@ describe('DisputesRepository.insertAudit', () => {
       [ids.officer],
     );
     expect(rows).toEqual([{ action: 'DISPUTE_DECIDED', resource_type: 'Dispute' }]);
+  });
+});
+
+/**
+ * Q52 race (`plan/10` step 4f review): two filings of one customer at the
+ * same time. The customer has one fast refund in the window; the first
+ * filing takes the second slot and holds its transaction open. The second
+ * must wait on the per-buyer advisory lock and then see the first one's row,
+ * so it is not fast-tracked. Without the lock it would count 1 and pass too.
+ * Runs last: it adds pending fast-track rows the summary test would count.
+ */
+describe('openDisputeForRefund (Q52 quota lock)', () => {
+  it('serializes count and insert per buyer, so concurrent filings cannot both use the last slot', async () => {
+    const buyer = ids.otherBuyer;
+    const [used, first, second] = await Promise.all(
+      ['used', 'first', 'second'].map((key) =>
+        seedSubOrder(`SO-Q52-${suffix}-${key}`, 'FROZEN', 100_000, buyer),
+      ),
+    );
+    if (used === undefined || first === undefined || second === undefined) {
+      throw new Error('sub-orders not seeded');
+    }
+    for (const [key, subOrderId] of [
+      ['q52-used', used],
+      ['q52-first', first],
+      ['q52-second', second],
+    ] as const) {
+      await seedRefund({
+        key,
+        subOrderId,
+        reason: 'QUALITY_DISPUTE',
+        status: 'PROCESSING',
+        amountMinor: 100_000,
+        createdAt: TODAY,
+        buyerId: buyer,
+      });
+    }
+    // One fast refund already used in the window.
+    await ownerPool.query(
+      `INSERT INTO disputes
+         (dispute_code, sub_order_id, vendor_id, buyer_id, refund_id, status, reason_code,
+          claimed_amount_minor, approved_amount_minor, decided_at, decided_by_actor)
+       VALUES ($1, $2, $3, $4, $5, 'APPROVED_NO_RETURN', 'QUALITY_ISSUE', 100000, 100000,
+               now(), 'SYSTEM_CRON')`,
+      [`DSP-Q52-${suffix}-used`, used, ids.vendor, buyer, refundIds['q52-used']],
+    );
+
+    async function file(refundKey: string, afterInsert?: () => Promise<void>) {
+      return asAdmin(async (tx) => {
+        const refund = (
+          await tx
+            .select()
+            .from(schema.refunds)
+            .where(eq(schema.refunds.id, refundIds[refundKey] ?? ''))
+        )[0];
+        const subOrder = (
+          await tx
+            .select()
+            .from(schema.subOrders)
+            .where(eq(schema.subOrders.id, refund?.subOrderId ?? ''))
+        )[0];
+        if (refund === undefined || subOrder === undefined) throw new Error('fixture missing');
+        const dispute = await openDisputeForRefund(tx, {
+          refund,
+          subOrder,
+          reasonCode: 'QUALITY_ISSUE',
+          evidenceUrls: [],
+          now: new Date(),
+        });
+        if (afterInsert !== undefined) await afterInsert();
+        return dispute;
+      });
+    }
+
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let markInserted = (): void => undefined;
+    const firstInserted = new Promise<void>((resolve) => {
+      markInserted = resolve;
+    });
+
+    // The first filing holds the lock (and its uncommitted row) until `release`.
+    const firstFiling = file('q52-first', async () => {
+      markInserted();
+      await gate;
+    });
+    await firstInserted;
+
+    let secondDone = false;
+    const secondFiling = file('q52-second').then((dispute) => {
+      secondDone = true;
+      return dispute;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(secondDone).toBe(false);
+
+    release();
+    const [a, b] = await Promise.all([firstFiling, secondFiling]);
+    expect(a.isFastTrack).toBe(true);
+    expect(b.isFastTrack).toBe(false);
+    expect(b.autoResolveAt).toBeNull();
   });
 });
