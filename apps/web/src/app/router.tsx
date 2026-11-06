@@ -141,6 +141,16 @@ const FinanceEscrowPage = lazy(() =>
   })),
 );
 
+const FinancePayoutsPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinancePayoutsPage,
+  })),
+);
+const FinanceTaxPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceTaxPage,
+  })),
+);
 const FinanceRefundsPage = lazy(() =>
   import('@/features/finance').then((module) => ({
     default: module.FinanceRefundsPage,
@@ -442,9 +452,9 @@ export function AppRouter() {
             <Route path="/compliance/certifications" element={<OcopCertificationsPage />} />
             <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
-            <Route path="/finance/payouts" element={<UnderConstruction />} />
+            <Route path="/finance/payouts" element={<FinancePayoutsPage />} />
             <Route path="/finance/refunds" element={<FinanceRefundsPage />} />
-            <Route path="/finance/tax" element={<UnderConstruction />} />
+            <Route path="/finance/tax" element={<FinanceTaxPage />} />
             <Route path="/disputes" element={<DisputeOverviewPage />} />
             <Route path="/disputes/cases" element={<DisputeCasesPage />} />
             <Route path="/disputes/returns" element={<UnderConstruction />} />
