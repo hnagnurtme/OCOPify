@@ -5,6 +5,7 @@
   "tableCaption": "Platform-wide list of products awaiting review",
   "tabs": {
     "pending": "Awaiting review",
+    "images": "Images awaiting review",
     "draft": "Drafts",
     "published": "On sale",
     "archived": "Archived",
@@ -164,5 +165,40 @@
     "noteLabel": "Extra note for the cooperative (optional)",
     "notePlaceholder": "Describe what the cooperative should change so the product meets the requirements...",
     "confirm": "Confirm rejection"
+  },
+  "images": {
+    "status": {
+      "PENDING": "Awaiting review",
+      "VERIFIED": "Approved",
+      "PUBLISHED": "Approved",
+      "REJECTED": "Rejected",
+      "unknown": "Unknown"
+    },
+    "approve": "Approve image",
+    "reject": "Reject image",
+    "approveAria": "Approve the image of {{name}}",
+    "rejectAria": "Reject the image of {{name}}",
+    "confirmRejectTitle": "Reject this image?",
+    "confirmRejectMessage": "The image of {{name}} will be deleted from storage. The cooperative still sees a \"Rejected\" label and removes the image from its album itself. No reason is kept.",
+    "toast": {
+      "approved": "The image is approved.",
+      "rejected": "The image was rejected."
+    },
+    "loading": "Loading images awaiting review",
+    "listLabel": "Product images awaiting review",
+    "hint": "Newest first. Approve or reject each image; handled images leave the queue.",
+    "pageSummary": "{{total}} images awaiting review",
+    "noPreview": "Image cannot be previewed",
+    "empty": {
+      "title": "No images awaiting review",
+      "description": "Images cooperatives upload will show up here."
+    },
+    "error": {
+      "title": "Could not load the image queue",
+      "description": "Check your connection and try again."
+    },
+    "sectionTitle": "Product image moderation",
+    "sectionEmpty": "This product has no images yet.",
+    "imageLabel": "image {{index}} of {{name}}"
   }
 }

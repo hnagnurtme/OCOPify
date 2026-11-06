@@ -140,12 +140,15 @@ describe('VendorProductDetailPage — which transition is offered', () => {
     });
   });
 
-  it('explains why images and certificates are read-only instead of showing dead controls', async () => {
+  it('shows the album and certificate without upload controls, and without the old notes', async () => {
     mockDetail('DRAFT');
     renderDetailPage();
 
-    expect(await screen.findByText(/Tải ảnh sản phẩm chưa mở/)).toBeInTheDocument();
-    expect(screen.getByText(/Khai chứng nhận mới chưa mở/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Tải ảnh/ })).not.toBeInTheDocument();
+    expect(await screen.findByText('Hình ảnh sản phẩm')).toBeInTheDocument();
+    expect(screen.queryByText(/chưa mở|Liên hệ quản trị sàn/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Thêm ảnh' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Gửi chứng nhận chờ xác minh' }),
+    ).not.toBeInTheDocument();
   });
 });

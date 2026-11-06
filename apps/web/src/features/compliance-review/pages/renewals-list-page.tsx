@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import {
+  RENEWAL_KINDS,
   RENEWAL_STATUSES,
   useRenewals,
   type RenewalListItem,
@@ -33,10 +34,12 @@ export function RenewalsListPage() {
 
   const page = Number(params.get('page') ?? '1');
   const status = RENEWAL_STATUSES.find((candidate) => candidate === params.get('status'));
+  const kind = RENEWAL_KINDS.find((candidate) => candidate === params.get('kind'));
   const { data, isPending, isFetching, isError, refetch } = useRenewals({
     page,
     limit: PAGE_SIZE,
     status,
+    kind,
   });
 
   const setParam = (key: string, value: string | undefined) => {
@@ -60,6 +63,15 @@ export function RenewalsListPage() {
         >
           {row.product.name}
         </Link>
+      ),
+    },
+    {
+      id: 'kind',
+      header: t('renewals.columns.kind'),
+      cell: (row) => (
+        <Badge tone={row.kind === 'NEW' ? 'info' : 'neutral'}>
+          {t(`renewals.kinds.${row.kind}`)}
+        </Badge>
       ),
     },
     {
@@ -87,7 +99,12 @@ export function RenewalsListPage() {
       header: t('renewals.columns.previousExpiresAt'),
       cell: (row) =>
         row.previous === null || row.daysUntilPreviousExpiry === null ? (
-          '—'
+          <span
+            className="text-muted-foreground"
+            title={row.kind === 'NEW' ? t('renewals.noPrevious') : undefined}
+          >
+            {row.kind === 'NEW' ? t('renewals.noPreviousShort') : '—'}
+          </span>
         ) : (
           <div className="flex flex-col items-start gap-1">
             <span className="tabular-nums">
@@ -102,7 +119,9 @@ export function RenewalsListPage() {
       header: t('renewals.columns.status'),
       cell: (row) => (
         <Badge tone={row.status === 'PENDING' ? 'success' : 'warning'}>
-          {t(`renewals.statuses.${row.status}`)}
+          {row.kind === 'NEW' && row.status === 'PENDING'
+            ? t('renewals.newStatusPending')
+            : t(`renewals.statuses.${row.status}`)}
         </Badge>
       ),
     },
@@ -161,19 +180,34 @@ export function RenewalsListPage() {
             reloadLabel={t('reload')}
             isReloading={isFetching}
             filters={
-              <Select
-                size="sm"
-                aria-label={t('renewals.columns.status')}
-                value={status ?? ''}
-                placeholder={t('renewals.allStatuses')}
-                options={RENEWAL_STATUSES.map((candidate) => ({
-                  value: candidate,
-                  label: t(`renewals.statuses.${candidate}`),
-                }))}
-                onChange={(event) => {
-                  setParam('status', event.target.value);
-                }}
-              />
+              <>
+                <Select
+                  size="sm"
+                  aria-label={t('renewals.columns.kind')}
+                  value={kind ?? ''}
+                  placeholder={t('renewals.allKinds')}
+                  options={RENEWAL_KINDS.map((candidate) => ({
+                    value: candidate,
+                    label: t(`renewals.kinds.${candidate}`),
+                  }))}
+                  onChange={(event) => {
+                    setParam('kind', event.target.value);
+                  }}
+                />
+                <Select
+                  size="sm"
+                  aria-label={t('renewals.columns.status')}
+                  value={status ?? ''}
+                  placeholder={t('renewals.allStatuses')}
+                  options={RENEWAL_STATUSES.map((candidate) => ({
+                    value: candidate,
+                    label: t(`renewals.statuses.${candidate}`),
+                  }))}
+                  onChange={(event) => {
+                    setParam('status', event.target.value);
+                  }}
+                />
+              </>
             }
           />
         }

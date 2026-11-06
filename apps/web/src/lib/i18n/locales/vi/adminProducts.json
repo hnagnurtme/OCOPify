@@ -5,6 +5,7 @@
   "tableCaption": "Danh sách sản phẩm chờ kiểm duyệt của toàn sàn",
   "tabs": {
     "pending": "Chờ duyệt",
+    "images": "Ảnh chờ duyệt",
     "draft": "Bản nháp",
     "published": "Đang bán",
     "archived": "Lưu kho",
@@ -164,5 +165,40 @@
     "noteLabel": "Ghi chú bổ sung cho HTX (tùy chọn)",
     "notePlaceholder": "Nhập chi tiết hướng dẫn sửa đổi thông tin để HTX cập nhật lại sản phẩm đúng yêu cầu...",
     "confirm": "Xác nhận Từ chối"
+  },
+  "images": {
+    "status": {
+      "PENDING": "Chờ duyệt",
+      "VERIFIED": "Đã duyệt",
+      "PUBLISHED": "Đã duyệt",
+      "REJECTED": "Bị từ chối",
+      "unknown": "Không xác định"
+    },
+    "approve": "Duyệt ảnh",
+    "reject": "Từ chối ảnh",
+    "approveAria": "Duyệt ảnh của {{name}}",
+    "rejectAria": "Từ chối ảnh của {{name}}",
+    "confirmRejectTitle": "Từ chối ảnh này?",
+    "confirmRejectMessage": "Ảnh của {{name}} sẽ bị xoá khỏi kho lưu trữ. Gian hàng vẫn thấy nhãn \"Bị từ chối\" và tự gỡ ảnh khỏi album. Lý do không được lưu.",
+    "toast": {
+      "approved": "Đã duyệt ảnh.",
+      "rejected": "Đã từ chối ảnh."
+    },
+    "loading": "Đang tải ảnh chờ duyệt",
+    "listLabel": "Ảnh sản phẩm chờ duyệt",
+    "hint": "Mới nhất trước. Duyệt hoặc từ chối từng ảnh; ảnh đã xử lý rời khỏi hàng chờ.",
+    "pageSummary": "{{total}} ảnh chờ duyệt",
+    "noPreview": "Không xem được ảnh",
+    "empty": {
+      "title": "Không có ảnh nào chờ duyệt",
+      "description": "Ảnh gian hàng tải lên sẽ xuất hiện ở đây."
+    },
+    "error": {
+      "title": "Không tải được hàng chờ ảnh",
+      "description": "Kiểm tra kết nối rồi thử lại."
+    },
+    "sectionTitle": "Kiểm duyệt ảnh sản phẩm",
+    "sectionEmpty": "Sản phẩm này chưa có ảnh.",
+    "imageLabel": "ảnh {{index}} của {{name}}"
   }
 }

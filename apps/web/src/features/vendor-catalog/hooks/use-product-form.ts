@@ -10,6 +10,8 @@ import {
   useUpdateVariant,
 } from '@/features/vendor-catalog/api/use-product-mutations';
 import { useVendorProductDetail } from '@/features/vendor-catalog/api/use-vendor-products';
+import type { MediaQueue } from '@/features/vendor-catalog/hooks/use-media-queue';
+import { certificationDraftIssue, type MediaFailure } from '@/features/vendor-catalog/media-queue';
 import { toProductStatus } from '@/features/vendor-catalog/types';
 import type {
   CreateVariantBody,
@@ -90,6 +92,11 @@ export interface ProductFormController {
   isSaving: boolean;
   isSubmittingForReview: boolean;
   hasSaveError: boolean;
+  /**
+   * The platform refused to take the product for review because it still sits
+   * in the temporary category (Q68); the page says so in plain words.
+   */
+  hasCategoryRequiredError: boolean;
   /** Which button was pressed; read by `submit` after the browser validates. */
   setIntent: (intent: 'save' | 'submit') => void;
   submit: (event: BaseSyntheticEvent) => void;
@@ -101,6 +108,22 @@ export interface UseProductFormOptions {
   /** `admin` reads through the platform's endpoint; the form is read-only there. */
   scope?: 'vendor' | 'admin';
   onSaved: (message: string) => void;
+  /**
+   * The photos and the certificate held back on the create page (DR-0055 §2).
+   * Absent where there is nothing to hold, i.e. every page but the create one.
+   */
+  queue?: MediaQueue | undefined;
+  /**
+   * The product was created but some of its files did not go up. The page
+   * opens the edit form of that product and lists them (DR-0055 §2).
+   */
+  onCreatedWithIssues?: ((productId: string, failures: MediaFailure[]) => void) | undefined;
+  /**
+   * The ids the category select offers. A product in the temporary category is
+   * hidden from the shop by RLS, so its `categoryId` is not among them and the
+   * select must show empty rather than the first option (DR-0055 §1).
+   */
+  categoryIds?: readonly string[] | undefined;
 }
 
 /**
@@ -120,6 +143,9 @@ export function useProductForm({
   productId,
   scope = 'vendor',
   onSaved,
+  queue,
+  onCreatedWithIssues,
+  categoryIds = [],
 }: UseProductFormOptions): ProductFormController {
   const { t } = useTranslation('vendorCatalog');
   const isEditing = productId !== undefined;
@@ -155,7 +181,12 @@ export function useProductForm({
         : {
             name: product.name,
             slug: product.slug,
-            categoryId: product.categoryId,
+            // Judged only once the list has arrived: before that every product
+            // would look uncategorised and the field would flicker blank.
+            categoryId:
+              categoryIds.length === 0 || categoryIds.includes(product.categoryId)
+                ? product.categoryId
+                : '',
             originProvinceId: product.originProvinceId,
             summary: product.summary ?? '',
             description: product.description ?? '',
@@ -174,13 +205,18 @@ export function useProductForm({
   });
 
   const isSaving =
+    (queue?.isSending ?? false) ||
     createProduct.isPending ||
     updateProduct.isPending ||
     createVariant.isPending ||
     updateVariant.isPending;
 
   const saveError =
-    createProduct.error ?? updateProduct.error ?? createVariant.error ?? updateVariant.error;
+    createProduct.error ??
+    updateProduct.error ??
+    createVariant.error ??
+    updateVariant.error ??
+    submitForReview.error;
 
   /** The seven packaging columns, as the DTO wants them. */
   function packagingOf(values: ProductFormValues) {
@@ -251,6 +287,13 @@ export function useProductForm({
       return;
     }
 
+    // A half-filled certificate is stopped before anything is created: sending
+    // it later would 422 with a product already saved.
+    if (queue !== undefined && certificationDraftIssue(queue.certification, true) !== null) {
+      queue.setCertificationGap(true);
+      return;
+    }
+
     const created = await createProduct.mutateAsync({
       name: values.name.trim(),
       slug: values.slug.trim(),
@@ -273,6 +316,12 @@ export function useProductForm({
     };
     await createVariant.mutateAsync({ productId: created.id, body: variant });
 
+    const failures = queue === undefined ? [] : await queue.send(created.id);
+    if (failures.length > 0 && onCreatedWithIssues !== undefined) {
+      onCreatedWithIssues(created.id, failures);
+      return;
+    }
+
     onSaved(t('toast.created'));
   }
 
@@ -286,11 +335,17 @@ export function useProductForm({
     isSaving,
     isSubmittingForReview: submitForReview.isPending,
     hasSaveError: saveError !== null,
+    hasCategoryRequiredError: submitForReview.error?.status === 422,
     setIntent: (intent) => {
       intentRef.current = intent;
     },
     submit: (event) => {
-      void form.handleSubmit(onSubmit)(event);
+      // `handleSubmit` re-throws what `onSubmit` throws. Every such failure is
+      // already on screen through a mutation's error state, so the rejection
+      // has nowhere further to go.
+      form
+        .handleSubmit(onSubmit)(event)
+        .catch(() => undefined);
     },
   };
 }

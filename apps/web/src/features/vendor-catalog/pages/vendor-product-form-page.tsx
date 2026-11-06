@@ -2,7 +2,7 @@ import { subject } from '@casl/ability';
 import { ArrowLeft, Check, Circle, Eye, Lightbulb, Pencil, Save, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import {
   useCategoryOptions,
@@ -18,7 +18,9 @@ import {
   RejectionAlert,
   isShownRejection,
 } from '@/features/vendor-catalog/components/rejection-alert';
+import { useMediaQueue } from '@/features/vendor-catalog/hooks/use-media-queue';
 import { useProductForm } from '@/features/vendor-catalog/hooks/use-product-form';
+import { certificationDraftState, type MediaFailure } from '@/features/vendor-catalog/media-queue';
 import {
   Alert,
   Badge,
@@ -36,6 +38,32 @@ import {
 } from '@/shared/ui';
 
 const PERCENT = 100;
+
+/**
+ * What the create page hands to the edit page it redirects to when some files
+ * did not go up: the names, so the shop knows what to pick again (DR-0055 §2).
+ */
+interface UploadIssuesState {
+  uploadIssues: MediaFailure[];
+}
+
+function isMediaFailure(value: unknown): value is MediaFailure {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'kind' in value &&
+    'name' in value &&
+    (value.kind === 'image' || value.kind === 'certification') &&
+    typeof value.name === 'string'
+  );
+}
+
+/** Narrowed by a check, not a cast: `location.state` is `any` to the router. */
+function readUploadIssues(state: unknown): MediaFailure[] {
+  if (typeof state !== 'object' || state === null || !('uploadIssues' in state)) return [];
+  const issues: unknown = state.uploadIssues;
+  return Array.isArray(issues) ? issues.filter(isMediaFailure) : [];
+}
 
 export interface VendorProductFormPageProps {
   /**
@@ -72,14 +100,24 @@ export function VendorProductFormPage({
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { productId } = useParams<{ productId: string }>();
+  const location = useLocation();
   const [isWithdrawOpen, setWithdrawOpen] = useState(false);
 
   const categories = useCategoryOptions();
   const provinces = useProvinceOptions();
+  const queue = useMediaQueue();
+  const uploadIssues = readUploadIssues(location.state);
 
   const controller = useProductForm({
     productId,
     scope: audience,
+    queue,
+    categoryIds: categories.options.map((option) => option.value),
+    onCreatedWithIssues: (createdId, failures) => {
+      const state: UploadIssuesState = { uploadIssues: failures };
+      showToast({ type: 'info', message: t('toast.createdWithIssues') });
+      void navigate(`/vendor/products/${createdId}/edit`, { state });
+    },
     onSaved: (message) => {
       showToast({ type: 'success', message });
       void navigate(backTo);
@@ -103,6 +141,7 @@ export function VendorProductFormPage({
     categories: categories.options,
     provinces: provinces.options,
     product,
+    queue,
   });
 
   /* The checklist reads what is in the inputs right now, not what was last
@@ -128,14 +167,15 @@ export function VendorProductFormPage({
     {
       id: 'cover',
       label: t('formPage.checklist.cover'),
-      isDone: (product?.images.length ?? 0) > 0,
+      isDone: (product?.images.length ?? 0) > 0 || queue.images.length > 0,
     },
     {
       id: 'certification',
       label: t('formPage.checklist.certification'),
       isDone:
-        currentCertification !== undefined &&
-        certificationExpiry(currentCertification.expiresAt).state !== 'EXPIRED',
+        (currentCertification !== undefined &&
+          certificationExpiry(currentCertification.expiresAt).state !== 'EXPIRED') ||
+        (product === undefined && certificationDraftState(queue.certification) === 'complete'),
     },
     {
       id: 'price',
@@ -222,6 +262,16 @@ export function VendorProductFormPage({
         <RejectionAlert rejection={product.rejection} />
       ) : null}
 
+      {/* The read-only footer submits from here, not through the form hook. A
+          422 means the product is still in the temporary category (Q68). */}
+      {submitForReview.error === null ? null : (
+        <Alert tone="danger">
+          {submitForReview.error.status === 422
+            ? t('error.categoryRequired')
+            : t('error.saveFailed')}
+        </Alert>
+      )}
+
       {/* The asterisk notice belongs to a form being filled in; in read mode
           there is nothing to fill in and the line would be instructions for a
           screen the shop is not on. */}
@@ -234,8 +284,24 @@ export function VendorProductFormPage({
               §B3 forbids, and the ratio holds the same shape. */}
           <div className="grid gap-5 xl:grid-cols-3">
             <Stack gap="loose" className="xl:col-span-2">
+              {uploadIssues.length === 0 ? null : (
+                <Alert tone="warning" title={t('error.uploadIssuesTitle')}>
+                  <ul className="list-disc pl-4">
+                    {uploadIssues.map((issue) => (
+                      <li key={`${issue.kind}-${issue.name}`}>
+                        {t(`error.uploadIssue.${issue.kind}`, { name: issue.name })}
+                      </li>
+                    ))}
+                  </ul>
+                </Alert>
+              )}
+
               {controller.hasSaveError ? (
-                <Alert tone="danger">{t('error.saveFailed')}</Alert>
+                <Alert tone="danger">
+                  {controller.hasCategoryRequiredError
+                    ? t('error.categoryRequired')
+                    : t('error.saveFailed')}
+                </Alert>
               ) : null}
 
               {sections.map((section) => (

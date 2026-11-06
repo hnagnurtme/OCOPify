@@ -108,7 +108,13 @@
     "title": "The product list could not be loaded",
     "description": "Check the connection and try again. Unsaved stock edits are still on screen.",
     "detailTitle": "The product details could not be loaded",
-    "saveFailed": "The changes could not be saved. Check the marked fields and try again."
+    "saveFailed": "The changes could not be saved. Check the marked fields and try again.",
+    "categoryRequired": "Choose a category for the product before submitting it for review.",
+    "uploadIssuesTitle": "The product was created, but some files did not upload",
+    "uploadIssue": {
+      "image": "Photo {{name}} did not upload. Add it again under Product photos.",
+      "certification": "The certificate with file {{name}} was not sent. Declare it again under Certificates."
+    }
   },
   "certification": {
     "expiringTitle": "Certificate {{number}} expires in {{days}} days",
@@ -125,18 +131,39 @@
     "status": {
       "PENDING": "Awaiting verification",
       "VERIFIED": "Verified",
-      "REVOKED": "Revoked"
+      "REVOKED": "Revoked",
+      "NEED_INFO": "More information needed"
     },
     "listTitle": "Linked OCOP certificates",
     "listEmpty": "This product has no linked certificate.",
-    "readOnly": "Declaring a new certificate is not open to shops yet, because the filing must carry a decision document the platform has verified. Ask the platform team to add one.",
     "number": "Certificate number",
     "authority": "Issuing authority",
     "validity": "Valid until",
     "documentOpen": "Open the certificate",
     "documentFile": "Certificate file",
     "documentMissing": "No scan yet",
-    "documentAlt": "Scan of decision {{number}}"
+    "documentAlt": "Scan of decision {{number}}",
+    "starRating": "OCOP star rating",
+    "fileLabel": "Decision file",
+    "fileChoose": "Choose file",
+    "fileReplace": "Change file",
+    "fileHint": "JPG, PNG, WebP or PDF, up to 10 MB. The platform checks this file when it verifies the certificate.",
+    "declareHint": "Declare the product’s OCOP certificate with its decision file. Customers see the product only after the platform verifies it.",
+    "queuedHint": "Declare the certificate now or later. It is sent after you save the product and waits for the platform to verify it.",
+    "declareAction": "Send certificate for verification",
+    "hasCurrent": "This product already has a current certificate. Renew it from the Certificates screen as it nears expiry.",
+    "renewAction": "Go to Certificates",
+    "awaitingReview": "The certificate has been sent and is waiting for the platform to verify it. It may ask for more information.",
+    "toast": {
+      "declared": "Certificate sent, waiting for the platform to verify it"
+    },
+    "errors": {
+      "incomplete": "Fill in the decision number, issuing authority, both dates and choose the decision file, or leave the whole block empty.",
+      "dateOrder": "The expiry date must be after the issue date.",
+      "fileTooLarge": "The file is larger than 10 MB.",
+      "fileWrongType": "The file is not a supported format. Choose a JPG, PNG, WebP or PDF.",
+      "declareFailed": "Could not send the certificate. Check your connection and try again."
+    }
   },
   "panel": {
     "title": "Product details",
@@ -165,7 +192,6 @@
     "variantShelfLife": "{{days}} days from production",
     "imagesTitle": "Product images",
     "imagesEmpty": "This product has no images yet.",
-    "imagesReadOnly": "Uploading images is not open to shops yet, because the media library only accepts files created by the platform team. Send the images to them to have them added.",
     "submitOnlyDraft": "Only a hidden product can be submitted for review.",
     "withdrawOnlyPublished": "Only a product on sale can be taken off sale.",
     "withdrawTitle": "Take this product off sale?",
@@ -242,12 +268,12 @@
     "sectionImagesHint": "The first photo is the cover, shown in lists and on the product page.",
     "imagesEmpty": "This product has no photos yet.",
     "imagesCover": "Cover",
-    "imagesReadOnly": "Uploading product photos is not open on the shop surface yet. Send the photos to the platform team to add them to the album.",
     "ocopRating": "OCOP rating",
     "certIssuedAt": "Issued",
     "certExpiresAt": "Expires",
     "descriptionPlaceholder": "Tell the product's story, its ingredients and how to use it.",
-    "descriptionCount": "{{count}}/{{max}} characters"
+    "descriptionCount": "{{count}}/{{max}} characters",
+    "categoryUnassignedHint": "This product is in a temporary category. Pick a real category before submitting for review."
   },
   "toast": {
     "stockSaved": "Saved {{count}} stock changes",
@@ -256,7 +282,8 @@
     "created": "The product draft was created",
     "updated": "The changes were saved",
     "submitted": "Product submitted for review",
-    "withdrawn": "The product was taken off sale"
+    "withdrawn": "The product was taken off sale",
+    "createdWithIssues": "The product was created but some files did not upload"
   },
   "batch": {
     "select": "Select",
@@ -317,5 +344,28 @@
     "listTitle_one": "{{count}} product was rejected by the platform",
     "listTitle_other": "{{count}} products were rejected by the platform",
     "listHint": "Open a product to read the full reasons and note, edit it, then send it for review again."
+  },
+  "images": {
+    "status": {
+      "PENDING": "Awaiting review",
+      "VERIFIED": "Approved",
+      "PUBLISHED": "Approved",
+      "REJECTED": "Rejected",
+      "QUEUED": "Not uploaded yet"
+    },
+    "makeCover": "Make photo {{position}} the cover",
+    "remove": "Remove photo {{position}}",
+    "uploading": "Uploading photo",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "add": "Add photos",
+    "hint": "JPG, PNG or WebP, up to 10 MB each. New photos wait for the platform to review them before customers see them.",
+    "full": "The album holds {{max}} photos. Remove one to add another.",
+    "queuedNote": "Photos are uploaded after you save the product.",
+    "errors": {
+      "uploadFailed": "Could not upload {{name}}. Check your connection and try again.",
+      "tooLarge": "{{name}} is larger than 10 MB.",
+      "wrongType": "{{name}} is not a supported format. Choose a JPG, PNG or WebP file."
+    }
   }
 }

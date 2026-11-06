@@ -332,13 +332,13 @@
   },
   "renewals": {
     "title": "Thẩm định gia hạn chứng nhận OCOP",
-    "subtitle": "Hồ sơ gia hạn đang chờ, chứng nhận sắp hết hạn trước.",
+    "subtitle": "Hồ sơ khai mới và gia hạn đang chờ, chứng nhận sắp hết hạn trước.",
     "openLink": "Thẩm định gia hạn",
     "back": "Danh sách gia hạn",
     "allStatuses": "Mọi trạng thái",
     "empty": "Không có hồ sơ gia hạn nào đang chờ",
     "loadFailed": "Không tải được hồ sơ gia hạn",
-    "notFound": "Không tìm thấy hồ sơ gia hạn này",
+    "notFound": "Không tìm thấy hồ sơ này; có thể đã được thẩm định",
     "columns": {
       "product": "Sản phẩm",
       "vendor": "Gian hàng",
@@ -346,7 +346,8 @@
       "stars": "Hạng sao",
       "previousExpiresAt": "Chứng nhận cũ hết hạn",
       "status": "Trạng thái",
-      "action": "Thao tác"
+      "action": "Thao tác",
+      "kind": "Loại"
     },
     "statuses": {
       "PENDING": "Đề nghị gia hạn",
@@ -388,7 +389,8 @@
     "milestones": {
       "submitted": "Nộp hồ sơ gia hạn",
       "previousExpires": "Chứng nhận cũ hết hạn",
-      "newEffective": "Hiệu lực mới dự kiến"
+      "newEffective": "Hiệu lực mới dự kiến",
+      "submittedNew": "Nộp hồ sơ khai mới"
     },
     "affectedTitle": "Sản phẩm bị ảnh hưởng",
     "affectedHint_one": "{{count}} sản phẩm · cùng chứng nhận OCOP {{stars}} sao",
@@ -410,7 +412,21 @@
     "toasts": {
       "approved": "Đã phê duyệt gia hạn chứng nhận",
       "needInfo": "Đã gửi yêu cầu bổ sung cho gian hàng",
-      "rejected": "Đã từ chối hồ sơ gia hạn"
-    }
+      "rejected": "Đã từ chối hồ sơ gia hạn",
+      "approvedNew": "Đã phê duyệt chứng nhận"
+    },
+    "allKinds": "Mọi loại",
+    "kinds": {
+      "NEW": "Khai mới",
+      "RENEWAL": "Gia hạn"
+    },
+    "noPreviousShort": "Không có",
+    "noPrevious": "Khai mới, chưa có chứng nhận cũ",
+    "newStatusPending": "Chờ thẩm định",
+    "newAlertTitle": "Khai mới chứng nhận OCOP",
+    "newAlertBody": "Sản phẩm chưa có chứng nhận hiện hành, nên không có chứng nhận cũ để đối chiếu. Kiểm tra số chứng nhận, hạng sao và tài liệu trước khi phê duyệt.",
+    "newDataTitle": "Dữ liệu chứng nhận khai mới",
+    "newData": "Chứng nhận khai mới",
+    "approveNew": "Phê duyệt chứng nhận"
   }
 }

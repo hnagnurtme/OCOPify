@@ -30,8 +30,21 @@ export interface VariantPackaging {
 
 export type AdminProductVariant = Omit<RawVariant, keyof VariantPackaging> & VariantPackaging;
 
-export interface AdminProductImage extends Omit<RawImage, 'altText' | 'image'> {
+/**
+ * Moderation state of a product image (DR-0055). `VERIFIED` is a certificate
+ * word that the shared enum also carries; for an image it reads like `PUBLISHED`.
+ */
+export const PRODUCT_IMAGE_STATUSES = ['PENDING', 'VERIFIED', 'PUBLISHED', 'REJECTED'] as const;
+export type ProductImageStatus = (typeof PRODUCT_IMAGE_STATUSES)[number];
+
+/** Narrows the contract's `... | unknown` status once; unknown stays `null`. */
+export function toProductImageStatus(value: unknown): ProductImageStatus | null {
+  return PRODUCT_IMAGE_STATUSES.find((candidate) => candidate === value) ?? null;
+}
+
+export interface AdminProductImage extends Omit<RawImage, 'altText' | 'image' | 'status'> {
   altText: string | null;
+  status: ProductImageStatus | null;
   image: { url: string; altText: string } | null;
 }
 
@@ -168,4 +181,24 @@ export const PRODUCT_REJECTION_REASONS = [
 
 export function isProductRejectionReason(value: string): value is ProductRejectionReason {
   return PRODUCT_REJECTION_REASONS.some((candidate) => candidate === value);
+}
+
+type RawImageReview =
+  components['schemas']['AdminProductImageReviewPageResponseDto']['data'][number];
+type RawImageReviewMeta = components['schemas']['AdminProductImageReviewPageResponseDto']['meta'];
+
+/** One row of the image queue: the picture plus the product and shop it belongs to. */
+export interface AdminProductImageReview extends Omit<
+  RawImageReview,
+  'vendorName' | 'altText' | 'image' | 'status'
+> {
+  vendorName: string | null;
+  altText: string | null;
+  status: ProductImageStatus | null;
+  image: { url: string; altText: string } | null;
+}
+
+export interface AdminProductImageReviewList {
+  items: AdminProductImageReview[];
+  meta: RawImageReviewMeta;
 }
