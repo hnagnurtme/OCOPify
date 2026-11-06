@@ -62,5 +62,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0041](0041-be-mat-quan-tri-san-bay-trang.md) | Bề mặt quản trị sàn bảy trang; năm mục Figma đứng đầu nhóm admin, "Quản lý danh mục" là `/admin/products` | `ui-foundation` | Đã chốt | 2026-11-01 |
 | [DR-0042](0042-ban-do-nhan-figma-be-mat-quan-tri-san.md) | Bảy trang quản trị sàn dựng theo bản đồ nhãn Figma; thiếu `StatTile`, `SeriesChart`, `CheckboxGroup`, biến thể `Alert`/`ProgressBar` (+ hai primitive pha 4); 44 lệch Figma chuyển về Q32–Q42 | `ui-foundation` | Đã chốt | 2026-11-01 |
 | [DR-0043](0043-vai-tro-nhan-su-san-theo-ban.md) | Nhân sự sàn giữ role `PLATFORM_ADMIN` và cột `users.platform_desk` chọn bàn (Kiểm duyệt, Kế toán, Phân xử); `NULL` là quản trị tổng giữ `manage all` | `contract` | Đã chốt | 2026-11-06 |
+| [DR-0045](0045-ban-ke-toan-san-tong-quan-ky-quy-boi-hoan.md) | Bàn Kế toán Sàn đọc bốn endpoint chỉ đọc dưới `finance/*` (`FinanceDesk`); số dư ký quỹ từ `sub_orders`, dòng tiền và doanh thu dịch vụ từ sổ cái; phần cần cột Pha 3 để EmptyState | `finance` | Đã chốt | 2026-11-06 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
