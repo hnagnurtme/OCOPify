@@ -35,7 +35,7 @@
 2. **Mang desk theo phiên:** `UserContext` và `SessionContext` thêm `platformDesk`. `AuthorizationContextService.resolveUserContext` đọc cột này từ DB mỗi request, chỉ khi role là `PLATFORM_ADMIN`. Access token không mang desk, nên đổi desk có hiệu lực ngay từ request kế tiếp (Q55).
 3. **`defineAbilityFor` rẽ nhánh** trong khối `PLATFORM_ADMIN`. Thêm ba subject CASL mới: `ComplianceDesk`, `FinanceDesk`, `DisputeDesk`. Không vendor hay customer nào giữ ba subject này, nên kiểm ở mức type vẫn an toàn cho nav và controller.
    - `platformDesk` không có: `manage all`, giữ nguyên như hiện nay.
-   - `COMPLIANCE`: `manage ComplianceDesk`, `manage VendorApplication`, `read Vendor`, `read Product`.
+   - `COMPLIANCE`: `manage ComplianceDesk`, `read Vendor`, `read Product`. Không giữ `VendorApplication`: subject đó là của người nộp hồ sơ (wizard `/vendor/apply`); review đi qua `ComplianceDesk`.
    - `FINANCE`: `manage FinanceDesk`, `read Order`, `read Vendor`, `read Payout`.
    - `DISPUTE`: `manage DisputeDesk`, `read Order`, `read Vendor`.
    - Nhân sự một bàn **không** có quyền customer mặc định: không mua hàng, không nộp hồ sơ gian hàng.
@@ -47,7 +47,7 @@
    - `logistics/refunds/:id/resolve` → `DisputeDesk`.
    - Các endpoint còn lại của `plan/09` (promotions, storefront, reviews, operations, dashboard) giữ `manage all`.
 7. **Route:** mỗi vai trò một tiền tố: `/compliance/*`, `/finance/*`, `/disputes/*`. Mỗi tiền tố có nhóm sidebar riêng (`group: 'compliance' | 'finance' | 'dispute'`). Đăng nhập xong mỗi vai trò về trang tổng quan của mình. Route cũ `/admin/vendor-applications*` chuyển hướng sang `/compliance/applications*`.
-8. **Quản trị tổng thấy gì:** nhóm `admin` và ba nhóm bàn, các nhóm bàn thu gọn mặc định. Nhân sự một bàn chỉ thấy nhóm của mình, không thấy nhóm `admin`.
+8. **Quản trị tổng thấy gì:** nhóm `admin` và ba nhóm bàn. Sidebar hiện chưa có nhóm thu gọn được, nên ở bước 0e cả bốn nhóm cùng mở; thêm thu gọn khi dựng primitive cho nó (cần DR theo rule 12). Nhân sự một bàn chỉ thấy nhóm của mình, không thấy nhóm `admin`.
 9. **Khối user ở sidebar** hiện nhãn theo `platformDesk`: "Ban Kiểm duyệt", "Kế toán Sàn", "Cán bộ Phân xử", "Quản trị viên Sàn". Nhãn lấy từ locale `nav.json`, không lấy từ DB.
 10. **Tạo tài khoản nhân sự:** seed ba tài khoản `PLATFORM_ADMIN`, mỗi tài khoản một `platform_desk`. Màn quản lý nhân sự nằm ở `/admin/users` (`plan/04`), ngoài đợt này.
 
@@ -127,6 +127,16 @@ Ghi chú chung: `support_tickets.order_ref` là text tự do, không có FK tớ
 | **Gate cuối**                                                             | `pnpm typecheck`, `pnpm lint`, `pnpm lint:ui` (không file mới nào vi phạm), `pnpm test`, `pnpm test:integration` cho các module đụng tới. Không E2E                                                                                                                                                                                                                                                                                     |                                    |          |
 
 Pha 1 của ba vai trò chạy song song được. Pha 3 tuần tự trong lane `contract` vì cùng sửa `drizzle/meta`.
+
+### 3.1. Tiến độ
+
+| Bước | Trạng thái                                                                                                                                                                                                                                                                                       |
+| :--- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0b   | Xong: DR-0043                                                                                                                                                                                                                                                                                    |
+| 0c   | Xong: migration `0037_users_platform_desk`, ability, session context, seed                                                                                                                                                                                                                       |
+| 0d   | Xong: controller kiểm duyệt, đối soát/chi trả, phân xử chuyển sang subject bàn                                                                                                                                                                                                                   |
+| 0e   | Xong: ba nhóm nav, route `/compliance`, `/finance`, `/disputes` (stub trừ hàng đợi hồ sơ), nhãn bàn ở sidebar, đăng nhập về bàn, `/admin/vendor-applications*` chuyển hướng sang `/compliance/applications*`. Chưa làm: ba namespace locale riêng (tạo khi lane bàn bắt đầu Pha 1), nhóm thu gọn |
+| 0a   | Chưa làm: designer đọc node, DR-0044                                                                                                                                                                                                                                                             |
 
 ## 4. Lane và quyền sở hữu file
 

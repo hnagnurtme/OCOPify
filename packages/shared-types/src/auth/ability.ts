@@ -78,7 +78,6 @@ export function defineAbilityFor(user: UserContext): AppAbility {
         break;
       case 'COMPLIANCE':
         can('manage', 'ComplianceDesk');
-        can('manage', 'VendorApplication');
         can('read', 'Vendor');
         can('read', 'Product');
         break;

@@ -134,7 +134,7 @@ export function ApplicationsListPage() {
       header: t('columns.legalName'),
       width: 'fill',
       cell: (row) => (
-        <Link className="text-primary hover:underline" to={`/admin/vendor-applications/${row.id}`}>
+        <Link className="text-primary hover:underline" to={`/compliance/applications/${row.id}`}>
           {row.legalName}
         </Link>
       ),
@@ -181,7 +181,7 @@ export function ApplicationsListPage() {
       cell: (row) => (
         <Link
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          to={`/admin/vendor-applications/${row.id}`}
+          to={`/compliance/applications/${row.id}`}
         >
           {t(`actionLabels.${actionKeyFor(row.status)}`)}
         </Link>

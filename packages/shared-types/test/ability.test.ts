@@ -189,9 +189,10 @@ describe('Platform desks (DR-0043)', () => {
     expect(ability.can('update', 'Product')).toBe(false);
   });
 
-  it('D4: compliance manages applications; finance and dispute only read orders', () => {
+  it('D4: compliance reviews through its desk, not as an applicant; finance and dispute only read orders', () => {
     const compliance = defineAbilityFor(deskUser('COMPLIANCE'));
-    expect(compliance.can('update', 'VendorApplication')).toBe(true);
+    // Not `VendorApplication`: that subject is the applicant's own wizard.
+    expect(compliance.can('create', 'VendorApplication')).toBe(false);
     expect(compliance.can('read', 'Order')).toBe(false);
 
     const finance = defineAbilityFor(deskUser('FINANCE'));

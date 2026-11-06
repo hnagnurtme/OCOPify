@@ -5,7 +5,10 @@
   "closeSidebar": "Đóng menu",
   "groups": {
     "vendor": "Gian hàng",
-    "admin": "Quản trị sàn"
+    "admin": "Quản trị sàn",
+    "compliance": "Kiểm duyệt",
+    "finance": "Kế toán",
+    "dispute": "Phân xử"
   },
   "vendorApply": "Đăng ký gian hàng",
   "vendorApplyStatus": "Trạng thái hồ sơ",
@@ -24,10 +27,20 @@
   "adminPromotions": "Quản lý ưu đãi",
   "adminStorefront": "Quản lý hiển thị",
   "adminReviews": "Kiểm duyệt đánh giá",
-  "adminApplications": "Xét duyệt hồ sơ",
   "adminVendors": "Gian hàng",
   "adminUsers": "Người dùng",
   "adminCertifications": "Thẩm định chứng nhận",
+  "complianceOverview": "Tổng quan",
+  "complianceApplications": "Xét duyệt gian hàng",
+  "complianceCertifications": "Quản lý chứng nhận",
+  "financeOverview": "Tổng quan",
+  "financeEscrow": "Quản lý Ký quỹ",
+  "financePayouts": "Đối soát & Chi trả",
+  "financeRefunds": "Xử lý bồi hoàn",
+  "financeTax": "Kê khai thuế",
+  "disputeOverview": "Tổng quan",
+  "disputeCases": "Giải quyết tranh chấp",
+  "disputeReturns": "Thẩm định chuyển hoàn",
   "userMenu": {
     "label": "Tài khoản",
     "logout": "Đăng xuất"
@@ -43,6 +56,11 @@
       "OWNER": "Chủ gian hàng",
       "ADMIN": "Quản lý gian hàng",
       "STAFF": "Nhân viên gian hàng"
+    },
+    "desks": {
+      "COMPLIANCE": "Ban Kiểm duyệt",
+      "FINANCE": "Kế toán Sàn",
+      "DISPUTE": "Cán bộ Phân xử"
     }
   },
   "theme": {

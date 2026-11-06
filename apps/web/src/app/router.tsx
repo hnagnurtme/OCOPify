@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
@@ -330,8 +330,13 @@ export function AppRouter() {
             }
           >
             <Route path="/vendor" element={<VendorDashboardPage />} />
-            <Route path="/admin/vendor-applications" element={<ApplicationsListPage />} />
-            <Route path="/admin/vendor-applications/:id" element={<ApplicationDetailPage />} />
+            {/* The review queue moved to the compliance desk (plan/10, DR-0043).
+                The old paths stay as redirects: emails and bookmarks carry them. */}
+            <Route
+              path="/admin/vendor-applications"
+              element={<Navigate to="/compliance/applications" replace />}
+            />
+            <Route path="/admin/vendor-applications/:id" element={<LegacyApplicationRedirect />} />
 
             {/*
               Registered now, built later. These three rows are in the sidebar
@@ -384,6 +389,22 @@ export function AppRouter() {
             <Route path="/admin/reviews" element={<AdminReviewsPage />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
+
+            {/* Wave seven: one surface per platform desk (plan/10, DR-0043).
+                Registered with their sidebar rows; each desk lane swaps the
+                stub for its page. */}
+            <Route path="/compliance" element={<UnderConstruction />} />
+            <Route path="/compliance/applications" element={<ApplicationsListPage />} />
+            <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
+            <Route path="/compliance/certifications" element={<UnderConstruction />} />
+            <Route path="/finance" element={<UnderConstruction />} />
+            <Route path="/finance/escrow" element={<UnderConstruction />} />
+            <Route path="/finance/payouts" element={<UnderConstruction />} />
+            <Route path="/finance/refunds" element={<UnderConstruction />} />
+            <Route path="/finance/tax" element={<UnderConstruction />} />
+            <Route path="/disputes" element={<UnderConstruction />} />
+            <Route path="/disputes/cases" element={<UnderConstruction />} />
+            <Route path="/disputes/returns" element={<UnderConstruction />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -391,4 +412,10 @@ export function AppRouter() {
       </Suspense>
     </ErrorBoundary>
   );
+}
+
+/** Keeps an old `/admin/vendor-applications/:id` link working after the move. */
+function LegacyApplicationRedirect() {
+  const { id = '' } = useParams();
+  return <Navigate to={`/compliance/applications/${id}`} replace />;
 }

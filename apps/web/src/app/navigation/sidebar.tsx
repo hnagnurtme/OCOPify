@@ -17,7 +17,7 @@ interface SidebarProps {
   onNavigate?: (() => void) | undefined;
 }
 
-const GROUP_ORDER = ['vendor', 'admin'] as const;
+const GROUP_ORDER = ['vendor', 'admin', 'compliance', 'finance', 'dispute'] as const;
 
 /**
  * The signed-in navigation.

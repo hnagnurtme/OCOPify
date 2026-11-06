@@ -5,7 +5,10 @@
   "closeSidebar": "Close menu",
   "groups": {
     "vendor": "Storefront",
-    "admin": "Platform admin"
+    "admin": "Platform admin",
+    "compliance": "Compliance",
+    "finance": "Finance",
+    "dispute": "Disputes"
   },
   "vendorApply": "Register a storefront",
   "vendorApplyStatus": "Application status",
@@ -24,10 +27,20 @@
   "adminPromotions": "Promotions",
   "adminStorefront": "Storefront display",
   "adminReviews": "Review moderation",
-  "adminApplications": "Application review",
   "adminVendors": "Storefronts",
   "adminUsers": "Users",
   "adminCertifications": "Certificate review",
+  "complianceOverview": "Overview",
+  "complianceApplications": "Storefront review",
+  "complianceCertifications": "Certificates",
+  "financeOverview": "Overview",
+  "financeEscrow": "Escrow",
+  "financePayouts": "Reconciliation & payouts",
+  "financeRefunds": "Refunds",
+  "financeTax": "Tax filing",
+  "disputeOverview": "Overview",
+  "disputeCases": "Dispute resolution",
+  "disputeReturns": "Return-to-origin review",
   "userMenu": {
     "label": "Account",
     "logout": "Sign out"
@@ -43,6 +56,11 @@
       "OWNER": "Storefront owner",
       "ADMIN": "Storefront manager",
       "STAFF": "Storefront staff"
+    },
+    "desks": {
+      "COMPLIANCE": "Compliance officer",
+      "FINANCE": "Platform accountant",
+      "DISPUTE": "Dispute officer"
     }
   },
   "theme": {

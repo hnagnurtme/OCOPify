@@ -9,6 +9,11 @@ import {
   MessageSquareHeart,
   MonitorSmartphone,
   Package,
+  PackageX,
+  ReceiptText,
+  Scale,
+  Undo2,
+  Wallet,
   ShieldCheck,
   ShoppingBag,
   Store,
@@ -62,7 +67,7 @@ export interface NavEntry {
    */
   inSidebar: boolean;
   /** Sidebar grouping. Entries with the same group render under one heading. */
-  group?: 'storefront' | 'vendor' | 'admin';
+  group?: 'storefront' | 'vendor' | 'admin' | 'compliance' | 'finance' | 'dispute';
   /*
    * The page acts on one gian hàng, so it needs a session bound to one. An
    * ability cannot say this: `PLATFORM_ADMIN` holds `manage all`, which answers
@@ -268,14 +273,6 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     group: 'admin',
   },
   {
-    path: '/admin/vendor-applications',
-    labelKey: 'adminApplications',
-    icon: ClipboardCheck,
-    can: { action: 'manage', subject: 'VendorApplication' },
-    inSidebar: true,
-    group: 'admin',
-  },
-  {
     path: '/admin/vendors',
     labelKey: 'adminVendors',
     icon: Store,
@@ -300,6 +297,102 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
+  },
+
+  /* ── Bàn nhân sự sàn (DR-0043, plan/10) ───────────────────────────────── */
+  /*
+   * One group per desk, in the order of each Figma sidebar (`181:1395`,
+   * `181:1396`, `181:1397`). Each row asks its desk subject, which only that
+   * desk and the full admin (through `manage all`) hold — never a gian hàng
+   * member, so the type-level check is safe (DR-0018).
+   */
+  {
+    path: '/compliance',
+    labelKey: 'complianceOverview',
+    icon: LayoutDashboard,
+    can: { action: 'manage', subject: 'ComplianceDesk' },
+    inSidebar: true,
+    group: 'compliance',
+  },
+  {
+    path: '/compliance/applications',
+    labelKey: 'complianceApplications',
+    icon: ClipboardCheck,
+    can: { action: 'manage', subject: 'ComplianceDesk' },
+    inSidebar: true,
+    group: 'compliance',
+  },
+  {
+    path: '/compliance/certifications',
+    labelKey: 'complianceCertifications',
+    icon: ShieldCheck,
+    can: { action: 'manage', subject: 'ComplianceDesk' },
+    inSidebar: true,
+    group: 'compliance',
+  },
+  {
+    path: '/finance',
+    labelKey: 'financeOverview',
+    icon: LayoutDashboard,
+    can: { action: 'manage', subject: 'FinanceDesk' },
+    inSidebar: true,
+    group: 'finance',
+  },
+  {
+    path: '/finance/escrow',
+    labelKey: 'financeEscrow',
+    icon: Landmark,
+    can: { action: 'manage', subject: 'FinanceDesk' },
+    inSidebar: true,
+    group: 'finance',
+  },
+  {
+    path: '/finance/payouts',
+    labelKey: 'financePayouts',
+    icon: Wallet,
+    can: { action: 'manage', subject: 'FinanceDesk' },
+    inSidebar: true,
+    group: 'finance',
+  },
+  {
+    path: '/finance/refunds',
+    labelKey: 'financeRefunds',
+    icon: Undo2,
+    can: { action: 'manage', subject: 'FinanceDesk' },
+    inSidebar: true,
+    group: 'finance',
+  },
+  {
+    path: '/finance/tax',
+    labelKey: 'financeTax',
+    icon: ReceiptText,
+    can: { action: 'manage', subject: 'FinanceDesk' },
+    inSidebar: true,
+    group: 'finance',
+  },
+  {
+    path: '/disputes',
+    labelKey: 'disputeOverview',
+    icon: LayoutDashboard,
+    can: { action: 'manage', subject: 'DisputeDesk' },
+    inSidebar: true,
+    group: 'dispute',
+  },
+  {
+    path: '/disputes/cases',
+    labelKey: 'disputeCases',
+    icon: Scale,
+    can: { action: 'manage', subject: 'DisputeDesk' },
+    inSidebar: true,
+    group: 'dispute',
+  },
+  {
+    path: '/disputes/returns',
+    labelKey: 'disputeReturns',
+    icon: PackageX,
+    can: { action: 'manage', subject: 'DisputeDesk' },
+    inSidebar: true,
+    group: 'dispute',
   },
 ];
 

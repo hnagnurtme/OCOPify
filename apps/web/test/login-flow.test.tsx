@@ -1,9 +1,10 @@
+import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/entities/session';
 
-import { makeRefreshResponse, makeUser, problem } from './fixtures/auth';
+import { makeRefreshResponse, makeSessionContext, makeUser, problem } from './fixtures/auth';
 import { renderApp } from './utils/render-app';
 
 describe('Phase 1: Login Flow (L1-L7)', () => {
@@ -321,5 +322,45 @@ describe('Phase 1: Login Flow (L1-L7)', () => {
         expect.anything(),
       );
     });
+  });
+
+  it('L8: desk staff land on their own desk, named in the sidebar (DR-0043)', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const accountant = makeUser({ email: 'finance@example.com', role: 'PLATFORM_ADMIN' });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(problem(401, 'UNAUTHENTICATED')), { status: 401 }),
+    );
+    // A fresh body per call: the shell may fetch more than once after login.
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            makeRefreshResponse({
+              user: accountant,
+              context: makeSessionContext({ platformDesk: 'FINANCE' }),
+            }),
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const { container } = renderApp({ initialRoute: '/login' });
+    await vi.waitFor(() => {
+      expect(container.querySelector('#auth-identity')).toBeInTheDocument();
+    });
+
+    const user = userEvent.setup();
+    await user.type(container.querySelector<HTMLInputElement>('#auth-identity')!, accountant.email);
+    await user.type(container.querySelector<HTMLInputElement>('#auth-password')!, 'password123');
+    await user.click(container.querySelector<HTMLButtonElement>('button[type="submit"]')!);
+
+    // The badge names the desk, and only the finance rows are offered.
+    expect(await screen.findByText('Kế toán Sàn')).toBeInTheDocument();
+    expect(screen.getByText('Quản lý Ký quỹ')).toBeInTheDocument();
+    expect(screen.queryByText('Xét duyệt gian hàng')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kiểm soát vận hành')).not.toBeInTheDocument();
   });
 });

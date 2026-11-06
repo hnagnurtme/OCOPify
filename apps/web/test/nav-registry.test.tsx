@@ -2,8 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
+import { defineAbilityFor, type PlatformDesk } from '@repo/shared-types';
+
 import { UnderConstruction } from '@/app/components/under-construction';
-import { NAV_ENTRIES, guardFor, navEntryFor } from '@/app/navigation/nav';
+import { NAV_ENTRIES, guardFor, navEntryFor, visibleNavEntries } from '@/app/navigation/nav';
 
 /**
  * The registry and the router have to agree on which rows a signed-in person
@@ -37,6 +39,18 @@ const REGISTERED_PATHS = [
   '/admin/vendor-applications',
   '/admin/vendors',
   '/admin/users',
+  '/compliance',
+  '/compliance/applications',
+  '/compliance/applications/:id',
+  '/compliance/certifications',
+  '/finance',
+  '/finance/escrow',
+  '/finance/payouts',
+  '/finance/refunds',
+  '/finance/tax',
+  '/disputes',
+  '/disputes/cases',
+  '/disputes/returns',
 ];
 
 describe('nav registry against the router', () => {
@@ -77,7 +91,6 @@ describe('platform admin group (DR-0041)', () => {
       '/admin/promotions',
       '/admin/storefront',
       '/admin/reviews',
-      '/admin/vendor-applications',
       '/admin/vendors',
       '/admin/users',
       '/admin/vendor-certifications',
@@ -137,5 +150,74 @@ describe('UnderConstruction', () => {
     );
 
     expect(screen.getByText('Giám sát chứng nhận')).toBeInTheDocument();
+  });
+});
+
+describe('platform desks (DR-0043)', () => {
+  const viewer = { hasActiveVendor: false };
+  const groupsFor = (platformDesk?: PlatformDesk): string[] => {
+    const ability = defineAbilityFor({
+      id: 'staff-1',
+      role: 'PLATFORM_ADMIN',
+      ...(platformDesk === undefined ? {} : { platformDesk }),
+    });
+    return [...new Set(visibleNavEntries(ability, viewer).map((entry) => entry.group ?? ''))];
+  };
+
+  it('lists each desk sidebar in its Figma order', () => {
+    const paths = (group: string) =>
+      NAV_ENTRIES.filter((entry) => entry.group === group && entry.inSidebar).map((e) => e.path);
+
+    expect(paths('compliance')).toEqual([
+      '/compliance',
+      '/compliance/applications',
+      '/compliance/certifications',
+    ]);
+    expect(paths('finance')).toEqual([
+      '/finance',
+      '/finance/escrow',
+      '/finance/payouts',
+      '/finance/refunds',
+      '/finance/tax',
+    ]);
+    expect(paths('dispute')).toEqual(['/disputes', '/disputes/cases', '/disputes/returns']);
+  });
+
+  it.each([
+    ['COMPLIANCE', 'compliance'],
+    ['FINANCE', 'finance'],
+    ['DISPUTE', 'dispute'],
+  ] as const)('desk %s sees its own group and nothing else', (desk, group) => {
+    expect(groupsFor(desk)).toEqual([group]);
+  });
+
+  it('the full admin sees the admin group and every desk', () => {
+    expect(groupsFor()).toEqual(['admin', 'compliance', 'finance', 'dispute']);
+  });
+
+  it('a gian hàng owner sees no desk', () => {
+    const owner = defineAbilityFor({
+      id: 'owner-1',
+      role: 'VENDOR_ADMIN',
+      activeVendorId: 'v1',
+      activeVendorRole: 'OWNER',
+    });
+    const groups = visibleNavEntries(owner, { hasActiveVendor: true }).map((entry) => entry.group);
+    expect(groups).not.toContain('compliance');
+    expect(groups).not.toContain('finance');
+    expect(groups).not.toContain('dispute');
+  });
+
+  it('guards the application detail page by the compliance desk', () => {
+    const finance = defineAbilityFor({ id: 's', role: 'PLATFORM_ADMIN', platformDesk: 'FINANCE' });
+    const compliance = defineAbilityFor({
+      id: 's',
+      role: 'PLATFORM_ADMIN',
+      platformDesk: 'COMPLIANCE',
+    });
+    const guard = guardFor('/compliance/applications/abc');
+
+    expect(guard?.(compliance, viewer)).toBe(true);
+    expect(guard?.(finance, viewer)).toBe(false);
   });
 });
