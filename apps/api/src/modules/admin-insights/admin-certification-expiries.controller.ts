@@ -16,7 +16,12 @@ import { QueryCertificationExpiriesDto } from './dto/index.js';
 /** "Giám sát chứng nhận hết hạn" (`plan/09-platform-admin.md` §3.7). */
 @ApiAdminCertificationExpiries()
 @UseGuards(PoliciesGuard)
-@CheckPolicies((ability) => ability.can('manage', 'all'))
+/*
+ * Compliance desk (DR-0043): `ComplianceDesk` is held by the compliance staff
+ * and, through `manage all`, by the full platform admin — never by a gian hàng
+ * member, so a type-level check on it is safe (DR-0018).
+ */
+@CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
 @Controller({ path: 'admin/certification-expiries', version: '1' })
 export class AdminCertificationExpiriesController {
   constructor(@Inject(AdminInsightsService) private readonly service: AdminInsightsService) {}

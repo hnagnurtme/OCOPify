@@ -173,6 +173,8 @@ export class AdminProductsController {
   }
 
   @Post('admin/products/:id/certifications')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.CREATED)
   @ResourceLocation({ path: '/api/v1/admin/products' })
   @ApiCreateProductCertification()
@@ -188,6 +190,8 @@ export class AdminProductsController {
   }
 
   @Patch('admin/product-certifications/:id')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiUpdateProductCertification()
   @ApiBody({ type: UpdateProductCertificationDto })
@@ -201,6 +205,8 @@ export class AdminProductsController {
   }
 
   @Post('admin/product-certifications/:id/verification')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiVerifyProductCertification()
   @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
@@ -212,6 +218,8 @@ export class AdminProductsController {
   }
 
   @Delete('admin/product-certifications/:id/verification')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiRevokeProductCertification()
   @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
