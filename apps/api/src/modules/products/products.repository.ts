@@ -225,9 +225,15 @@ export class ProductsRepository {
   async auditMutation(actorId: string, resourceId: string, action: string, tx: Tx): Promise<void> {
     await tx.insert(auditLogs).values({ actorId, resourceId, resourceType: 'Product', action });
   }
+  /**
+   * `categoryId` is `null` when the caller is not changing it. A product that
+   * came from an application sits in the placeholder category, which RLS hides
+   * from its own shop (it is inactive on purpose, DR-0055 §1); asking to
+   * re-validate that unchanged id would make every edit of the product a 404.
+   */
   async validateReferences(
     vendorId: string,
-    categoryId: string,
+    categoryId: string | null,
     provinceId: string,
     tx: Tx,
   ): Promise<void> {
@@ -237,12 +243,14 @@ export class ProductsRepository {
       .where(and(eq(vendors.id, vendorId), isNull(vendors.deletedAt)))
       .for('share');
     if (!vendor) throw new ResourceNotFoundError('Vendor', vendorId);
-    const [category] = await tx
-      .select({ id: categories.id })
-      .from(categories)
-      .where(and(eq(categories.id, categoryId), isNull(categories.deletedAt)))
-      .for('share');
-    if (!category) throw new ResourceNotFoundError('Category', categoryId);
+    if (categoryId !== null) {
+      const [category] = await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.id, categoryId), isNull(categories.deletedAt)))
+        .for('share');
+      if (!category) throw new ResourceNotFoundError('Category', categoryId);
+    }
     const [province] = await tx
       .select({ id: provinces.id })
       .from(provinces)
@@ -291,6 +299,33 @@ export class ProductsRepository {
       .leftJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
       .where(and(eq(productImages.productId, productId), isNull(productImages.deletedAt)))
       .orderBy(asc(productImages.sortOrder), asc(productImages.id));
+  }
+
+  /**
+   * Publishing a product approves its waiting photos (Q66): the reviewer has
+   * just seen them on the review screen. Only normalized, public, still-pending
+   * assets move; returns the ids it approved so the caller can audit them.
+   */
+  async approvePendingImages(productId: string, tx: Tx): Promise<string[]> {
+    const attached = tx
+      .select({ assetId: productImages.assetId })
+      .from(productImages)
+      .where(and(eq(productImages.productId, productId), isNull(productImages.deletedAt)));
+
+    const approved = await tx
+      .update(mediaAssets)
+      .set({ status: 'PUBLISHED', updatedAt: new Date() })
+      .where(
+        and(
+          inArray(mediaAssets.id, attached),
+          eq(mediaAssets.status, 'PENDING'),
+          eq(mediaAssets.visibility, 'PUBLIC'),
+          sql`${mediaAssets.width} IS NOT NULL`,
+          isNull(mediaAssets.deletedAt),
+        ),
+      )
+      .returning({ id: mediaAssets.id });
+    return approved.map((row) => row.id);
   }
 
   /** Lấy danh sách biến thể của sản phẩm */
@@ -959,7 +994,14 @@ export class ProductsRepository {
       })
       .from(productImages)
       .leftJoin(mediaAssets, eq(productImages.assetId, mediaAssets.id))
-      .where(and(inArray(productImages.productId, productIds), isNull(productImages.deletedAt)))
+      .where(
+        and(
+          inArray(productImages.productId, productIds),
+          isNull(productImages.deletedAt),
+          // A refused photo's file is deleted; it must not become the thumbnail.
+          sql`${mediaAssets.status} <> 'REJECTED'`,
+        ),
+      )
       .orderBy(asc(productImages.productId), asc(productImages.sortOrder), asc(productImages.id));
   }
 
@@ -1220,6 +1262,39 @@ export class ProductsRepository {
       )
       .limit(1);
     return row ?? null;
+  }
+
+  /**
+   * Whether the category is one a shop could have picked. Run in `vendor`
+   * mode, where `categories` shows only active rows: the placeholder category
+   * and any later-deactivated one read as absent, which is exactly the set a
+   * product must not be submitted under (Q68).
+   */
+  async isCategoryAssignable(categoryId: string, tx: Tx): Promise<boolean> {
+    const [row] = await tx
+      .select({ id: categories.id })
+      .from(categories)
+      .where(
+        and(
+          eq(categories.id, categoryId),
+          eq(categories.isActive, true),
+          isNull(categories.deletedAt),
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  }
+
+  /**
+   * The platform vouches for a shop's own certificate scan when it verifies the
+   * certificate that points at it (DR-0055 §3). Only a still-`PENDING` asset
+   * moves, so a second verification is a no-op.
+   */
+  async markDocumentVerified(assetId: string, tx: Tx): Promise<void> {
+    await tx
+      .update(mediaAssets)
+      .set({ status: 'VERIFIED', updatedAt: new Date() })
+      .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.status, 'PENDING')));
   }
 
   async findProductNameAndSlug(

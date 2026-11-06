@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -131,6 +132,12 @@ export class R2StorageService implements StorageProvider {
    */
   private bucketFor(storageKey: string): string {
     if (storageKey.startsWith('media/private/')) return this.mediaBuckets().privateBucket;
+    /*
+     * `finalizeMediaUpload` writes a normalized public image into the public
+     * media bucket, so deleting one (a rejected product photo, DR-0055 §2) has
+     * to look there and not in the shared `bucketName`.
+     */
+    if (storageKey.startsWith('media/public/')) return this.mediaBuckets().publicBucket;
     if (storageKey.startsWith(PRIVATE_DOCUMENT_PREFIX)) return this.privateDocumentBucket();
     if (storageKey.startsWith(VENDOR_CERTIFICATION_PREFIX)) return this.privateDocumentBucket();
     return this.bucketName;
@@ -325,6 +332,25 @@ export class R2StorageService implements StorageProvider {
       new DeleteObjectCommand({
         Bucket: this.bucketFor(storageKey),
         Key: storageKey,
+      }),
+    );
+  }
+
+  async copyObject(sourceKey: string, targetKey: string): Promise<void> {
+    this.ensureConfigured();
+    const isNormalized = (key: string): boolean =>
+      key !== '' &&
+      key.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+    if (!isNormalized(sourceKey) || !isNormalized(targetKey)) {
+      throw new Error('Storage keys must be normalized object keys.');
+    }
+    // `CopySource` is `bucket/key`, URL-encoded per path segment.
+    const encodedKey = sourceKey.split('/').map(encodeURIComponent).join('/');
+    await this.s3Client.send(
+      new CopyObjectCommand({
+        Bucket: this.bucketFor(targetKey),
+        Key: targetKey,
+        CopySource: `${this.bucketFor(sourceKey)}/${encodedKey}`,
       }),
     );
   }

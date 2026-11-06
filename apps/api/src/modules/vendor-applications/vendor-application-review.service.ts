@@ -12,6 +12,7 @@ import {
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { MailService } from '@/core/mail/mail.service.js';
 
+import { ApplicationProductSeedingService } from './application-product-seeding.service.js';
 import type {
   NeedInfoVendorApplicationDto,
   QueryVendorApplicationsDto,
@@ -68,6 +69,8 @@ export class VendorApplicationReviewService {
     @Inject(VendorApplicationMapper) private readonly mapper: VendorApplicationMapper,
     @Inject(MailService) private readonly mail: MailService,
     @Inject(AppConfig) private readonly config: AppConfig,
+    @Inject(ApplicationProductSeedingService)
+    private readonly productSeeding: ApplicationProductSeedingService,
   ) {}
 
   /** Admin tra cứu danh sách hồ sơ */
@@ -228,9 +231,12 @@ export class VendorApplicationReviewService {
 
   /** Admin phê duyệt hồ sơ & Kích hoạt Vendor Atomic */
   async acceptApplication(id: string, adminUserId: string): Promise<AdminAcceptResult> {
-    const { result, contact } = await this.txManager.runAsAdmin(
-      `admin:accept-application:${id}`,
-      async (tx) => {
+    // Objects copied for the seeded certificates live outside the transaction, so
+    // a rollback after the copy has to delete them by hand (DR-0055 §1).
+    let copiedStorageKeys: string[] = [];
+
+    const { result, contact } = await this.txManager
+      .runAsAdmin(`admin:accept-application:${id}`, async (tx) => {
         const app = await this.repo.findByIdForUpdate(id, tx);
         if (!app) throw new VendorApplicationNotFoundError(id);
 
@@ -372,6 +378,14 @@ export class VendorApplicationReviewService {
           tx,
         );
 
+        // 7. Sản phẩm sơ bộ thành sản phẩm DRAFT + chứng nhận VERIFIED (DR-0055 §1)
+        const seeded = await this.productSeeding.seedForAcceptance(tx, {
+          application: app,
+          vendorId: newVendor.id,
+          adminUserId,
+        });
+        copiedStorageKeys = seeded.copiedStorageKeys;
+
         return {
           result: {
             application: await this.mapper.toResponse(updated, [], [], { maskPii: false }),
@@ -379,8 +393,11 @@ export class VendorApplicationReviewService {
           },
           contact: await this.repo.findApplicantContact(app.applicantUserId, tx),
         };
-      },
-    );
+      })
+      .catch(async (error: unknown) => {
+        await this.productSeeding.discardCopies(copiedStorageKeys);
+        throw error;
+      });
 
     await this.notifyApplicant(contact, {
       subject: `[${this.appName()}] Hồ sơ đã được phê duyệt`,

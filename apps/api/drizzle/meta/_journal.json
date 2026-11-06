@@ -330,6 +330,13 @@
       "when": 1793670000000,
       "tag": "0047_banks_vendor_read",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1793680000000,
+      "tag": "0048_product_certification_guard_and_placeholder_category",
+      "breakpoints": true
     }
   ]
 }

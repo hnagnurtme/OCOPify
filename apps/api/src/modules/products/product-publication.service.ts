@@ -18,7 +18,7 @@ export class ProductPublicationService {
   constructor(@Inject(ProductsRepository) private readonly repo: ProductsRepository) {}
 
   /** Thẩm định 7 điều kiện và xuất bản sản phẩm ra Storefront */
-  async publishProduct(productId: string, tx: Tx): Promise<ProductEntity> {
+  async publishProduct(productId: string, tx: Tx, actorId?: string): Promise<ProductEntity> {
     const now = new Date();
 
     await this.repo.lockProduct(productId, tx);
@@ -75,6 +75,19 @@ export class ProductPublicationService {
       throw new ProductPublicationEligibilityError(
         'Sản phẩm cần có ít nhất một biến thể mặc định đang hoạt động với giá bán hợp lệ (> 0)',
       );
+    }
+
+    /*
+     * The reviewer has just seen these photos on the review screen, so
+     * publishing the product approves the ones still waiting. A photo added
+     * after publication goes through the photo queue instead.
+     */
+    // Q66, recommended default (approve on publish): TODO(publish-approves-images), docs/ai/LANES.md §3.
+    if (product.status !== 'PUBLISHED') {
+      const approved = await this.repo.approvePendingImages(productId, tx);
+      if (approved.length > 0 && actorId !== undefined) {
+        await this.repo.auditMutation(actorId, productId, 'PRODUCT_IMAGES_APPROVED', tx);
+      }
     }
 
     const images = await this.repo.findImagesByProductId(productId, tx);

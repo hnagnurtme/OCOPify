@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 
+import { RENEWAL_KINDS } from './compliance-renewals.repository.js';
 import { RENEWAL_STATUSES } from './dto/compliance-renewals.dto.js';
 
 /**
@@ -23,6 +24,7 @@ const LIST_ITEM_SCHEMA: OpenApiSchema = {
   type: 'object',
   required: [
     'id',
+    'kind',
     'status',
     'certificateNumber',
     'starRating',
@@ -35,6 +37,7 @@ const LIST_ITEM_SCHEMA: OpenApiSchema = {
   ],
   properties: {
     id: UUID,
+    kind: { type: 'string', enum: RENEWAL_KINDS },
     status: { type: 'string', enum: RENEWAL_STATUSES },
     certificateNumber: { type: 'string' },
     starRating: STARS,
@@ -92,6 +95,7 @@ const CERTIFICATION_SCHEMA: OpenApiSchema = {
 const DETAIL_SCHEMA: OpenApiSchema = {
   type: 'object',
   required: [
+    'kind',
     'renewal',
     'previous',
     'product',
@@ -100,8 +104,9 @@ const DETAIL_SCHEMA: OpenApiSchema = {
     'daysUntilPreviousExpiry',
   ],
   properties: {
+    kind: { type: 'string', enum: RENEWAL_KINDS },
     renewal: CERTIFICATION_SCHEMA,
-    previous: CERTIFICATION_SCHEMA,
+    previous: { ...CERTIFICATION_SCHEMA, nullable: true },
     product: NAMED,
     vendor: NAMED,
     affectedProducts: {
@@ -117,7 +122,7 @@ const DETAIL_SCHEMA: OpenApiSchema = {
         },
       },
     },
-    daysUntilPreviousExpiry: { type: 'integer' },
+    daysUntilPreviousExpiry: { type: 'integer', nullable: true },
   },
 };
 
@@ -130,7 +135,7 @@ const PAGE_META_SCHEMA: OpenApiSchema = {
 export const ApiRenewalListResponse = (): MethodDecorator =>
   ApiResponse({
     status: HttpStatus.OK,
-    description: 'Hồ sơ gia hạn chứng nhận OCOP đang chờ, sắp hết hạn trước',
+    description: 'Hồ sơ gia hạn và khai mới chứng nhận OCOP đang chờ, sắp hết hạn trước',
     schema: {
       type: 'object',
       required: ['data', 'meta'],

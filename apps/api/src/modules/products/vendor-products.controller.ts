@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -20,9 +21,12 @@ import { CurrentUser, type AuthContext } from '@/common/index.js';
 import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 
 import {
+  AttachProductImageDto,
+  CreateProductCertificationDto,
   CreateProductDto,
   CreateProductVariantDto,
   RenewProductCertificationDto,
+  ReorderProductImagesDto,
   QueryVendorCertificationsDto,
   QueryVendorProductsDto,
   UpdateProductVariantDto,
@@ -36,12 +40,16 @@ import {
 } from './product.mapper.js';
 import {
   ApiArchiveVendorProductVariant,
+  ApiAttachVendorProductImage,
   ApiCreateVendorProduct,
   ApiCreateVendorProductVariant,
   ApiGetVendorProductById,
   ApiGetVendorProductCertifications,
+  ApiDeclareVendorProductCertification,
   ApiGetVendorProducts,
+  ApiRemoveVendorProductImage,
   ApiRenewVendorProductCertification,
+  ApiReorderVendorProductImages,
   ApiResubmitVendorProductCertificationRenewal,
   ApiSubmitVendorProduct,
   ApiUpdateVendorProduct,
@@ -50,6 +58,7 @@ import {
   ApiVendorProducts,
   ApiWithdrawVendorProduct,
 } from './products.openapi.js';
+import { VendorProductImagesService } from './vendor-product-images.service.js';
 import {
   VendorProductsService,
   type VendorCertificationListResult,
@@ -67,21 +76,21 @@ import {
  * the request unless the session carries an active shop, so this is not a side
  * door into another cooperative's catalogue.
  *
- * Two endpoints of plan/02-vendor-catalog.md §6 are deliberately absent:
- *
- * - `PUT vendor/products/:id/images` (9) — `media` is an admin-only surface and
- *   belongs to no lane (plan §2.4).
- * - `POST vendor/products/:id/certifications` (13) — the required
- *   `documentAssetId` must be a `PRIVATE`, `VERIFIED` media asset, and a
- *   vendor-mode transaction can neither create nor read one. TODO(Q18) in
- *   `docs/ai/LANES.md` §3.
+ * The photo and certificate endpoints of DR-0055 (`images`, `product-images`,
+ * `image-order`, `certifications`) closed the two gaps plan/02 §6 left open:
+ * `media` is no longer admin-only for a shop's own product photos, and a
+ * declared certificate stays `PENDING` until the platform verifies it, which
+ * the vendor-mode guard trigger now enforces.
  */
 @ApiVendorProducts()
 @UseGuards(PoliciesGuard)
 @CheckPolicies((ability) => ability.can('manage', 'Product'))
 @Controller({ version: '1' })
 export class VendorProductsController {
-  constructor(@Inject(VendorProductsService) private readonly service: VendorProductsService) {}
+  constructor(
+    @Inject(VendorProductsService) private readonly service: VendorProductsService,
+    @Inject(VendorProductImagesService) private readonly imagesService: VendorProductImagesService,
+  ) {}
 
   @Get('vendor/products')
   @ApiGetVendorProducts()
@@ -196,6 +205,55 @@ export class VendorProductsController {
     @CurrentUser() user: AuthContext,
   ): Promise<AdminProductDetail> {
     return this.service.withdrawFromSale(id, user);
+  }
+
+  @Post('vendor/products/:id/images')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiAttachVendorProductImage()
+  @ApiBody({ type: AttachProductImageDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async attachImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AttachProductImageDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    return this.imagesService.attachImage(id, dto, user);
+  }
+
+  @Delete('vendor/product-images/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiRemoveVendorProductImage()
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async removeImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    return this.imagesService.removeImage(id, user);
+  }
+
+  @Put('vendor/products/:id/image-order')
+  @ApiReorderVendorProductImages()
+  @ApiBody({ type: ReorderProductImagesDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async reorderImages(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReorderProductImagesDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<AdminProductDetail> {
+    return this.imagesService.reorderImages(id, dto, user);
+  }
+
+  @Post('vendor/products/:id/certifications')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiDeclareVendorProductCertification()
+  @ApiBody({ type: CreateProductCertificationDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async declareCertification(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CreateProductCertificationDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    return this.service.createCertification(id, dto, user);
   }
 
   @Post('vendor/product-certifications/:id/renewal')

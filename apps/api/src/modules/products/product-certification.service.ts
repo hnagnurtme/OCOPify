@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { mediaAssets } from '@/core/database/schema/media-assets.js';
+import { VENDOR_CERTIFICATION_PREFIX } from '@/integrations/storage/r2-storage.service.js';
 
 import {
   type CreateProductCertificationDto,
@@ -14,8 +15,27 @@ import {
   ProductPublicationEligibilityError,
 } from './errors/product.errors.js';
 import { ProductPublicationService } from './product-publication.service.js';
-import { type ProductCertificationEntity } from './product.mapper.js';
+import { type MediaAssetEntity, type ProductCertificationEntity } from './product.mapper.js';
 import { ProductsRepository } from './products.repository.js';
+
+/**
+ * A scan the platform can verify a certificate against: one it already
+ * verified (admin-created or seeded from an application), or a shop's own
+ * upload that is still waiting, provided it is private, belongs to the same
+ * shop as the certificate and sits under the certificate prefix.
+ */
+function isAcceptableDocument(
+  document: MediaAssetEntity,
+  certification: ProductCertificationEntity,
+): boolean {
+  if (document.status === 'VERIFIED') return true;
+  return (
+    document.status === 'PENDING' &&
+    document.vendorId !== null &&
+    document.vendorId === certification.vendorId &&
+    document.storageKey.startsWith(VENDOR_CERTIFICATION_PREFIX)
+  );
+}
 
 @Injectable()
 export class ProductCertificationService {
@@ -107,10 +127,19 @@ export class ProductCertificationService {
       .from(mediaAssets)
       .where(and(eq(mediaAssets.id, current.documentAssetId), isNull(mediaAssets.deletedAt)))
       .for('share');
-    if (document?.visibility !== 'PRIVATE' || document.status !== 'VERIFIED') {
+    if (document?.visibility !== 'PRIVATE' || !isAcceptableDocument(document, current)) {
       throw new ProductPublicationEligibilityError(
-        'Tài liệu chứng nhận phải là PRIVATE và VERIFIED',
+        'Tài liệu chứng nhận phải là PRIVATE và VERIFIED, hoặc là tệp PENDING do chính gian hàng tải lên',
       );
+    }
+    if (document.status === 'PENDING') {
+      /*
+       * The reviewer is vouching for the scan by verifying the certificate that
+       * points at it, in the same transaction. Nothing else ever promotes a
+       * shop's own upload out of `PENDING`, which is why no certificate a shop
+       * declared or renewed could be verified before (DR-0055 §3).
+       */
+      await this.repo.markDocumentVerified(document.id, tx);
     }
     await this.repo.unsetCurrentCertifications(current.productId, tx);
 

@@ -1,7 +1,6 @@
-import { subject } from '@casl/ability';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { defineAbilityFor, type PaginationMeta } from '@repo/shared-types';
+import { type PaginationMeta } from '@repo/shared-types';
 
 import type { AuthContext } from '@/common/index.js';
 import { CacheService } from '@/core/cache/index.js';
@@ -13,6 +12,7 @@ import {
 } from '@/integrations/storage/storage.interface.js';
 
 import {
+  type CreateProductCertificationDto,
   type CreateProductDto,
   type CreateProductVariantDto,
   type QueryVendorCertificationsDto,
@@ -23,6 +23,7 @@ import {
   type UpdateVendorProductDto,
 } from './dto/index.js';
 import {
+  ProductCategoryRequiredError,
   ProductCertificationNotFoundError,
   ProductCertificationStateError,
   ProductNotFoundError,
@@ -31,7 +32,6 @@ import {
   ProductStatusTransitionError,
   ProductVariantDefaultLockedError,
   ProductVariantNotFoundError,
-  VendorContextRequiredError,
 } from './errors/product.errors.js';
 import { readProductDetail } from './product-detail.reader.js';
 import {
@@ -50,6 +50,7 @@ import {
   type VendorProductSummary,
 } from './product.mapper.js';
 import { ProductsRepository } from './products.repository.js';
+import { readOwnProduct, requireVendorId } from './vendor-product-ownership.js';
 
 export interface VendorProductListMeta extends PaginationMeta {
   stats: VendorCatalogStats;
@@ -253,9 +254,15 @@ export class VendorProductsService {
         if (existing) throw new ProductSlugConflictError(dto.slug);
       }
 
+      /*
+       * The category is only re-validated when it changes: an unchanged id may
+       * be the placeholder category, which RLS hides from the shop (DR-0055 §1).
+       */
       await this.repo.validateReferences(
         vendorId,
-        dto.categoryId ?? current.categoryId,
+        dto.categoryId !== undefined && dto.categoryId !== current.categoryId
+          ? dto.categoryId
+          : null,
         dto.originProvinceId ?? current.originProvinceId,
         tx,
       );
@@ -408,6 +415,11 @@ export class VendorProductsService {
         );
       }
 
+      // Q68, recommended default (block): TODO(submit-blocks-placeholder), docs/ai/LANES.md §3.
+      if (!(await this.repo.isCategoryAssignable(current.categoryId, tx))) {
+        throw new ProductCategoryRequiredError();
+      }
+
       const submitted = await this.repo.submitProductForReview(id, tx);
       if (!submitted) throw new ProductNotFoundError(id);
 
@@ -469,6 +481,71 @@ export class VendorProductsService {
           stats,
         },
       };
+    });
+  }
+
+  /**
+   * "Khai chứng nhận mới": a first certificate for a product that has none, left
+   * `PENDING` for the platform to verify (DR-0055 §3). The product has to be
+   * the shop's own and the paper one of its own uploads.
+   *
+   * Two 409s (Q69, recommended default; TODO(Q69), docs/ai/LANES.md §3), both
+   * under `lockProduct` so two concurrent requests cannot both pass: the product already has a current certificate (the answer is
+   * the renewal endpoint), or it already has an open declaration waiting for
+   * the platform. `uq_product_certifications_open_renewal` only covers
+   * renewals, so the second rule lives here.
+   */
+  async createCertification(
+    productId: string,
+    dto: CreateProductCertificationDto,
+    user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(productId, tx);
+      const product = await this.readOwnProduct(productId, vendorId, user, tx);
+
+      const existing = await this.repo.findCertificationsByProductId(productId, tx);
+      if (existing.some((cert) => cert.isCurrent && cert.status === 'VERIFIED')) {
+        throw new ProductCertificationStateError(
+          'Sản phẩm đã có chứng nhận hiện hành; hãy nộp hồ sơ gia hạn thay vì khai mới',
+        );
+      }
+      if (
+        existing.some(
+          (cert) =>
+            cert.renewsCertificationId === null &&
+            (cert.status === 'PENDING' || cert.status === 'NEED_INFO'),
+        )
+      ) {
+        throw new ProductCertificationStateError(
+          'Sản phẩm đã có một chứng nhận khai mới đang chờ sàn xử lý',
+        );
+      }
+
+      const asset = await this.repo.findOwnDocumentAsset(dto.documentAssetId, vendorId, tx);
+      if (asset === null) {
+        throw new ProductCertificationStateError(
+          'Tài liệu chứng nhận không tồn tại hoặc không thuộc gian hàng',
+        );
+      }
+
+      const created = await this.repo.createCertification(productId, vendorId, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        productId,
+        'VENDOR_PRODUCT_CERTIFICATION_DECLARED',
+        tx,
+      );
+
+      return toVendorProductCertification({
+        certification: created,
+        productName: product.name,
+        productSlug: product.slug,
+        variantCount: 0,
+      });
     });
   }
 
@@ -569,47 +646,17 @@ export class VendorProductsService {
     });
   }
 
-  /**
-   * The shop bound to this session. Read from `AuthContext.activeVendorId`,
-   * which `JwtAuthGuard` resolved from the membership table rather than from a
-   * token claim, and never from the request body (rule 02 §E3).
-   */
   private requireVendorId(user: AuthContext): string {
-    const vendorId = user.activeVendorId;
-    if (vendorId === undefined || vendorId === '') throw new VendorContextRequiredError();
-    return vendorId;
+    return requireVendorId(user);
   }
 
-  /**
-   * Layer 2 of the three. RLS already hides another shop's rows, but it cannot
-   * tell an OWNER from a STAFF member, so the ownership question is asked again
-   * against the row that was actually read.
-   *
-   * The refusal is a 404, not a 403: answering 403 would confirm to one
-   * cooperative that a given product id belongs to another
-   * (docs/rules/06-api-design.md C5).
-   */
   private async readOwnProduct(
     id: string,
     vendorId: string,
     user: AuthContext,
     tx: Tx,
   ): Promise<ProductEntity> {
-    const product = await this.repo.findById(id, tx);
-    if (product?.vendorId !== vendorId) throw new ProductNotFoundError(id);
-
-    const ability = defineAbilityFor(user);
-    const allowed = ability.can(
-      'manage',
-      subject('Product', {
-        id: product.id,
-        vendorId: product.vendorId,
-        isPublished: product.status === 'PUBLISHED',
-      }),
-    );
-    if (!allowed) throw new ProductNotFoundError(id);
-
-    return product;
+    return readOwnProduct(this.repo, id, vendorId, user, tx);
   }
 
   private async readOwnVariant(

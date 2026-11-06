@@ -100,12 +100,35 @@ export const AdminProductVariantSchema = z.object({
   updatedAt: z.string(),
 });
 
+/**
+ * Review state of a product photo, read from `media_assets.status` (DR-0055
+ * §2): `PENDING` waits for the platform, `PUBLISHED` is approved, `REJECTED`
+ * was refused and its file deleted. `null` only when the asset row is gone.
+ */
+export const ProductImageStatusSchema = z.enum(['PENDING', 'VERIFIED', 'PUBLISHED', 'REJECTED']);
+
 export const AdminProductImageSchema = z.object({
   id: z.string(),
   assetId: z.string(),
   altText: z.union([z.string(), z.null()]),
   sortOrder: z.number(),
+  status: z.union([ProductImageStatusSchema, z.null()]),
   image: z.union([PublicImageSchema, z.null()]),
+});
+
+/** One photo in the platform's review queue, with the product and shop it belongs to. */
+export const AdminProductImageReviewItemSchema = z.object({
+  id: z.string(),
+  assetId: z.string(),
+  productId: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+  vendorId: z.string(),
+  vendorName: z.union([z.string(), z.null()]),
+  altText: z.union([z.string(), z.null()]),
+  status: ProductImageStatusSchema,
+  image: z.union([PublicImageSchema, z.null()]),
+  createdAt: z.string(),
 });
 
 export const AdminProductCertificationSchema = z.object({
@@ -242,6 +265,18 @@ export class AdminProductSummaryPageResponseDto extends createZodDto(
 
 export class AdminProductDetailResponseDto extends createZodDto(
   z.object({ data: AdminProductDetailSchema }),
+) {}
+
+export class AdminProductImageReviewPageResponseDto extends createZodDto(
+  z.object({
+    data: z.array(AdminProductImageReviewItemSchema),
+    meta: z.object({
+      page: z.number().int(),
+      limit: z.number().int(),
+      total: z.number().int(),
+      totalPages: z.number().int(),
+    }),
+  }),
 ) {}
 
 /**

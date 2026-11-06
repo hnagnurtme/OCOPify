@@ -203,7 +203,10 @@ beforeAll(async () => {
       },
       {
         provide: STORAGE_PROVIDER,
-        useValue: { getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.test/x.png') },
+        useValue: {
+          getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.test/x.png'),
+          copyObject: vi.fn(),
+        },
       },
       // The queue only reads `products`; the collaborators below belong to the
       // write paths of the same service and are never entered here.

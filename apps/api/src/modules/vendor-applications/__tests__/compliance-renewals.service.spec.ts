@@ -8,6 +8,7 @@ import type {
   CertificationSnapshot,
   ComplianceRenewalsRepository,
   RenewalHeader,
+  RenewalListRow,
 } from '@/modules/vendor-applications/compliance-renewals.repository.js';
 import {
   ComplianceRenewalsService,
@@ -110,7 +111,7 @@ describe('ComplianceRenewalsService.getRenewal', () => {
 
     expect(findAffectedProducts).toHaveBeenCalledWith(PRODUCT, VENDOR, 'OCOP-LĐ-4S-0182', TX);
     expect(detail.renewal.certificateNumber).toBe('OCOP-LĐ-4S-0247');
-    expect(detail.previous.certificateNumber).toBe('OCOP-LĐ-4S-0182');
+    expect(detail.previous?.certificateNumber).toBe('OCOP-LĐ-4S-0182');
     expect(detail.renewal.document).toEqual({
       fileName: 'CN_OCOP_2026_giahan.pdf',
       url: 'https://signed/private/cert-2026.pdf',
@@ -119,13 +120,108 @@ describe('ComplianceRenewalsService.getRenewal', () => {
     expect(detail.affectedProducts).toHaveLength(1);
   });
 
-  it('answers 404 for a first certificate, which replaces nothing', async () => {
+  it('tags a renewal as RENEWAL', async () => {
+    const { service } = makeService({
+      findRenewal: vi.fn(() => Promise.resolve(header())),
+      findSnapshot: vi.fn(() => Promise.resolve(snapshot())),
+      findAffectedProducts: vi.fn(() => Promise.resolve([])),
+    });
+    await expect(service.getRenewal(RENEWAL, NOW)).resolves.toMatchObject({ kind: 'RENEWAL' });
+  });
+
+  it('returns a new declaration with no previous certificate', async () => {
+    const findAffectedProducts = vi.fn(() => Promise.resolve([]));
+    const findSnapshot = vi.fn();
     const { service } = makeService({
       findRenewal: vi.fn(() => Promise.resolve({ ...header(), previousId: null })),
+      findSnapshot,
+      findAffectedProducts,
+    });
+
+    const detail = await service.getRenewal(RENEWAL, NOW);
+
+    expect(detail.kind).toBe('NEW');
+    expect(detail.previous).toBeNull();
+    expect(detail.daysUntilPreviousExpiry).toBeNull();
+    expect(detail.renewal.certificateNumber).toBe('OCOP-LĐ-4S-0247');
+    expect(findSnapshot).not.toHaveBeenCalled();
+    expect(findAffectedProducts).toHaveBeenCalledWith(PRODUCT, VENDOR, null, TX);
+  });
+
+  it('answers 404 for a verified first certificate, already in force', async () => {
+    const base = header();
+    const { service } = makeService({
+      findRenewal: vi.fn(() =>
+        Promise.resolve({
+          ...base,
+          certification: { ...base.certification, status: 'VERIFIED' as const, isCurrent: true },
+          previousId: null,
+        }),
+      ),
     });
     await expect(service.getRenewal(RENEWAL, NOW)).rejects.toBeInstanceOf(
       ProductRenewalNotFoundError,
     );
+  });
+
+  it('answers 404 for an unknown id', async () => {
+    const { service } = makeService({ findRenewal: vi.fn(() => Promise.resolve(null)) });
+    await expect(service.getRenewal(RENEWAL, NOW)).rejects.toBeInstanceOf(
+      ProductRenewalNotFoundError,
+    );
+  });
+});
+
+describe('ComplianceRenewalsService.listRenewals', () => {
+  function listRow(overrides: Partial<RenewalListRow> = {}): RenewalListRow {
+    return {
+      id: RENEWAL,
+      status: 'PENDING',
+      certificateNumber: 'OCOP-LĐ-4S-0247',
+      starRating: 4,
+      createdAt: NOW,
+      reviewNote: null,
+      productId: PRODUCT,
+      productName: 'Trà Ô Long',
+      vendorId: VENDOR,
+      vendorName: 'HTX Cầu Đất',
+      previousId: null,
+      previousCertificateNumber: null,
+      previousExpiresAt: null,
+      ...overrides,
+    };
+  }
+
+  it('labels rows NEW or RENEWAL and passes the kind filter to the repository', async () => {
+    const listRenewals = vi.fn(() =>
+      Promise.resolve({
+        rows: [
+          listRow(),
+          listRow({
+            id: PREVIOUS,
+            previousId: PREVIOUS,
+            previousCertificateNumber: 'OCOP-LĐ-4S-0182',
+            previousExpiresAt: new Date('2026-10-14T16:59:59Z'),
+          }),
+        ],
+        total: 2,
+      }),
+    );
+    const { service } = makeService({ listRenewals });
+
+    const page = await service.listRenewals({ page: 1, limit: 20, kind: 'NEW' }, NOW);
+
+    expect(listRenewals).toHaveBeenCalledWith(['PENDING', 'NEED_INFO'], 1, 20, TX, 'NEW');
+    expect(page.items.map((item) => item.kind)).toEqual(['NEW', 'RENEWAL']);
+    expect(page.items[0]).toMatchObject({ previous: null, daysUntilPreviousExpiry: null });
+    expect(page.items[1]?.daysUntilPreviousExpiry).toBe(13);
+  });
+
+  it('asks for both kinds when none is given', async () => {
+    const listRenewals = vi.fn(() => Promise.resolve({ rows: [], total: 0 }));
+    const { service } = makeService({ listRenewals });
+    await service.listRenewals({ page: 2, limit: 10 }, NOW);
+    expect(listRenewals).toHaveBeenCalledWith(['PENDING', 'NEED_INFO'], 2, 10, TX, undefined);
   });
 });
 

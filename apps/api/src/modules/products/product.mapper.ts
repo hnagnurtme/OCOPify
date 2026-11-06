@@ -21,6 +21,7 @@ import type {
   ProductDetailSchema,
   AdminProductVariantSchema,
   AdminProductImageSchema,
+  AdminProductImageReviewItemSchema,
   AdminProductCertificationSchema,
   AdminProductDetailSchema,
   AdminProductSummarySchema,
@@ -59,6 +60,8 @@ export type ProductDetail = z.infer<typeof ProductDetailSchema>;
 export type AdminProductVariant = z.infer<typeof AdminProductVariantSchema>;
 
 export type AdminProductImage = z.infer<typeof AdminProductImageSchema>;
+
+export type AdminProductImageReviewItem = z.infer<typeof AdminProductImageReviewItemSchema>;
 
 export type AdminProductCertification = z.infer<typeof AdminProductCertificationSchema>;
 
@@ -297,6 +300,34 @@ export function toAdminProductVariant(variant: ProductVariantEntity): AdminProdu
   };
 }
 
+/** One row of the platform's photo queue. `url` is absent for a refused photo, whose file is gone. */
+export function toAdminProductImageReviewItem(
+  row: {
+    image: ProductImageEntity;
+    asset: MediaAssetEntity;
+    productId: string;
+    productName: string;
+    productSlug: string;
+    vendorId: string;
+    vendorName: string | null;
+  },
+  url: string | undefined,
+): AdminProductImageReviewItem {
+  return {
+    id: row.image.id,
+    assetId: row.image.assetId,
+    productId: row.productId,
+    productName: row.productName,
+    productSlug: row.productSlug,
+    vendorId: row.vendorId,
+    vendorName: row.vendorName,
+    altText: row.image.altText,
+    status: row.asset.status,
+    image: buildPublicImage(row.asset, url, row.image.altText ?? row.productName),
+    createdAt: row.image.createdAt.toISOString(),
+  };
+}
+
 export function toAdminProductDetail(
   product: ProductEntity,
   vendor: { id: string; slug: string; name: string; displayName?: string | null },
@@ -346,6 +377,7 @@ export function toAdminProductDetail(
       assetId: img.entity.assetId,
       altText: img.entity.altText,
       sortOrder: img.entity.sortOrder,
+      status: img.asset?.status ?? null,
       image: buildPublicImage(img.asset, img.url, img.entity.altText ?? product.name),
     })),
     certifications: certifications.map((c) => ({
