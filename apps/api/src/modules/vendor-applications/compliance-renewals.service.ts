@@ -109,6 +109,10 @@ function toListItem(row: RenewalListRow, now: Date): RenewalListItem | null {
  * Approval is not here: it is `POST admin/product-certifications/:id/verification`
  * (already on `ComplianceDesk`), which swaps the current certificate under the
  * product lock. This service adds the two refusals the table gained in 0039.
+ * That endpoint refuses a certificate whose `issued_at` is still ahead, so a
+ * renewal filed before its start date cannot be approved early —
+ * TODO(plan10-4b-future-issue). Nothing moves `NEED_INFO` back to `PENDING`
+ * yet: TODO(plan10-4b-vendor-renewal).
  */
 @Injectable()
 export class ComplianceRenewalsService {
