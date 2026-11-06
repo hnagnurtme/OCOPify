@@ -219,6 +219,18 @@ const SlaBacklogPage = lazy(() =>
   })),
 );
 
+const RenewalsListPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.RenewalsListPage,
+  })),
+);
+
+const RenewalReviewPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.RenewalReviewPage,
+  })),
+);
+
 const OcopCertificationsPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.OcopCertificationsPage,
@@ -448,6 +460,9 @@ export function AppRouter() {
             <Route path="/compliance/applications/sla" element={<SlaBacklogPage />} />
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/compliance/certifications" element={<OcopCertificationsPage />} />
+            {/* Renewal review sits under "Quản lý chứng nhận" (plan/10 4b, §5.2). */}
+            <Route path="/compliance/certifications/renewals" element={<RenewalsListPage />} />
+            <Route path="/compliance/certifications/renewals/:id" element={<RenewalReviewPage />} />
             <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
             <Route path="/finance/payouts" element={<UnderConstruction />} />

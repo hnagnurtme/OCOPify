@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import {
   OCOP_CERTIFICATION_STATES,
@@ -16,6 +16,7 @@ import {
   Pagination,
   Select,
   TableToolbar,
+  buttonVariants,
   type BadgeTone,
   type DataTableColumn,
 } from '@/shared/ui';
@@ -121,10 +122,18 @@ export function OcopCertificationsPage() {
           subtitle={t('certifications.subtitle')}
           actions={
             <div className="flex flex-col items-end gap-1">
-              <Button disabled aria-describedby="add-certification-blocked">
-                <Plus className="size-4" aria-hidden="true" />
-                {t('certifications.addManual')}
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Link
+                  className={buttonVariants({ variant: 'outline' })}
+                  to="/compliance/certifications/renewals"
+                >
+                  {t('renewals.openLink')}
+                </Link>
+                <Button disabled aria-describedby="add-certification-blocked">
+                  <Plus className="size-4" aria-hidden="true" />
+                  {t('certifications.addManual')}
+                </Button>
+              </div>
               <p
                 id="add-certification-blocked"
                 className="text-caption text-muted-foreground max-w-xs text-right"
