@@ -420,6 +420,22 @@ async function main() {
     if (!adminUser) throw new Error('Không thể khởi tạo Platform Admin');
     const adminId = adminUser.id;
 
+    // Một tài khoản cho mỗi bàn nhân sự sàn (DR-0043): cùng role, quyền hẹp hơn.
+    const DESK_ACCOUNTS = [
+      { email: 'compliance@example.com', fullName: 'Ban Kiểm duyệt', platformDesk: 'COMPLIANCE' },
+      { email: 'finance@example.com', fullName: 'Kế toán Sàn', platformDesk: 'FINANCE' },
+      { email: 'dispute@example.com', fullName: 'Cán bộ Phân xử', platformDesk: 'DISPUTE' },
+    ] as const;
+    for (const account of DESK_ACCOUNTS) {
+      await db
+        .insert(schema.users)
+        .values({ ...account, role: 'PLATFORM_ADMIN', passwordHash })
+        .onConflictDoUpdate({
+          target: schema.users.email,
+          set: { fullName: account.fullName, platformDesk: account.platformDesk },
+        });
+    }
+
     // ------------------------------------------------------------------------
     // B. Seed 6 Vùng & 34 Tỉnh thành phố
     // ------------------------------------------------------------------------

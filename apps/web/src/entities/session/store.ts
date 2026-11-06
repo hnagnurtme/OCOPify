@@ -73,6 +73,7 @@ export function selectUserContext(state: SessionSlice): UserContext | null {
     activeVendorId: state.sessionContext?.activeVendorId ?? undefined,
     activeVendorRole: state.sessionContext?.activeVendorRole ?? undefined,
     memberships: state.sessionContext?.memberships ?? [],
+    platformDesk: state.sessionContext?.platformDesk ?? undefined,
   };
 }
 

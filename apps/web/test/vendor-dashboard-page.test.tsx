@@ -154,6 +154,7 @@ function contextFor(role: VendorMembershipRole): SessionContext {
     activeVendorId: 'vendor-a',
     activeVendorRole: role,
     memberships: [{ vendorId: 'vendor-a', role, status: 'ACTIVE' }],
+    platformDesk: null,
   };
 }
 

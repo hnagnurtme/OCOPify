@@ -2525,7 +2525,8 @@
                           "required": [
                             "activeVendorId",
                             "activeVendorRole",
-                            "memberships"
+                            "memberships",
+                            "platformDesk"
                           ],
                           "properties": {
                             "activeVendorId": {
@@ -2574,6 +2575,15 @@
                                   }
                                 }
                               }
+                            },
+                            "platformDesk": {
+                              "type": "string",
+                              "enum": [
+                                "COMPLIANCE",
+                                "FINANCE",
+                                "DISPUTE"
+                              ],
+                              "nullable": true
                             }
                           }
                         },
@@ -3467,7 +3477,8 @@
                           "required": [
                             "activeVendorId",
                             "activeVendorRole",
-                            "memberships"
+                            "memberships",
+                            "platformDesk"
                           ],
                           "properties": {
                             "activeVendorId": {
@@ -3516,6 +3527,15 @@
                                   }
                                 }
                               }
+                            },
+                            "platformDesk": {
+                              "type": "string",
+                              "enum": [
+                                "COMPLIANCE",
+                                "FINANCE",
+                                "DISPUTE"
+                              ],
+                              "nullable": true
                             }
                           }
                         },
@@ -5093,7 +5113,8 @@
                           "required": [
                             "activeVendorId",
                             "activeVendorRole",
-                            "memberships"
+                            "memberships",
+                            "platformDesk"
                           ],
                           "properties": {
                             "activeVendorId": {
@@ -5142,6 +5163,15 @@
                                   }
                                 }
                               }
+                            },
+                            "platformDesk": {
+                              "type": "string",
+                              "enum": [
+                                "COMPLIANCE",
+                                "FINANCE",
+                                "DISPUTE"
+                              ],
+                              "nullable": true
                             }
                           }
                         }

@@ -8249,6 +8249,8 @@ export interface operations {
                                     /** @enum {string} */
                                     status: "ACTIVE" | "SUSPENDED" | "REVOKED";
                                 }[];
+                                /** @enum {string|null} */
+                                platformDesk: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
                             };
                             refreshToken?: string;
                             csrfToken?: string;
@@ -8603,6 +8605,8 @@ export interface operations {
                                     /** @enum {string} */
                                     status: "ACTIVE" | "SUSPENDED" | "REVOKED";
                                 }[];
+                                /** @enum {string|null} */
+                                platformDesk: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
                             };
                             refreshToken?: string;
                             csrfToken?: string;
@@ -9251,6 +9255,8 @@ export interface operations {
                                     /** @enum {string} */
                                     status: "ACTIVE" | "SUSPENDED" | "REVOKED";
                                 }[];
+                                /** @enum {string|null} */
+                                platformDesk: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
                             };
                         };
                     };

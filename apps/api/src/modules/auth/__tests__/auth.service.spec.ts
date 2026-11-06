@@ -271,6 +271,7 @@ describe('AuthService', () => {
         activeVendorId: null,
         activeVendorRole: null,
         memberships: [],
+        platformDesk: null,
       });
     });
 
@@ -293,6 +294,29 @@ describe('AuthService', () => {
         activeVendorId: 'vendor-a',
         activeVendorRole: 'OWNER',
         memberships: [{ vendorId: 'vendor-a', role: 'OWNER', status: 'ACTIVE' }],
+        platformDesk: null,
+      });
+    });
+
+    it('login trả bàn của nhân sự sàn (DR-0043)', async () => {
+      issueSession();
+      mockAuthorizationContext.resolveUserContext.mockResolvedValue({
+        id: mockPublicUser.id,
+        role: 'PLATFORM_ADMIN',
+        isCustomer: false,
+        platformDesk: 'COMPLIANCE',
+      });
+
+      const res = await authService.login(
+        { email: mockPublicUser.email, password: 'password123' },
+        client,
+      );
+
+      expect(res.body.context).toEqual({
+        activeVendorId: null,
+        activeVendorRole: null,
+        memberships: [],
+        platformDesk: 'COMPLIANCE',
       });
     });
 

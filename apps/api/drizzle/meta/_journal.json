@@ -253,6 +253,13 @@
       "when": 1793530000000,
       "tag": "0036_home_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793540000000,
+      "tag": "0037_users_platform_desk",
+      "breakpoints": true
     }
   ]
 }

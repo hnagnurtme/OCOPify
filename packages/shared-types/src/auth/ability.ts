@@ -15,6 +15,14 @@ export interface SubjectShapes {
   Payout: { id: string; vendorId: string };
   VendorApplication: { id: string; applicantUserId: string; status: string };
   VendorDocument: { id: string; applicationId: string; applicantUserId: string };
+  /*
+   * The three platform desks (DR-0043). Nobody outside platform staff holds
+   * them, so a type-level check on them is safe for nav and controllers — unlike
+   * `Payout` or `Order`, which every gian hàng OWNER or member also holds.
+   */
+  ComplianceDesk: Record<string, never>;
+  FinanceDesk: Record<string, never>;
+  DisputeDesk: Record<string, never>;
 }
 
 export type Subject = keyof SubjectShapes;
@@ -29,6 +37,13 @@ export type AppAbility = MongoAbility<[Action, AbilitySubject]>;
 
 export const USER_ROLES = ['PLATFORM_ADMIN', 'VENDOR_ADMIN', 'VENDOR_STAFF', 'CUSTOMER'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+/**
+ * Which desk a `PLATFORM_ADMIN` works at (`users.platform_desk`, DR-0043).
+ * Absent means the full platform admin, who keeps `manage all`.
+ */
+export const PLATFORM_DESKS = ['COMPLIANCE', 'FINANCE', 'DISPUTE'] as const;
+export type PlatformDesk = (typeof PLATFORM_DESKS)[number];
 
 export const VENDOR_MEMBERSHIP_ROLES = ['OWNER', 'ADMIN', 'STAFF'] as const;
 export type VendorMembershipRole = (typeof VENDOR_MEMBERSHIP_ROLES)[number];
@@ -47,14 +62,38 @@ export interface UserContext {
   activeVendorId?: string | undefined;
   activeVendorRole?: VendorMembershipRole | undefined;
   memberships?: VendorMembershipSummary[];
+  /** Only read when `role` is `PLATFORM_ADMIN`; see `PlatformDesk`. */
+  platformDesk?: PlatformDesk | undefined;
 }
 
 export function defineAbilityFor(user: UserContext): AppAbility {
   const { can, build } = new AbilityBuilder<AppAbility>(createMongoAbility);
 
-  // 1. Quản trị viên sàn toàn quyền
+  // 1. Nhân sự sàn: không có bàn là quản trị tổng (toàn quyền), có bàn thì chỉ giữ quyền của bàn đó.
+  //    Nhân sự một bàn không nhận quyền customer mặc định bên dưới (DR-0043).
   if (user.role === 'PLATFORM_ADMIN') {
-    can('manage', 'all');
+    switch (user.platformDesk) {
+      case undefined:
+        can('manage', 'all');
+        break;
+      case 'COMPLIANCE':
+        can('manage', 'ComplianceDesk');
+        can('manage', 'VendorApplication');
+        can('read', 'Vendor');
+        can('read', 'Product');
+        break;
+      case 'FINANCE':
+        can('manage', 'FinanceDesk');
+        can('read', 'Order');
+        can('read', 'Vendor');
+        can('read', 'Payout');
+        break;
+      case 'DISPUTE':
+        can('manage', 'DisputeDesk');
+        can('read', 'Order');
+        can('read', 'Vendor');
+        break;
+    }
     return build();
   }
 
