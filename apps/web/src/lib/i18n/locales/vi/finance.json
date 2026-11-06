@@ -1,3 +1,68 @@
 {
-  "title": "Kế toán Sàn"
+  "title": "Kế toán Sàn",
+  "common": {
+    "retry": "Thử lại"
+  },
+  "overview": {
+    "subtitle": "Dòng tiền ký quỹ, giải ngân và doanh thu dịch vụ của toàn sàn",
+    "period": {
+      "label": "Kỳ báo cáo",
+      "options": {
+        "this-month": "Tháng này",
+        "last-month": "Tháng trước",
+        "last-30-days": "30 ngày gần nhất"
+      }
+    },
+    "kpi": {
+      "comparedToPrevious": "so với kỳ trước",
+      "loadFailed": "Không tải được số liệu tổng quan. Tải lại trang để thử lại.",
+      "transactionVolume": "Tổng giá trị giao dịch",
+      "escrowBalance": "Số dư Ký quỹ (Escrow)",
+      "heldDocuments": "chứng từ tạm giữ",
+      "heldWithFrozen": "chứng từ tạm giữ, {{frozen}} đang đóng băng",
+      "payoutForecast": "Dự chi Giải ngân",
+      "payees": "Đối tác nhận",
+      "serviceRevenue": "Doanh thu Dịch vụ"
+    },
+    "flow": {
+      "title": "Biến động dòng tiền Ký quỹ",
+      "subtitle_one": "Báo cáo {{count}} ngày gần nhất",
+      "subtitle_other": "Báo cáo {{count}} ngày gần nhất",
+      "ariaLabel": "Tiền vào ký quỹ và tiền giải ngân theo ngày",
+      "inflow": "Tiền vào Ký quỹ",
+      "released": "Tiền Mở khóa/Giải ngân",
+      "empty": "Chưa có dòng tiền ký quỹ nào trong 7 ngày qua.",
+      "loadFailed": "Không tải được biểu đồ dòng tiền"
+    },
+    "activity": {
+      "title": "Hoạt động Ký quỹ gần nhất",
+      "subtitle": "Bút toán mới nhất trên tài khoản ký quỹ",
+      "empty": "Chưa có bút toán ký quỹ nào.",
+      "platform": "sàn",
+      "meta": "{{code}} · {{when}}",
+      "types": {
+        "PAYMENT_IN_ESCROW": "Nhận {{amount}} vào ký quỹ",
+        "COD_ESCROW_ALLOCATED": "Nhập {{amount}} tiền COD đã đối soát vào ký quỹ",
+        "ESCROW_RELEASE_TO_VENDOR": "Giải ngân {{amount}} về {{vendor}}",
+        "REFUND_OUT": "Hoàn {{amount}} cho khách từ ký quỹ"
+      }
+    },
+    "queue": {
+      "title": "Nghiệp vụ cần xử lý",
+      "subtitle": "Các công việc yêu cầu hành động ngay",
+      "empty": "Không có việc nào đang chờ xử lý.",
+      "refunds": {
+        "title_one": "{{formatted}} hồ sơ bồi hoàn đang chờ xử lý",
+        "title_other": "{{formatted}} hồ sơ bồi hoàn đang chờ xử lý",
+        "detail": "Hoàn tiền chưa hoàn tất, cần theo dõi đến khi tiền về khách.",
+        "action": "Xử lý ngay"
+      },
+      "tax": {
+        "title_one": "{{formatted}} đối tác thiếu mã số thuế",
+        "title_other": "{{formatted}} đối tác thiếu mã số thuế",
+        "detail": "Gian hàng đang hoạt động chưa khai mã số thuế.",
+        "action": "Kiểm tra ngay"
+      }
+    }
+  }
 }

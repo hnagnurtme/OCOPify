@@ -128,6 +128,13 @@ const VendorFinancePage = lazy(() =>
   })),
 );
 
+// Finance desk (plan/10 §2.2, DR-0045).
+const FinanceOverviewPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceOverviewPage,
+  })),
+);
+
 const AdminVendorCertificationsPage = lazy(() =>
   import('@/features/vendor-ops').then((module) => ({
     default: module.AdminVendorCertificationsPage,
@@ -397,7 +404,7 @@ export function AppRouter() {
             <Route path="/compliance/applications" element={<ApplicationsListPage />} />
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/compliance/certifications" element={<UnderConstruction />} />
-            <Route path="/finance" element={<UnderConstruction />} />
+            <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<UnderConstruction />} />
             <Route path="/finance/payouts" element={<UnderConstruction />} />
             <Route path="/finance/refunds" element={<UnderConstruction />} />

@@ -1,3 +1,68 @@
 {
-  "title": "Platform accountant"
+  "title": "Platform accountant",
+  "common": {
+    "retry": "Try again"
+  },
+  "overview": {
+    "subtitle": "Escrow cash flow, payouts and service revenue across the platform",
+    "period": {
+      "label": "Reporting period",
+      "options": {
+        "this-month": "This month",
+        "last-month": "Last month",
+        "last-30-days": "Last 30 days"
+      }
+    },
+    "kpi": {
+      "comparedToPrevious": "vs previous period",
+      "loadFailed": "Could not load the overview. Reload the page to try again.",
+      "transactionVolume": "Transaction volume",
+      "escrowBalance": "Escrow balance",
+      "heldDocuments": "orders on hold",
+      "heldWithFrozen": "orders on hold, {{frozen}} frozen",
+      "payoutForecast": "Payouts ready",
+      "payees": "Partners to pay",
+      "serviceRevenue": "Service revenue"
+    },
+    "flow": {
+      "title": "Escrow cash flow",
+      "subtitle_one": "Last {{count}} day",
+      "subtitle_other": "Last {{count}} days",
+      "ariaLabel": "Money into escrow and money released per day",
+      "inflow": "Into escrow",
+      "released": "Released / paid out",
+      "empty": "No escrow movement in the last 7 days.",
+      "loadFailed": "Could not load the cash flow chart"
+    },
+    "activity": {
+      "title": "Latest escrow activity",
+      "subtitle": "Newest entries on the escrow account",
+      "empty": "No escrow entries yet.",
+      "platform": "the platform",
+      "meta": "{{code}} · {{when}}",
+      "types": {
+        "PAYMENT_IN_ESCROW": "Received {{amount}} into escrow",
+        "COD_ESCROW_ALLOCATED": "Moved {{amount}} of reconciled COD into escrow",
+        "ESCROW_RELEASE_TO_VENDOR": "Released {{amount}} to {{vendor}}",
+        "REFUND_OUT": "Refunded {{amount}} to a buyer from escrow"
+      }
+    },
+    "queue": {
+      "title": "Needs attention",
+      "subtitle": "Work that needs action now",
+      "empty": "Nothing is waiting.",
+      "refunds": {
+        "title_one": "{{formatted}} refund waiting",
+        "title_other": "{{formatted}} refunds waiting",
+        "detail": "Refunds not yet completed; follow them until the money reaches the buyer.",
+        "action": "Handle now"
+      },
+      "tax": {
+        "title_one": "{{formatted}} partner without a tax ID",
+        "title_other": "{{formatted}} partners without a tax ID",
+        "detail": "Active shops that have not declared a tax ID.",
+        "action": "Check now"
+      }
+    }
+  }
 }
