@@ -26,6 +26,9 @@ export type RenewalDetail = Data<
   operations['ComplianceRenewalsController_get_v1']['responses'][200]
 >;
 export type CertificationView = RenewalDetail['renewal'];
+export type RenewalKind = RenewalListItem['kind'];
+
+export const RENEWAL_KINDS = ['NEW', 'RENEWAL'] as const satisfies readonly RenewalKind[];
 
 export const RENEWAL_STATUSES = [
   'PENDING',
@@ -36,6 +39,8 @@ export interface RenewalQuery {
   page: number;
   limit: number;
   status?: RenewalStatus | undefined;
+  /** Both kinds when absent. */
+  kind?: RenewalKind | undefined;
 }
 
 export interface RenewalPage {
@@ -43,7 +48,7 @@ export interface RenewalPage {
   meta: RenewalEnvelope['meta'];
 }
 
-/** Open renewals of product OCOP certificates (plan/10 4b, Q49). */
+/** Open renewals and first-time declarations of product OCOP certificates (plan/10 4b, plan/12 3c). */
 export function useRenewals(query: RenewalQuery): UseQueryResult<RenewalPage, ApiError> {
   return useQuery<RenewalPage, ApiError>({
     queryKey: complianceKeys.renewals(query),
@@ -53,6 +58,7 @@ export function useRenewals(query: RenewalQuery): UseQueryResult<RenewalPage, Ap
           page: query.page,
           limit: query.limit,
           ...(query.status === undefined ? {} : { status: query.status }),
+          ...(query.kind === undefined ? {} : { kind: query.kind }),
         },
       });
       return { items: envelope.data, meta: envelope.meta };

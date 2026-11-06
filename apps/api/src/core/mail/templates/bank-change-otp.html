@@ -1,0 +1,24 @@
+<h1 style="margin: 0 0 16px; font-size: 22px; line-height: 30px; font-weight: 600; color: #212823">
+  {{otp}} là mã xác thực đổi tài khoản nhận tiền của bạn
+</h1>
+
+<p style="margin: 0 0 12px; font-size: 15px; line-height: 24px">
+  Xin chào <strong>{{recipientName}}</strong>,
+</p>
+
+<p style="margin: 0 0 20px; font-size: 15px; line-height: 24px">
+  Có yêu cầu đổi tài khoản nhận tiền của gian hàng sang <strong>{{bankName}}</strong>, số tài khoản
+  kết thúc bằng <strong>{{accountLast4}}</strong>. Nhập mã dưới đây để xác nhận. Mã hết hạn sau
+  {{ttlMinutes}} phút. Tài khoản hiện tại vẫn được dùng cho đến khi bạn xác nhận.
+</p>
+
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px">
+  <tr>
+    {{otpCells}}
+  </tr>
+</table>
+
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #566159">
+  Không chia sẻ mã này với bất kỳ ai, kể cả người tự nhận là nhân viên {{appName}}. Nếu bạn không
+  yêu cầu đổi tài khoản, hãy bỏ qua email này và đổi mật khẩu ngay.
+</p>

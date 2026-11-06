@@ -244,11 +244,10 @@ describe('VendorProductFormPage — fields locked by a published product', () =>
 });
 
 /*
- * The two blocks the form shows but cannot edit: the album and the certificate
- * (DR-0033, DR-0034). Both read the product, so both are empty while one is
- * being created — which is also why the checklist cannot tick them there.
+ * The album and the certificate (DR-0033, DR-0034). Both read the product on
+ * the edit page; what they send is covered in `vendor-catalog-media.test.tsx`.
  */
-describe('VendorProductFormPage — the read-only blocks', () => {
+describe('VendorProductFormPage — the album and certificate blocks', () => {
   beforeEach(() => {
     resetHttpClientForTests();
     signInAsVendorOwner();
@@ -258,7 +257,7 @@ describe('VendorProductFormPage — the read-only blocks', () => {
     cleanup();
   });
 
-  it('shows the certificate with its scan, and says why it cannot be edited', async () => {
+  it('shows the certificate with its scan, and points a current one to renewal', async () => {
     stubProduct('DRAFT', { certificateUrl: 'https://cdn.test/cert.jpg' });
     renderEditRoute();
 
@@ -268,16 +267,22 @@ describe('VendorProductFormPage — the read-only blocks', () => {
     const open = screen.getByRole('link', { name: /Xem giấy chứng nhận/ });
     expect(open).toHaveAttribute('href', 'https://cdn.test/cert.jpg');
 
-    expect(screen.getByText(/Khai chứng nhận mới chưa mở/)).toBeInTheDocument();
+    // A current certificate leads to the renewal screen instead of a form that
+    // could only answer 409 (Q69); the old "contact the platform" note is gone.
+    expect(screen.queryByText(/Liên hệ quản trị sàn/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Đến màn Chứng nhận' })).toHaveAttribute(
+      'href',
+      '/vendor/certifications',
+    );
   });
 
-  it('marks the first photo as the cover and offers no upload', async () => {
+  it('marks the first photo as the cover and offers the upload', async () => {
     stubProduct('DRAFT', { imageUrls: ['https://cdn.test/one.jpg', 'https://cdn.test/two.jpg'] });
     renderEditRoute();
 
     expect(await screen.findByText('Ảnh bìa')).toBeInTheDocument();
-    expect(screen.getByText(/Tải ảnh sản phẩm chưa mở/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Thêm ảnh/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/chưa mở/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thêm ảnh' })).toBeEnabled();
   });
 
   it('says why the shipping fields are frozen on a published product', async () => {

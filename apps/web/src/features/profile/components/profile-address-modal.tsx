@@ -9,8 +9,7 @@ import {
   type UserAddressResponse,
 } from '@/features/cart';
 import { useProvinces } from '@/features/home';
-import { cn } from '@/lib/utils';
-import { useToast } from '@/shared/ui';
+import { Button, CheckboxField, IconButton, Input, Label, Select, useToast } from '@/shared/ui';
 
 interface ProfileAddressModalProps {
   isOpen: boolean;
@@ -155,216 +154,163 @@ export function ProfileAddressModal({ isOpen, onClose, addressToEdit }: ProfileA
   const isPending = createAddressMutation.isPending || updateAddressMutation.isPending;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="border-border/80 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border bg-white p-6 shadow-xl sm:p-7">
+    <div className="bg-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="border-border/80 rounded-overlay bg-card shadow-overlay max-h-[90vh] w-full max-w-lg overflow-y-auto border p-6 sm:p-7">
         {/* Header */}
         <div className="border-border/40 flex items-center justify-between border-b pb-4">
-          <h2 className="text-foreground text-lg font-bold">
+          <h2 className="text-foreground text-heading font-semibold">
             {isEditing ? t('addresses.modalEditTitle') : t('addresses.modalAddTitle')}
           </h2>
-          <button
-            type="button"
+          <IconButton
+            label={t('addresses.back')}
+            icon={<X className="size-5" />}
             onClick={onClose}
-            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
-          >
-            <X className="size-5" />
-          </button>
+          />
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-                {t('addresses.fullNamePlaceholder')} *
-              </label>
-              <input
-                type="text"
-                required
-                value={recipientName}
-                onChange={(e) => {
-                  setRecipientName(e.target.value);
-                }}
-                placeholder={t('addresses.fullNamePlaceholder')}
-                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-              />
-            </div>
-            <div>
-              <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-                {t('addresses.phonePlaceholder')} *
-              </label>
-              <input
-                type="text"
-                required
-                value={recipientPhone}
-                onChange={(e) => {
-                  setRecipientPhone(e.target.value);
-                }}
-                placeholder={t('addresses.phonePlaceholder')}
-                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('addresses.provincePlaceholder')} *
-            </label>
-            <select
-              required
-              value={provinceId}
-              onChange={(e) => {
-                handleProvinceChange(e.target.value);
-              }}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            >
-              <option value="">-- {t('addresses.provincePlaceholder')} --</option>
-              {provinces.map((prov) => (
-                <option key={prov.id} value={prov.id}>
-                  {prov.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('addresses.wardPlaceholder')} *
-            </label>
-            {availableWards.length > 0 && !isCustomWard ? (
-              <select
-                required
-                value={wardName}
-                onChange={(e) => {
-                  handleWardSelectChange(e.target.value);
-                }}
-                disabled={!provinceId}
-                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 disabled:bg-muted/30 disabled:text-muted-foreground w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-              >
-                <option value="">-- {t('addresses.wardPlaceholder')} --</option>
-                {availableWards.map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-                <option value="__CUSTOM__">+ Nhập tên Xã/Phường khác...</option>
-              </select>
-            ) : (
-              <div className="space-y-1.5">
-                <input
-                  type="text"
-                  required
-                  value={isCustomWard ? customWardText : wardName}
-                  onChange={(e) => {
-                    if (isCustomWard) setCustomWardText(e.target.value);
-                    else setWardName(e.target.value);
-                  }}
-                  placeholder="Nhập tên Xã/Phường"
-                  disabled={!provinceId}
-                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 disabled:bg-muted/30 disabled:text-muted-foreground w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-                />
-                {availableWards.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCustomWard(false);
-                      setWardName('');
-                    }}
-                    className="text-primary text-xs font-semibold hover:underline"
-                  >
-                    Chọn lại từ danh sách gợi ý
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('addresses.streetPlaceholder')} *
-            </label>
-            <input
+            <Input
+              label={t('addresses.fullNamePlaceholder')}
+              isRequired
               type="text"
               required
-              value={streetAddress}
+              value={recipientName}
               onChange={(e) => {
-                setStreetAddress(e.target.value);
+                setRecipientName(e.target.value);
               }}
-              placeholder="VD: Số 123 Đường Nguyễn Văn Linh"
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
+              placeholder={t('addresses.fullNamePlaceholder')}
+            />
+            <Input
+              label={t('addresses.phonePlaceholder')}
+              isRequired
+              type="text"
+              required
+              value={recipientPhone}
+              onChange={(e) => {
+                setRecipientPhone(e.target.value);
+              }}
+              placeholder={t('addresses.phonePlaceholder')}
             />
           </div>
 
+          <Select
+            label={t('addresses.provincePlaceholder')}
+            isRequired
+            required
+            value={provinceId}
+            onChange={(e) => {
+              handleProvinceChange(e.target.value);
+            }}
+            placeholder={`-- ${t('addresses.provincePlaceholder')} --`}
+            options={provinces.map((prov) => ({ value: prov.id, label: prov.name }))}
+          />
+
+          {availableWards.length > 0 && !isCustomWard ? (
+            <Select
+              label={t('addresses.wardPlaceholder')}
+              isRequired
+              required
+              value={wardName}
+              onChange={(e) => {
+                handleWardSelectChange(e.target.value);
+              }}
+              disabled={!provinceId}
+              placeholder={`-- ${t('addresses.wardPlaceholder')} --`}
+              options={[
+                ...availableWards.map((w) => ({ value: w, label: w })),
+                { value: '__CUSTOM__', label: '+ Nhập tên Xã/Phường khác...' },
+              ]}
+            />
+          ) : (
+            <div className="space-y-1.5">
+              <Input
+                label={t('addresses.wardPlaceholder')}
+                isRequired
+                type="text"
+                required
+                value={isCustomWard ? customWardText : wardName}
+                onChange={(e) => {
+                  if (isCustomWard) setCustomWardText(e.target.value);
+                  else setWardName(e.target.value);
+                }}
+                placeholder="Nhập tên Xã/Phường"
+                disabled={!provinceId}
+              />
+              {availableWards.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => {
+                    setIsCustomWard(false);
+                    setWardName('');
+                  }}
+                >
+                  Chọn lại từ danh sách gợi ý
+                </Button>
+              )}
+            </div>
+          )}
+
+          <Input
+            label={t('addresses.streetPlaceholder')}
+            isRequired
+            type="text"
+            required
+            value={streetAddress}
+            onChange={(e) => {
+              setStreetAddress(e.target.value);
+            }}
+            placeholder="VD: Số 123 Đường Nguyễn Văn Linh"
+          />
+
           {/* Loại địa chỉ: Nhà riêng / Văn phòng (Figma 492:36843) */}
-          <div>
-            <label className="text-foreground-secondary mb-2 block text-xs font-semibold">
-              {t('addresses.addressType')}
-            </label>
+          <div className="space-y-2">
+            <Label>{t('addresses.addressType')}</Label>
             <div className="flex items-center gap-3">
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant={addressType === 'HOME' ? 'secondary' : 'outline'}
+                aria-pressed={addressType === 'HOME'}
                 onClick={() => {
                   setAddressType('HOME');
                 }}
-                className={cn(
-                  'rounded-lg border px-4 py-2 text-xs font-semibold transition-all',
-                  addressType === 'HOME'
-                    ? 'border-primary/40 bg-primary-light text-primary'
-                    : 'border-border text-foreground-secondary hover:bg-muted/30',
-                )}
               >
                 {t('addresses.home')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                size="sm"
+                variant={addressType === 'OFFICE' ? 'secondary' : 'outline'}
+                aria-pressed={addressType === 'OFFICE'}
                 onClick={() => {
                   setAddressType('OFFICE');
                 }}
-                className={cn(
-                  'rounded-lg border px-4 py-2 text-xs font-semibold transition-all',
-                  addressType === 'OFFICE'
-                    ? 'border-primary/40 bg-primary-light text-primary'
-                    : 'border-border text-foreground-secondary hover:bg-muted/30',
-                )}
               >
                 {t('addresses.office')}
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* Đặt làm mặc định */}
           <div className="pt-1">
-            <label className="flex cursor-pointer items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={isDefault}
-                onChange={(e) => {
-                  setIsDefault(e.target.checked);
-                }}
-                className="border-border accent-primary h-4 w-4 rounded"
-              />
-              <span className="text-foreground-secondary text-xs font-medium">
-                {t('addresses.setDefaultCheckbox')}
-              </span>
-            </label>
+            <CheckboxField
+              id="profile-address-default"
+              checked={isDefault}
+              onChange={(e) => {
+                setIsDefault(e.target.checked);
+              }}
+              label={t('addresses.setDefaultCheckbox')}
+            />
           </div>
 
           <div className="border-border/40 flex items-center justify-end gap-3 border-t pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border bg-white px-5 py-2 text-xs font-semibold transition-colors"
-            >
+            <Button variant="outline" size="sm" onClick={onClose}>
               {t('addresses.back')}
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="bg-primary hover:bg-primary-hover rounded-lg px-6 py-2 text-xs font-bold text-white transition-colors disabled:opacity-50"
-              style={{ backgroundColor: '#1E4D2B' }}
-            >
-              {isPending ? '...' : t('addresses.finish')}
-            </button>
+            </Button>
+            <Button type="submit" size="sm" isLoading={isPending}>
+              {t('addresses.finish')}
+            </Button>
           </div>
         </form>
       </div>

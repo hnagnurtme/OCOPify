@@ -299,6 +299,13 @@ export type {
   VendorSuspensionSource,
 } from './vendor-suspensions.js';
 
+export { vendorPayoutAccounts } from './vendor-payout-accounts.js';
+export type {
+  NewVendorPayoutAccount,
+  VendorPayoutAccount,
+  VendorPayoutAccountStatus,
+} from './vendor-payout-accounts.js';
+
 export { userNotifications } from './user-notifications.js';
 export type {
   NewUserNotification,

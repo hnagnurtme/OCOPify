@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom';
 import { ApplicationStatusBadge } from '@/entities/vendor-application';
 import { useApplicationDetail } from '@/features/compliance-review/api/use-application-detail';
 import { useAcceptApplication } from '@/features/compliance-review/api/use-review-actions';
+import { ApplicationFormView } from '@/features/compliance-review/components/application-form-view';
 import { EventTimeline } from '@/features/compliance-review/components/event-timeline';
 import { RejectModal } from '@/features/compliance-review/components/reject-modal';
 import { RevisionModal } from '@/features/compliance-review/components/revision-modal';
@@ -16,7 +17,6 @@ import {
   Button,
   Card,
   ConfirmDialog,
-  DataList,
   ErrorState,
   PageHeader,
   PageLoader,
@@ -61,18 +61,10 @@ export function ApplicationDetailPage() {
   const sla = slaState(application.reviewDueAt);
   const isDecided = !['SUBMITTED', 'RESUBMITTED'].includes(application.status);
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(i18n.language);
   const submittedAt =
     application.submittedAt === null || application.submittedAt === undefined
       ? '—'
       : new Date(application.submittedAt).toLocaleString(i18n.language);
-  const pickupAddress = [
-    application.pickupAddressDetail,
-    application.pickupAddressWard,
-    application.pickupAddressProvince,
-  ].filter((part): part is string => typeof part === 'string' && part !== '');
-  const bankLabel = application.bankName ?? application.bankCode;
-
   /* Figma `225:13188`: Từ chối, Y/C Bổ sung, Phê duyệt — in the page header,
      so the decision stays in reach of the summary it is made on. */
   const decisionActions = isDecided ? null : (
@@ -128,151 +120,14 @@ export function ApplicationDetailPage() {
         <Alert tone="danger">{t('sla.overdueBanner', { hours: sla.hours })}</Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-        <Card className="space-y-8">
-          <section>
-            <h2 className="text-heading text-foreground mb-4">{t('sections.legal')}</h2>
-            <DataList
-              entries={[
-                { id: 'legalName', label: t('fields.legalName'), value: application.legalName },
-                {
-                  id: 'entityType',
-                  label: t('fields.entityType'),
-                  value: t(`entityTypes.${application.entityType}`),
-                },
-                { id: 'taxId', label: t('fields.taxId'), value: application.taxId },
-                { id: 'hotline', label: t('fields.hotline'), value: application.hotline },
-                {
-                  id: 'address',
-                  label: t('fields.address'),
-                  isStacked: true,
-                  // Two levels, narrowest first, as an envelope is addressed.
-                  value: [
-                    application.addressDetail,
-                    application.addressWard,
-                    application.addressProvince,
-                  ].join(', '),
-                },
-              ]}
-            />
-          </section>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+        <ApplicationFormView application={application} />
 
-          <section>
-            <h2 className="text-heading text-foreground mb-4">{t('sections.representative')}</h2>
-            <DataList
-              entries={[
-                { id: 'repName', label: t('fields.repName'), value: application.legalRepName },
-                {
-                  id: 'repCccd',
-                  label: t('fields.repCccd'),
-                  /*
-                   * Unmasked here, because a reviewer checking an ID card
-                   * against a scan needs the number. It is never put in a URL,
-                   * a query key or a log — this cell is the only place it is
-                   * rendered.
-                   */
-                  value: application.legalRepCccd ?? '—',
-                },
-              ]}
-            />
-          </section>
-
-          <section>
-            <h2 className="text-heading text-foreground mb-4">{t('sections.certificates')}</h2>
-            {application.products.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noCertificates')}</p>
-            ) : (
-              <ul className="space-y-2">
-                {application.products.map((product) => (
-                  <li key={product.id} className="bg-muted rounded-surface p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-body text-foreground font-medium">{product.productName}</p>
-                      <Badge tone="warning">{t('stars', { count: product.starRating })}</Badge>
-                    </div>
-                    <p className="text-caption text-muted-foreground mt-2">
-                      {t('issuedOn', { date: formatDate(product.issuedDate) })} ·{' '}
-                      {t('expiresOn', { date: formatDate(product.expiresAt) })}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section>
-            <h2 className="text-heading text-foreground mb-4">{t('sections.payment')}</h2>
-            <DataList
-              entries={[
-                {
-                  id: 'bankAccount',
-                  label: t('fields.bankAccount'),
-                  isStacked: true,
-                  value:
-                    application.bankAccountNumber === null ||
-                    application.bankAccountNumber === undefined ? (
-                      '—'
-                    ) : (
-                      <>
-                        <span>
-                          {bankLabel === null || bankLabel === undefined
-                            ? application.bankAccountNumber
-                            : `${application.bankAccountNumber} - ${bankLabel}`}
-                        </span>
-                        {application.bankAccountHolder === null ||
-                        application.bankAccountHolder === undefined ? null : (
-                          <span className="text-caption text-muted-foreground block">
-                            {t('fields.bankHolder', { name: application.bankAccountHolder })}
-                          </span>
-                        )}
-                      </>
-                    ),
-                },
-                {
-                  id: 'pickupAddress',
-                  label: t('fields.pickupAddress'),
-                  isStacked: true,
-                  value: pickupAddress.length === 0 ? '—' : pickupAddress.join(', '),
-                },
-              ]}
-            />
-          </section>
+        {/* Beside the form, and kept in view while the scans are scrolled. */}
+        <Card className="lg:sticky lg:top-6">
+          <h2 className="text-heading text-foreground mb-4">{t('sections.history')}</h2>
+          <EventTimeline events={application.events} />
         </Card>
-
-        <div className="space-y-6">
-          <Card>
-            <h2 className="text-heading text-foreground mb-4">{t('sections.documents')}</h2>
-            {application.documents.length === 0 ? (
-              <p className="text-body text-muted-foreground">{t('noDocuments')}</p>
-            ) : (
-              <ul className="space-y-2">
-                {application.documents.map((document) => (
-                  <li key={document.id}>
-                    {document.signedUrl === null || document.signedUrl === undefined ? (
-                      <span className="text-body text-muted-foreground">{document.fileName}</span>
-                    ) : (
-                      /* A new tab: the signed URL is short-lived, and
-                         navigating away from a half-reviewed hồ sơ to look at a
-                         scan loses the reviewer's place. */
-                      <a
-                        className="text-primary text-body hover:underline"
-                        href={document.signedUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {t(`documentTypes.${document.documentType}`)} — {document.fileName}
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className="text-heading text-foreground mb-4">{t('sections.history')}</h2>
-            <EventTimeline events={application.events} />
-          </Card>
-        </div>
       </div>
 
       {openModal === 'reject' ? (

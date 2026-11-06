@@ -10,8 +10,8 @@ import {
   useUnpublishProduct,
 } from '@/features/admin-products/api/use-admin-product-mutations';
 import { useAdminProducts } from '@/features/admin-products/api/use-admin-products';
+import { ProductImageQueue } from '@/features/admin-products/components/product-image-queue';
 import { ProductRejectionDialog } from '@/features/admin-products/components/product-rejection-dialog';
-import { ProductReviewPanel } from '@/features/admin-products/components/product-review-panel';
 import type { ProductRowAction } from '@/features/admin-products/components/product-row-actions';
 import { buildAdminProductColumns } from '@/features/admin-products/components/product-table-columns';
 import {
@@ -46,7 +46,8 @@ import {
 const PAGE_SIZE = 20;
 
 /**
- * Five tabs, and the queue comes first.
+ * Six tabs, and the queue comes first. `images` is the odd one: it lists pictures
+ * awaiting review, not products, and swaps the table for its own grid.
  *
  * `pending` is the landing tab because the review queue is why this screen
  * exists (DR-0016). That means a status filter is always applied on arrival, so
@@ -54,12 +55,14 @@ const PAGE_SIZE = 20;
  * where a shop opens the page to look at its own catalogue and `all` leads
  * (DR-0014, DR-0018).
  */
-const TABS = ['pending', 'draft', 'published', 'archived', 'all'] as const;
+const TABS = ['pending', 'images', 'draft', 'published', 'archived', 'all'] as const;
 type TabValue = (typeof TABS)[number];
 
 /** Each tab is a server-side filter, never a client-side slice of one page. */
 const TAB_STATUS: Record<TabValue, ProductStatus | undefined> = {
   pending: 'PENDING_REVIEW',
+  // Not a product filter: this tab reads `admin/product-images` instead.
+  images: undefined,
   draft: 'DRAFT',
   published: 'PUBLISHED',
   archived: 'ARCHIVED',
@@ -92,7 +95,6 @@ export function AdminProductsPage() {
   const page = Math.max(1, Number(params.get('page') ?? '1'));
   const search = params.get('q') ?? '';
   const sort: SortState | null = parseSort(params.get('sort') ?? '');
-  const openProductId = params.get('product') ?? undefined;
 
   const sortBy: AdminProductSortField =
     sort !== null && isAdminProductSortField(sort.field) ? sort.field : 'createdAt';
@@ -109,7 +111,7 @@ export function AdminProductsPage() {
     ...(search === '' ? {} : { search }),
   };
 
-  const products = useAdminProducts(query);
+  const products = useAdminProducts(query, tab !== 'images');
   const publish = usePublishProduct();
   const unpublish = useUnpublishProduct();
   const reject = useRejectProduct();
@@ -138,18 +140,6 @@ export function AdminProductsPage() {
     // results reads as "no products" rather than "no page".
     if (key !== 'page') next.delete('page');
     setParams(next);
-  }
-
-  /**
-   * Opening and closing the panel replaces the history entry instead of pushing
-   * one. Pushing would turn the browser's back button into "reopen the panel I
-   * just closed".
-   */
-  function setPanel(value: string | undefined) {
-    const next = new URLSearchParams(params);
-    if (value === undefined) next.delete('product');
-    else next.set('product', value);
-    setParams(next, { replace: true });
   }
 
   function onRequestAction(row: AdminProductSummary, kind: ProductRowAction) {
@@ -201,21 +191,11 @@ export function AdminProductsPage() {
     reject.mutate({ id, body }, settle(name, t('toast.rejected')));
   }
 
-  const linkTo = (patch: Record<string, string | undefined>): string => {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) next.delete(key);
-      else next.set(key, value);
-    }
-    return `?${next.toString()}`;
-  };
-
   const isActionPending = publish.isPending || unpublish.isPending || reject.isPending;
 
   const columns = buildAdminProductColumns({
     t,
     language: i18n.language,
-    linkTo,
     onRequestAction,
     pendingId: isActionPending && pendingAction !== null ? pendingAction.row.id : undefined,
     // The queue reads "Ngày đăng" (submission); every other tab "Ngày tạo".
@@ -262,104 +242,117 @@ export function AdminProductsPage() {
             setFilter('tab', value);
           }}
         >
-          <DataTable
-            caption={t('tableCaption')}
-            columns={columnVisibility.visibleColumns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            state={state}
-            pageSize={PAGE_SIZE}
-            sort={sort}
-            sortLabel={t('table.sortBy')}
-            onSortChange={(next) => {
-              setFilter('sort', next === null ? undefined : serializeSort(next));
-            }}
-            emptyState={
-              <EmptyState isInline title={t('empty.title')} description={t('empty.description')} />
-            }
-            noResultsState={
-              <EmptyState
-                isInline
-                title={t('noResults.title')}
-                description={t('noResults.description')}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      /*
-                       * `tab=all`, not an empty URL: an empty URL *is* the
-                       * pending queue, so "clear the filter" would leave a
-                       * filter in place and the same empty table on screen
-                       * (DR-0018, decision 4).
-                       */
-                      const next = new URLSearchParams();
-                      next.set('tab', 'all');
-                      setParams(next);
-                    }}
-                  >
-                    {t('noResults.seeAll')}
-                  </Button>
-                }
-              />
-            }
-            errorState={
-              <ErrorState
-                isInline
-                title={t('error.title')}
-                description={t('error.description')}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void products.refetch();
-                    }}
-                  >
-                    {t('actions.retry')}
-                  </Button>
-                }
-              />
-            }
-            toolbar={
-              <TableToolbar
-                searchValue={search}
-                searchLabel={t('search.label')}
-                searchPlaceholder={t('search.placeholder')}
-                clearSearchLabel={t('search.clear')}
-                onSearchChange={(value) => {
-                  setFilter('q', value);
-                }}
-                onReload={() => {
-                  void products.refetch();
-                }}
-                reloadLabel={t('actions.reload')}
-                isReloading={products.isFetching}
-                columnsControl={
-                  <ColumnVisibilityMenu
-                    label={t('table.columns')}
-                    resetLabel={t('table.columnsReset')}
-                    hideableColumns={columnVisibility.hideableColumns}
-                    hiddenIds={columnVisibility.hiddenIds}
-                    toggle={columnVisibility.toggle}
-                    reset={columnVisibility.reset}
-                  />
-                }
-              />
-            }
-            footer={
-              products.data === undefined ? null : (
-                <Pagination
-                  page={products.data.meta.page}
-                  totalPages={products.data.meta.totalPages}
-                  summary={t('table.pageSummary', { total: products.data.meta.total })}
-                  previousLabel={t('table.previous')}
-                  nextLabel={t('table.next')}
-                  onPageChange={(next) => {
-                    setFilter('page', String(next));
-                  }}
+          {tab === 'images' ? (
+            <ProductImageQueue
+              page={page}
+              onPageChange={(next) => {
+                setFilter('page', String(next));
+              }}
+            />
+          ) : (
+            <DataTable
+              caption={t('tableCaption')}
+              columns={columnVisibility.visibleColumns}
+              rows={rows}
+              rowKey={(row) => row.id}
+              state={state}
+              pageSize={PAGE_SIZE}
+              sort={sort}
+              sortLabel={t('table.sortBy')}
+              onSortChange={(next) => {
+                setFilter('sort', next === null ? undefined : serializeSort(next));
+              }}
+              emptyState={
+                <EmptyState
+                  isInline
+                  title={t('empty.title')}
+                  description={t('empty.description')}
                 />
-              )
-            }
-          />
+              }
+              noResultsState={
+                <EmptyState
+                  isInline
+                  title={t('noResults.title')}
+                  description={t('noResults.description')}
+                  action={
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        /*
+                         * `tab=all`, not an empty URL: an empty URL *is* the
+                         * pending queue, so "clear the filter" would leave a
+                         * filter in place and the same empty table on screen
+                         * (DR-0018, decision 4).
+                         */
+                        const next = new URLSearchParams();
+                        next.set('tab', 'all');
+                        setParams(next);
+                      }}
+                    >
+                      {t('noResults.seeAll')}
+                    </Button>
+                  }
+                />
+              }
+              errorState={
+                <ErrorState
+                  isInline
+                  title={t('error.title')}
+                  description={t('error.description')}
+                  action={
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        void products.refetch();
+                      }}
+                    >
+                      {t('actions.retry')}
+                    </Button>
+                  }
+                />
+              }
+              toolbar={
+                <TableToolbar
+                  searchValue={search}
+                  searchLabel={t('search.label')}
+                  searchPlaceholder={t('search.placeholder')}
+                  clearSearchLabel={t('search.clear')}
+                  onSearchChange={(value) => {
+                    setFilter('q', value);
+                  }}
+                  onReload={() => {
+                    void products.refetch();
+                  }}
+                  reloadLabel={t('actions.reload')}
+                  isReloading={products.isFetching}
+                  columnsControl={
+                    <ColumnVisibilityMenu
+                      label={t('table.columns')}
+                      resetLabel={t('table.columnsReset')}
+                      hideableColumns={columnVisibility.hideableColumns}
+                      hiddenIds={columnVisibility.hiddenIds}
+                      toggle={columnVisibility.toggle}
+                      reset={columnVisibility.reset}
+                    />
+                  }
+                />
+              }
+              footer={
+                products.data === undefined ? null : (
+                  <Pagination
+                    page={products.data.meta.page}
+                    totalPages={products.data.meta.totalPages}
+                    summary={t('table.pageSummary', { total: products.data.meta.total })}
+                    previousLabel={t('table.previous')}
+                    nextLabel={t('table.next')}
+                    onPageChange={(next) => {
+                      setFilter('page', String(next));
+                    }}
+                  />
+                )
+              }
+            />
+          )}
         </Tabs>
       </Stack>
 
@@ -397,15 +390,6 @@ export function AdminProductsPage() {
             setPendingAction(null);
           }}
           onConfirm={onConfirm}
-        />
-      )}
-
-      {openProductId === undefined ? null : (
-        <ProductReviewPanel
-          productId={openProductId}
-          onClose={() => {
-            setPanel(undefined);
-          }}
         />
       )}
     </div>

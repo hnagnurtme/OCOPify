@@ -72,7 +72,8 @@ function CertificationPanel({
   title: string;
   badge: ReactNode;
   view: CertificationView;
-  other: CertificationView;
+  /** The certificate it replaces; null for a first-time declaration, so nothing is "changed". */
+  other: CertificationView | null;
   isProposed: boolean;
 }) {
   const { t, i18n } = useTranslation('compliance');
@@ -87,7 +88,8 @@ function CertificationPanel({
   };
 
   const entries: DataListEntry[] = COMPARED_FIELDS.map((field) => {
-    const isChanged = isProposed && compareValue(view, field) !== compareValue(other, field);
+    const isChanged =
+      isProposed && other !== null && compareValue(view, field) !== compareValue(other, field);
     return {
       id: field,
       label: t(`renewals.fields.${field}`),
@@ -198,14 +200,21 @@ function DecisionCard({ detail, onApproved }: { detail: RenewalDetail; onApprove
             onClick={() => {
               approve.mutate(undefined, {
                 onSuccess: () => {
-                  showToast({ type: 'success', message: t('renewals.toasts.approved') });
+                  showToast({
+                    type: 'success',
+                    message: t(
+                      detail.kind === 'NEW'
+                        ? 'renewals.toasts.approvedNew'
+                        : 'renewals.toasts.approved',
+                    ),
+                  });
                   onApproved();
                 },
               });
             }}
           >
             <CircleCheck className="size-4" aria-hidden="true" />
-            {t('renewals.approve')}
+            {t(detail.kind === 'NEW' ? 'renewals.approveNew' : 'renewals.approve')}
           </Button>
           <div className="flex gap-2">
             <Button
@@ -303,14 +312,22 @@ export function RenewalReviewPage() {
   const detail = renewal.data;
   const { previous } = detail;
   const days = detail.daysUntilPreviousExpiry;
-  const isLapsed = days < 0;
+  /* A first-time declaration has no certificate before it: no expiry clock, no comparison. */
+  const lapse = previous === null || days === null ? null : { previous, days };
+  const isLapsed = lapse !== null && lapse.days < 0;
   const publishedCount = detail.affectedProducts.filter(
     (product) => product.status === 'PUBLISHED',
   ).length;
 
   const milestones = [
-    { key: 'submitted', at: detail.renewal.submittedAt, tone: 'success' as const },
-    { key: 'previousExpires', at: previous.expiresAt, tone: 'danger' as const },
+    {
+      key: previous === null ? 'submittedNew' : 'submitted',
+      at: detail.renewal.submittedAt,
+      tone: 'success' as const,
+    },
+    ...(previous === null
+      ? []
+      : [{ key: 'previousExpires', at: previous.expiresAt, tone: 'danger' as const }]),
     { key: 'newEffective', at: detail.renewal.issuedAt, tone: 'success' as const },
   ];
 
@@ -325,13 +342,24 @@ export function RenewalReviewPage() {
             product: detail.product.name,
             date: formatDate(detail.renewal.submittedAt),
           })}
-          titleAdornment={<RemainingDaysBadge days={days} />}
+          titleAdornment={
+            <span className="flex items-center gap-2">
+              <Badge tone={detail.kind === 'NEW' ? 'info' : 'neutral'}>
+                {t(`renewals.kinds.${detail.kind}`)}
+              </Badge>
+              {lapse === null ? null : <RemainingDaysBadge days={lapse.days} />}
+            </span>
+          }
           actions={back}
         />
       }
     >
       <div className="flex flex-col gap-4">
-        {isLapsed ? (
+        {previous === null ? (
+          <Alert tone="info" title={t('renewals.newAlertTitle')}>
+            {t('renewals.newAlertBody')}
+          </Alert>
+        ) : isLapsed ? (
           <Alert
             tone="danger"
             title={t('renewals.alertLapsedTitle', { date: formatDate(previous.expiresAt) })}
@@ -349,31 +377,52 @@ export function RenewalReviewPage() {
 
         <Card className="flex flex-col gap-4">
           <div>
-            <h2 className="text-heading text-foreground">{t('renewals.compareTitle')}</h2>
-            <p className="text-caption text-muted-foreground">{t('renewals.compareHint')}</p>
+            <h2 className="text-heading text-foreground">
+              {t(previous === null ? 'renewals.newDataTitle' : 'renewals.compareTitle')}
+            </h2>
+            {previous === null ? null : (
+              <p className="text-caption text-muted-foreground">{t('renewals.compareHint')}</p>
+            )}
           </div>
-          <div className="grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
+          <div
+            className={
+              previous === null
+                ? 'grid items-stretch gap-4'
+                : 'grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]'
+            }
+          >
+            {previous === null ? null : (
+              <>
+                <CertificationPanel
+                  title={t('renewals.current')}
+                  badge={
+                    <Badge tone={isLapsed ? 'danger' : 'neutral'}>
+                      {isLapsed ? t('renewals.lapsedBadge') : t('renewals.currentBadge')}
+                    </Badge>
+                  }
+                  view={previous}
+                  other={detail.renewal}
+                  isProposed={false}
+                />
+                <div
+                  className="text-muted-foreground hidden items-center lg:flex"
+                  aria-hidden="true"
+                >
+                  <ArrowRight className="size-5" />
+                </div>
+              </>
+            )}
             <CertificationPanel
-              title={t('renewals.current')}
-              badge={
-                <Badge tone={isLapsed ? 'danger' : 'neutral'}>
-                  {isLapsed ? t('renewals.lapsedBadge') : t('renewals.currentBadge')}
-                </Badge>
-              }
-              view={previous}
-              other={detail.renewal}
-              isProposed={false}
-            />
-            <div className="text-muted-foreground hidden items-center lg:flex" aria-hidden="true">
-              <ArrowRight className="size-5" />
-            </div>
-            <CertificationPanel
-              title={t('renewals.proposed')}
+              title={t(previous === null ? 'renewals.newData' : 'renewals.proposed')}
               badge={
                 <Badge tone={detail.renewal.status === 'NEED_INFO' ? 'warning' : 'success'}>
                   {detail.renewal.status === 'NEED_INFO'
                     ? t('renewals.statuses.NEED_INFO')
-                    : t('renewals.statuses.PENDING')}
+                    : t(
+                        detail.kind === 'NEW'
+                          ? 'renewals.newStatusPending'
+                          : 'renewals.statuses.PENDING',
+                      )}
                 </Badge>
               }
               view={detail.renewal}
@@ -407,7 +456,7 @@ export function RenewalReviewPage() {
               <p className="text-caption text-muted-foreground">
                 {t('renewals.affectedHint', {
                   count: detail.affectedProducts.length,
-                  stars: previous.starRating,
+                  stars: (previous ?? detail.renewal).starRating,
                 })}
               </p>
             </div>

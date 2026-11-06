@@ -1,9 +1,14 @@
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { ADMIN_PRODUCT_ENDPOINTS } from '@/features/admin-products/endpoints';
-import { toAdminProductDetail, toAdminProductSummary } from '@/features/admin-products/normalize';
+import {
+  toAdminProductDetail,
+  toAdminProductImageReview,
+  toAdminProductSummary,
+} from '@/features/admin-products/normalize';
 import type {
   AdminProductDetail,
+  AdminProductImageReviewList,
   AdminProductList,
   AdminProductQuery,
 } from '@/features/admin-products/types';
@@ -24,6 +29,7 @@ import { adminProductKeys } from './keys';
  */
 export function useAdminProducts(
   query: AdminProductQuery,
+  isEnabled = true,
 ): UseQueryResult<AdminProductList, ApiError> {
   return useQuery<AdminProductList, ApiError>({
     queryKey: adminProductKeys.list(query),
@@ -44,6 +50,7 @@ export function useAdminProducts(
       return { items: envelope.data.map(toAdminProductSummary), meta: envelope.meta };
     },
     placeholderData: keepPreviousData,
+    enabled: isEnabled,
   });
 }
 
@@ -60,5 +67,25 @@ export function useAdminProductDetail(
       );
     },
     enabled: id !== undefined,
+  });
+}
+
+/**
+ * The image queue: PENDING only, newest first (the server default). Approved
+ * and refused images leave it, so there is no status filter to offer.
+ */
+export function useAdminProductImages(
+  page: number,
+  limit: number,
+): UseQueryResult<AdminProductImageReviewList, ApiError> {
+  return useQuery<AdminProductImageReviewList, ApiError>({
+    queryKey: adminProductKeys.images(page),
+    queryFn: async () => {
+      const envelope = await apiClient.getEnvelope(ADMIN_PRODUCT_ENDPOINTS.IMAGES, {
+        params: { page, limit, status: 'PENDING' },
+      });
+      return { items: envelope.data.map(toAdminProductImageReview), meta: envelope.meta };
+    },
+    placeholderData: keepPreviousData,
   });
 }

@@ -55,13 +55,21 @@ export function useVendorProducts(
 /** One product with its variants, images and certificates. */
 export function useVendorProductDetail(
   id: string | undefined,
+  scope: 'vendor' | 'admin' = 'vendor',
 ): UseQueryResult<VendorProductDetail, ApiError> {
   return useQuery<VendorProductDetail, ApiError>({
-    queryKey: vendorCatalogKeys.detail(id ?? ''),
+    queryKey:
+      scope === 'admin'
+        ? ['admin-products', 'form-detail', id ?? '']
+        : vendorCatalogKeys.detail(id ?? ''),
     queryFn: async () => {
       if (id === undefined) throw new Error('No product to read');
+      // The admin endpoint returns the same document as the vendor one, so
+      // the admin detail screen reuses the vendor form read-only (DR-0050).
       return toVendorProductDetail(
-        await apiClient.get(VENDOR_CATALOG_ENDPOINTS.PRODUCT, { params: { id } }),
+        scope === 'admin'
+          ? await apiClient.get(VENDOR_CATALOG_ENDPOINTS.ADMIN_PRODUCT, { params: { id } })
+          : await apiClient.get(VENDOR_CATALOG_ENDPOINTS.PRODUCT, { params: { id } }),
       );
     },
     enabled: id !== undefined,

@@ -287,7 +287,9 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     path: '/admin/vendors',
     labelKey: 'adminVendors',
     icon: Store,
-    can: { action: 'manage', subject: 'Vendor' },
+    // `manage all`, as every admin row: a domain subject is a type-level
+    // question CASL may answer yes to for a cooperative's own staff (DR-0018).
+    can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
   },
@@ -295,16 +297,8 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     path: '/admin/users',
     labelKey: 'adminUsers',
     icon: Users,
-    can: { action: 'manage', subject: 'User' },
-    inSidebar: true,
-    group: 'admin',
-  },
-  {
-    path: '/admin/vendor-certifications',
-    labelKey: 'adminCertifications',
-    icon: ShieldCheck,
-    // `manage all`: the platform's queue over every cooperative's papers, and
-    // the one question only PLATFORM_ADMIN answers yes to (DR-0018).
+    // `manage all`, as every admin row: a domain subject is a type-level
+    // question CASL may answer yes to for a cooperative's own staff (DR-0018).
     can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
@@ -337,6 +331,17 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     path: '/compliance/certifications',
     labelKey: 'complianceCertifications',
     icon: ShieldCheck,
+    can: { action: 'manage', subject: 'ComplianceDesk' },
+    inSidebar: true,
+    group: 'compliance',
+  },
+  {
+    // The facility (ATTP) certificate queue, moved from `/admin` with its API
+    // (DR-0043 step 0d, DR-0048). Not the OCOP product certificates above:
+    // a different table and a different decision.
+    path: '/compliance/vendor-certifications',
+    labelKey: 'complianceVendorCertifications',
+    icon: BadgeCheck,
     can: { action: 'manage', subject: 'ComplianceDesk' },
     inSidebar: true,
     group: 'compliance',

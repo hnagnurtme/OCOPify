@@ -143,3 +143,66 @@ export function useUpdateAdminProduct(): UseMutationResult<
     onSuccess: invalidate,
   });
 }
+
+export interface ProductImageVariables {
+  /** The `product_images` row, not the media asset. */
+  imageId: string;
+}
+
+/**
+ * Both image moves answer with the product's detail, so the detail cache is
+ * written from the response — the open page shows the new label without a
+ * second read — and everything else under `admin-products` (the queue, the
+ * product lists) is invalidated.
+ */
+function useSettleImageMove(): (detail: AdminProductDetail) => Promise<void> {
+  const queryClient = useQueryClient();
+  return async (detail) => {
+    queryClient.setQueryData(adminProductKeys.detail(detail.id), detail);
+    await queryClient.invalidateQueries({ queryKey: adminProductKeys.all });
+  };
+}
+
+/**
+ * `Duyệt ảnh`: `PENDING → PUBLISHED`. 409 when another reviewer already
+ * moved the image; the sentence reaches the screen unedited.
+ */
+export function useApproveProductImage(): UseMutationResult<
+  AdminProductDetail,
+  ApiError,
+  ProductImageVariables
+> {
+  const settle = useSettleImageMove();
+
+  return useMutation<AdminProductDetail, ApiError, ProductImageVariables>({
+    mutationFn: async ({ imageId }) =>
+      toAdminProductDetail(
+        await apiClient.post(ADMIN_PRODUCT_ENDPOINTS.IMAGE_APPROVAL, undefined, {
+          params: { id: imageId },
+        }),
+      ),
+    onSuccess: settle,
+  });
+}
+
+/**
+ * `Từ chối ảnh`: `PENDING → REJECTED`, no reason kept (Q67). The file is
+ * deleted from the bucket after commit; the row stays so the shop sees the label.
+ */
+export function useRejectProductImage(): UseMutationResult<
+  AdminProductDetail,
+  ApiError,
+  ProductImageVariables
+> {
+  const settle = useSettleImageMove();
+
+  return useMutation<AdminProductDetail, ApiError, ProductImageVariables>({
+    mutationFn: async ({ imageId }) =>
+      toAdminProductDetail(
+        await apiClient.post(ADMIN_PRODUCT_ENDPOINTS.IMAGE_REJECTION, undefined, {
+          params: { id: imageId },
+        }),
+      ),
+    onSuccess: settle,
+  });
+}

@@ -100,12 +100,35 @@ export const AdminProductVariantSchema = z.object({
   updatedAt: z.string(),
 });
 
+/**
+ * Review state of a product photo, read from `media_assets.status` (DR-0055
+ * §2): `PENDING` waits for the platform, `PUBLISHED` is approved, `REJECTED`
+ * was refused and its file deleted. `null` only when the asset row is gone.
+ */
+export const ProductImageStatusSchema = z.enum(['PENDING', 'VERIFIED', 'PUBLISHED', 'REJECTED']);
+
 export const AdminProductImageSchema = z.object({
   id: z.string(),
   assetId: z.string(),
   altText: z.union([z.string(), z.null()]),
   sortOrder: z.number(),
+  status: z.union([ProductImageStatusSchema, z.null()]),
   image: z.union([PublicImageSchema, z.null()]),
+});
+
+/** One photo in the platform's review queue, with the product and shop it belongs to. */
+export const AdminProductImageReviewItemSchema = z.object({
+  id: z.string(),
+  assetId: z.string(),
+  productId: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+  vendorId: z.string(),
+  vendorName: z.union([z.string(), z.null()]),
+  altText: z.union([z.string(), z.null()]),
+  status: ProductImageStatusSchema,
+  image: z.union([PublicImageSchema, z.null()]),
+  createdAt: z.string(),
 });
 
 export const AdminProductCertificationSchema = z.object({
@@ -244,6 +267,18 @@ export class AdminProductDetailResponseDto extends createZodDto(
   z.object({ data: AdminProductDetailSchema }),
 ) {}
 
+export class AdminProductImageReviewPageResponseDto extends createZodDto(
+  z.object({
+    data: z.array(AdminProductImageReviewItemSchema),
+    meta: z.object({
+      page: z.number().int(),
+      limit: z.number().int(),
+      total: z.number().int(),
+      totalPages: z.number().int(),
+    }),
+  }),
+) {}
+
 /**
  * One row of the vendor catalogue table (plan/02-vendor-catalog.md §5.2).
  *
@@ -298,6 +333,22 @@ export const VendorProductCertificationSchema = z.object({
   status: z.string(),
   isCurrent: z.boolean(),
   createdAt: z.string(),
+  /** Variants of the certified product, what Figma calls "sản phẩm liên kết" (DR-0054 Q1). */
+  variantCount: z.number().int(),
+  /** Set on a renewal: the certificate it replaces. */
+  renewsCertificationId: z.string().nullable(),
+  /** The reviewer's note while the renewal is `NEED_INFO`. */
+  reviewNote: z.string().nullable(),
+});
+
+export const VendorProductCertificationStatsSchema = z.object({
+  /** Current certificates that have not lapsed, the expiring ones included. */
+  validCount: z.number().int(),
+  /** The part of `validCount` inside the 30-day warning window. */
+  expiringSoonCount: z.number().int(),
+  expiredCount: z.number().int(),
+  /** Products off sale because their current certificate lapsed. */
+  hiddenProductCount: z.number().int(),
 });
 
 export class VendorProductSummaryPageResponseDto extends createZodDto(
@@ -313,6 +364,10 @@ export class VendorProductSummaryPageResponseDto extends createZodDto(
   }),
 ) {}
 
+export class VendorProductCertificationResponseDto extends createZodDto(
+  z.object({ data: VendorProductCertificationSchema }),
+) {}
+
 export class VendorProductCertificationPageResponseDto extends createZodDto(
   z.object({
     data: z.array(VendorProductCertificationSchema),
@@ -321,6 +376,7 @@ export class VendorProductCertificationPageResponseDto extends createZodDto(
       limit: z.number().int(),
       total: z.number().int(),
       totalPages: z.number().int(),
+      stats: VendorProductCertificationStatsSchema,
     }),
   }),
 ) {}

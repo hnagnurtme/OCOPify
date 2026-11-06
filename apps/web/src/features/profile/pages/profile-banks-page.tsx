@@ -10,7 +10,7 @@ import {
 } from '@/features/profile/api';
 import { BankAccountModal, BankCardModal, DeleteBankModal } from '@/features/profile/components';
 import type { UserBankAccount, UserPaymentCard } from '@/features/profile/types';
-import { useToast } from '@/shared/ui';
+import { Button, useToast } from '@/shared/ui';
 
 export function ProfileBanksPage() {
   const { t } = useTranslation('profile');
@@ -82,22 +82,22 @@ export function ProfileBanksPage() {
       {/* 1. Credit / Debit Cards Section */}
       <section>
         <div className="flex items-center justify-between pb-3">
-          <h2 className="text-foreground text-lg font-bold">{t('banks.creditCardSection')}</h2>
-          <button
-            type="button"
+          <h2 className="text-foreground text-heading font-semibold">
+            {t('banks.creditCardSection')}
+          </h2>
+          <Button
             onClick={() => {
               setIsAddCardOpen(true);
             }}
-            className="rounded-control bg-primary text-body text-primary-foreground hover:bg-primary-hover inline-flex items-center gap-1.5 px-4 py-2 font-medium transition-colors"
           >
             <Plus className="size-4" />
             <span>{t('banks.addNewCard')}</span>
-          </button>
+          </Button>
         </div>
         <div className="border-border/40 border-b" />
 
         {cards.length === 0 ? (
-          <div className="text-muted-foreground py-10 text-center text-sm">
+          <div className="text-muted-foreground text-body py-10 text-center">
             {t('banks.noCards')}
           </div>
         ) : (
@@ -105,27 +105,30 @@ export function ProfileBanksPage() {
             {cards.map((card: UserPaymentCard) => (
               <div
                 key={card.id}
-                className="border-border/80 shadow-2xs hover:border-border-strong hover:shadow-xs flex items-start justify-between rounded-xl border bg-white p-4 transition-all"
+                className="border-border/80 shadow-2xs hover:border-border-strong hover:shadow-xs rounded-surface bg-card flex items-start justify-between border p-4 transition-all"
               >
                 <div className="flex items-start gap-3">
-                  <div className="bg-primary-light text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
-                    <CreditCard className="h-5 w-5" />
+                  <div className="bg-primary-light text-primary rounded-pill flex size-10 shrink-0 items-center justify-center">
+                    <CreditCard className="size-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-foreground text-sm font-bold">{card.cardBrand}</span>
-                      <span className="text-muted-foreground text-xs font-semibold">
+                      <span className="text-foreground text-body font-semibold">
+                        {card.cardBrand}
+                      </span>
+                      <span className="text-muted-foreground text-label font-semibold">
                         {card.cardNumberMasked}
                       </span>
                     </div>
-                    <p className="text-muted-foreground mt-1 text-xs">
+                    <p className="text-muted-foreground text-label mt-1">
                       Hết hạn: {card.expiryDate} • {card.cardholderName}
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setItemToDelete({
                       type: 'CARD',
@@ -134,11 +137,10 @@ export function ProfileBanksPage() {
                       last4: card.last4,
                     });
                   }}
-                  className="text-primary p-1 text-sm font-medium transition-colors hover:underline"
                   title={t('banks.delete')}
                 >
                   {t('banks.delete')}
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -148,23 +150,22 @@ export function ProfileBanksPage() {
       {/* 2. Bank Accounts Section */}
       <section>
         <div className="flex items-center justify-between pb-3">
-          <h2 className="text-foreground text-lg font-bold">{t('banks.bankAccountSection')}</h2>
-          <button
-            type="button"
+          <h2 className="text-foreground text-heading font-semibold">
+            {t('banks.bankAccountSection')}
+          </h2>
+          <Button
             onClick={() => {
               setIsAddBankOpen(true);
             }}
-            className="bg-primary hover:bg-primary-hover inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors"
-            style={{ backgroundColor: '#1E4D2B' }}
           >
             <Plus className="size-4" />
             <span>{t('banks.addNewBank')}</span>
-          </button>
+          </Button>
         </div>
         <div className="border-border/40 border-b" />
 
         {bankAccounts.length === 0 ? (
-          <div className="text-muted-foreground py-10 text-center text-sm">
+          <div className="text-muted-foreground text-body py-10 text-center">
             {t('banks.noBanks')}
           </div>
         ) : (
@@ -172,28 +173,30 @@ export function ProfileBanksPage() {
             {bankAccounts.map((bank: UserBankAccount) => (
               <div
                 key={bank.id}
-                className="border-border/80 shadow-2xs hover:border-border-strong hover:shadow-xs flex items-center justify-between rounded-xl border bg-white p-4 transition-all"
+                className="border-border/80 shadow-2xs hover:border-border-strong hover:shadow-xs rounded-surface bg-card flex items-center justify-between border p-4 transition-all"
               >
                 <div className="flex items-center gap-4">
-                  <div className="border-destructive/20 bg-destructive/10 text-destructive flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-xs font-bold">
+                  <div className="border-destructive/20 bg-destructive/10 text-destructive rounded-pill text-label flex size-11 shrink-0 items-center justify-center border font-semibold">
                     {bank.bankCode ? bank.bankCode.slice(0, 3) : 'NH'}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-foreground text-sm font-bold">
+                      <span className="text-foreground text-body font-semibold">
                         {bank.bankName || bank.bankCode}
                       </span>
                       {bank.isDefault && (
                         <span
-                          className="bg-primary rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
+                          className="bg-primary text-caption text-primary-foreground rounded px-1.5 py-0.5 font-semibold"
                           style={{ backgroundColor: '#1E4D2B' }}
                         >
                           {t('banks.defaultBadge')}
                         </span>
                       )}
                     </div>
-                    <p className="text-muted-foreground mt-0.5 text-xs">{bank.accountHolderName}</p>
-                    <p className="text-muted-foreground mt-0.5 font-mono text-xs">
+                    <p className="text-muted-foreground text-label mt-0.5">
+                      {bank.accountHolderName}
+                    </p>
+                    <p className="text-muted-foreground text-label mt-0.5 font-mono">
                       {bank.accountNumberMasked}
                       {bank.branchName ? ` • ${bank.branchName}` : ''}
                     </p>
@@ -202,19 +205,20 @@ export function ProfileBanksPage() {
 
                 <div className="flex items-center gap-4">
                   {!bank.isDefault && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => {
                         handleSetDefaultBank(bank);
                       }}
                       disabled={setDefaultBankMutation.isPending}
-                      className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground rounded-lg border px-3 py-1 text-xs font-medium transition-colors"
                     >
                       {t('banks.setDefault')}
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setItemToDelete({
                         type: 'BANK',
@@ -223,10 +227,9 @@ export function ProfileBanksPage() {
                         last4: bank.last4,
                       });
                     }}
-                    className="text-body text-info hover:text-info font-medium transition-colors"
                   >
                     {t('banks.delete')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}

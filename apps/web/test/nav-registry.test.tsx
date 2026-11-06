@@ -44,6 +44,7 @@ const REGISTERED_PATHS = [
   '/compliance/applications',
   '/compliance/applications/:id',
   '/compliance/certifications',
+  '/compliance/vendor-certifications',
   '/finance',
   '/finance/escrow',
   '/finance/payouts',
@@ -94,7 +95,6 @@ describe('platform admin group (DR-0041)', () => {
       '/admin/reviews',
       '/admin/vendors',
       '/admin/users',
-      '/admin/vendor-certifications',
     ]);
   });
 
@@ -173,6 +173,7 @@ describe('platform desks (DR-0043)', () => {
       '/compliance',
       '/compliance/applications',
       '/compliance/certifications',
+      '/compliance/vendor-certifications',
     ]);
     expect(paths('finance')).toEqual([
       '/finance',
@@ -219,6 +220,21 @@ describe('platform desks (DR-0043)', () => {
     const guard = guardFor('/compliance/applications/abc');
 
     expect(guard?.(compliance, viewer)).toBe(true);
+    expect(guard?.(finance, viewer)).toBe(false);
+  });
+
+  it('opens the facility certificate queue to the compliance desk (DR-0048)', () => {
+    const finance = defineAbilityFor({ id: 's', role: 'PLATFORM_ADMIN', platformDesk: 'FINANCE' });
+    const compliance = defineAbilityFor({
+      id: 's',
+      role: 'PLATFORM_ADMIN',
+      platformDesk: 'COMPLIANCE',
+    });
+    const fullAdmin = defineAbilityFor({ id: 's', role: 'PLATFORM_ADMIN' });
+    const guard = guardFor('/compliance/vendor-certifications');
+
+    expect(guard?.(compliance, viewer)).toBe(true);
+    expect(guard?.(fullAdmin, viewer)).toBe(true);
     expect(guard?.(finance, viewer)).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import type { components } from '@repo/api-contract';
 
 import {
+  IMAGE_REVIEW_STATUSES,
   PRODUCT_REJECTION_REASON_CODES,
   type ProductRejection,
   type ProductRejectionReasonCode,
@@ -80,6 +81,7 @@ function toImage(raw: RawDetail['images'][number]): VendorProductImage {
     assetId: raw.assetId,
     sortOrder: raw.sortOrder,
     altText: text(raw.altText),
+    status: IMAGE_REVIEW_STATUSES.find((candidate) => candidate === raw.status) ?? null,
     image: url === null || image === null ? null : { url, altText: text(image['altText']) ?? '' },
   };
 }

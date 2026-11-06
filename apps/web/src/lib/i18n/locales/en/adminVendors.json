@@ -1,0 +1,218 @@
+{
+  "title": "Storefronts",
+  "description": "Switch storefronts on or off, pick the featured ones and edit their public profile. A storefront is created when a cooperative's application is approved.",
+  "actions": {
+    "view": "Details",
+    "changeOperation": "Change status",
+    "changeFeatured": "Featured storefront",
+    "close": "Close",
+    "cancel": "Cancel",
+    "back": "Back",
+    "retry": "Try again",
+    "reload": "Reload"
+  },
+  "counts": {
+    "heading": "Storefronts by status",
+    "ONBOARDING": "Onboarding",
+    "READY_FOR_SALE": "Live",
+    "OFFLINE": "Offline",
+    "unknown": "—",
+    "filter": "Filter list",
+    "filterLabel": "Filter the list by status: {{status}}"
+  },
+  "columns": {
+    "vendor": "Storefront",
+    "operationalStatus": "Status",
+    "isActive": "Active",
+    "isFeatured": "Featured",
+    "featuredSortOrder": "Featured order",
+    "location": "Region",
+    "taxId": "Tax ID",
+    "hotline": "Hotline",
+    "createdAt": "Created",
+    "actions": "Actions"
+  },
+  "status": {
+    "READY_FOR_SALE": "Live",
+    "ONBOARDING": "Onboarding",
+    "OFFLINE": "Offline"
+  },
+  "entityType": {
+    "COOPERATIVE": "Cooperative",
+    "SME": "Small and medium enterprise",
+    "COOPERATIVE_GROUP": "Cooperative group",
+    "HOUSEHOLD_BUSINESS": "Household business"
+  },
+  "filters": {
+    "search": "Search storefronts",
+    "searchPlaceholder": "Name or display name",
+    "clearSearch": "Clear search",
+    "status": "Filter by status",
+    "active": "Filter by active",
+    "featured": "Filter by featured",
+    "allStatuses": "All statuses",
+    "allActive": "Active: all",
+    "allFeatured": "Featured: all",
+    "yes": "Yes",
+    "no": "No",
+    "remove": "Remove filter {{filter}}",
+    "clearAll": "Clear filters"
+  },
+  "chips": {
+    "q": "Search: {{value}}",
+    "status": "Status: {{value}}",
+    "active": "Active: {{value}}",
+    "featured": "Featured: {{value}}"
+  },
+  "table": {
+    "caption": "Storefronts, newest first",
+    "columns": "Visible columns",
+    "columnsReset": "Show all columns",
+    "pageSummary": "{{total}} storefronts",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "empty": {
+    "title": "No storefronts yet",
+    "description": "A storefront is created when a cooperative's application is approved.",
+    "link": "Go to applications awaiting review"
+  },
+  "noResults": {
+    "title": "No storefront matches the filters",
+    "description": "Remove a filter or change the search."
+  },
+  "error": {
+    "title": "Could not load the storefronts",
+    "description": "Check your connection and try again."
+  },
+  "panel": {
+    "title": "Storefront details",
+    "loading": "Loading storefront details",
+    "notFound": "Storefront not found",
+    "loadFailed": "Could not load the storefront details",
+    "logo": "Logo",
+    "cover": "Cover image",
+    "noPublicImage": "No displayable image yet",
+    "storefront": "View storefront page",
+    "suspensionLink": "Suspend in Platform operations",
+    "fromApplication": "The legal and address details below come from the approved application and cannot be edited here. The logo and cover are updated by the storefront itself.",
+    "sections": {
+      "identity": "Identity",
+      "legal": "Legal entity",
+      "address": "Address",
+      "operation": "Operation",
+      "time": "Dates"
+    },
+    "name": "Registered name",
+    "displayName": "Display name",
+    "slug": "URL slug",
+    "entityType": "Entity type",
+    "taxId": "Tax ID",
+    "legalRepresentative": "Legal representative",
+    "hotline": "Hotline",
+    "addressProvince": "Province (as applied)",
+    "addressWard": "Ward",
+    "addressDetail": "Street address",
+    "addressDistrict": "District (legacy data)",
+    "location": "Region from the catalogue",
+    "locationUnknown": "Region could not be determined from the catalogue",
+    "locationMismatch": "The province in the administrative catalogue differs from the province written in the application. Check the region assigned to this storefront.",
+    "operationalStatus": "Status",
+    "isActive": "Active",
+    "isFeatured": "Featured",
+    "featuredSortOrder": "Featured order",
+    "createdAt": "Created",
+    "updatedAt": "Last updated",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "operation": {
+    "title": "Change storefront status",
+    "subtitle": "Storefront: {{name}}",
+    "status": "Operational status",
+    "isActive": "Storefront is active",
+    "isActiveHint": "Not the same as the status above: clearing this makes the whole storefront page unreachable to the public, while \"Offline\" only hides the products.",
+    "deactivateWarning": "Clearing \"active\" makes the whole storefront page unreachable to the public.",
+    "missingTitle": "The storefront is not ready to go live",
+    "missing": {
+      "isActive": "The storefront is not marked active",
+      "displayName": "No display name",
+      "description": "No description",
+      "location": "Region could not be determined from the catalogue",
+      "logo": "No displayable logo yet",
+      "cover": "No displayable cover image yet"
+    },
+    "serverChecks": "The server also checks for an approved application and an active region; these two cannot be previewed.",
+    "onboardingWarning": "Moving back to \"Onboarding\" also removes every product of this storefront from the marketplace.",
+    "offlineTitle": "Switch this storefront off?",
+    "offlineHidden": "Every product of the storefront disappears from the marketplace immediately.",
+    "offlineKept": "No product status changes, so switching the storefront back on shows the products again without republishing each one.",
+    "submit": "Save changes",
+    "next": "Switch to {{status}}",
+    "confirmOffline": "Confirm switching off",
+    "suspendedLink": "Lift the suspension in Platform operations",
+    "nextDeactivate": "Continue",
+    "confirmDeactivate": "Confirm deactivation",
+    "deactivateTitle": "Deactivate this storefront?"
+  },
+  "featured": {
+    "title": "Featured storefront",
+    "subtitle": "Storefront: {{name}}",
+    "isFeatured": "Show as a featured storefront on the home page",
+    "sortOrder": "Featured order",
+    "sortOrderHint": "A whole number, 0 or more. The current value is kept when you switch featuring off.",
+    "orderInvalid": "Enter a whole number, 0 or more",
+    "publicProductNote": "The home page only lists a featured storefront that has at least one public product. A storefront with no products will not appear, and that is not a bug.",
+    "submit": "Save"
+  },
+  "profile": {
+    "title": "Public profile",
+    "images": "The logo and cover can only be viewed here.",
+    "liveRule": "A live storefront cannot have an empty description or province. Change its status first if that information has to go.",
+    "displayName": "Display name",
+    "description": "Description",
+    "hotline": "Hotline",
+    "province": "Province from the catalogue",
+    "provinceNone": "Leave empty",
+    "provincesLoading": "Loading the province catalogue…",
+    "errors": {
+      "displayName": {
+        "required": "Enter a display name",
+        "tooLong": "The display name is 255 characters at most"
+      },
+      "description": {
+        "required": "A live storefront needs a description",
+        "tooLong": "The description is 2000 characters at most"
+      },
+      "hotline": {
+        "required": "Enter a hotline",
+        "tooLong": "The hotline is 20 characters at most"
+      },
+      "provinceId": {
+        "required": "A live storefront needs a province",
+        "tooLong": "Invalid value"
+      }
+    },
+    "unsaved": "Unsaved changes",
+    "noChanges": "No changes",
+    "undo": "Undo",
+    "save": "Save profile"
+  },
+  "errors": {
+    "generic": "Could not complete this. Try again later.",
+    "suspended": "The storefront is suspended and can only go live again once the suspension is lifted.",
+    "notFound": "Storefront not found.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "The data sent is not valid. Check it and try again.",
+    "operationConflict": "The storefront is not ready to go live: it needs an approved application, to be active, and to have a display name, description, logo, cover image and an active region.",
+    "profileConflict": "The profile could not be saved: a live storefront cannot drop required information, and the region must be active."
+  },
+  "toasts": {
+    "operation": "Storefront status updated",
+    "featured": "Featured storefront updated",
+    "profile": "Storefront profile saved"
+  },
+  "detailPage": {
+    "back": "← Back to shops"
+  }
+}

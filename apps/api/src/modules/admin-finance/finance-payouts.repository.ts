@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
@@ -8,7 +8,7 @@ import {
   payoutItemSubOrders,
   payoutItems,
   subOrders,
-  vendorApplications,
+  vendorPayoutAccounts,
   vendors,
   type Order,
   type PayoutBatch,
@@ -69,7 +69,8 @@ export interface EligibleSubOrderRow {
 
 export interface BeneficiaryRow {
   vendorId: string;
-  applicationId: string;
+  /** `null` once the shop has changed account: the row no longer comes from an application. */
+  applicationId: string | null;
   bankCode: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
@@ -206,7 +207,7 @@ export class FinancePayoutsRepository {
   /**
    * Sub-orders a batch may draw (mirrors the four gates of
    * `EscrowSchedulerService.processEligiblePayouts`): delivered in the window
-   * and past the 72-hour hold, escrow still `HOLDING` (not frozen), not yet
+   * and past the 72-hour hold (or confirmed by the buyer), escrow still `HOLDING` (not frozen), not yet
    * paid, money actually in — online paid, or COD collected and settled with
    * the carrier — no open refund, and never drawn before.
    */
@@ -216,12 +217,13 @@ export class FinancePayoutsRepository {
     tx: Tx,
   ): Promise<EligibleSubOrderRow[]> {
     const conditions: SQL[] = [
-      eq(subOrders.status, 'DELIVERED'),
+      inArray(subOrders.status, ['DELIVERED', 'COMPLETED']),
       inArray(subOrders.payoutStatus, ['HOLDING', 'ELIGIBLE']),
       eq(subOrders.escrowStatus, 'HOLDING'),
       gte(subOrders.deliveredAt, window.from),
       lt(subOrders.deliveredAt, window.to),
-      lte(subOrders.deliveredAt, holdCutoff),
+      // `COMPLETED` = the buyer confirmed receipt, which waives the 72-hour hold.
+      or(eq(subOrders.status, 'COMPLETED'), lte(subOrders.deliveredAt, holdCutoff)) ?? sql`true`,
       sql`${subOrders.vendorNetEarningMinor} > 0`,
       sql`(
         (${orders.selectedPaymentMethod} <> 'COD' AND ${orders.paidAt} IS NOT NULL)
@@ -258,33 +260,25 @@ export class FinancePayoutsRepository {
       .for('update', { of: subOrders });
   }
 
-  /** Q47: the bank account of each shop's latest accepted application. */
+  /** DR-0053: the `ACTIVE` payout account of each shop (it replaced Q47's latest application). */
   async findBeneficiaries(vendorIds: readonly string[], tx: Tx): Promise<BeneficiaryRow[]> {
     if (vendorIds.length === 0) return [];
-    const rows = await tx
-      .selectDistinctOn([vendorApplications.approvedVendorId], {
-        vendorId: vendorApplications.approvedVendorId,
-        applicationId: vendorApplications.id,
-        bankCode: vendorApplications.bankCode,
-        bankName: vendorApplications.bankName,
-        bankAccountNumber: vendorApplications.bankAccountNumber,
-        bankAccountHolder: vendorApplications.bankAccountHolder,
+    return tx
+      .select({
+        vendorId: vendorPayoutAccounts.vendorId,
+        applicationId: vendorPayoutAccounts.sourceApplicationId,
+        bankCode: vendorPayoutAccounts.bankCode,
+        bankName: vendorPayoutAccounts.bankName,
+        bankAccountNumber: vendorPayoutAccounts.accountNumber,
+        bankAccountHolder: vendorPayoutAccounts.accountHolder,
       })
-      .from(vendorApplications)
+      .from(vendorPayoutAccounts)
       .where(
         and(
-          eq(vendorApplications.status, 'ACCEPTED'),
-          inArray(vendorApplications.approvedVendorId, [...vendorIds]),
+          eq(vendorPayoutAccounts.status, 'ACTIVE'),
+          inArray(vendorPayoutAccounts.vendorId, [...vendorIds]),
         ),
-      )
-      .orderBy(
-        vendorApplications.approvedVendorId,
-        sql`${vendorApplications.reviewedAt} DESC NULLS LAST`,
-        desc(vendorApplications.updatedAt),
       );
-    return rows.flatMap((row) =>
-      row.vendorId === null ? [] : [{ ...row, vendorId: row.vendorId }],
-    );
   }
 
   async insertBatch(

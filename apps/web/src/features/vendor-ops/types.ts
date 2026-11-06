@@ -155,6 +155,21 @@ export interface VendorCertificationList {
   meta: components['schemas']['VendorCertificationPageResponseDto']['meta'];
 }
 
+/* ── OCOP star certificates (DR-0054) ──────────────────────────────────── */
+
+export type OcopCertification =
+  components['schemas']['VendorProductCertificationPageResponseDto']['data'][number];
+
+export type OcopCertificationStats =
+  components['schemas']['VendorProductCertificationPageResponseDto']['meta']['stats'];
+
+export interface OcopCertificationList {
+  items: OcopCertification[];
+  stats: OcopCertificationStats;
+}
+
+export type OcopRenewalBody = components['schemas']['RenewProductCertificationDto'];
+
 /* ── Support tickets ───────────────────────────────────────────────────── */
 
 export type RawTicket = components['schemas']['SupportTicketPageResponseDto']['data'][number];
@@ -195,6 +210,47 @@ export const TICKET_TAB_CATEGORIES = {
   complaints: ['COMPLAINT'],
   returns: ['RETURN', 'RTO'],
 } as const satisfies Record<string, readonly SupportTicketCategory[]>;
+
+/* ── Bank account (DR-0053) ─────────────────────────────────────────────── */
+
+export type RawBankAccountState =
+  components['schemas']['VendorBankAccountStateResponseDto']['data'];
+export type RawPendingBankChange = components['schemas']['PendingChangeViewResponseDto']['data'];
+export type RawBankActive = components['schemas']['VendorBankAccountActiveResponseDto']['data'];
+export type BankSummary = components['schemas']['BankSummaryListResponseDto']['data'][number];
+export type RequestBankChangeBody = components['schemas']['RequestBankChangeDto'];
+
+/** The account as the server shows it: the number is only ever `••••` and four digits. */
+export interface BankAccountView {
+  bankCode: string;
+  bankName: string;
+  bankShortName: string;
+  accountNumberMasked: string;
+  accountHolder: string;
+  activatedAt: string;
+}
+
+/**
+ * A change waiting for its code. `otpExpiresAt` is `null` once the code has
+ * lapsed while the request is still open; `resendAvailableAt` is `null` when
+ * a resend is allowed now.
+ */
+export interface PendingBankChange {
+  bankCode: string;
+  bankName: string;
+  bankShortName: string;
+  accountNumberMasked: string;
+  accountHolder: string;
+  expiresAt: string;
+  otpExpiresAt: string | null;
+  resendAvailableAt: string | null;
+  deliveryHint: string;
+}
+
+export interface BankAccountState {
+  active: BankAccountView | null;
+  pending: PendingBankChange | null;
+}
 
 /* ── Media ─────────────────────────────────────────────────────────────── */
 

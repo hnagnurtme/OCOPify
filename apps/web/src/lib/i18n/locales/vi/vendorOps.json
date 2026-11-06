@@ -246,7 +246,8 @@
         "identity": "Nhận diện cửa hàng",
         "description": "Giới thiệu gian hàng",
         "pickup": "Kho lấy hàng",
-        "hotline": "Hotline"
+        "hotline": "Hotline",
+        "bank": "Tài khoản ngân hàng"
       },
       "summaryHint": "Điền nốt các nhóm còn lại để đạt 100%."
     },
@@ -261,6 +262,60 @@
       "wardPlaceholder": "Chọn phường / xã",
       "wardLoading": "Đang tải danh sách phường / xã…",
       "wardNeedsProvince": "Chọn tỉnh / thành phố trước"
+    },
+    "tabs": {
+      "label": "Nhóm cài đặt",
+      "info": "Thông tin cửa hàng",
+      "operations": "Vận hành & lấy hàng",
+      "payment": "Thanh toán",
+      "security": "Bảo mật"
+    },
+    "bank": {
+      "title": "Thay đổi tài khoản ngân hàng",
+      "hint": "Tài khoản nhận tiền chi trả của gian hàng. Mọi thay đổi đều phải xác thực bằng mã OTP gửi qua email.",
+      "current": "Tài khoản hiện tại",
+      "none": "Chưa có tài khoản nhận tiền.",
+      "ownerOnly": "Chỉ chủ gian hàng mới đổi được tài khoản nhận tiền.",
+      "fields": {
+        "bank": "Ngân hàng",
+        "bankPlaceholder": "Chọn ngân hàng",
+        "bankLoading": "Đang tải danh sách ngân hàng…",
+        "accountNumber": "Số tài khoản",
+        "accountHolder": "Tên chủ tài khoản",
+        "accountHolderHint": "Tên chủ tài khoản phải khớp hồ sơ pháp lý của gian hàng."
+      },
+      "actions": {
+        "change": "Thay đổi",
+        "close": "Đóng",
+        "sendOtp": "Gửi mã OTP",
+        "resend": "Gửi lại mã",
+        "resendIn": "Gửi lại mã ({{seconds}}s)",
+        "cancel": "Hủy thay đổi",
+        "verify": "Xác thực & cập nhật"
+      },
+      "pending": {
+        "title": "Đang chờ xác thực OTP",
+        "body": "Mã OTP đã gửi tới email {{hint}}. Tài khoản hiện tại vẫn được sử dụng cho đến khi xác thực thành công.",
+        "target": "Tài khoản mới",
+        "otpLabel": "Mã OTP",
+        "expiresIn": "Mã có hiệu lực trong {{time}}",
+        "codeExpired": "Mã đã hết hạn. Hãy gửi lại mã mới.",
+        "readOnly": "Đang có yêu cầu đổi tài khoản chờ chủ gian hàng xác thực OTP."
+      },
+      "toast": {
+        "requested": "Đã gửi mã OTP tới email của bạn",
+        "resent": "Đã gửi lại mã OTP",
+        "verified": "Đã cập nhật tài khoản nhận tiền",
+        "cancelled": "Đã hủy yêu cầu đổi tài khoản"
+      },
+      "errors": {
+        "bankRequired": "Chọn ngân hàng",
+        "accountNumber": "Số tài khoản gồm 6 đến 19 chữ số",
+        "holderRequired": "Nhập tên chủ tài khoản",
+        "otpIncomplete": "Nhập đủ 6 chữ số",
+        "otpInvalid": "Mã OTP không đúng hoặc đã hết hạn",
+        "generic": "Không thực hiện được, vui lòng thử lại"
+      }
     }
   },
   "certifications": {
@@ -407,5 +462,76 @@
     "close": "Đóng",
     "uploading": "Đang tải lên",
     "remove": "Gỡ bỏ"
+  },
+  "ocop": {
+    "title": "Quản lý chứng nhận OCOP",
+    "subtitle": "Theo dõi hiệu lực chứng nhận sao của sản phẩm và nộp hồ sơ gia hạn.",
+    "tabsLabel": "Loại chứng nhận",
+    "tabs": {
+      "ocop": "Chứng nhận sao OCOP",
+      "licenses": "Giấy phép cơ sở"
+    },
+    "banner": "{{count}} chứng nhận cần gia hạn trong 30 ngày tới hoặc đã hết hạn.",
+    "metrics": {
+      "valid": "Đang hiệu lực",
+      "expiringSoon": "Cần gia hạn",
+      "expired": "Đã hết hạn",
+      "hiddenProducts": "Sản phẩm bị ẩn"
+    },
+    "empty": {
+      "title": "Chưa có chứng nhận sao nào",
+      "description": "Chứng nhận sao OCOP của sản phẩm sẽ hiện ở đây sau khi sàn thẩm định."
+    },
+    "table": {
+      "title": "Danh sách chứng nhận",
+      "subtitle": "Theo dõi hiệu lực và số sản phẩm đang liên kết.",
+      "certificate": "Chứng nhận",
+      "validity": "Hiệu lực",
+      "linked": "Liên kết",
+      "state": "Trạng thái",
+      "actions": "Thao tác",
+      "numberAndStars": "{{number}} · {{stars}} sao",
+      "expiredOn": "{{date}} · đã hết hạn",
+      "linkedCount": "{{count}} sản phẩm",
+      "linkedHidden": "{{count}} sản phẩm bị ẩn",
+      "empty": "Chưa có chứng nhận nào",
+      "renew": "Gia hạn",
+      "renewAria": "Gia hạn chứng nhận {{name}}",
+      "daysLeft": "{{date}} · còn {{count}} ngày"
+    },
+    "state": {
+      "valid": "Còn hiệu lực",
+      "warning90": "Cảnh báo 90 ngày",
+      "renew": "Cần gia hạn",
+      "expired": "Hết hiệu lực"
+    },
+    "renewal": {
+      "title": "Nộp hồ sơ gia hạn",
+      "subtitle": "Gia hạn chứng nhận {{name}} · {{number}}",
+      "stepsLabel": "Các bước gia hạn",
+      "steps": {
+        "upload": "Tải hồ sơ",
+        "check": "Kiểm tra",
+        "submit": "Gửi xét duyệt"
+      },
+      "ready": "✓ Hồ sơ đã đủ để gửi",
+      "submitted": "Đã nộp hồ sơ gia hạn cho sàn thẩm định",
+      "waiting": "Hồ sơ gia hạn đã gửi, đang chờ sàn thẩm định.",
+      "needInfo": "Sàn cần bổ sung thông tin: {{note}}",
+      "resubmit": "Gửi bổ sung"
+    },
+    "reminders": {
+      "title": "Lịch cảnh báo tự động",
+      "subtitle": "Các mốc trước ngày hết hạn của chứng nhận.",
+      "before": "{{count}} ngày trước hạn",
+      "passed": "Đã qua mốc · {{date}}",
+      "active": "Đang cảnh báo · từ {{date}}",
+      "upcoming": "Sắp tới · {{date}}"
+    },
+    "hidden": {
+      "title": "Sản phẩm bị ẩn",
+      "subtitle": "Do chứng nhận hết hiệu lực.",
+      "empty": "Không có sản phẩm nào bị ẩn."
+    }
   }
 }

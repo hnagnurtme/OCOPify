@@ -37,9 +37,9 @@ const STATUS_TONE: Record<VendorOrderStatus, BadgeTone> = {
 };
 
 /** `Recent-Orders` of Figma `200:13299`. */
-export function RecentOrdersCard() {
+export function RecentOrdersCard({ vendorId }: { vendorId?: string | undefined } = {}) {
   const { t, i18n } = useTranslation(['vendorDashboard', 'vendorOrders']);
-  const orders = useVendorOrders(RECENT_QUERY);
+  const orders = useVendorOrders(RECENT_QUERY, vendorId);
 
   const rows = orders.data?.items ?? [];
 
@@ -47,9 +47,11 @@ export function RecentOrdersCard() {
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-heading text-foreground">{t('recent.title')}</h2>
-        <Link className={TEXT_LINK} to="/vendor/orders">
-          {t('recent.viewAll')}
-        </Link>
+        {vendorId === undefined ? (
+          <Link className={TEXT_LINK} to="/vendor/orders">
+            {t('recent.viewAll')}
+          </Link>
+        ) : null}
       </div>
 
       {orders.isError ? (
@@ -89,9 +91,13 @@ export function RecentOrdersCard() {
             {rows.map((row) => (
               <tr key={row.id} className="border-border border-t">
                 <td className="px-3 py-2">
-                  <Link className={TEXT_LINK} to={`/vendor/orders/${row.subOrderCode}`}>
-                    {row.subOrderCode}
-                  </Link>
+                  {vendorId === undefined ? (
+                    <Link className={TEXT_LINK} to={`/vendor/orders/${row.subOrderCode}`}>
+                      {row.subOrderCode}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold">{row.subOrderCode}</span>
+                  )}
                   <span className="text-muted-foreground text-caption block normal-case tabular-nums">
                     {formatDateTime(i18n.language, row.createdAt)}
                   </span>

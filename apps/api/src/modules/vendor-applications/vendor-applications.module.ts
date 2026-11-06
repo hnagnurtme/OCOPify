@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 
 import { StorageModule } from '@/integrations/storage/index.js';
+import { ProductsModule } from '@/modules/products/index.js';
 
 import { AdminVendorApplicationsController } from './admin-vendor-applications.controller.js';
+import { ApplicationProductSeedingService } from './application-product-seeding.service.js';
 import { ComplianceCertificationExpiryWorker } from './compliance-certification-expiry.worker.js';
 import { ComplianceEscalationWorker } from './compliance-escalation.worker.js';
 import { ComplianceRenewalsController } from './compliance-renewals.controller.js';
@@ -14,6 +16,7 @@ import { ComplianceSlaService } from './compliance-sla.service.js';
 import { ComplianceSummaryController } from './compliance-summary.controller.js';
 import { ComplianceSummaryRepository } from './compliance-summary.repository.js';
 import { ComplianceSummaryService } from './compliance-summary.service.js';
+import { ApplicationProductsBackfillService } from './scripts/application-products-backfill.service.js';
 import { VendorApplicationReviewService } from './vendor-application-review.service.js';
 import { VendorApplicationMapper } from './vendor-application.mapper.js';
 import { VendorApplicationsController } from './vendor-applications.controller.js';
@@ -21,7 +24,7 @@ import { VendorApplicationsRepository } from './vendor-applications.repository.j
 import { VendorApplicationsService } from './vendor-applications.service.js';
 
 @Module({
-  imports: [StorageModule],
+  imports: [StorageModule, ProductsModule],
   controllers: [
     VendorApplicationsController,
     AdminVendorApplicationsController,
@@ -33,6 +36,8 @@ import { VendorApplicationsService } from './vendor-applications.service.js';
     VendorApplicationsRepository,
     VendorApplicationsService,
     VendorApplicationReviewService,
+    ApplicationProductSeedingService,
+    ApplicationProductsBackfillService,
     VendorApplicationMapper,
     ComplianceSummaryRepository,
     ComplianceSummaryService,

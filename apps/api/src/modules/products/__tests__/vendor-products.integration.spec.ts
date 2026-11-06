@@ -197,6 +197,7 @@ beforeAll(async () => {
         provide: STORAGE_PROVIDER,
         useValue: {
           getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.test/x.png'),
+          copyObject: vi.fn(),
         },
       },
       // No Redis in this module; the writes under test only have to reach the

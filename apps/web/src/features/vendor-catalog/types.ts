@@ -30,8 +30,16 @@ export interface VariantPackaging {
 
 export type VendorProductVariant = Omit<RawVariant, keyof VariantPackaging> & VariantPackaging;
 
-export interface VendorProductImage extends Omit<RawImage, 'altText' | 'image'> {
+/**
+ * Where a photo stands with the platform (DR-0055 §2). `null` for a payload
+ * from an API that predates the field.
+ */
+export const IMAGE_REVIEW_STATUSES = ['PENDING', 'VERIFIED', 'PUBLISHED', 'REJECTED'] as const;
+export type ImageReviewStatus = (typeof IMAGE_REVIEW_STATUSES)[number];
+
+export interface VendorProductImage extends Omit<RawImage, 'altText' | 'image' | 'status'> {
   altText: string | null;
+  status: ImageReviewStatus | null;
   image: { url: string; altText: string } | null;
 }
 
@@ -129,6 +137,9 @@ export interface VendorCertificationList {
   items: VendorCertificationRow[];
   meta: components['schemas']['VendorProductCertificationPageResponseDto']['meta'];
 }
+
+export type AttachProductImageBody = components['schemas']['AttachProductImageDto'];
+export type DeclareCertificationBody = components['schemas']['CreateProductCertificationDto'];
 
 export type CreateProductBody = components['schemas']['CreateProductDto'];
 export type UpdateProductBody = components['schemas']['UpdateVendorProductDto'];

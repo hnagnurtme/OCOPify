@@ -87,10 +87,10 @@ async function seed(client: PoolClient) {
   await client.query(
     `INSERT INTO media_assets
     (id, storage_key, original_file_name, mime_type, size_bytes, created_by_user_id,
-     visibility, status, width, height) VALUES
-    ($1, $1::uuid::text, 'image.webp', 'image/webp', 100, $3, 'PUBLIC', 'PUBLISHED', 10, 10),
-    ($2, $2::uuid::text, 'proof.pdf', 'application/pdf', 100, $3, 'PRIVATE', 'VERIFIED', NULL, NULL)`,
-    [ids.image, ids.document, ids.user],
+     visibility, status, width, height, vendor_id) VALUES
+    ($1, $1::uuid::text, 'image.webp', 'image/webp', 100, $3, 'PUBLIC', 'PUBLISHED', 10, 10, $4),
+    ($2, $2::uuid::text, 'proof.pdf', 'application/pdf', 100, $3, 'PRIVATE', 'VERIFIED', NULL, NULL, NULL)`,
+    [ids.image, ids.document, ids.user, ids.vendorA],
   );
   await client.query(
     `INSERT INTO products

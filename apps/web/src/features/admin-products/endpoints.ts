@@ -16,4 +16,9 @@ export const ADMIN_PRODUCT_ENDPOINTS = {
   PUBLICATION: '/api/v1/admin/products/{id}/publication',
   /** "Từ chối sản phẩm" with stored reasons — Q37. */
   REJECTION: '/api/v1/admin/products/{id}/rejection',
+  /** The image queue — `?status=` defaults to PENDING on the server (DR-0055). */
+  IMAGES: '/api/v1/admin/product-images',
+  IMAGE_APPROVAL: '/api/v1/admin/product-images/{id}/approval',
+  /** No body: Q67 keeps no reason for a refused image. */
+  IMAGE_REJECTION: '/api/v1/admin/product-images/{id}/rejection',
 } as const satisfies Record<string, keyof paths>;

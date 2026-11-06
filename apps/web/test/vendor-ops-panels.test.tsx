@@ -188,9 +188,9 @@ describe('VendorSettingsPage — the save bar', () => {
   });
 
   /*
-   * The summary rail of Figma `497:42469`. It counts the four groups that have
-   * a field behind them, and the profile here has no logo, so it must say
-   * three of four rather than congratulate a file that is not finished
+   * The summary rail of Figma `497:42469`. It counts the five groups, and the
+   * profile here has no logo and no payout account, so it must say
+   * three of five rather than congratulate a file that is not finished
    * (DR-0030).
    */
   it('counts the finished groups in the completeness rail', async () => {
@@ -199,9 +199,11 @@ describe('VendorSettingsPage — the save bar', () => {
     await waitFor(() => {
       expect(screen.getByText('Mức độ hoàn thiện')).toBeInTheDocument();
     });
-    expect(screen.getByText('3/4 nhóm đã xong')).toBeInTheDocument();
-    expect(screen.getByText('75%')).toBeInTheDocument();
-    expect(screen.getByText('Còn 1 nhóm thông tin chưa hoàn tất')).toBeInTheDocument();
+    expect(screen.getByText('3/5 nhóm đã xong')).toBeInTheDocument();
+    expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(screen.getByText('Còn 2 nhóm thông tin chưa hoàn tất')).toBeInTheDocument();
+    // The fifth group is the bank account (DR-0053); this profile has none.
+    expect(screen.getByText('Tài khoản ngân hàng')).toBeInTheDocument();
     expect(screen.queryByText('Cửa hàng đã hoàn tất thiết lập bắt buộc')).not.toBeInTheDocument();
     // The OTP warning is copy, not a form: no OTP field is offered anywhere.
     expect(screen.getByText('Lưu ý bảo mật')).toBeInTheDocument();
@@ -235,7 +237,7 @@ function makeCertification(
   };
 }
 
-describe('VendorCertificationsPage — the three validity labels', () => {
+describe('VendorCertificationsPage — the licences tab: three validity labels', () => {
   beforeEach(() => {
     resetHttpClientForTests();
     signInAsVendorOwner();
@@ -267,7 +269,7 @@ describe('VendorCertificationsPage — the three validity labels', () => {
       ),
     );
 
-    renderWithProviders(<VendorCertificationsPage />, '/vendor/certifications');
+    renderWithProviders(<VendorCertificationsPage />, '/vendor/certifications?tab=licenses');
 
     await waitFor(() => {
       expect(screen.getByText('Còn hiệu lực')).toBeInTheDocument();
@@ -276,11 +278,6 @@ describe('VendorCertificationsPage — the three validity labels', () => {
     expect(screen.getByText('Hết hiệu lực')).toBeInTheDocument();
     // The band at the top counts only the ones in the warning window.
     expect(screen.getByText('1 chứng nhận sắp hết hạn trong 30 ngày tới.')).toBeInTheDocument();
-    // The counter strip of Figma `497:42567`: both numbers are the server's,
-    // over the whole shop, not over the rows on screen (DR-0030).
-    expect(screen.getByText('Hồ sơ chứng nhận')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('Cần gia hạn')).toBeInTheDocument();
   });
 
   /*
@@ -308,7 +305,7 @@ describe('VendorCertificationsPage — the three validity labels', () => {
       ),
     );
 
-    renderWithProviders(<VendorCertificationsPage />, '/vendor/certifications');
+    renderWithProviders(<VendorCertificationsPage />, '/vendor/certifications?tab=licenses');
 
     await waitFor(() => {
       expect(screen.getByText('Lịch sử thẩm định & Tái đánh giá')).toBeInTheDocument();

@@ -31,6 +31,20 @@ const EXTENSION_BY_MIME_TYPE: Record<string, string> = {
   'application/pdf': 'pdf',
 };
 
+/**
+ * `media_assets` has no purpose column, so the purpose of a staged image rides
+ * in its key: a product photo is staged under `media/staging/products/`, which
+ * still satisfies `finalizeMediaUpload`'s `media/staging/` check. That prefix is
+ * the only thing `confirmUpload` needs to leave the photo `PENDING` for review
+ * instead of publishing it (DR-0055 §2). Logos and covers keep the plain prefix.
+ */
+const STAGING_PREFIX = 'media/staging/';
+const PRODUCT_STAGING_PREFIX = `${STAGING_PREFIX}products/`;
+
+function purposeStagingPrefix(purpose: VendorMediaPurpose): string {
+  return purpose === 'PRODUCT_IMAGE' ? PRODUCT_STAGING_PREFIX : STAGING_PREFIX;
+}
+
 function isImagePurpose(purpose: VendorMediaPurpose): boolean {
   return purpose !== 'CERTIFICATION_DOCUMENT';
 }
@@ -42,9 +56,11 @@ function isImagePurpose(purpose: VendorMediaPurpose): boolean {
  * (DR-0025 Q27):
  *
  * - A logo, a cover or a product photo is decoded, stripped of EXIF and
- *   re-encoded by `finalizeMediaUpload`, then lands `PUBLIC` + `PUBLISHED` in
- *   the shared bucket. It proves nothing, so making a cooperative wait days to
- *   see its own new logo would buy nothing.
+ *   re-encoded by `finalizeMediaUpload`. A logo or a cover then lands `PUBLIC` +
+ *   `PUBLISHED` in the shared bucket: it proves nothing, so making a
+ *   cooperative wait days to see its own new logo would buy nothing. A product
+ *   photo lands `PUBLIC` + `PENDING` and waits for the platform (DR-0055 §2,
+ *   which replaces DR-0025 Q27 for this one purpose).
  * - A certificate scan lands `PRIVATE` + `PENDING` under
  *   `vendor-certifications/`, which `R2StorageService.bucketFor` routes to the
  *   private bucket. It is the evidence the platform checks before a badge
@@ -81,7 +97,7 @@ export class VendorMediaService {
      * private bucket in all four storage operations.
      */
     const storageKey = isImage
-      ? `media/staging/${randomUUID()}`
+      ? `${purposeStagingPrefix(dto.purpose)}${randomUUID()}`
       : `${VENDOR_CERTIFICATION_PREFIX}${vendorId}/${randomUUID()}.${extension}`;
 
     const upload = isImage
@@ -150,6 +166,17 @@ export class VendorMediaService {
       return toMediaAssetResponse(asset);
     }
 
+    /*
+     * Already normalized: `finalizeMediaUpload` moved the key off
+     * `media/staging/` and set the dimensions, so the staging prefix that said
+     * "product photo" is gone. A second confirmation of a photo waiting for
+     * review is a repeat, not a new upload; answer it with what is stored.
+     */
+    if (asset.width !== null) {
+      return toMediaAssetResponse(asset, this.storage.getPublicUrl(asset.storageKey));
+    }
+
+    const isProductImage = asset.storageKey.startsWith(PRODUCT_STAGING_PREFIX);
     const verified = await this.storage.finalizeMediaUpload(asset.storageKey, true).catch(() => {
       throw new MediaUploadNotVerifiedError(
         'Không thể kiểm tra ảnh đã upload; hãy thử lại với ảnh JPEG, PNG hoặc WebP hợp lệ (tối đa 10 MiB).',
@@ -159,7 +186,19 @@ export class VendorMediaService {
     const updated = await this.txManager.runAsAdmin(
       `vendor:confirm-media-upload:${vendorId}`,
       async (tx) => {
-        const result = await this.repo.updateStatus(id, 'PUBLISHED', verified, tx);
+        /*
+         * A product photo waits for the platform; a logo or a cover goes live.
+         * Only photos confirmed after this change take the new path — one
+         * uploaded under the old key shape has no `products/` segment and
+         * publishes as before, and an already `PUBLISHED` asset is never
+         * touched (plan/12 risk table).
+         */
+        const result = await this.repo.updateStatus(
+          id,
+          isProductImage ? 'PENDING' : 'PUBLISHED',
+          verified,
+          tx,
+        );
         if (result) await this.repo.audit(user.id, id, 'VENDOR_MEDIA_UPLOAD_CONFIRMED', tx);
         return result;
       },
@@ -174,7 +213,11 @@ export class VendorMediaService {
   async getAsset(id: string, vendorId: string): Promise<MediaAssetResponse> {
     const asset = await this.readOwnAsset(id, vendorId);
 
-    if (asset.visibility === 'PUBLIC' && asset.status === 'PUBLISHED') {
+    // A normalized photo waiting for review already sits in the public bucket.
+    const isLive =
+      asset.visibility === 'PUBLIC' &&
+      (asset.status === 'PUBLISHED' || (asset.status === 'PENDING' && asset.width !== null));
+    if (isLive) {
       return toMediaAssetResponse(asset, this.storage.getPublicUrl(asset.storageKey));
     }
 

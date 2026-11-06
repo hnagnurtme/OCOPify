@@ -26,6 +26,6 @@ export const ADMIN_DASHBOARD_ENDPOINTS = {
 export const ADMIN_DASHBOARD_LINKS = {
   PENDING_PRODUCTS: '/admin/products?tab=pending',
   VIOLATING_VENDORS: '/admin/operations?level=VIOLATION',
-  VENDOR_APPLICATIONS: '/admin/vendor-applications',
-  VENDOR_CERTIFICATIONS: '/admin/vendor-certifications',
+  VENDOR_APPLICATIONS: '/compliance/applications',
+  VENDOR_CERTIFICATIONS: '/compliance/vendor-certifications',
 } as const;

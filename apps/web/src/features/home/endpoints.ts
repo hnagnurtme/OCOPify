@@ -11,6 +11,7 @@ export const HOME_ENDPOINTS = {
   PRODUCTS: '/api/v1/products',
   VENDORS: '/api/v1/vendors',
   STORIES: '/api/v1/stories',
+  STORY_DETAIL: '/api/v1/stories/{slug}',
   RECOMMENDATIONS_PRODUCTS: '/api/v1/recommendations/products',
   RECOMMENDATIONS_INTERACTIONS: '/api/v1/recommendations/interactions',
   BROWSING_SESSIONS: '/api/v1/browsing-sessions',

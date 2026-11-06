@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ForgotPasswordModal, useChangePassword } from '@/features/auth';
-import { useToast } from '@/shared/ui';
+import { Button, IconButton, Input, useToast } from '@/shared/ui';
 
 export function ProfilePasswordPage() {
   const { t } = useTranslation('profile');
@@ -64,8 +64,8 @@ export function ProfilePasswordPage() {
     <div>
       {/* Header */}
       <div className="border-border/40 border-b pb-4">
-        <h1 className="text-foreground text-xl font-bold">{t('password.title')}</h1>
-        <p className="text-muted-foreground mt-1 text-sm">{t('password.subtitle')}</p>
+        <h1 className="text-foreground text-heading font-semibold">{t('password.title')}</h1>
+        <p className="text-muted-foreground text-body mt-1">{t('password.subtitle')}</p>
       </div>
 
       {/* Form Container */}
@@ -75,13 +75,13 @@ export function ProfilePasswordPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="currentPasswordInput"
-              className="text-muted-foreground w-36 shrink-0 text-sm sm:text-right"
+              className="text-muted-foreground text-body w-36 shrink-0 sm:text-right"
             >
               {t('password.currentPassword')}
             </label>
             <div className="sm:pl-6">
-              <div className="max-w-field relative w-full">
-                <input
+              <div className="max-w-field w-full">
+                <Input
                   id="currentPasswordInput"
                   type={showCurrent ? 'text' : 'password'}
                   required
@@ -90,28 +90,31 @@ export function ProfilePasswordPage() {
                     setCurrentPassword(e.target.value);
                   }}
                   placeholder="Nhập mật khẩu hiện tại"
-                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm outline-none transition-colors focus:ring-1"
+                  endAction={
+                    <IconButton
+                      size="sm"
+                      label={showCurrent ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      icon={
+                        showCurrent ? <EyeOff className="size-4" /> : <Eye className="size-4" />
+                      }
+                      onClick={() => {
+                        setShowCurrent(!showCurrent);
+                      }}
+                    />
+                  }
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCurrent(!showCurrent);
-                  }}
-                  className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
-                >
-                  {showCurrent ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
               </div>
               <div className="mt-1">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="text-primary"
                   onClick={() => {
                     setIsForgotModalOpen(true);
                   }}
-                  className="text-primary text-xs hover:underline"
                 >
                   Quên mật khẩu?
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -120,13 +123,13 @@ export function ProfilePasswordPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="newPasswordInput"
-              className="text-muted-foreground w-36 shrink-0 text-sm sm:text-right"
+              className="text-muted-foreground text-body w-36 shrink-0 sm:text-right"
             >
               {t('password.newPassword')}
             </label>
             <div className="sm:pl-6">
-              <div className="max-w-field relative w-full">
-                <input
+              <div className="max-w-field w-full">
+                <Input
                   id="newPasswordInput"
                   type={showNew ? 'text' : 'password'}
                   required
@@ -136,17 +139,17 @@ export function ProfilePasswordPage() {
                     setNewPassword(e.target.value);
                   }}
                   placeholder="Nhập mật khẩu mới"
-                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm outline-none transition-colors focus:ring-1"
+                  endAction={
+                    <IconButton
+                      size="sm"
+                      label={showNew ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      icon={showNew ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      onClick={() => {
+                        setShowNew(!showNew);
+                      }}
+                    />
+                  }
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowNew(!showNew);
-                  }}
-                  className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
-                >
-                  {showNew ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
               </div>
             </div>
           </div>
@@ -155,13 +158,13 @@ export function ProfilePasswordPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label
               htmlFor="confirmPasswordInput"
-              className="text-muted-foreground w-36 shrink-0 text-sm sm:text-right"
+              className="text-muted-foreground text-body w-36 shrink-0 sm:text-right"
             >
               {t('password.confirmPassword')}
             </label>
             <div className="sm:pl-6">
-              <div className="max-w-field relative w-full">
-                <input
+              <div className="max-w-field w-full">
+                <Input
                   id="confirmPasswordInput"
                   type={showConfirm ? 'text' : 'password'}
                   required
@@ -170,30 +173,28 @@ export function ProfilePasswordPage() {
                     setConfirmPassword(e.target.value);
                   }}
                   placeholder="Nhập lại mật khẩu mới"
-                  className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 pr-10 text-sm outline-none transition-colors focus:ring-1"
+                  endAction={
+                    <IconButton
+                      size="sm"
+                      label={showConfirm ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      icon={
+                        showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />
+                      }
+                      onClick={() => {
+                        setShowConfirm(!showConfirm);
+                      }}
+                    />
+                  }
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowConfirm(!showConfirm);
-                  }}
-                  className="text-muted-foreground hover:text-foreground absolute right-3 top-1/2 -translate-y-1/2"
-                >
-                  {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
               </div>
             </div>
           </div>
 
           {/* Submit Button */}
           <div className="sm:pl-42 pt-2">
-            <button
-              type="submit"
-              disabled={changePasswordMutation.isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-8 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
-            >
+            <Button type="submit" disabled={changePasswordMutation.isPending}>
               {changePasswordMutation.isPending ? 'Đang cập nhật...' : t('password.confirmBtn')}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

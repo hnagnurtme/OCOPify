@@ -5,11 +5,13 @@ import { ApiProblemResponses } from '@/common/decorators/api-problem.decorator.j
 
 import {
   AdminProductDetailResponseDto,
+  AdminProductImageReviewPageResponseDto,
   AdminProductSummaryPageResponseDto,
   ProductCardPageResponseDto,
   ProductDetailResponseDto,
   ProductReviewsResponseDto,
   VendorProductCertificationPageResponseDto,
+  VendorProductCertificationResponseDto,
   VendorProductSummaryPageResponseDto,
   VendorProductVariantResponseDto,
 } from './products.response.js';
@@ -617,6 +619,38 @@ export function ApiWithdrawVendorProduct(): MethodDecorator {
   );
 }
 
+export function ApiRenewVendorProductCertification(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng nộp hồ sơ gia hạn một chứng nhận OCOP',
+      description:
+        'Tạo bản gia hạn ở trạng thái PENDING trỏ về chứng nhận cũ. Bản cũ vẫn là bản hiện hành đến khi sàn duyệt bản mới.',
+    }),
+    ApiResponse({
+      type: VendorProductCertificationResponseDto,
+      status: 201,
+      description: 'Hồ sơ gia hạn vừa tạo',
+    }),
+  );
+}
+
+export function ApiResubmitVendorProductCertificationRenewal(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng bổ sung hồ sơ gia hạn sàn đã trả về',
+      description:
+        'Chỉ áp dụng cho bản gia hạn đang ở trạng thái NEED_INFO; sau khi bổ sung, hồ sơ về PENDING.',
+    }),
+    ApiResponse({
+      type: VendorProductCertificationResponseDto,
+      status: 200,
+      description: 'Hồ sơ gia hạn sau khi bổ sung',
+    }),
+  );
+}
+
 export function ApiGetVendorProductCertifications(): MethodDecorator {
   return applyDecorators(
     ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
@@ -628,6 +662,125 @@ export function ApiGetVendorProductCertifications(): MethodDecorator {
       type: VendorProductCertificationPageResponseDto,
       status: 200,
       description: 'Danh sách chứng nhận OCOP của gian hàng',
+    }),
+  );
+}
+
+export function ApiAttachVendorProductImage(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng gắn một ảnh đã tải lên vào sản phẩm của mình',
+      description:
+        'Ảnh phải là asset của chính gian hàng, đã xác nhận upload (có kích thước) và đang chờ duyệt (PENDING, PUBLIC). ' +
+        'Ảnh vào cuối album và chờ sàn duyệt; 422 khi asset không hợp lệ, 409 khi ảnh đã gắn hoặc album đủ 30 ảnh.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 201,
+      description: 'Chi tiết sản phẩm sau khi gắn ảnh',
+    }),
+  );
+}
+
+export function ApiRemoveVendorProductImage(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng gỡ một ảnh khỏi sản phẩm của mình',
+      description:
+        'Gỡ được cả ảnh bị từ chối. 409 khi đó là ảnh đã duyệt cuối cùng của sản phẩm đang bán.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Chi tiết sản phẩm sau khi gỡ ảnh',
+    }),
+  );
+}
+
+export function ApiReorderVendorProductImages(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng sắp xếp lại album ảnh sản phẩm',
+      description:
+        'Gửi đủ id mọi ảnh hiện có theo thứ tự mới; ảnh đầu tiên là ảnh bìa. 409 khi danh sách thiếu, thừa hoặc trùng.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Chi tiết sản phẩm sau khi sắp xếp',
+    }),
+  );
+}
+
+export function ApiDeclareVendorProductCertification(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng khai một chứng nhận OCOP mới cho sản phẩm',
+      description:
+        'Tạo chứng nhận PENDING chờ sàn xác minh. 409 khi sản phẩm đã có chứng nhận hiện hành ' +
+        '(dùng endpoint gia hạn) hoặc đã có một khai mới đang chờ xử lý.',
+    }),
+    ApiResponse({
+      type: VendorProductCertificationResponseDto,
+      status: 201,
+      description: 'Chứng nhận vừa khai',
+    }),
+  );
+}
+
+export function ApiListAdminProductImages(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.FORBIDDEN,
+      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Sàn xem hàng chờ duyệt ảnh sản phẩm',
+      description:
+        'Mặc định trả ảnh PENDING, mới nhất trước, kèm tên sản phẩm và gian hàng. Lọc `status` để xem ảnh đã duyệt hoặc bị từ chối.',
+    }),
+    ApiResponse({
+      type: AdminProductImageReviewPageResponseDto,
+      status: 200,
+      description: 'Danh sách ảnh theo trạng thái duyệt',
+    }),
+  );
+}
+
+export function ApiApproveAdminProductImage(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Sàn duyệt một ảnh sản phẩm (PENDING → PUBLISHED)',
+      description: '409 khi ảnh không còn ở trạng thái PENDING.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Chi tiết sản phẩm sau khi duyệt ảnh',
+    }),
+  );
+}
+
+export function ApiRejectAdminProductImage(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Sàn từ chối một ảnh sản phẩm (PENDING → REJECTED)',
+      description:
+        'Tệp ảnh bị xoá khỏi bucket sau khi commit; dòng ảnh vẫn nằm trong album để gian hàng thấy nhãn và tự gỡ. 409 khi ảnh không còn ở trạng thái PENDING.',
+    }),
+    ApiResponse({
+      type: AdminProductDetailResponseDto,
+      status: 200,
+      description: 'Chi tiết sản phẩm sau khi từ chối ảnh',
     }),
   );
 }

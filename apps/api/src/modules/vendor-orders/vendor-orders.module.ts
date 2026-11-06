@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { LogisticsModule } from '@/modules/logistics/index.js';
 
+import { AdminVendorOrdersController } from './admin-vendor-orders.controller.js';
 import { VendorOrdersController } from './vendor-orders.controller.js';
 import { VendorOrdersRepository } from './vendor-orders.repository.js';
 import { VendorOrdersService } from './vendor-orders.service.js';
@@ -14,7 +15,7 @@ import { VendorOrdersService } from './vendor-orders.service.js';
  */
 @Module({
   imports: [LogisticsModule],
-  controllers: [VendorOrdersController],
+  controllers: [VendorOrdersController, AdminVendorOrdersController],
   providers: [VendorOrdersRepository, VendorOrdersService],
   exports: [VendorOrdersService],
 })

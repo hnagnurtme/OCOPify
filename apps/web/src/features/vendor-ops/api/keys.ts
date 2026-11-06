@@ -17,12 +17,18 @@ export const vendorOpsKeys = {
 
   profile: ['vendor-profile'] as const,
 
+  bankAccount: ['vendor-bank-account'] as const,
+  /** Same key as `useBankOptions` in vendor-onboarding, so one fetch serves both. */
+  banks: ['banks'] as const,
+
   reviews: ['vendor-reviews'] as const,
   reviewList: (query: Record<string, unknown>) => [...vendorOpsKeys.reviews, query] as const,
 
   certifications: ['vendor-certifications'] as const,
   certificationList: (query: Record<string, unknown>) =>
     [...vendorOpsKeys.certifications, query] as const,
+
+  ocopCertifications: ['vendor-ocop-certifications'] as const,
 
   adminCertifications: ['admin-vendor-certifications'] as const,
   adminCertificationList: (tab: AdminCertificationTab, page: number) =>

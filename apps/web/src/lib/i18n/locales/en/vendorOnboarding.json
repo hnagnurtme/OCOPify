@@ -29,7 +29,9 @@
     "retry": "Retry",
     "close": "Close",
     "submitFailed": "The application could not be submitted. Please try again shortly.",
-    "appBarTitle": "Cooperative sign-up"
+    "appBarTitle": "Cooperative sign-up",
+    "saveBlocked": "Some details are invalid. Check the highlighted fields and try again.",
+    "saveFailed": "The application could not be saved. Please try again."
   },
   "legal": {
     "title": "Legal entity & representative",
@@ -155,7 +157,8 @@
     "replace": "Replace file",
     "hint": "PNG, JPG, WEBP or PDF, up to {{limit}}",
     "dropTitle": "Click to upload, or drag and drop here",
-    "pending": "Chosen, uploads when the application is saved",
-    "previewAlt": "Preview of {{label}}"
+    "pending": "Chosen — uploads automatically when you continue or submit",
+    "previewAlt": "Preview of {{label}}",
+    "needDraft": "The draft is not saved yet, so there is nowhere to put the file. Complete the legal details in step 2, press Save draft, then upload again."
   }
 }

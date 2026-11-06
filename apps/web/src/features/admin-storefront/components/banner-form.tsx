@@ -5,6 +5,7 @@ import {
   BANNER_IMAGE_MIME_TYPES,
 } from '@/features/admin-storefront/api/upload-banner-image';
 import { useBannerForm } from '@/features/admin-storefront/hooks/use-banner-form';
+import { NO_TARGET } from '@/features/admin-storefront/schemas/banner-form.schema';
 import type { AdminBannerDetail } from '@/features/admin-storefront/types';
 import {
   Alert,
@@ -17,6 +18,7 @@ import {
 } from '@/shared/ui';
 
 import { BannerCtaFields } from './banner-cta-fields';
+import { BannerPreview } from './banner-preview';
 
 export interface BannerFormProps {
   detail: AdminBannerDetail | undefined;
@@ -63,6 +65,16 @@ export function BannerForm({ detail, onCancel, onSaved }: BannerFormProps) {
         void onSubmit(event);
       }}
     >
+      <BannerPreview
+        title={watch('title')}
+        description={watch('description')}
+        ctaLabel={watch('targetType') === NO_TARGET ? null : watch('ctaLabel')}
+        desktopFile={desktopFile}
+        mobileFile={mobileFile}
+        currentDesktopUrl={detail?.desktopImage.url ?? null}
+        currentMobileUrl={detail?.mobileImage?.url ?? null}
+      />
+
       <Input
         label={t('banners.form.title')}
         placeholder={t('banners.form.titlePlaceholder')}

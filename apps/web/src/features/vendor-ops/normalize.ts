@@ -1,4 +1,7 @@
 import type {
+  BankAccountState,
+  BankAccountView,
+  PendingBankChange,
   RawAsset,
   RawCertification,
   RawProfile,
@@ -159,4 +162,47 @@ export function toMediaAsset(raw: RawAsset): VendorMediaAsset {
     ...(publicUrl === null ? {} : { publicUrl }),
     ...(signedUrl === null ? {} : { signedUrl }),
   };
+}
+
+/* ── Bank account ──────────────────────────────────────────────────────── */
+
+export function toBankAccountView(value: unknown): BankAccountView | null {
+  if (!isRecord(value)) return null;
+  const bankCode = text(value['bankCode']);
+  const accountNumberMasked = text(value['accountNumberMasked']);
+  const accountHolder = text(value['accountHolder']);
+  if (bankCode === null || accountNumberMasked === null || accountHolder === null) return null;
+
+  const bankName = text(value['bankName']) ?? bankCode;
+  return {
+    bankCode,
+    bankName,
+    bankShortName: text(value['bankShortName']) ?? bankName,
+    accountNumberMasked,
+    accountHolder,
+    activatedAt: text(value['activatedAt']) ?? '',
+  };
+}
+
+export function toPendingBankChange(value: unknown): PendingBankChange | null {
+  if (!isRecord(value)) return null;
+  const account = toBankAccountView({ ...value, activatedAt: '' });
+  const expiresAt = text(value['expiresAt']);
+  if (account === null || expiresAt === null) return null;
+
+  return {
+    bankCode: account.bankCode,
+    bankName: account.bankName,
+    bankShortName: account.bankShortName,
+    accountNumberMasked: account.accountNumberMasked,
+    accountHolder: account.accountHolder,
+    expiresAt,
+    otpExpiresAt: text(value['otpExpiresAt']),
+    resendAvailableAt: text(value['resendAvailableAt']),
+    deliveryHint: text(value['deliveryHint']) ?? '',
+  };
+}
+
+export function toBankAccountState(raw: { active: unknown; pending: unknown }): BankAccountState {
+  return { active: toBankAccountView(raw.active), pending: toPendingBankChange(raw.pending) };
 }

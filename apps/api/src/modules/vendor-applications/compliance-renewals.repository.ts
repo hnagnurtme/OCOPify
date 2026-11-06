@@ -16,6 +16,13 @@ import { vendors } from '@/core/database/schema/vendors.js';
 export const OPEN_RENEWAL_STATUSES = ['PENDING', 'NEED_INFO'] as const;
 export type OpenRenewalStatus = (typeof OPEN_RENEWAL_STATUSES)[number];
 
+/**
+ * What a queue row is. `NEW` is a first declaration for a product with no
+ * current certificate (DR-0055 §3); `RENEWAL` replaces one.
+ */
+export const RENEWAL_KINDS = ['NEW', 'RENEWAL'] as const;
+export type RenewalKind = (typeof RENEWAL_KINDS)[number];
+
 /** How many published products one expiry sweep hides; the next sweep takes the rest. */
 export const EXPIRY_SWEEP_BATCH = 200;
 
@@ -87,14 +94,23 @@ const PREVIOUS_ID = sql<string | null>`coalesce(
   )
 )`;
 
-/** An open row that replaces something: the renewal queue's own predicate. */
-function renewalPredicate(statuses: readonly OpenRenewalStatus[]): SQL {
+/**
+ * An open row in the certificate queue: a renewal (replaces something) or a
+ * new declaration (replaces nothing, DR-0055 §3). `kind` narrows to one.
+ */
+function renewalPredicate(statuses: readonly OpenRenewalStatus[], kind?: RenewalKind): SQL {
+  const kindFilter =
+    kind === undefined
+      ? undefined
+      : kind === 'NEW'
+        ? sql`${PREVIOUS_ID} is null`
+        : sql`${PREVIOUS_ID} is not null`;
   return (
     and(
       inArray(productCertifications.status, [...statuses]),
       isNull(productCertifications.deletedAt),
       isNull(products.deletedAt),
-      sql`${PREVIOUS_ID} is not null`,
+      kindFilter,
     ) ?? sql`false`
   );
 }
@@ -128,8 +144,9 @@ export class ComplianceRenewalsRepository {
     page: number,
     limit: number,
     tx: Tx,
+    kind?: RenewalKind,
   ): Promise<{ rows: RenewalListRow[]; total: number }> {
-    const where = renewalPredicate(statuses);
+    const where = renewalPredicate(statuses, kind);
     const [rows, counted] = await Promise.all([
       tx
         .select({

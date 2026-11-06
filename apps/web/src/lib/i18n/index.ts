@@ -7,6 +7,8 @@ import enAdminProducts from '@/lib/i18n/locales/en/adminProducts.json';
 import enAdminPromotions from '@/lib/i18n/locales/en/adminPromotions.json';
 import enAdminReviews from '@/lib/i18n/locales/en/adminReviews.json';
 import enAdminStorefront from '@/lib/i18n/locales/en/adminStorefront.json';
+import enAdminUsers from '@/lib/i18n/locales/en/adminUsers.json';
+import enAdminVendors from '@/lib/i18n/locales/en/adminVendors.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
@@ -30,6 +32,8 @@ import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
 import viAdminPromotions from '@/lib/i18n/locales/vi/adminPromotions.json';
 import viAdminReviews from '@/lib/i18n/locales/vi/adminReviews.json';
 import viAdminStorefront from '@/lib/i18n/locales/vi/adminStorefront.json';
+import viAdminUsers from '@/lib/i18n/locales/vi/adminUsers.json';
+import viAdminVendors from '@/lib/i18n/locales/vi/adminVendors.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
@@ -58,6 +62,8 @@ export const resources = {
     adminPromotions: viAdminPromotions,
     adminReviews: viAdminReviews,
     adminStorefront: viAdminStorefront,
+    adminUsers: viAdminUsers,
+    adminVendors: viAdminVendors,
     auth: viAuth,
     cart: viCart,
     common: viCommon,
@@ -83,6 +89,8 @@ export const resources = {
     adminPromotions: enAdminPromotions,
     adminReviews: enAdminReviews,
     adminStorefront: enAdminStorefront,
+    adminUsers: enAdminUsers,
+    adminVendors: enAdminVendors,
     auth: enAuth,
     cart: enCart,
     common: enCommon,

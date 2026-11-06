@@ -17,9 +17,9 @@ import { Alert } from '@/shared/ui';
  * says STAFF may open (plan/08 §4.3). Not rendering the component at all is
  * what keeps the request from being made.
  */
-export function MoneyKpiTiles() {
+export function MoneyKpiTiles({ vendorId }: { vendorId?: string | undefined } = {}) {
   const { t, i18n } = useTranslation('vendorDashboard');
-  const summary = useFinanceSummary(DASHBOARD_PERIOD);
+  const summary = useFinanceSummary(DASHBOARD_PERIOD, vendorId);
 
   if (summary.isError) {
     return (

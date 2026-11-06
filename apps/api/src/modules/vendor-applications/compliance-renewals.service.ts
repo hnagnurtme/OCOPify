@@ -12,6 +12,7 @@ import {
   type AffectedProductRow,
   type CertificationSnapshot,
   type OpenRenewalStatus,
+  type RenewalKind,
   type RenewalListRow,
 } from './compliance-renewals.repository.js';
 import type { QueryRenewalsDto } from './dto/compliance-renewals.dto.js';
@@ -24,6 +25,8 @@ const DOCUMENT_URL_TTL_SECONDS = 900;
 
 export interface RenewalListItem {
   id: string;
+  /** `NEW` when the product had no current certificate to replace. */
+  kind: RenewalKind;
   status: OpenRenewalStatus;
   certificateNumber: string;
   starRating: number;
@@ -57,13 +60,18 @@ export interface CertificationView {
 }
 
 export interface RenewalDetail {
+  kind: RenewalKind;
   renewal: CertificationView;
-  previous: CertificationView;
+  /** `null` for a `NEW` declaration: there is no older certificate to compare. */
+  previous: CertificationView | null;
   product: { id: string; name: string };
   vendor: { id: string; name: string };
   affectedProducts: AffectedProductRow[];
-  daysUntilPreviousExpiry: number;
+  daysUntilPreviousExpiry: number | null;
 }
+
+/** The list query plus the `kind` filter; the DTO does not carry it yet (see `listRenewals`). */
+export type RenewalListQuery = QueryRenewalsDto;
 
 /** Days from `now` to `at`, rounded up: "còn 12 ngày" until the day it lapses. */
 export function daysUntil(at: Date, now: Date): number {
@@ -88,6 +96,7 @@ function toListItem(row: RenewalListRow, now: Date): RenewalListItem | null {
         };
   return {
     id: row.id,
+    kind: row.previousId === null ? 'NEW' : 'RENEWAL',
     status: row.status,
     certificateNumber: row.certificateNumber,
     starRating: row.starRating,
@@ -125,10 +134,10 @@ export class ComplianceRenewalsService {
     @Inject(CacheService) private readonly cache: CacheService,
   ) {}
 
-  async listRenewals(query: QueryRenewalsDto, now: Date = new Date()): Promise<RenewalPage> {
+  async listRenewals(query: RenewalListQuery, now: Date = new Date()): Promise<RenewalPage> {
     const statuses = query.status === undefined ? OPEN_RENEWAL_STATUSES : [query.status];
     const { rows, total } = await this.txManager.runAsAdmin('compliance:renewals', (tx) =>
-      this.repo.listRenewals(statuses, query.page, query.limit, tx),
+      this.repo.listRenewals(statuses, query.page, query.limit, tx, query.kind),
     );
     return {
       items: rows.flatMap((row) => {
@@ -148,8 +157,19 @@ export class ComplianceRenewalsService {
   async getRenewal(id: string, now: Date = new Date()): Promise<RenewalDetail> {
     const loaded = await this.txManager.runAsAdmin('compliance:renewal-detail', async (tx) => {
       const header = await this.repo.findRenewal(id, tx);
-      if (header?.previousId == null) return null;
-      // A row that never replaced anything is a first certificate, not a renewal.
+      if (header === null) return null;
+      if (header.previousId === null) {
+        // No predecessor: a declaration waiting on the desk. A verified one is a
+        // first certificate already in force, not a queue entry.
+        if (header.certification.status === 'VERIFIED') return null;
+        const affected = await this.repo.findAffectedProducts(
+          header.productId,
+          header.vendorId,
+          null,
+          tx,
+        );
+        return { header, previous: null, affected };
+      }
       const previous = await this.repo.findSnapshot(header.previousId, tx);
       if (previous === null) return null;
       const affected = await this.repo.findAffectedProducts(
@@ -164,12 +184,13 @@ export class ComplianceRenewalsService {
 
     const { header, previous, affected } = loaded;
     return {
+      kind: previous === null ? 'NEW' : 'RENEWAL',
       renewal: await this.toView(header.certification),
-      previous: await this.toView(previous),
+      previous: previous === null ? null : await this.toView(previous),
       product: { id: header.productId, name: header.productName },
       vendor: { id: header.vendorId, name: header.vendorName },
       affectedProducts: affected,
-      daysUntilPreviousExpiry: daysUntil(previous.expiresAt, now),
+      daysUntilPreviousExpiry: previous === null ? null : daysUntil(previous.expiresAt, now),
     };
   }
 

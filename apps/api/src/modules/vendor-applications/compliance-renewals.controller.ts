@@ -40,7 +40,7 @@ export class ComplianceRenewalsController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Bàn Kiểm duyệt đọc hồ sơ gia hạn chứng nhận OCOP đang chờ' })
+  @ApiOperation({ summary: 'Bàn Kiểm duyệt đọc hàng chờ chứng nhận OCOP (gia hạn và khai mới)' })
   @ApiQuery({ type: QueryRenewalsDto })
   @ApiRenewalListResponse()
   list(@Query() query: QueryRenewalsDto): Promise<RenewalPage> {
@@ -49,7 +49,9 @@ export class ComplianceRenewalsController {
 
   @Get(':id')
   @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
-  @ApiOperation({ summary: 'Chứng nhận cũ, bản gia hạn và sản phẩm bị ảnh hưởng' })
+  @ApiOperation({
+    summary: 'Chứng nhận cũ (nếu có), bản gia hạn hoặc khai mới và sản phẩm bị ảnh hưởng',
+  })
   @ApiRenewalDetailResponse('Đối chiếu bản cũ và bản gia hạn')
   get(@Param('id', ParseUUIDPipe) id: string): Promise<RenewalDetail> {
     return this.renewals.getRenewal(id);

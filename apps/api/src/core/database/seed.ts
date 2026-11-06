@@ -1,5 +1,4 @@
 import * as argon2 from 'argon2';
-import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 
@@ -33,41 +32,11 @@ async function main(): Promise<void> {
       parallelism: ARGON2_PARALLELISM,
     });
 
-    const vendorRows = await db
-      .insert(schema.vendors)
-      .values([
-        { name: 'Hợp tác xã Sen Đồng Tháp', slug: 'sen-dong-thap', isActive: true },
-        { name: 'Trà Shan Tuyết Hà Giang', slug: 'tra-shan-tuyet', isActive: true },
-      ])
-      .onConflictDoUpdate({
-        target: schema.vendors.slug,
-        set: { updatedAt: sql`now()` },
-      })
-      .returning();
-
-    const [vendorA, vendorB] = vendorRows;
-    if (vendorA === undefined || vendorB === undefined) throw new Error('vendor seed failed');
-
-    const userRows = await db
+    await db
       .insert(schema.users)
-      .values(seedUsers(passwordHash, vendorA.id, vendorB.id))
+      .values(seedUsers(passwordHash))
       .onConflictDoUpdate({ target: schema.users.email, set: { passwordHash } })
       .returning();
-
-    /*
-     * The membership rows, not just `users.vendor_id`: `activeVendorId` comes
-     * from an ACTIVE `vendor_memberships` row and nothing else, so seeding the
-     * users alone left every vendor account without a single vendor ability —
-     * `/vendor` then bounced back to the storefront right after login.
-     */
-    const userIdByEmail = new Map(userRows.map((row) => [row.email, row.id]));
-    await db
-      .insert(schema.vendorMemberships)
-      .values(seedMemberships(userIdByEmail, vendorA.id, vendorB.id))
-      .onConflictDoUpdate({
-        target: [schema.vendorMemberships.userId, schema.vendorMemberships.vendorId],
-        set: { status: 'ACTIVE', updatedAt: sql`now()` },
-      });
 
     process.stdout.write(`Seeded. Every account uses the password: ${SEED_PASSWORD}\n`);
   } finally {
@@ -75,11 +44,7 @@ async function main(): Promise<void> {
   }
 }
 
-function seedUsers(
-  passwordHash: string,
-  vendorAId: string,
-  vendorBId: string,
-): (typeof schema.users.$inferInsert)[] {
+function seedUsers(passwordHash: string): (typeof schema.users.$inferInsert)[] {
   return [
     {
       email: 'admin@example.com',
@@ -110,52 +75,12 @@ function seedUsers(
       passwordHash,
     },
     {
-      email: 'vendor-a@example.com',
-      fullName: 'Vendor A Admin',
-      role: 'VENDOR_ADMIN',
-      vendorId: vendorAId,
-      passwordHash,
-    },
-    {
-      email: 'staff-a@example.com',
-      fullName: 'Vendor A Staff',
-      role: 'VENDOR_STAFF',
-      vendorId: vendorAId,
-      passwordHash,
-    },
-    {
-      email: 'vendor-b@example.com',
-      fullName: 'Vendor B Admin',
-      role: 'VENDOR_ADMIN',
-      vendorId: vendorBId,
-      passwordHash,
-    },
-    {
       email: 'customer@example.com',
       fullName: 'Nguyễn Khách Hàng',
       role: 'CUSTOMER',
       passwordHash,
     },
   ];
-}
-
-function seedMemberships(
-  userIdByEmail: Map<string, string>,
-  vendorAId: string,
-  vendorBId: string,
-): (typeof schema.vendorMemberships.$inferInsert)[] {
-  const rows: { email: string; vendorId: string; role: 'OWNER' | 'ADMIN' | 'STAFF' }[] = [
-    { email: 'vendor-a@example.com', vendorId: vendorAId, role: 'OWNER' },
-    { email: 'staff-a@example.com', vendorId: vendorAId, role: 'STAFF' },
-    { email: 'vendor-b@example.com', vendorId: vendorBId, role: 'OWNER' },
-  ];
-
-  return rows.map((row) => {
-    const userId = userIdByEmail.get(row.email);
-    if (userId === undefined) throw new Error(`membership seed failed: ${row.email}`);
-
-    return { userId, vendorId: row.vendorId, role: row.role, status: 'ACTIVE' as const };
-  });
 }
 
 main().catch((error: unknown) => {
