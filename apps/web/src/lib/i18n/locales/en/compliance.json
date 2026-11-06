@@ -27,10 +27,12 @@
     "action": "Action"
   },
   "sections": {
-    "legal": "Legal entity & representative",
-    "certificates": "OCOP certification",
+    "legal": "Legal entity",
+    "certificates": "OCOP decisions",
     "documents": "Attachments",
-    "history": "Activity"
+    "history": "Activity",
+    "representative": "Representative",
+    "payment": "Payment & operations"
   },
   "sla": {
     "remaining": "{{hours}}h left",
@@ -38,7 +40,7 @@
     "overdueBanner": "This application is {{hours}} hours past its review deadline. Prioritise it."
   },
   "actions": {
-    "requestInfo": "Request information",
+    "requestInfo": "Request info",
     "reject": "Reject",
     "accept": "Approve"
   },
@@ -98,9 +100,14 @@
   "fields": {
     "taxId": "Tax id",
     "hotline": "Hotline",
-    "repName": "Representative",
+    "repName": "Full name",
     "repCccd": "National ID",
-    "address": "Registered address"
+    "address": "Registered address",
+    "legalName": "Registered name",
+    "entityType": "Entity type",
+    "bankAccount": "Payout account",
+    "bankHolder": "Holder: {{name}}",
+    "pickupAddress": "Pickup address"
   },
   "fieldNames": {
     "entityType": "Entity type",
@@ -220,5 +227,8 @@
       "EXPIRED": "Expired",
       "EXPIRING": "Expiring soon"
     }
-  }
+  },
+  "detailMeta": "Entity: {{type}} • Submitted: {{at}}",
+  "issuedOn": "Issued: {{date}}",
+  "expiresOn": "Expires: {{date}}"
 }

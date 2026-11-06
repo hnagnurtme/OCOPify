@@ -27,10 +27,12 @@
     "action": "Hành động"
   },
   "sections": {
-    "legal": "Pháp lý & Đại diện",
-    "certificates": "Chứng nhận OCOP",
+    "legal": "Thông tin Pháp lý",
+    "certificates": "Quyết định OCOP",
     "documents": "Tài liệu đính kèm",
-    "history": "Lịch sử xử lý"
+    "history": "Lịch sử xử lý",
+    "representative": "Người đại diện",
+    "payment": "Thanh toán & Vận hành"
   },
   "sla": {
     "remaining": "còn {{hours}} giờ",
@@ -38,7 +40,7 @@
     "overdueBanner": "Hồ sơ đã quá hạn xử lý {{hours}} giờ. Ưu tiên thẩm định ngay."
   },
   "actions": {
-    "requestInfo": "Yêu cầu bổ sung",
+    "requestInfo": "Y/C Bổ sung",
     "reject": "Từ chối",
     "accept": "Phê duyệt"
   },
@@ -98,9 +100,14 @@
   "fields": {
     "taxId": "Mã số thuế",
     "hotline": "Hotline",
-    "repName": "Người đại diện",
+    "repName": "Họ và tên",
     "repCccd": "Số CCCD",
-    "address": "Địa chỉ trụ sở"
+    "address": "Địa chỉ trụ sở",
+    "legalName": "Tên pháp nhân",
+    "entityType": "Loại hình",
+    "bankAccount": "Tài khoản nhận tiền",
+    "bankHolder": "Chủ TK: {{name}}",
+    "pickupAddress": "Địa chỉ lấy hàng"
   },
   "fieldNames": {
     "entityType": "Loại hình chủ thể",
@@ -220,5 +227,8 @@
       "EXPIRED": "Đã hết hạn",
       "EXPIRING": "Sắp hết hạn"
     }
-  }
+  },
+  "detailMeta": "Loại hình: {{type}} • Đã gửi: {{at}}",
+  "issuedOn": "Ngày cấp: {{date}}",
+  "expiresOn": "Hết hạn: {{date}}"
 }
