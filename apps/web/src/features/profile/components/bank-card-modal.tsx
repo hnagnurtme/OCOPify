@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAddPaymentCard } from '@/features/profile/api';
-import { useToast } from '@/shared/ui';
+import { Button, IconButton, Input, useToast } from '@/shared/ui';
 
 interface BankCardModalProps {
   isOpen: boolean;
@@ -50,33 +50,27 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="border-border/80 w-full max-w-lg rounded-xl border bg-white p-6 shadow-xl sm:p-7">
+    <div className="bg-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="border-border/80 rounded-overlay bg-card shadow-overlay w-full max-w-lg border p-6 sm:p-7">
         {/* Header */}
         <div className="border-border/40 flex items-center justify-between border-b pb-4">
-          <h2 className="text-foreground text-lg font-bold">{t('banks.modalAddCardTitle')}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
-          >
-            <X className="size-5" />
-          </button>
+          <h2 className="text-foreground text-heading font-semibold">
+            {t('banks.modalAddCardTitle')}
+          </h2>
+          <IconButton label={t('banks.back')} icon={<X className="size-5" />} onClick={onClose} />
         </div>
 
         {/* Security Banner matching Figma 491:35179 */}
-        <div className="border-primary/20 bg-primary/5 text-primary mt-4 flex items-start gap-2.5 rounded-xl border p-3 text-xs">
-          <ShieldCheck className="text-primary mt-0.5 h-5 w-5 shrink-0" />
+        <div className="border-primary/20 bg-primary/5 text-primary rounded-surface text-label mt-4 flex items-start gap-2.5 border p-3">
+          <ShieldCheck className="text-primary mt-0.5 size-5 shrink-0" />
           <p className="leading-relaxed">{t('banks.modalCardSecurityNote')}</p>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.cardDetails')}
-            </label>
-            <input
+          <div className="space-y-2">
+            <Input
+              label={t('banks.cardDetails')}
               type="text"
               required
               value={cardNumber}
@@ -84,10 +78,10 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                 setCardNumber(e.target.value);
               }}
               placeholder={t('banks.cardNumberPlaceholder')}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-t-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
             />
-            <div className="grid grid-cols-2">
-              <input
+            <div className="grid grid-cols-2 gap-2">
+              <Input
+                aria-label={t('banks.expiryPlaceholder')}
                 type="text"
                 required
                 value={expiryDate}
@@ -95,9 +89,9 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                   setExpiryDate(e.target.value);
                 }}
                 placeholder={t('banks.expiryPlaceholder')}
-                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 rounded-bl-lg border-x border-b bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               />
-              <input
+              <Input
+                aria-label={t('banks.cvvPlaceholder')}
                 type="password"
                 required
                 maxLength={4}
@@ -106,57 +100,38 @@ export function BankCardModal({ isOpen, onClose }: BankCardModalProps) {
                   setCvv(e.target.value);
                 }}
                 placeholder={t('banks.cvvPlaceholder')}
-                className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 rounded-br-lg border-b border-r bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
               />
             </div>
           </div>
 
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.cardholderName')}
-            </label>
-            <input
-              type="text"
-              required
-              value={cardholderName}
-              onChange={(e) => {
-                setCardholderName(e.target.value.toUpperCase());
-              }}
-              placeholder={t('banks.cardholderPlaceholder')}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            />
-          </div>
+          <Input
+            label={t('banks.cardholderName')}
+            type="text"
+            required
+            value={cardholderName}
+            onChange={(e) => {
+              setCardholderName(e.target.value.toUpperCase());
+            }}
+            placeholder={t('banks.cardholderPlaceholder')}
+          />
 
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.billingAddress')}
-            </label>
-            <input
-              type="text"
-              value={billingAddress}
-              onChange={(e) => {
-                setBillingAddress(e.target.value);
-              }}
-              placeholder={t('banks.billingAddressPlaceholder')}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            />
-          </div>
+          <Input
+            label={t('banks.billingAddress')}
+            type="text"
+            value={billingAddress}
+            onChange={(e) => {
+              setBillingAddress(e.target.value);
+            }}
+            placeholder={t('banks.billingAddressPlaceholder')}
+          />
 
           <div className="border-border/40 flex items-center justify-end gap-3 border-t pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border px-6 py-2.5 text-sm font-medium transition-colors"
-            >
+            <Button variant="outline" onClick={onClose}>
               {t('banks.back')}
-            </button>
-            <button
-              type="submit"
-              disabled={addCardMutation.isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
-            >
-              {addCardMutation.isPending ? '...' : t('banks.finish')}
-            </button>
+            </Button>
+            <Button type="submit" isLoading={addCardMutation.isPending}>
+              {t('banks.finish')}
+            </Button>
           </div>
         </form>
       </div>

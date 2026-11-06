@@ -6,7 +6,7 @@ import {
   useCreateProductReview,
   useUploadReviewMedia,
 } from '@/features/profile/api/use-create-product-review';
-import { Button, useToast } from '@/shared/ui';
+import { Button, IconButton, Textarea, useToast } from '@/shared/ui';
 
 export interface ProductReviewMediaItem {
   type: 'IMAGE' | 'VIDEO';
@@ -180,25 +180,23 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
       data-testid="product-review-modal-overlay"
       className="bg-overlay backdrop-blur-xs animate-in fade-in fixed inset-0 z-50 flex items-center justify-center p-4 duration-200"
     >
-      <div className="rounded-overlay border-border bg-card relative z-10 w-full max-w-lg border p-6 shadow-2xl">
+      <div className="rounded-overlay border-border bg-card shadow-overlay relative z-10 w-full max-w-lg border p-6">
         {/* Header */}
         <div className="border-border flex items-center justify-between border-b pb-3.5">
           <div className="flex items-center gap-2">
             <div className="rounded-surface bg-warning-light text-ocop-star flex size-8 items-center justify-center">
               <Star className="size-4.5 fill-ocop-star" />
             </div>
-            <h3 className="text-body text-foreground font-bold">
+            <h3 className="text-body text-foreground font-semibold">
               {isEditMode ? 'Chỉnh sửa đánh giá sản phẩm' : 'Đánh giá sản phẩm OCOP'}
             </h3>
           </div>
-          <button
-            type="button"
-            aria-label="Đóng popup đánh giá"
+          <IconButton
+            size="sm"
+            label="Đóng popup đánh giá"
             onClick={onClose}
-            className="rounded-surface text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer p-1 transition-colors"
-          >
-            <X className="size-5" />
-          </button>
+            icon={<X className="size-5" />}
+          />
         </div>
 
         {/* Product summary card */}
@@ -213,7 +211,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="text-label text-foreground line-clamp-1 font-bold">{productName}</h4>
+            <h4 className="text-label text-foreground line-clamp-1 font-semibold">{productName}</h4>
             <div className="text-caption text-primary mt-1 flex items-center gap-1.5">
               <ShieldCheck className="size-3.5" />
               <span>Đơn hàng #{orderCode} • Đã mua hàng chính hãng</span>
@@ -255,31 +253,25 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
                 );
               })}
             </div>
-            <span className="text-label text-warning font-bold">
+            <span className="text-label text-warning font-semibold">
               {RATING_LABELS[currentDisplayRating]}
             </span>
           </div>
 
           {/* Textarea review */}
           <div>
-            <div className="text-label text-foreground-secondary flex items-center justify-between">
-              <label htmlFor="review-content-textarea" className="font-semibold">
-                Nội dung nhận xét *
-              </label>
-              <span className="text-caption text-muted-foreground">
-                {content.length}/1000 ký tự
-              </span>
-            </div>
-            <textarea
+            <Textarea
               id="review-content-textarea"
+              label="Nội dung nhận xét"
+              isRequired
               required
               rows={4}
+              hint={`${String(content.length)}/1000 ký tự`}
               value={content}
               onChange={(e) => {
                 setContent(e.target.value);
               }}
               placeholder="Hãy chia sẻ cảm nhận về hương vị, chất lượng nông sản OCOP, quy cách đóng gói và độ tươi ngon..."
-              className="rounded-surface border-input bg-card text-label text-foreground placeholder:text-muted-foreground focus:border-input-focus focus:ring-ring mt-1.5 w-full border p-3 outline-none focus:ring-1"
             />
           </div>
 
@@ -289,7 +281,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
               <span className="font-semibold">Hình ảnh thực tế sản phẩm (Tối đa 3 ảnh)</span>
               <span className="text-caption text-muted-foreground">{mediaItems.length}/3 ảnh</span>
             </div>
-            <p className="text-muted-foreground mt-0.5 text-xs">
+            <p className="text-muted-foreground text-label mt-0.5">
               Chụp rõ bao bì, tem OCOP hoặc hạn sử dụng để nhận huy hiệu Đã mua hàng thật.
             </p>
 
@@ -311,7 +303,7 @@ export const ProductReviewModal: React.FC<ProductReviewModalProps> = ({
                     onClick={() => {
                       handleRemoveMedia(idx);
                     }}
-                    className="rounded-pill absolute right-1 top-1 bg-black/60 p-1 text-white transition-colors hover:bg-black/80"
+                    className="rounded-pill bg-overlay text-primary-foreground absolute right-1 top-1 p-1 transition-colors"
                   >
                     <X className="size-3" />
                   </button>

@@ -13,7 +13,7 @@ import { USER_ORDERS_QUERY_KEY, useUserOrders } from '@/features/profile/api';
 import { ProductReviewModal } from '@/features/profile/components';
 import type { PaginationMeta, UserOrderItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { Button, Pagination, useToast } from '@/shared/ui';
+import { Button, IconButton, Input, Pagination, useToast } from '@/shared/ui';
 
 type OrderTab =
   | 'ALL'
@@ -159,7 +159,7 @@ export function ProfileOrdersPage() {
   return (
     <div className="space-y-4">
       {/* 1. Thanh Tabs trạng thái */}
-      <div className="scrollbar-none border-border/60 flex overflow-x-auto border-b bg-white">
+      <div className="scrollbar-none border-border/60 bg-card flex overflow-x-auto border-b">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -168,7 +168,7 @@ export function ProfileOrdersPage() {
               handleTabChange(tab.key);
             }}
             className={cn(
-              'min-w-[100px] flex-1 whitespace-nowrap border-b-2 py-3 text-center text-sm transition-colors',
+              'text-body min-w-[100px] flex-1 whitespace-nowrap border-b-2 py-3 text-center transition-colors',
               activeTab === tab.key
                 ? 'border-primary text-primary font-semibold'
                 : 'text-muted-foreground hover:text-foreground border-transparent font-normal',
@@ -181,10 +181,10 @@ export function ProfileOrdersPage() {
 
       {/* 2. Thanh tìm kiếm hài hoà phía trên */}
       <form onSubmit={handleSearchSubmit}>
-        <div className="relative">
-          <Search className="text-muted-foreground pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" />
-          <input
+        <div>
+          <Input
             type="text"
+            startIcon={<Search className="size-4" />}
             value={searchInput}
             onChange={(e) => {
               setSearchInput(e.target.value);
@@ -193,7 +193,6 @@ export function ProfileOrdersPage() {
               t('orders.searchPlaceholder') ||
               'Tìm kiếm theo Tên Shop, ID đơn hàng hoặc Tên Sản phẩm'
             }
-            className="border-border/80 bg-muted/30 text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary/10 w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:bg-white focus:ring-2"
           />
         </div>
       </form>
@@ -201,15 +200,15 @@ export function ProfileOrdersPage() {
       {/* 3. Danh sách Đơn hàng: Từng đơn hàng là 1 block card riêng biệt, KHÔNG có viền đen xung quanh */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+          <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
         </div>
       ) : orders.length === 0 ? (
-        <div className="rounded-xl bg-white py-16 text-center shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
-          <Package className="text-muted-foreground/40 mx-auto mb-3 h-10 w-10" />
-          <p className="text-foreground-secondary text-sm font-medium">
+        <div className="rounded-surface bg-card shadow-raised py-16 text-center">
+          <Package className="text-muted-foreground/40 mx-auto mb-3 size-10" />
+          <p className="text-foreground-secondary text-body font-medium">
             {t('orders.noOrders') || 'Chưa có đơn hàng nào trong mục này.'}
           </p>
-          <p className="text-muted-foreground mt-1 text-xs">
+          <p className="text-muted-foreground text-label mt-1">
             Sản phẩm OCOP đã mua sẽ được cập nhật lộ trình chi tiết tại đây.
           </p>
         </div>
@@ -218,23 +217,25 @@ export function ProfileOrdersPage() {
           {orders.map((order) => (
             <div
               key={order.id}
-              className="rounded-xl bg-white p-5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-all hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+              className="rounded-surface bg-card shadow-raised hover:shadow-floating p-5 transition-all"
             >
               {/* Header block đơn: Tên gian hàng + Nút xem shop + Trạng thái vận chuyển */}
               <div className="border-border/40 flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
                 <div className="flex items-center gap-2">
-                  <Store className="text-foreground-secondary h-4 w-4 shrink-0" />
-                  <span className="text-foreground text-sm font-semibold">{order.vendorName}</span>
+                  <Store className="text-foreground-secondary size-4 shrink-0" />
+                  <span className="text-foreground text-body font-semibold">
+                    {order.vendorName}
+                  </span>
                   <Link
                     to={`/vendors/${order.vendorSlug}`}
-                    className="bg-primary hover:bg-primary-hover inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-white transition-colors"
+                    className="bg-primary hover:bg-primary-hover text-label text-primary-foreground inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium transition-colors"
                   >
-                    <Store className="h-3 w-3" />
+                    <Store className="size-3" />
                     <span>{t('orders.viewShop') || 'Xem Shop'}</span>
                   </Link>
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs">
+                <div className="text-label flex items-center gap-1.5">
                   <span className="text-muted-foreground font-normal uppercase">
                     {order.shippingCarrier || 'OCOPIFY BƯU CHÍNH'}
                   </span>
@@ -257,7 +258,7 @@ export function ProfileOrdersPage() {
                     key={item.id}
                     className="flex items-start gap-4 py-3.5 first:pt-3.5 last:pb-3.5"
                   >
-                    <div className="border-border/40 bg-muted/20 relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border">
+                    <div className="border-border/40 bg-muted/20 rounded-control relative size-20 shrink-0 overflow-hidden border">
                       {item.thumbnailUrl ? (
                         <img
                           src={item.thumbnailUrl}
@@ -266,7 +267,7 @@ export function ProfileOrdersPage() {
                         />
                       ) : (
                         <div className="text-muted-foreground/40 flex h-full w-full items-center justify-center">
-                          <Package className="h-6 w-6" />
+                          <Package className="size-6" />
                         </div>
                       )}
                     </div>
@@ -275,16 +276,16 @@ export function ProfileOrdersPage() {
                       <div>
                         <Link
                           to={`/orders/${order.orderCode}`}
-                          className="text-foreground hover:text-primary line-clamp-2 text-sm font-medium transition-colors"
+                          className="text-foreground hover:text-primary text-body line-clamp-2 font-medium transition-colors"
                         >
                           {item.name}
                         </Link>
                         {item.variantName && (
-                          <p className="text-muted-foreground mt-1 text-xs">
+                          <p className="text-muted-foreground text-label mt-1">
                             Phân loại hàng: {item.variantName}
                           </p>
                         )}
-                        <p className="text-muted-foreground mt-1 text-xs">x{item.quantity}</p>
+                        <p className="text-muted-foreground text-label mt-1">x{item.quantity}</p>
 
                         {order.status === 'COMPLETED' &&
                           (() => {
@@ -292,8 +293,9 @@ export function ProfileOrdersPage() {
                               ? true
                               : locallyReviewedProductIds.has(item.id);
                             return (
-                              <button
-                                type="button"
+                              <Button
+                                variant={isReviewed ? 'subtle' : 'outline'}
+                                size="xs"
                                 data-testid={`review-product-btn-${item.id}`}
                                 onClick={() => {
                                   setSelectedProductToReview({
@@ -307,12 +309,7 @@ export function ProfileOrdersPage() {
                                     isEditMode: isReviewed,
                                   });
                                 }}
-                                className={cn(
-                                  'rounded-surface text-caption mt-2 inline-flex items-center gap-1 border px-2.5 py-1 font-semibold transition-colors',
-                                  isReviewed
-                                    ? 'border-primary-light bg-primary-subtle text-primary hover:bg-primary-light/50'
-                                    : 'border-warning-border bg-warning-light text-warning hover:bg-warning-light/70',
-                                )}
+                                className="mt-2"
                               >
                                 <Star className="fill-ocop-star text-ocop-star size-3" />
                                 <span>
@@ -322,14 +319,14 @@ export function ProfileOrdersPage() {
                                       : 'Sửa đánh giá'
                                     : 'Đánh giá sản phẩm'}
                                 </span>
-                              </button>
+                              </Button>
                             );
                           })()}
                       </div>
                     </div>
 
                     <div className="shrink-0 text-right">
-                      <span className="text-foreground text-sm font-semibold">
+                      <span className="text-foreground text-body font-semibold">
                         {formatVnd(item.priceMinor)}
                       </span>
                     </div>
@@ -340,7 +337,7 @@ export function ProfileOrdersPage() {
               {/* Footer block đơn: Mã đơn hàng, Thành tiền & Nút thao tác */}
               <div className="border-border/40 border-t pt-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-muted-foreground text-xs">
+                  <div className="text-muted-foreground text-label">
                     Mã đơn hàng:{' '}
                     <span className="text-foreground-secondary font-medium">
                       #{order.orderCode}
@@ -348,18 +345,19 @@ export function ProfileOrdersPage() {
                   </div>
 
                   <div className="flex items-center gap-2 text-right">
-                    <span className="text-muted-foreground text-sm">
+                    <span className="text-muted-foreground text-body">
                       {t('orders.totalAmount') || 'Thành tiền:'}
                     </span>
-                    <span className="text-primary text-xl font-bold">
+                    <span className="text-primary text-heading font-semibold">
                       {formatVnd(order.totalPayableMinor)}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-3 flex items-center justify-end gap-2.5">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       openChatWithVendor({
                         vendor: {
@@ -373,17 +371,17 @@ export function ProfileOrdersPage() {
                         `/chat?vendor=${order.vendorSlug}&orderCode=${order.orderCode}`,
                       );
                     }}
-                    className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground rounded-lg border bg-white px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
                   >
                     {t('orders.contactSeller') || 'Liên hệ Người bán'}
-                  </button>
+                  </Button>
 
                   {/* Nút Hủy đơn hàng hoặc Yêu cầu hủy đơn */}
                   {order.status === 'PENDING_PAYMENT' ||
                   (order.status === 'PROCESSING' &&
                     order.statusLabel === 'CHỜ CỬA HÀNG XÁC NHẬN') ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       data-testid={`cancel-order-btn-${order.orderCode}`}
                       onClick={() => {
                         setOrderToCancel({
@@ -391,14 +389,14 @@ export function ProfileOrdersPage() {
                           isConfirmedOrPacking: false,
                         });
                       }}
-                      className="rounded-surface border-border bg-card text-foreground-secondary hover:text-destructive hover:border-destructive-border hover:bg-destructive-light/40 border px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
                     >
                       Hủy đơn hàng
-                    </button>
+                    </Button>
                   ) : order.status === 'PROCESSING' &&
                     order.statusLabel === 'ĐANG CHUẨN BỊ HÀNG' ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       data-testid={`request-cancel-order-btn-${order.orderCode}`}
                       onClick={() => {
                         setOrderToCancel({
@@ -406,51 +404,49 @@ export function ProfileOrdersPage() {
                           isConfirmedOrPacking: true,
                         });
                       }}
-                      className="rounded-surface border-border bg-card text-foreground-secondary hover:text-warning hover:border-warning-border hover:bg-warning-light/40 border px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
                     >
                       Yêu cầu hủy
-                    </button>
+                    </Button>
                   ) : null}
 
                   {order.status === 'PENDING_PAYMENT' ? (
                     <Link
                       to={`/orders/${order.orderCode}`}
-                      className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground px-5 py-2 text-xs font-medium transition-colors sm:text-sm"
+                      className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground text-label sm:text-body px-5 py-2 font-medium transition-colors"
                     >
                       Thanh toán ngay
                     </Link>
                   ) : order.status === 'DELIVERED' ? (
                     <>
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         data-testid={`request-refund-btn-${order.orderCode}`}
                         onClick={() => {
                           setSelectedOrderToRefund(order);
                         }}
-                        className="rounded-surface border-border bg-card text-foreground-secondary hover:text-destructive hover:border-destructive-border hover:bg-destructive-light/40 border px-3.5 py-2 text-xs font-medium transition-colors sm:text-sm"
                       >
                         Trả hàng/Hoàn tiền
-                      </button>
+                      </Button>
                       <Link
                         to={`/orders/${order.orderCode}`}
-                        className="border-border text-foreground-secondary hover:bg-muted/50 hover:text-foreground rounded-surface bg-card border px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
+                        className="border-border text-foreground-secondary hover:bg-muted/50 hover:text-foreground rounded-surface bg-card text-label sm:text-body border px-4 py-2 font-medium transition-colors"
                       >
                         Xem chi tiết
                       </Link>
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
                         onClick={() => {
                           setSelectedOrderToConfirm(order);
                         }}
-                        className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground px-5 py-2 text-xs font-medium transition-colors sm:text-sm"
                       >
                         {t('orders.receivedOrder') || 'Đã Nhận Được Hàng'}
-                      </button>
+                      </Button>
                     </>
                   ) : (
                     <Link
                       to={`/orders/${order.orderCode}`}
-                      className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground px-5 py-2 text-xs font-medium transition-colors sm:text-sm"
+                      className="bg-primary hover:bg-primary-hover rounded-surface text-primary-foreground text-label sm:text-body px-5 py-2 font-medium transition-colors"
                     >
                       Xem chi tiết
                     </Link>
@@ -484,28 +480,26 @@ export function ProfileOrdersPage() {
             data-testid="confirm-received-modal-overlay"
             className="bg-overlay backdrop-blur-xs animate-in fade-in fixed inset-0 z-[100] flex items-center justify-center p-4 duration-200"
           >
-            <div className="rounded-overlay border-border bg-card relative z-10 w-full max-w-md border p-6 shadow-2xl">
+            <div className="rounded-overlay border-border bg-card shadow-overlay relative z-10 w-full max-w-md border p-6">
               <div className="border-border flex items-center justify-between border-b pb-3.5">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="text-primary size-5" />
-                  <h3 className="text-body text-foreground font-bold">Xác nhận đã nhận hàng</h3>
+                  <h3 className="text-body text-foreground font-semibold">Xác nhận đã nhận hàng</h3>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Đóng xác nhận"
+                <IconButton
+                  size="sm"
+                  label="Đóng xác nhận"
                   onClick={() => {
                     setSelectedOrderToConfirm(null);
                   }}
-                  className="rounded-surface text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer p-1 transition-colors"
-                >
-                  <X className="size-5" />
-                </button>
+                  icon={<X className="size-5" />}
+                />
               </div>
 
               <div className="text-label text-foreground-secondary my-5 space-y-2 leading-relaxed">
                 <p>
                   Bạn xác nhận đã nhận được đầy đủ hàng từ{' '}
-                  <strong className="text-foreground font-bold">
+                  <strong className="text-foreground font-semibold">
                     {selectedOrderToConfirm.vendorName}
                   </strong>{' '}
                   và hài lòng với sản phẩm?

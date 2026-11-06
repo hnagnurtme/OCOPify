@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAddBankAccount } from '@/features/profile/api';
-import { useToast } from '@/shared/ui';
+import { Button, IconButton, Input, Select, useToast } from '@/shared/ui';
 
 interface BankAccountModalProps {
   isOpen: boolean;
@@ -68,108 +68,69 @@ export function BankAccountModal({ isOpen, onClose }: BankAccountModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="border-border/80 w-full max-w-lg rounded-xl border bg-white p-6 shadow-xl sm:p-7">
+    <div className="bg-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="border-border/80 rounded-overlay bg-card shadow-overlay w-full max-w-lg border p-6 sm:p-7">
         {/* Header */}
         <div className="border-border/40 flex items-center justify-between border-b pb-4">
-          <h2 className="text-foreground text-lg font-bold">{t('banks.modalAddBankTitle')}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-muted-foreground hover:bg-muted/40 hover:text-foreground rounded-lg p-1"
-          >
-            <X className="size-5" />
-          </button>
+          <h2 className="text-foreground text-heading font-semibold">
+            {t('banks.modalAddBankTitle')}
+          </h2>
+          <IconButton label={t('banks.back')} icon={<X className="size-5" />} onClick={onClose} />
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.bankLabel')}
-            </label>
-            <select
-              required
-              value={bankCode}
-              onChange={(e) => {
-                setBankCode(e.target.value);
-              }}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            >
-              <option value="">{t('banks.selectBank')}</option>
-              {POPULAR_BANKS.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label={t('banks.bankLabel')}
+            required
+            value={bankCode}
+            onChange={(e) => {
+              setBankCode(e.target.value);
+            }}
+            placeholder={t('banks.selectBank')}
+            options={POPULAR_BANKS.map((b) => ({ value: b.code, label: b.name }))}
+          />
 
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.accountNumberLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              value={accountNumber}
-              onChange={(e) => {
-                setAccountNumber(e.target.value);
-              }}
-              placeholder={t('banks.accountNumberPlaceholder')}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            />
-          </div>
+          <Input
+            label={t('banks.accountNumberLabel')}
+            type="text"
+            required
+            value={accountNumber}
+            onChange={(e) => {
+              setAccountNumber(e.target.value);
+            }}
+            placeholder={t('banks.accountNumberPlaceholder')}
+          />
 
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.accountHolderLabel')}
-            </label>
-            <input
-              type="text"
-              required
-              value={accountHolderName}
-              onChange={(e) => {
-                setAccountHolderName(e.target.value.toUpperCase());
-              }}
-              placeholder={t('banks.accountHolderPlaceholder')}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            />
-            <p className="mt-1 text-xs font-normal text-amber-600">
-              {t('banks.accountHolderNote')}
-            </p>
-          </div>
+          <Input
+            label={t('banks.accountHolderLabel')}
+            type="text"
+            required
+            value={accountHolderName}
+            onChange={(e) => {
+              setAccountHolderName(e.target.value.toUpperCase());
+            }}
+            placeholder={t('banks.accountHolderPlaceholder')}
+            hint={t('banks.accountHolderNote')}
+          />
 
-          <div>
-            <label className="text-foreground-secondary mb-1.5 block text-xs font-semibold">
-              {t('banks.branchLabel')}
-            </label>
-            <input
-              type="text"
-              value={branchName}
-              onChange={(e) => {
-                setBranchName(e.target.value);
-              }}
-              placeholder={t('banks.branchPlaceholder')}
-              className="border-border/80 text-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors focus:ring-1"
-            />
-          </div>
+          <Input
+            label={t('banks.branchLabel')}
+            type="text"
+            value={branchName}
+            onChange={(e) => {
+              setBranchName(e.target.value);
+            }}
+            placeholder={t('banks.branchPlaceholder')}
+          />
 
           <div className="border-border/40 flex items-center justify-end gap-3 border-t pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border-border text-foreground-secondary hover:bg-muted/30 rounded-lg border px-6 py-2.5 text-sm font-medium transition-colors"
-            >
+            <Button variant="outline" onClick={onClose}>
               {t('banks.back')}
-            </button>
-            <button
-              type="submit"
-              disabled={addBankMutation.isPending}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover rounded-lg px-6 py-2.5 text-sm font-medium transition-colors disabled:opacity-50"
-            >
-              {addBankMutation.isPending ? '...' : t('banks.finish')}
-            </button>
+            </Button>
+            <Button type="submit" isLoading={addBankMutation.isPending}>
+              {t('banks.finish')}
+            </Button>
           </div>
         </form>
       </div>

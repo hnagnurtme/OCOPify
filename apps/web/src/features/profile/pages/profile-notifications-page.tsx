@@ -9,7 +9,7 @@ import {
 } from '@/features/profile/api';
 import type { UserNotificationItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/shared/ui';
+import { Button, useToast } from '@/shared/ui';
 
 type NotificationCategory = 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM';
 
@@ -99,15 +99,16 @@ export function ProfileNotificationsPage() {
     <div>
       {/* 1. Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <h1 className="text-foreground text-xl font-bold">{t('notifications.title')}</h1>
+        <h1 className="text-foreground text-heading font-semibold">{t('notifications.title')}</h1>
 
         {unreadInCurrentTab > 0 ? (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             data-testid="profile-mark-all-read-btn"
+            className="text-primary"
             onClick={handleMarkAllRead}
             disabled={markAllReadMutation.isPending}
-            className="text-label text-primary hover:text-primary-hover flex cursor-pointer items-center gap-1.5 font-semibold transition-colors disabled:opacity-50"
           >
             <CheckCheck className="size-4" />
             <span>
@@ -115,7 +116,7 @@ export function ProfileNotificationsPage() {
                 defaultValue: 'Đánh dấu đã đọc tất cả',
               })}
             </span>
-          </button>
+          </Button>
         ) : null}
       </div>
       <div className="border-border/40 border-b" />
@@ -144,10 +145,10 @@ export function ProfileNotificationsPage() {
       {/* 3. Notification List */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+          <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
         </div>
       ) : notifications.length === 0 ? (
-        <div className="text-muted-foreground py-16 text-center text-sm">
+        <div className="text-muted-foreground text-body py-16 text-center">
           {t('notifications.noNotifications')}
         </div>
       ) : (
@@ -162,16 +163,16 @@ export function ProfileNotificationsPage() {
               )}
             >
               <div className="flex items-start gap-4">
-                <div className="bg-muted/30 mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+                <div className="bg-muted/30 rounded-pill mt-0.5 flex size-11 shrink-0 items-center justify-center">
                   {getCategoryIcon(item.category)}
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <h3
                       className={cn(
-                        'text-sm',
+                        'text-body',
                         !item.isRead
-                          ? 'text-foreground font-bold'
+                          ? 'text-foreground font-semibold'
                           : 'text-foreground-secondary font-medium',
                       )}
                     >
@@ -180,11 +181,11 @@ export function ProfileNotificationsPage() {
                     {!item.isRead && (
                       <span
                         data-testid={`profile-notification-unread-dot-${item.id}`}
-                        className="bg-destructive h-2 w-2 shrink-0 rounded-full"
+                        className="bg-destructive rounded-pill size-2 shrink-0"
                       />
                     )}
                   </div>
-                  <p className="text-muted-foreground text-xs leading-relaxed">{item.content}</p>
+                  <p className="text-muted-foreground text-label leading-relaxed">{item.content}</p>
                   <p className="text-muted-foreground/60 text-caption">{item.createdAt}</p>
                 </div>
               </div>
@@ -195,7 +196,7 @@ export function ProfileNotificationsPage() {
                   onClick={() => {
                     handleNotificationActionClick(item);
                   }}
-                  className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground inline-block rounded-lg border bg-white px-4 py-1.5 text-xs font-medium transition-colors"
+                  className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground rounded-control bg-card text-label inline-block border px-4 py-1.5 font-medium transition-colors"
                 >
                   {getActionLabel(item.actionType)}
                 </Link>
