@@ -493,3 +493,163 @@ describe('0040 payout_batches, payout_items, payout_item_sub_orders', () => {
     });
   });
 });
+
+async function seedShipment(
+  client: PoolClient,
+  vendorId: string,
+): Promise<{ orderId: string; subOrderId: string; shipmentId: string }> {
+  const { orderId, subOrderId } = await seedSubOrder(client, vendorId);
+  const shipmentId = randomUUID();
+  await client.query(
+    `INSERT INTO shipments (id, sub_order_id, order_id, vendor_id, carrier_code, tracking_code,
+                            shipping_fee_minor, sender_address_snapshot, recipient_address_snapshot)
+     VALUES ($1, $2, $3, $4, 'MOCK', $1::uuid::text, 30000, '{}'::jsonb, '{}'::jsonb)`,
+    [shipmentId, subOrderId, orderId, vendorId],
+  );
+  return { orderId, subOrderId, shipmentId };
+}
+
+describe('0041 refunds.refund_scope and shipping_adjustments', () => {
+  const insertRefund = `INSERT INTO refunds (refund_code, order_id, sub_order_id, buyer_id, vendor_id, amount_minor,
+                          reason, refund_scope, prorata_basis_minor, vendor_borne_minor, platform_borne_minor)
+                        VALUES ($1::uuid::text, $2, $3, $4, $5, 40000, 'QUALITY_DISPUTE', $6, $7, $8, $9)`;
+
+  it('keeps old refunds FULL and demands a sub-order and a split that adds up on PARTIAL', async () => {
+    await withContext(ADMIN, async (client) => {
+      const { orderId, subOrderId } = await seedSubOrder(client, vendorA.id);
+      const base = [orderId, subOrderId, applicant.id, vendorA.id];
+      expect(
+        await failureCode(client, insertRefund, [randomUUID(), ...base, 'FULL', null, null, null]),
+      ).toBe('NO_ERROR');
+      expect(
+        await failureCode(client, insertRefund, [
+          randomUUID(),
+          ...base,
+          'PARTIAL',
+          100000,
+          30000,
+          10000,
+        ]),
+      ).toBe('NO_ERROR');
+      expect(
+        await failureCode(client, insertRefund, [
+          randomUUID(),
+          ...base,
+          'PARTIAL',
+          null,
+          null,
+          null,
+        ]),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(client, insertRefund, [
+          randomUUID(),
+          ...base,
+          'PARTIAL',
+          100000,
+          30000,
+          5000,
+        ]),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(client, insertRefund, [
+          randomUUID(),
+          ...base,
+          'PARTIAL',
+          20000,
+          30000,
+          10000,
+        ]),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(client, insertRefund, [
+          randomUUID(),
+          orderId,
+          null,
+          applicant.id,
+          vendorA.id,
+          'PARTIAL',
+          100000,
+          30000,
+          10000,
+        ]),
+      ).toBe(CHECK_VIOLATION);
+    });
+  });
+
+  const insertAdjustment = `INSERT INTO shipping_adjustments
+      (shipment_id, sub_order_id, vendor_id, declared_weight_grams, actual_weight_grams,
+       declared_fee_minor, actual_fee_minor, adjustment_minor, created_by_user_id)
+    VALUES ($1, $2, $3, 500, 1200, 30000, 42000, $4, $5)`;
+
+  it('shows a vendor its own adjustments read-only and hides them from others', async () => {
+    await withContext(ADMIN, async (client) => {
+      const shipment = await seedShipment(client, vendorA.id);
+      await client.query(insertAdjustment, [
+        shipment.shipmentId,
+        shipment.subOrderId,
+        vendorA.id,
+        12000,
+        admin.id,
+      ]);
+
+      await setMode(client, { accessMode: 'vendor', vendorId: vendorA.id });
+      expect(await countRows(client, 'SELECT count(*) AS n FROM shipping_adjustments', [])).toBe(1);
+      expect(
+        await failureCode(client, `UPDATE shipping_adjustments SET status = 'WAIVED'`, []),
+      ).toBe(RLS_VIOLATION);
+      expect(await failureCode(client, 'DELETE FROM shipping_adjustments', [])).toBe(RLS_VIOLATION);
+
+      await setMode(client, { accessMode: 'vendor', vendorId: vendorB.id });
+      expect(await countRows(client, 'SELECT count(*) AS n FROM shipping_adjustments', [])).toBe(0);
+      await setMode(client, { accessMode: 'public' });
+      expect(await countRows(client, 'SELECT count(*) AS n FROM shipping_adjustments', [])).toBe(0);
+    });
+  });
+
+  it('refuses a wrong difference, a shipment of another vendor and a dispute without a note', async () => {
+    await withContext(ADMIN, async (client) => {
+      const shipment = await seedShipment(client, vendorA.id);
+      const foreign = await seedShipment(client, vendorB.id);
+      expect(
+        await failureCode(client, insertAdjustment, [
+          shipment.shipmentId,
+          shipment.subOrderId,
+          vendorA.id,
+          999,
+          admin.id,
+        ]),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(client, insertAdjustment, [
+          foreign.shipmentId,
+          shipment.subOrderId,
+          vendorA.id,
+          12000,
+          admin.id,
+        ]),
+      ).toBe('23503');
+      await client.query(insertAdjustment, [
+        shipment.shipmentId,
+        shipment.subOrderId,
+        vendorA.id,
+        12000,
+        admin.id,
+      ]);
+      expect(
+        await failureCode(
+          client,
+          `UPDATE shipping_adjustments SET status = 'DISPUTED' WHERE shipment_id = $1`,
+          [shipment.shipmentId],
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(
+          client,
+          `UPDATE shipping_adjustments SET status = 'DEDUCTED' WHERE shipment_id = $1`,
+          [shipment.shipmentId],
+        ),
+      ).toBe(CHECK_VIOLATION);
+    });
+  });
+});

@@ -248,6 +248,7 @@ export type {
   RefundBankDestinationSnapshot,
   RefundDestinationType,
   RefundReasonCode,
+  RefundScope,
   RefundStatus,
 } from './refunds.js';
 
@@ -317,3 +318,10 @@ export type {
   PayoutItemStatus,
   PayoutItemSubOrder,
 } from './payout-batches.js';
+
+export { shippingAdjustments } from './shipping-adjustments.js';
+export type {
+  NewShippingAdjustment,
+  ShippingAdjustment,
+  ShippingAdjustmentStatus,
+} from './shipping-adjustments.js';

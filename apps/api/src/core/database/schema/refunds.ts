@@ -29,6 +29,9 @@ export type RefundReasonCode =
   | 'GOODS_RETURNED'
   | 'QUALITY_DISPUTE';
 
+/** FULL or PARTIAL (migration 0041). A partial refund is always against one sub-order. */
+export type RefundScope = 'FULL' | 'PARTIAL';
+
 export type RefundStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED';
 
 export type RefundDestinationType = 'ORIGINAL_PAYMENT' | 'BANK_ACCOUNT' | 'PLATFORM_VOUCHER';
@@ -86,6 +89,16 @@ export const refunds = pgTable(
 
     processedAt: timestamp('processed_at', { withTimezone: true }),
 
+    refundScope: text('refund_scope').$type<RefundScope>().notNull().default('FULL'),
+
+    /** The sub-order amount a partial refund is a share of, frozen at decision time. */
+    prorataBasisMinor: bigint('prorata_basis_minor', { mode: 'number' }),
+
+    /** Who pays: both or neither, summing to `amountMinor`; required on PARTIAL. */
+    vendorBorneMinor: bigint('vendor_borne_minor', { mode: 'number' }),
+
+    platformBorneMinor: bigint('platform_borne_minor', { mode: 'number' }),
+
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -104,6 +117,19 @@ export const refunds = pgTable(
       sql`${table.refundDestinationType} IN ('ORIGINAL_PAYMENT', 'BANK_ACCOUNT', 'PLATFORM_VOUCHER')`,
     ),
     check('ck_refunds_amount_positive', sql`${table.amountMinor} > 0`),
+    check('ck_refunds_scope', sql`${table.refundScope} IN ('FULL', 'PARTIAL')`),
+    check(
+      'ck_refunds_partial_sub_order',
+      sql`${table.refundScope} <> 'PARTIAL' OR ${table.subOrderId} IS NOT NULL`,
+    ),
+    check(
+      'ck_refunds_allocation',
+      sql`(${table.vendorBorneMinor} IS NULL) = (${table.platformBorneMinor} IS NULL) AND (${table.vendorBorneMinor} IS NULL OR (${table.vendorBorneMinor} >= 0 AND ${table.platformBorneMinor} >= 0 AND ${table.vendorBorneMinor} + ${table.platformBorneMinor} = ${table.amountMinor})) AND (${table.prorataBasisMinor} IS NULL OR ${table.prorataBasisMinor} >= ${table.amountMinor})`,
+    ),
+    check(
+      'ck_refunds_partial_allocation',
+      sql`${table.refundScope} <> 'PARTIAL' OR (${table.vendorBorneMinor} IS NOT NULL AND ${table.prorataBasisMinor} IS NOT NULL)`,
+    ),
     uniqueIndex('uq_refunds_refund_code').on(table.refundCode),
     index('idx_refunds_order_id').on(table.orderId),
     index('idx_refunds_buyer_id').on(table.buyerId),
