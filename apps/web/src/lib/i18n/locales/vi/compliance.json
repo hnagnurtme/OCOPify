@@ -14,6 +14,7 @@
   "close": "Đóng",
   "cancel": "Huỷ",
   "noCertificates": "Chưa khai chứng nhận OCOP nào",
+  "notUploaded": "Chưa tải lên",
   "noDocuments": "Chưa có tài liệu đính kèm",
   "noEvents": "Chưa có hoạt động nào",
   "stars": "{{count}} sao",

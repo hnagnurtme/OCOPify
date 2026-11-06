@@ -14,6 +14,7 @@
   "close": "Close",
   "cancel": "Cancel",
   "noCertificates": "No OCOP certificate declared",
+  "notUploaded": "Not uploaded",
   "noDocuments": "No attachments yet",
   "noEvents": "No activity yet",
   "stars": "{{count}} star(s)",

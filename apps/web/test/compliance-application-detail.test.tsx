@@ -66,7 +66,7 @@ describe('ApplicationDetailPage', () => {
     cleanup();
   });
 
-  it('shows the four Figma sections and the decisions in order', () => {
+  it('shows the wizard steps and the decisions in order', () => {
     const queryClient = new QueryClient();
     render(
       <QueryClientProvider client={queryClient}>
@@ -81,16 +81,18 @@ describe('ApplicationDetailPage', () => {
     );
 
     for (const heading of [
-      'Thông tin Pháp lý',
-      'Người đại diện',
-      'Quyết định OCOP',
-      'Thanh toán & Vận hành',
+      'Khai báo pháp lý',
+      'Chứng nhận OCOP',
+      'Thiết lập gian hàng',
+      '2. Thông tin Người đại diện',
+      '3. Tài khoản nhận tiền',
     ]) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
     expect(screen.getByText('HS-1A2B3C4D')).toBeInTheDocument();
-    expect(screen.getByText('1903456789 - Techcombank')).toBeInTheDocument();
-    expect(screen.getByText('Chủ TK: HTX NONG SAN CHU SE')).toBeInTheDocument();
+    expect(screen.getByText('Techcombank')).toBeInTheDocument();
+    expect(screen.getByText('1903456789')).toBeInTheDocument();
+    expect(screen.getByText('HTX NONG SAN CHU SE')).toBeInTheDocument();
 
     const labels = screen
       .getAllByRole('button')
