@@ -16,6 +16,7 @@ export const vendorOpsKeys = {
   voucherList: (query: VendorVoucherQuery) => [...vendorOpsKeys.vouchers, query] as const,
 
   profile: ['vendor-profile'] as const,
+  legalProfile: ['vendor-profile', 'legal'] as const,
 
   bankAccount: ['vendor-bank-account'] as const,
   /** Same key as `useBankOptions` in vendor-onboarding, so one fetch serves both. */

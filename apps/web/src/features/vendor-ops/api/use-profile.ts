@@ -7,8 +7,8 @@ import {
 } from '@tanstack/react-query';
 
 import { VENDOR_OPS_ENDPOINTS } from '@/features/vendor-ops/endpoints';
-import { toProfile } from '@/features/vendor-ops/normalize';
-import type { VendorSelfProfile } from '@/features/vendor-ops/types';
+import { toLegalProfile, toProfile } from '@/features/vendor-ops/normalize';
+import type { VendorLegalProfile, VendorSelfProfile } from '@/features/vendor-ops/types';
 import { apiClient, type ApiError } from '@/lib/http/client';
 
 import { vendorOpsKeys } from './keys';
@@ -54,5 +54,18 @@ export function useUpdateVendorProfile(): UseMutationResult<
       queryClient.setQueryData(vendorOpsKeys.profile, profile);
       await queryClient.invalidateQueries({ queryKey: vendorOpsKeys.profile });
     },
+  });
+}
+
+/** The accepted application's legal half. Read-only; fetched only once the tab opens. */
+export function useVendorLegalProfile(options: {
+  isEnabled: boolean;
+}): UseQueryResult<VendorLegalProfile, ApiError> {
+  return useQuery<VendorLegalProfile, ApiError>({
+    queryKey: vendorOpsKeys.legalProfile,
+    queryFn: async () => toLegalProfile(await apiClient.get(VENDOR_OPS_ENDPOINTS.PROFILE_LEGAL)),
+    enabled: options.isEnabled,
+    // Signed URLs live 15 minutes; refetching on focus would only churn them.
+    staleTime: 5 * 60 * 1000,
   });
 }

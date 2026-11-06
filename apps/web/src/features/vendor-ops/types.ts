@@ -275,3 +275,38 @@ export interface VendorMediaAsset {
   createdAt: string;
   updatedAt: string;
 }
+
+/* ── Legal profile ─────────────────────────────────────────────────────── */
+
+export type RawLegalProfile = components['schemas']['VendorLegalProfileResponseDto']['data'];
+
+export type VendorLegalDocumentType = 'BUSINESS_LICENSE' | 'CCCD_FRONT' | 'CCCD_BACK';
+
+export interface VendorLegalDocument {
+  id: string;
+  documentType: VendorLegalDocumentType;
+  fileName: string;
+  mimeType: string;
+  signedUrl: string | null;
+}
+
+/** The legal half of the accepted application, or `null` when the shop has none. */
+export interface VendorLegalApplication {
+  id: string;
+  entityType: string;
+  legalName: string;
+  taxId: string;
+  hotline: string;
+  legalRepName: string;
+  /** Masked by the server. */
+  legalRepCccd: string;
+  addressProvince: string;
+  addressWard: string;
+  addressDetail: string;
+  reviewedAt: string | null;
+}
+
+export interface VendorLegalProfile {
+  application: VendorLegalApplication | null;
+  documents: VendorLegalDocument[];
+}

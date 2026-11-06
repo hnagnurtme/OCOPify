@@ -255,6 +255,9 @@
       "title": "Lưu ý bảo mật",
       "body": "OCOPify không bao giờ yêu cầu cung cấp OTP qua điện thoại, Zalo hoặc email. Chỉ nhập mã trên giao diện của sàn."
     },
+    "legal": {
+      "loadFailed": "Không tải được thông tin pháp lý. Thử lại sau."
+    },
     "readOnlyNote": "Đã xác minh · Liên hệ hỗ trợ để thay đổi.",
     "addressSelect": {
       "provincePlaceholder": "Chọn tỉnh / thành phố",
@@ -265,10 +268,8 @@
     },
     "tabs": {
       "label": "Nhóm cài đặt",
-      "info": "Thông tin cửa hàng",
-      "operations": "Vận hành & lấy hàng",
-      "payment": "Thanh toán",
-      "security": "Bảo mật"
+      "info": "Thông tin gian hàng",
+      "legal": "Thông tin pháp lý"
     },
     "bank": {
       "title": "Thay đổi tài khoản ngân hàng",

@@ -4,6 +4,7 @@ import type {
   PendingBankChange,
   RawAsset,
   RawCertification,
+  RawLegalProfile,
   RawProfile,
   RawReview,
   RawTicket,
@@ -14,6 +15,9 @@ import type {
   SupportTicketMessage,
   SupportTicketStatus,
   VendorCertification,
+  VendorLegalApplication,
+  VendorLegalDocument,
+  VendorLegalProfile,
   VendorMediaAsset,
   VendorProfileImage,
   VendorReview,
@@ -205,4 +209,45 @@ export function toPendingBankChange(value: unknown): PendingBankChange | null {
 
 export function toBankAccountState(raw: { active: unknown; pending: unknown }): BankAccountState {
   return { active: toBankAccountView(raw.active), pending: toPendingBankChange(raw.pending) };
+}
+
+const LEGAL_DOCUMENT_TYPES: readonly VendorLegalDocument['documentType'][] = [
+  'BUSINESS_LICENSE',
+  'CCCD_FRONT',
+  'CCCD_BACK',
+];
+
+function toLegalApplication(value: unknown): VendorLegalApplication | null {
+  if (!isRecord(value)) return null;
+  const id = text(value['id']);
+  if (id === null) return null;
+  return {
+    id,
+    entityType: text(value['entityType']) ?? '',
+    legalName: text(value['legalName']) ?? '',
+    taxId: text(value['taxId']) ?? '',
+    hotline: text(value['hotline']) ?? '',
+    legalRepName: text(value['legalRepName']) ?? '',
+    legalRepCccd: text(value['legalRepCccd']) ?? '',
+    addressProvince: text(value['addressProvince']) ?? '',
+    addressWard: text(value['addressWard']) ?? '',
+    addressDetail: text(value['addressDetail']) ?? '',
+    reviewedAt: text(value['reviewedAt']),
+  };
+}
+
+export function toLegalProfile(raw: RawLegalProfile): VendorLegalProfile {
+  const documents: VendorLegalDocument[] = [];
+  for (const item of raw.documents) {
+    const type = LEGAL_DOCUMENT_TYPES.find((candidate) => candidate === item.documentType);
+    if (type === undefined) continue;
+    documents.push({
+      id: item.id,
+      documentType: type,
+      fileName: item.fileName,
+      mimeType: item.mimeType,
+      signedUrl: text(item.signedUrl),
+    });
+  }
+  return { application: toLegalApplication(raw.application), documents };
 }

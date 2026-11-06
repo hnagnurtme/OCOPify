@@ -1,12 +1,16 @@
-import { FileText } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DocumentType } from '@repo/shared-types';
 
 import type { AdminApplicationDetail } from '@/features/vendor-onboarding';
-import { cn } from '@/lib/utils';
-import { Badge, Card } from '@/shared/ui';
+import {
+  Badge,
+  Card,
+  RecordDocumentPreview,
+  RecordField,
+  RecordFields,
+  RecordSection,
+} from '@/shared/ui';
 
 type Document = AdminApplicationDetail['documents'][number];
 
@@ -15,59 +19,10 @@ function latestOf(documents: readonly Document[], type: DocumentType): Document 
   return documents.filter((document) => document.documentType === type).at(-1);
 }
 
-function Section({
-  index,
-  heading,
-  children,
-}: {
-  index: number;
-  heading: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-4">
-      <h3 className="text-body text-foreground border-border border-b pb-2 font-semibold">
-        {index}. {heading}
-      </h3>
-      {children}
-    </section>
-  );
-}
+const Section = RecordSection;
+const Field = RecordField;
+const Fields = RecordFields;
 
-function Field({
-  label,
-  children,
-  className,
-}: {
-  label: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  const isEmpty = children === null || children === undefined || children === '';
-  return (
-    <div className={cn('min-w-0', className)}>
-      <dt className="text-label text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          'text-body mt-1 break-words',
-          isEmpty ? 'text-muted-foreground' : 'text-foreground',
-        )}
-      >
-        {isEmpty ? '—' : children}
-      </dd>
-    </div>
-  );
-}
-
-function Fields({ children }: { children: ReactNode }) {
-  return <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{children}</dl>;
-}
-
-/**
- * One attachment as the reviewer needs it: the scan itself, whole, opening
- * full-size in a new tab (the signed URL is short-lived, and leaving the page
- * loses the reviewer's place).
- */
 function DocumentPreview({
   label,
   document,
@@ -78,59 +33,13 @@ function DocumentPreview({
   shape?: 'tile' | 'round';
 }) {
   const { t } = useTranslation('compliance');
-  const url = document?.signedUrl ?? undefined;
-  const isImage = document?.mimeType?.startsWith('image/') === true;
-
   return (
-    <figure
-      className={cn('min-w-0 space-y-1.5', shape === 'round' && 'flex flex-col items-center')}
-    >
-      <figcaption
-        className={cn('text-label text-muted-foreground', shape === 'round' && 'text-center')}
-      >
-        {label}
-      </figcaption>
-      {document === undefined ? (
-        <div
-          className={cn(
-            'border-border text-label text-muted-foreground flex items-center justify-center border border-dashed',
-            shape === 'round' ? 'rounded-pill size-24' : 'rounded-surface h-36',
-          )}
-        >
-          {t('notUploaded')}
-        </div>
-      ) : (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          title={document.fileName}
-          className={cn(
-            'border-border bg-muted hover:border-primary flex items-center justify-center overflow-hidden border transition-colors',
-            shape === 'round'
-              ? 'rounded-pill size-24'
-              : isImage
-                ? 'rounded-surface w-fit max-w-full'
-                : 'rounded-surface h-36 w-full',
-          )}
-        >
-          {isImage && url !== undefined ? (
-            <img
-              src={url}
-              alt={label}
-              className={cn(
-                shape === 'round' ? 'size-full object-cover' : 'max-h-72 w-auto max-w-full',
-              )}
-            />
-          ) : (
-            <span className="text-muted-foreground flex flex-col items-center gap-1 px-2 text-center">
-              <FileText className="size-6" aria-hidden="true" />
-              <span className="text-label line-clamp-2">{document.fileName}</span>
-            </span>
-          )}
-        </a>
-      )}
-    </figure>
+    <RecordDocumentPreview
+      label={label}
+      document={document}
+      emptyLabel={t('notUploaded')}
+      shape={shape}
+    />
   );
 }
 

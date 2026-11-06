@@ -255,6 +255,9 @@
       "title": "Security note",
       "body": "OCOPify never asks for an OTP by phone, Zalo or email. Only ever type the code into the platform itself."
     },
+    "legal": {
+      "loadFailed": "Could not load the legal information. Try again later."
+    },
     "readOnlyNote": "Verified · Contact support to change it.",
     "addressSelect": {
       "provincePlaceholder": "Select a province / city",
@@ -266,9 +269,7 @@
     "tabs": {
       "label": "Settings groups",
       "info": "Shop information",
-      "operations": "Operations & pickup",
-      "payment": "Payment",
-      "security": "Security"
+      "legal": "Legal information"
     },
     "bank": {
       "title": "Change bank account",

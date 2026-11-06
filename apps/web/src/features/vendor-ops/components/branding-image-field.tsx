@@ -1,5 +1,5 @@
 import { ImagePlus } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -8,18 +8,14 @@ import {
   uploadVendorMedia,
 } from '@/features/vendor-ops/api/upload-vendor-media';
 import type { VendorMediaPurpose, VendorProfileImage } from '@/features/vendor-ops/types';
+import { cn } from '@/lib/utils';
 import { Alert, Button, Stack, UploadProgress } from '@/shared/ui';
 
 interface BrandingImageFieldProps {
   label: string;
   buttonLabel: string;
-  /**
-   * The shop's name and its verified pill, which Figma `497:42335` puts where
-   * the field label would otherwise sit. With a heading the label becomes the
-   * accessible name of the file input and nothing more, so the block does not
-   * print two titles over one image.
-   */
-  heading?: ReactNode;
+  /** `logo` is the round mark centred over its button; `cover` the wide banner. */
+  shape: 'logo' | 'cover';
   purpose: Extract<VendorMediaPurpose, 'STORE_LOGO' | 'STORE_COVER'>;
   current: VendorProfileImage | null;
   /** The new asset id, handed back so the form sends it with the rest. */
@@ -41,7 +37,7 @@ interface BrandingImageFieldProps {
 export function BrandingImageField({
   label,
   buttonLabel,
-  heading,
+  shape,
   purpose,
   current,
   onUploaded,
@@ -81,40 +77,52 @@ export function BrandingImageField({
   }
 
   const shownUrl = preview ?? current?.url ?? null;
+  const isLogo = shape === 'logo';
+
+  const button = (
+    <Button
+      variant="outline"
+      size="sm"
+      isLoading={isUploading}
+      onClick={() => {
+        inputRef.current?.click();
+      }}
+    >
+      {buttonLabel}
+    </Button>
+  );
 
   return (
-    <Stack gap="tight">
-      {heading === undefined ? (
-        <p className="text-foreground text-label font-semibold">{label}</p>
-      ) : null}
+    <Stack gap="tight" className={isLogo ? 'items-center' : undefined}>
+      <p className={cn('text-muted-foreground text-label', isLogo && 'text-center')}>{label}</p>
 
-      <div className="flex items-center gap-4">
-        {shownUrl === null ? (
-          <div className="bg-muted text-muted-foreground rounded-surface flex size-20 shrink-0 items-center justify-center">
-            <ImagePlus className="size-6" aria-hidden="true" />
-          </div>
-        ) : (
-          <img
-            src={shownUrl}
-            alt={current?.altText ?? label}
-            className="rounded-surface border-border size-20 shrink-0 border object-cover"
-          />
-        )}
-
-        <div className="space-y-1.5">
-          {heading}
-          <p className="text-muted-foreground text-label">{t('settings.logo.hint')}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            isLoading={isUploading}
-            onClick={() => {
-              inputRef.current?.click();
-            }}
-          >
-            {buttonLabel}
-          </Button>
+      {shownUrl === null ? (
+        <div
+          className={cn(
+            'bg-muted text-muted-foreground border-border flex items-center justify-center border border-dashed',
+            isLogo ? 'rounded-pill size-24' : 'rounded-surface h-36 w-full',
+          )}
+        >
+          <ImagePlus className="size-6" aria-hidden="true" />
         </div>
+      ) : (
+        <img
+          src={shownUrl}
+          alt={current?.altText ?? label}
+          className={cn(
+            'border-border border',
+            isLogo
+              ? 'rounded-pill size-24 object-cover'
+              : 'rounded-surface max-h-72 w-auto max-w-full',
+          )}
+        />
+      )}
+
+      <div className={cn('space-y-1.5', isLogo && 'text-center')}>
+        {button}
+        {isLogo ? null : (
+          <p className="text-muted-foreground text-label">{t('settings.logo.hint')}</p>
+        )}
       </div>
 
       {isUploading ? (

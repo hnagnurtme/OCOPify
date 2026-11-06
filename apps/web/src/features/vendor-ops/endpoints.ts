@@ -13,6 +13,7 @@ export const VENDOR_OPS_ENDPOINTS = {
   VOUCHER_ACTIVATION: '/api/v1/vendor/vouchers/{id}/activation',
 
   PROFILE: '/api/v1/vendor/profile',
+  PROFILE_LEGAL: '/api/v1/vendor/profile/legal',
 
   BANK_ACCOUNT: '/api/v1/vendor/bank-account',
   BANK_CHANGE_REQUEST: '/api/v1/vendor/bank-account/change-request',
