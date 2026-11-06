@@ -317,6 +317,12 @@ const DisputeCasesPage = lazy(() =>
   })),
 );
 
+const DisputeReturnsPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeReturnsPage,
+  })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
@@ -480,7 +486,7 @@ export function AppRouter() {
             <Route path="/finance/tax" element={<FinanceTaxPage />} />
             <Route path="/disputes" element={<DisputeOverviewPage />} />
             <Route path="/disputes/cases" element={<DisputeCasesPage />} />
-            <Route path="/disputes/returns" element={<UnderConstruction />} />
+            <Route path="/disputes/returns" element={<DisputeReturnsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

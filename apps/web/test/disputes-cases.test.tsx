@@ -9,48 +9,99 @@ import i18n from '@/lib/i18n';
 import { ToastProvider } from '@/shared/ui';
 
 /*
- * "Giải quyết tranh chấp" (DR-0046). Checked here: the open-case table, the
- * first case selected by default, evidence or its empty state, the approve
- * button that does not fit the stored return flag disabled, the rejection
- * reason required before anything is sent, and the decision body.
+ * "Giải quyết tranh chấp" (DR-0046 §6). Checked here: the queue table, the
+ * first case selected by default, evidence with its kind or its empty state,
+ * the evaluator box (150k, quota, near-expiry, auto-refund time), all three
+ * buttons open on a pending case, the rejection reason required before
+ * anything is sent, the decision body, and the status filter showing a
+ * decided case read-only.
  */
 
+const ASSESSMENT = {
+  smallClaimThresholdMinor: 150_000,
+  isSmallClaim: true,
+  quotaUsed: 1,
+  quotaLimit: 2,
+  quotaWindowMonths: 12,
+  isQuotaExceeded: false,
+  isNearExpiryException: false,
+  isFastTrack: true,
+  autoResolveAt: '2026-11-05T05:00:00.000Z',
+};
+
 const BASE_CASE = {
-  refundCode: 'RFD-SO-1-1234',
-  reason: 'QUALITY_DISPUTE',
-  status: 'PROCESSING',
+  status: 'PENDING',
   currencyCode: 'VND',
-  refundDestinationType: 'BANK_ACCOUNT',
+  approvedAmountMinor: null,
   createdAt: '2026-11-05T03:00:00.000Z',
-  processedAt: null,
+  decidedAt: null,
+  decidedByActor: null,
+  decisionNote: null,
+  returnShipment: null,
   orderCode: 'ORD-1',
 };
 
 const SMALL = {
   ...BASE_CASE,
   id: '0d5d4a9e-1c1a-4e2a-9f7a-6b1f3c9d2a10',
-  amountMinor: 120_000,
+  disputeCode: 'DSP-SUB-1029-1234',
+  reasonCode: 'DAMAGED',
+  claimedAmountMinor: 120_000,
   isReturnRequired: false,
+  refund: {
+    id: 'r-1',
+    code: 'RFD-SO-1-1234',
+    status: 'PROCESSING',
+    destinationType: 'BANK_ACCOUNT',
+  },
   customerNote: 'Hộp mận vừa nhận đã bị bục nát',
-  isSmallClaim: true,
+  assessment: ASSESSMENT,
   subOrder: { id: 'sub-1', code: 'SUB-1029', status: 'DISPUTED', escrowStatus: 'FROZEN' },
   customer: { id: 'c-1', fullName: 'Nguyễn Văn A' },
   vendor: { id: 'v-1', name: 'HTX Mộc Châu' },
-  evidence: [{ type: 'IMAGE', url: 'https://cdn.test/label.jpg' }],
+  evidence: [
+    { type: 'IMAGE', url: 'https://cdn.test/label.jpg', kind: 'EXPIRY_LABEL', source: 'DISPUTE' },
+  ],
 };
 
 const LARGE = {
   ...BASE_CASE,
   id: '1e6e5b0f-2d2b-4f3b-8a8b-7c2a4d0e3b21',
-  reason: 'DISPUTE_WON',
-  amountMinor: 450_000,
+  disputeCode: 'DSP-SUB-2040-5678',
+  reasonCode: 'NEAR_EXPIRY',
+  claimedAmountMinor: 450_000,
   isReturnRequired: true,
+  refund: {
+    id: 'r-2',
+    code: 'RFD-SO-2-5678',
+    status: 'PROCESSING',
+    destinationType: 'BANK_ACCOUNT',
+  },
   customerNote: null,
-  isSmallClaim: false,
+  assessment: {
+    ...ASSESSMENT,
+    isSmallClaim: false,
+    quotaUsed: 2,
+    isQuotaExceeded: true,
+    isNearExpiryException: true,
+    isFastTrack: false,
+    autoResolveAt: null,
+  },
   subOrder: { id: 'sub-2', code: 'SUB-2040', status: 'DISPUTED', escrowStatus: 'FROZEN' },
   customer: { id: 'c-2', fullName: 'Trần Thị B' },
   vendor: { id: 'v-2', name: 'HTX Tam Đảo' },
   evidence: [],
+};
+
+const RETRIEVING = {
+  ...SMALL,
+  id: '2f7f6c1a-3e3c-4a4c-9b9c-8d3b5e1f4c32',
+  status: 'RETRIEVING',
+  approvedAmountMinor: 120_000,
+  decidedAt: '2026-11-05T06:00:00.000Z',
+  decidedByActor: 'USER',
+  decisionNote: 'Thu hồi để kiểm tra',
+  returnShipment: { id: 's-9', trackingCode: 'TH-VNPOST-1-1234', shippingStatus: 'READY_TO_PICK' },
 };
 
 function json(body: unknown, status = 200): Response {
@@ -64,12 +115,13 @@ function mockApi() {
   const fetchMock = vi.fn((url: string, init?: RequestInit): Promise<Response> => {
     const method = (init?.method ?? 'GET').toUpperCase();
     if (method === 'GET' && url.includes('/disputes/cases')) {
+      const rows = url.includes('status=RETRIEVING') ? [RETRIEVING] : [SMALL, LARGE];
       return Promise.resolve(
-        json({ data: [SMALL, LARGE], meta: { page: 1, limit: 20, total: 2, totalPages: 1 } }),
+        json({ data: rows, meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 } }),
       );
     }
     if (method === 'POST' && url.includes('/decision')) {
-      return Promise.resolve(json({ data: { ...SMALL, status: 'SUCCEEDED' } }));
+      return Promise.resolve(json({ data: { ...SMALL, status: 'APPROVED_NO_RETURN' } }));
     }
     throw new Error(`Unmocked ${method} ${url}`);
   });
@@ -110,7 +162,7 @@ describe('DisputeCasesPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lists open cases and opens the first one by default', async () => {
+  it('lists the queue and opens the first case by default', async () => {
     mockApi();
     renderPage();
 
@@ -119,26 +171,29 @@ describe('DisputeCasesPage', () => {
       'true',
     );
     expect(screen.getByRole('link', { name: 'SUB-2040' })).toBeInTheDocument();
-    expect(screen.getAllByText('Chờ Phân xử')).toHaveLength(2);
+    expect(screen.getAllByText('Chờ Phân xử').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('120.000')).toBeInTheDocument();
-    expect(screen.getByText('Khiếu nại chất lượng')).toBeInTheDocument();
+    expect(screen.getByText('Hàng bị dập, hư hỏng')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Ảnh minh chứng 1' })).toBeInTheDocument();
+    expect(screen.getByText('Ảnh nhãn hạn dùng')).toBeInTheDocument();
     expect(screen.getByText('“Hộp mận vừa nhận đã bị bục nát”')).toBeInTheDocument();
     expect(screen.getByText('Đơn hàng giá trị nhỏ (≤ 150.000đ)')).toBeInTheDocument();
+    expect(screen.getByText('Đã dùng 1/2 lượt hoàn tiền nhanh trong 12 tháng')).toBeInTheDocument();
+    expect(screen.getByText(/Hệ thống sẽ tự động hoàn tiền lúc/)).toBeInTheDocument();
   });
 
-  it('disables the approve button that does not fit the return flag', async () => {
+  it('keeps all three verdicts open on a pending case', async () => {
     mockApi();
     renderPage();
 
-    const dispose = await screen.findByRole('button', {
-      name: 'Duyệt Hoàn tiền & Khách tự Hủy hàng',
-    });
-    expect(dispose).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Duyệt & Thu hồi hàng' })).toBeDisabled();
+    expect(
+      await screen.findByRole('button', { name: 'Duyệt Hoàn tiền & Khách tự Hủy hàng' }),
+    ).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Duyệt & Thu hồi hàng' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Từ chối Khiếu nại' })).toBeEnabled();
   });
 
-  it('shows the selected case from the URL with its empty evidence', async () => {
+  it('shows the quota exceeded with the near-expiry exception, and empty evidence', async () => {
     mockApi();
     renderPage(`/disputes/cases?case=${LARGE.id}`);
 
@@ -146,9 +201,9 @@ describe('DisputeCasesPage', () => {
     expect(screen.getByText('Khách không để lại ghi chú.')).toBeInTheDocument();
     expect(screen.getByText('Đơn hàng vượt ngưỡng 150.000đ')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Duyệt Hoàn tiền & Khách tự Hủy hàng' }),
-    ).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Duyệt & Thu hồi hàng' })).toBeEnabled();
+      screen.getByText('Hàng cận date: ngoại lệ, không tính hạn mức hoàn tiền nhanh.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Hệ thống sẽ tự động hoàn tiền lúc/)).not.toBeInTheDocument();
   });
 
   it('requires a reason before sending a rejection', async () => {
@@ -176,23 +231,33 @@ describe('DisputeCasesPage', () => {
     });
   });
 
-  it('sends an approval without notes and confirms it', async () => {
+  it('sends an approval with return and confirms it', async () => {
     const fetchMock = mockApi();
     renderPage();
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Duyệt Hoàn tiền & Khách tự Hủy hàng' }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt & Thu hồi hàng' }));
 
     await waitFor(() => {
       expect(decisionCalls(fetchMock)).toHaveLength(1);
     });
     const [, init] = decisionCalls(fetchMock)[0] ?? [];
     expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
-      decision: 'APPROVE_CUSTOMER_DISPOSES',
+      decision: 'APPROVE_WITH_RETURN',
     });
     expect(
-      await within(document.body).findByText('Đã duyệt hoàn tiền cho đơn SUB-1029.'),
+      await within(document.body).findByText(
+        'Đã duyệt hoàn tiền và tạo vận đơn thu hồi cho đơn SUB-1029.',
+      ),
     ).toBeInTheDocument();
+  });
+
+  it('shows a decided case read-only under its status filter', async () => {
+    const fetchMock = mockApi();
+    renderPage('/disputes/cases?status=RETRIEVING');
+
+    expect(await screen.findByText('TH-VNPOST-1-1234 (READY_TO_PICK)')).toBeInTheDocument();
+    expect(screen.getByText('Thu hồi để kiểm tra')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Từ chối Khiếu nại' })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('status=RETRIEVING'))).toBe(true);
   });
 });

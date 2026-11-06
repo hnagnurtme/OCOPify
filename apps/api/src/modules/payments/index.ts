@@ -41,6 +41,19 @@ export {
   verifyZalopayWebhookMac,
 } from './providers/zalopay/zalopay-signature.util.js';
 export { loadZalopayConfig } from './providers/zalopay/zalopay.config.js';
+export {
+  DISPUTE_INTAKE_REASONS,
+  FAST_REFUND_QUOTA,
+  FAST_REFUND_WINDOW_MONTHS,
+  FAST_TRACK_AUTO_RESOLVE_MS,
+  SMALL_CLAIM_THRESHOLD_MINOR,
+  assessDispute,
+  countFastRefundsInWindow,
+  fastRefundInWindow,
+  quotaWindowStart,
+} from './refunds/dispute-intake.js';
+export type { DisputeAssessment, DisputeIntakeReason } from './refunds/dispute-intake.js';
 export { RequestRefundDto, ResolveDisputeDto } from './refunds/dto/refund.dto.js';
 export { RefundService } from './refunds/refund.service.js';
+export type { ResolveDisputeInTxInput } from './refunds/refund.service.js';
 export { PaymentGatewayRegistry } from './registry/payment-gateway.registry.js';

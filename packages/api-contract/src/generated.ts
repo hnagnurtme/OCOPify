@@ -3277,7 +3277,7 @@ export interface paths {
         };
         /**
          * Cán bộ Phân xử xem số liệu Tổng quan của bàn
-         * @description Khiếu nại đang mở (`refunds` lý do `QUALITY_DISPUTE`/`DISPUTE_WON`, trạng thái `PENDING`/`PROCESSING`), ký quỹ `FROZEN`, lô hàng hoàn (`RETURNING`/`RETURNED`) và số ca ≤ ngưỡng 150.000đ (Q51). `yesterday` là con số tại 00:00 hôm nay giờ `Asia/Ho_Chi_Minh`, dựng lại gần đúng vì chưa có lịch sử trạng thái (DR-0046 §2).
+         * @description Khiếu nại đang chờ (`disputes` `PENDING`), ký quỹ `FROZEN`, bưu kiện chuyển hoàn chờ thẩm định (`rto_assessments` `PENDING`), số ca ≤ 150.000đ (Q51), số ca job sẽ tự hoàn và hạn sớm nhất, số vận đơn thu hồi chưa được lấy sau 48 giờ. `yesterday` là con số tại 00:00 hôm nay giờ `Asia/Ho_Chi_Minh` (DR-0046 §6).
          */
         get: operations["DisputesController_getSummary_v1"];
         put?: never;
@@ -3296,8 +3296,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Danh sách ca tranh chấp đang chờ phân xử, cũ nhất trước
-         * @description Mỗi ca là một dòng `refunds` đang mở thuộc hai lý do tranh chấp, kèm đơn con, khách, HTX. `q` tìm theo mã đơn con. `evidence` là ảnh/video khách gửi trong ticket hỗ trợ có `order_ref` trùng mã đơn con hoặc mã đơn tổng; rỗng khi không khớp.
+         * Danh sách ca tranh chấp theo trạng thái, cũ nhất trước
+         * @description Mỗi ca là một dòng `disputes` kèm hoàn tiền, đơn con, khách, HTX, vận đơn thu hồi và "Đánh giá hệ thống" (ngưỡng 150k, hạn mức 2 lần/12 tháng trượt, ngoại lệ cận date). `status` mặc định `PENDING`; `q` tìm theo mã đơn con. `evidence` gồm minh chứng nộp kèm khiếu nại rồi ảnh/video trong ticket hỗ trợ có `order_ref` trùng mã đơn.
          */
         get: operations["DisputesController_listCases_v1"];
         put?: never;
@@ -3319,9 +3319,49 @@ export interface paths {
         put?: never;
         /**
          * Ra phán quyết cho một ca tranh chấp
-         * @description Ba quyết định map về `RefundService.resolveDispute`: `APPROVE_CUSTOMER_DISPOSES` (chỉ khi ca không yêu cầu trả hàng) và `APPROVE_WITH_RETURN` (chỉ khi có) đều là duyệt hoàn tiền; `REJECT` cần `notes` và mở lại ký quỹ cho HTX. 409 khi ca đã xử lý, không phải tranh chấp, hoặc nút không khớp `isReturnRequired`. Ghi một dòng `audit_logs` `DISPUTE_DECIDED` (DR-0046 §4).
+         * @description `APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý hoặc không còn yêu cầu hoàn tiền mở.
          */
         post: operations["DisputesController_decide_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách bưu kiện chuyển hoàn cần thẩm định
+         * @description Mỗi dòng là một `rto_assessments` (job mở cho lô hàng `RETURNING`/`RETURNED`), kèm cước hai chiều, nhật ký cuộc gọi bưu tá từ mock carrier (Q53) và phản ánh của khách trong ticket hỗ trợ. `status` mặc định `PENDING`; `q` tìm theo mã vận đơn.
+         */
+        get: operations["DisputesController_listReturns_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/returns/{id}/assessment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phân xử cước phí của một bưu kiện chuyển hoàn
+         * @description `CUSTOMER_FAULT`: khách chịu cước hai chiều (`customer_charge_minor`); đơn trả trước còn trong ký quỹ thì sổ cái chuyển khoản đó sang quỹ vận chuyển. `CARRIER_FAULT`: ĐVVC đền bù cùng khoản (`carrier_compensation_minor`), ghi phải thu ĐVVC. Ghi sổ qua `FinancialLedgerService`, cùng transaction với dòng `audit_logs` `RTO_ASSESSED`. 409 khi đã thẩm định.
+         */
+        post: operations["DisputesController_assessReturn_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8119,31 +8159,61 @@ export interface components {
                     yesterday: number;
                 };
                 smallClaimsOpen: number;
+                autoResolve: {
+                    pending: number;
+                    nextAt: string | null;
+                };
+                overdueRetrievals: number;
             };
         };
         DisputeCasePageResponseDto: {
             data: {
                 id: string;
-                refundCode: string;
+                disputeCode: string;
                 /** @enum {string} */
-                reason: "QUALITY_DISPUTE" | "DISPUTE_WON";
+                status: "PENDING" | "APPROVED_NO_RETURN" | "APPROVED_WITH_RETURN" | "RETRIEVING" | "REJECTED";
                 /** @enum {string} */
-                status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
-                amountMinor: number;
+                reasonCode: "QUALITY_ISSUE" | "DAMAGED" | "WRONG_ITEM" | "MISSING_ITEM" | "NEAR_EXPIRY" | "OTHER";
+                claimedAmountMinor: number;
+                approvedAmountMinor: number | null;
                 currencyCode: string;
                 isReturnRequired: boolean;
-                /** @enum {string} */
-                refundDestinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+                refund: {
+                    id: string;
+                    code: string;
+                    /** @enum {string} */
+                    status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
+                    /** @enum {string} */
+                    destinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+                } | null;
                 customerNote: string | null;
                 createdAt: string;
-                processedAt: string | null;
-                isSmallClaim: boolean;
+                decidedAt: string | null;
+                /** @enum {string|null} */
+                decidedByActor: "USER" | "SYSTEM_CRON" | null;
+                decisionNote: string | null;
+                assessment: {
+                    smallClaimThresholdMinor: number;
+                    isSmallClaim: boolean;
+                    quotaUsed: number;
+                    quotaLimit: number;
+                    quotaWindowMonths: number;
+                    isQuotaExceeded: boolean;
+                    isNearExpiryException: boolean;
+                    isFastTrack: boolean;
+                    autoResolveAt: string | null;
+                };
+                returnShipment: {
+                    id: string;
+                    trackingCode: string;
+                    shippingStatus: string;
+                } | null;
                 subOrder: {
                     id: string;
                     code: string;
                     status: string;
                     escrowStatus: string;
-                } | null;
+                };
                 orderCode: string;
                 customer: {
                     id: string;
@@ -8152,11 +8222,15 @@ export interface components {
                 vendor: {
                     id: string;
                     name: string;
-                } | null;
+                };
                 evidence: {
                     /** @enum {string} */
                     type: "IMAGE" | "VIDEO";
                     url: string;
+                    /** @enum {string|null} */
+                    kind: "PRODUCT_PHOTO" | "PACKAGING_PHOTO" | "EXPIRY_LABEL" | "UNBOXING_VIDEO" | "CHAT_SCREENSHOT" | "OTHER" | null;
+                    /** @enum {string} */
+                    source: "DISPUTE" | "TICKET";
                 }[];
             }[];
             meta: {
@@ -8174,26 +8248,51 @@ export interface components {
         DisputeCaseResponseDto: {
             data: {
                 id: string;
-                refundCode: string;
+                disputeCode: string;
                 /** @enum {string} */
-                reason: "QUALITY_DISPUTE" | "DISPUTE_WON";
+                status: "PENDING" | "APPROVED_NO_RETURN" | "APPROVED_WITH_RETURN" | "RETRIEVING" | "REJECTED";
                 /** @enum {string} */
-                status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
-                amountMinor: number;
+                reasonCode: "QUALITY_ISSUE" | "DAMAGED" | "WRONG_ITEM" | "MISSING_ITEM" | "NEAR_EXPIRY" | "OTHER";
+                claimedAmountMinor: number;
+                approvedAmountMinor: number | null;
                 currencyCode: string;
                 isReturnRequired: boolean;
-                /** @enum {string} */
-                refundDestinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+                refund: {
+                    id: string;
+                    code: string;
+                    /** @enum {string} */
+                    status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
+                    /** @enum {string} */
+                    destinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+                } | null;
                 customerNote: string | null;
                 createdAt: string;
-                processedAt: string | null;
-                isSmallClaim: boolean;
+                decidedAt: string | null;
+                /** @enum {string|null} */
+                decidedByActor: "USER" | "SYSTEM_CRON" | null;
+                decisionNote: string | null;
+                assessment: {
+                    smallClaimThresholdMinor: number;
+                    isSmallClaim: boolean;
+                    quotaUsed: number;
+                    quotaLimit: number;
+                    quotaWindowMonths: number;
+                    isQuotaExceeded: boolean;
+                    isNearExpiryException: boolean;
+                    isFastTrack: boolean;
+                    autoResolveAt: string | null;
+                };
+                returnShipment: {
+                    id: string;
+                    trackingCode: string;
+                    shippingStatus: string;
+                } | null;
                 subOrder: {
                     id: string;
                     code: string;
                     status: string;
                     escrowStatus: string;
-                } | null;
+                };
                 orderCode: string;
                 customer: {
                     id: string;
@@ -8202,11 +8301,128 @@ export interface components {
                 vendor: {
                     id: string;
                     name: string;
-                } | null;
+                };
                 evidence: {
                     /** @enum {string} */
                     type: "IMAGE" | "VIDEO";
                     url: string;
+                    /** @enum {string|null} */
+                    kind: "PRODUCT_PHOTO" | "PACKAGING_PHOTO" | "EXPIRY_LABEL" | "UNBOXING_VIDEO" | "CHAT_SCREENSHOT" | "OTHER" | null;
+                    /** @enum {string} */
+                    source: "DISPUTE" | "TICKET";
+                }[];
+            };
+        };
+        RtoAssessmentPageResponseDto: {
+            data: {
+                id: string;
+                /** @enum {string} */
+                status: "PENDING" | "CUSTOMER_FAULT" | "CARRIER_FAULT" | "CLOSED";
+                shipment: {
+                    id: string;
+                    trackingCode: string;
+                    carrierCode: string;
+                    shippingStatus: string;
+                };
+                subOrder: {
+                    id: string;
+                    code: string;
+                };
+                orderCode: string;
+                vendor: {
+                    id: string;
+                    name: string;
+                };
+                customer: {
+                    id: string;
+                    fullName: string;
+                };
+                declaredReason: string | null;
+                deliveryAttempts: number;
+                outboundFeeMinor: number;
+                returnFeeMinor: number;
+                disputedFeeMinor: number;
+                customerChargeMinor: number | null;
+                carrierCompensationMinor: number | null;
+                currencyCode: string;
+                note: string | null;
+                assessedAt: string | null;
+                createdAt: string;
+                calls: {
+                    id: string;
+                    calledAt: string;
+                    /** @enum {string} */
+                    outcome: "ANSWERED" | "NO_ANSWER" | "CUSTOMER_REFUSED" | "WRONG_ADDRESS" | "RESCHEDULED" | "UNREACHABLE" | "OTHER";
+                    durationSeconds: number;
+                    note: string | null;
+                    /** @enum {string} */
+                    source: "MOCK_CARRIER" | "CARRIER_API" | "MANUAL";
+                }[];
+                customerReports: {
+                    body: string;
+                    createdAt: string;
+                }[];
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        RtoAssessmentDecisionDto: {
+            /** @enum {string} */
+            verdict: "CUSTOMER_FAULT" | "CARRIER_FAULT";
+            note?: string;
+        };
+        RtoAssessmentResponseDto: {
+            data: {
+                id: string;
+                /** @enum {string} */
+                status: "PENDING" | "CUSTOMER_FAULT" | "CARRIER_FAULT" | "CLOSED";
+                shipment: {
+                    id: string;
+                    trackingCode: string;
+                    carrierCode: string;
+                    shippingStatus: string;
+                };
+                subOrder: {
+                    id: string;
+                    code: string;
+                };
+                orderCode: string;
+                vendor: {
+                    id: string;
+                    name: string;
+                };
+                customer: {
+                    id: string;
+                    fullName: string;
+                };
+                declaredReason: string | null;
+                deliveryAttempts: number;
+                outboundFeeMinor: number;
+                returnFeeMinor: number;
+                disputedFeeMinor: number;
+                customerChargeMinor: number | null;
+                carrierCompensationMinor: number | null;
+                currencyCode: string;
+                note: string | null;
+                assessedAt: string | null;
+                createdAt: string;
+                calls: {
+                    id: string;
+                    calledAt: string;
+                    /** @enum {string} */
+                    outcome: "ANSWERED" | "NO_ANSWER" | "CUSTOMER_REFUSED" | "WRONG_ADDRESS" | "RESCHEDULED" | "UNREACHABLE" | "OTHER";
+                    durationSeconds: number;
+                    note: string | null;
+                    /** @enum {string} */
+                    source: "MOCK_CARRIER" | "CARRIER_API" | "MANUAL";
+                }[];
+                customerReports: {
+                    body: string;
+                    createdAt: string;
                 }[];
             };
         };
@@ -8236,6 +8452,8 @@ export interface components {
             };
             description: string;
             evidenceImages?: string[];
+            /** @enum {string} */
+            disputeReasonCode?: "QUALITY_ISSUE" | "DAMAGED" | "WRONG_ITEM" | "MISSING_ITEM" | "NEAR_EXPIRY" | "OTHER";
         };
         RecordProductInteractionsDto: {
             events: {
@@ -42437,6 +42655,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                status?: string;
                 page?: number;
                 limit?: number;
             };
@@ -42582,6 +42801,307 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisputeCaseResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DisputesController_listReturns_v1: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bưu kiện chuyển hoàn kèm phân trang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RtoAssessmentPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DisputesController_assessReturn_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RtoAssessmentDecisionDto"];
+            };
+        };
+        responses: {
+            /** @description Bưu kiện sau thẩm định */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RtoAssessmentResponseDto"];
                 };
             };
             /** @description Malformed request */

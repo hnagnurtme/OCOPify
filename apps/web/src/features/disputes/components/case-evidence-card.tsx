@@ -10,10 +10,11 @@ export interface CaseEvidenceCardProps {
 }
 
 /**
- * "Minh chứng" (Figma `399:19441`). The two labelled slots "Ảnh Nhãn vận đơn"
- * / "Ảnh Cận cảnh Lỗi" need a category per photo that nothing stores yet, so
- * the media come as one unlabelled grid: what the customer attached in a
- * support ticket naming this order (DR-0046 §5, TODO(plan10-3f)).
+ * "Minh chứng" (Figma `399:19441`). Evidence filed with the complaint comes
+ * first with its kind (`dispute_evidence.kind`) as the caption; media from a
+ * support ticket naming this order follows, captioned as such. Figma's two
+ * fixed slots ("Ảnh Nhãn vận đơn" / "Ảnh Cận cảnh Lỗi") become one captioned
+ * grid: the customer form does not classify photos yet (DR-0046 §6).
  */
 export function CaseEvidenceCard({ dispute }: CaseEvidenceCardProps) {
   const { t } = useTranslation('disputes');
@@ -56,6 +57,11 @@ export function CaseEvidenceCard({ dispute }: CaseEvidenceCardProps) {
                     </span>
                   )}
                 </a>
+                <p className="text-muted-foreground text-caption pt-1">
+                  {item.kind === null
+                    ? t('cases.evidence.fromTicket')
+                    : t(`cases.evidence.kind.${item.kind}`)}
+                </p>
               </li>
             ))}
           </ul>

@@ -7,8 +7,10 @@ import {
   DisputeCasePageResponseDto,
   DisputeCaseResponseDto,
   DisputeSummaryResponseDto,
+  RtoAssessmentPageResponseDto,
+  RtoAssessmentResponseDto,
 } from './disputes.response.js';
-import { DisputeDecisionDto } from './dto/index.js';
+import { DisputeDecisionDto, RtoAssessmentDecisionDto } from './dto/index.js';
 
 const READ_PROBLEMS = [
   HttpStatus.BAD_REQUEST,
@@ -28,7 +30,7 @@ export function ApiDisputeSummary(): MethodDecorator {
     ApiOperation({
       summary: 'Cán bộ Phân xử xem số liệu Tổng quan của bàn',
       description:
-        'Khiếu nại đang mở (`refunds` lý do `QUALITY_DISPUTE`/`DISPUTE_WON`, trạng thái `PENDING`/`PROCESSING`), ký quỹ `FROZEN`, lô hàng hoàn (`RETURNING`/`RETURNED`) và số ca ≤ ngưỡng 150.000đ (Q51). `yesterday` là con số tại 00:00 hôm nay giờ `Asia/Ho_Chi_Minh`, dựng lại gần đúng vì chưa có lịch sử trạng thái (DR-0046 §2).',
+        'Khiếu nại đang chờ (`disputes` `PENDING`), ký quỹ `FROZEN`, bưu kiện chuyển hoàn chờ thẩm định (`rto_assessments` `PENDING`), số ca ≤ 150.000đ (Q51), số ca job sẽ tự hoàn và hạn sớm nhất, số vận đơn thu hồi chưa được lấy sau 48 giờ. `yesterday` là con số tại 00:00 hôm nay giờ `Asia/Ho_Chi_Minh` (DR-0046 §6).',
     }),
     ApiResponse({ type: DisputeSummaryResponseDto, status: 200, description: 'Tổng quan bàn' }),
   );
@@ -38,9 +40,9 @@ export function ApiListDisputeCases(): MethodDecorator {
   return applyDecorators(
     ApiProblemResponses(...READ_PROBLEMS),
     ApiOperation({
-      summary: 'Danh sách ca tranh chấp đang chờ phân xử, cũ nhất trước',
+      summary: 'Danh sách ca tranh chấp theo trạng thái, cũ nhất trước',
       description:
-        'Mỗi ca là một dòng `refunds` đang mở thuộc hai lý do tranh chấp, kèm đơn con, khách, HTX. `q` tìm theo mã đơn con. `evidence` là ảnh/video khách gửi trong ticket hỗ trợ có `order_ref` trùng mã đơn con hoặc mã đơn tổng; rỗng khi không khớp.',
+        'Mỗi ca là một dòng `disputes` kèm hoàn tiền, đơn con, khách, HTX, vận đơn thu hồi và "Đánh giá hệ thống" (ngưỡng 150k, hạn mức 2 lần/12 tháng trượt, ngoại lệ cận date). `status` mặc định `PENDING`; `q` tìm theo mã đơn con. `evidence` gồm minh chứng nộp kèm khiếu nại rồi ảnh/video trong ticket hỗ trợ có `order_ref` trùng mã đơn.',
     }),
     ApiResponse({
       type: DisputeCasePageResponseDto,
@@ -56,9 +58,42 @@ export function ApiDecideDisputeCase(): MethodDecorator {
     ApiOperation({
       summary: 'Ra phán quyết cho một ca tranh chấp',
       description:
-        'Ba quyết định map về `RefundService.resolveDispute`: `APPROVE_CUSTOMER_DISPOSES` (chỉ khi ca không yêu cầu trả hàng) và `APPROVE_WITH_RETURN` (chỉ khi có) đều là duyệt hoàn tiền; `REJECT` cần `notes` và mở lại ký quỹ cho HTX. 409 khi ca đã xử lý, không phải tranh chấp, hoặc nút không khớp `isReturnRequired`. Ghi một dòng `audit_logs` `DISPUTE_DECIDED` (DR-0046 §4).',
+        '`APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý hoặc không còn yêu cầu hoàn tiền mở.',
     }),
     ApiBody({ type: DisputeDecisionDto }),
     ApiResponse({ type: DisputeCaseResponseDto, status: 200, description: 'Ca sau phán quyết' }),
+  );
+}
+
+export function ApiListRtoAssessments(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...READ_PROBLEMS),
+    ApiOperation({
+      summary: 'Danh sách bưu kiện chuyển hoàn cần thẩm định',
+      description:
+        'Mỗi dòng là một `rto_assessments` (job mở cho lô hàng `RETURNING`/`RETURNED`), kèm cước hai chiều, nhật ký cuộc gọi bưu tá từ mock carrier (Q53) và phản ánh của khách trong ticket hỗ trợ. `status` mặc định `PENDING`; `q` tìm theo mã vận đơn.',
+    }),
+    ApiResponse({
+      type: RtoAssessmentPageResponseDto,
+      status: 200,
+      description: 'Bưu kiện chuyển hoàn kèm phân trang',
+    }),
+  );
+}
+
+export function ApiAssessRto(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...READ_PROBLEMS, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT),
+    ApiOperation({
+      summary: 'Phân xử cước phí của một bưu kiện chuyển hoàn',
+      description:
+        '`CUSTOMER_FAULT`: khách chịu cước hai chiều (`customer_charge_minor`); đơn trả trước còn trong ký quỹ thì sổ cái chuyển khoản đó sang quỹ vận chuyển. `CARRIER_FAULT`: ĐVVC đền bù cùng khoản (`carrier_compensation_minor`), ghi phải thu ĐVVC. Ghi sổ qua `FinancialLedgerService`, cùng transaction với dòng `audit_logs` `RTO_ASSESSED`. 409 khi đã thẩm định.',
+    }),
+    ApiBody({ type: RtoAssessmentDecisionDto }),
+    ApiResponse({
+      type: RtoAssessmentResponseDto,
+      status: 200,
+      description: 'Bưu kiện sau thẩm định',
+    }),
   );
 }

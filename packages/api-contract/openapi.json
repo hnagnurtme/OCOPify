@@ -89130,7 +89130,7 @@
     },
     "/api/v1/disputes/summary": {
       "get": {
-        "description": "Khiếu nại đang mở (`refunds` lý do `QUALITY_DISPUTE`/`DISPUTE_WON`, trạng thái `PENDING`/`PROCESSING`), ký quỹ `FROZEN`, lô hàng hoàn (`RETURNING`/`RETURNED`) và số ca ≤ ngưỡng 150.000đ (Q51). `yesterday` là con số tại 00:00 hôm nay giờ `Asia/Ho_Chi_Minh`, dựng lại gần đúng vì chưa có lịch sử trạng thái (DR-0046 §2).",
+        "description": "Khiếu nại đang chờ (`disputes` `PENDING`), ký quỹ `FROZEN`, bưu kiện chuyển hoàn chờ thẩm định (`rto_assessments` `PENDING`), số ca ≤ 150.000đ (Q51), số ca job sẽ tự hoàn và hạn sớm nhất, số vận đơn thu hồi chưa được lấy sau 48 giờ. `yesterday` là con số tại 00:00 hôm nay giờ `Asia/Ho_Chi_Minh` (DR-0046 §6).",
         "operationId": "DisputesController_getSummary_v1",
         "parameters": [],
         "responses": {
@@ -89453,7 +89453,7 @@
     },
     "/api/v1/disputes/cases": {
       "get": {
-        "description": "Mỗi ca là một dòng `refunds` đang mở thuộc hai lý do tranh chấp, kèm đơn con, khách, HTX. `q` tìm theo mã đơn con. `evidence` là ảnh/video khách gửi trong ticket hỗ trợ có `order_ref` trùng mã đơn con hoặc mã đơn tổng; rỗng khi không khớp.",
+        "description": "Mỗi ca là một dòng `disputes` kèm hoàn tiền, đơn con, khách, HTX, vận đơn thu hồi và \"Đánh giá hệ thống\" (ngưỡng 150k, hạn mức 2 lần/12 tháng trượt, ngoại lệ cận date). `status` mặc định `PENDING`; `q` tìm theo mã đơn con. `evidence` gồm minh chứng nộp kèm khiếu nại rồi ảnh/video trong ticket hỗ trợ có `order_ref` trùng mã đơn.",
         "operationId": "DisputesController_listCases_v1",
         "parameters": [
           {
@@ -89463,6 +89463,15 @@
             "schema": {
               "minLength": 1,
               "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "default": "PENDING",
               "type": "string"
             }
           },
@@ -89803,7 +89812,7 @@
             "access-token": []
           }
         ],
-        "summary": "Danh sách ca tranh chấp đang chờ phân xử, cũ nhất trước",
+        "summary": "Danh sách ca tranh chấp theo trạng thái, cũ nhất trước",
         "tags": [
           "Dispute Desk"
         ]
@@ -89811,7 +89820,7 @@
     },
     "/api/v1/disputes/cases/{id}/decision": {
       "post": {
-        "description": "Ba quyết định map về `RefundService.resolveDispute`: `APPROVE_CUSTOMER_DISPOSES` (chỉ khi ca không yêu cầu trả hàng) và `APPROVE_WITH_RETURN` (chỉ khi có) đều là duyệt hoàn tiền; `REJECT` cần `notes` và mở lại ký quỹ cho HTX. 409 khi ca đã xử lý, không phải tranh chấp, hoặc nút không khớp `isReturnRequired`. Ghi một dòng `audit_logs` `DISPUTE_DECIDED` (DR-0046 §4).",
+        "description": "`APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý hoặc không còn yêu cầu hoàn tiền mở.",
         "operationId": "DisputesController_decide_v1",
         "parameters": [],
         "requestBody": {
@@ -90255,6 +90264,824 @@
           }
         ],
         "summary": "Ra phán quyết cho một ca tranh chấp",
+        "tags": [
+          "Dispute Desk"
+        ]
+      }
+    },
+    "/api/v1/disputes/returns": {
+      "get": {
+        "description": "Mỗi dòng là một `rto_assessments` (job mở cho lô hàng `RETURNING`/`RETURNED`), kèm cước hai chiều, nhật ký cuộc gọi bưu tá từ mock carrier (Q53) và phản ánh của khách trong ticket hỗ trợ. `status` mặc định `PENDING`; `q` tìm theo mã vận đơn.",
+        "operationId": "DisputesController_listReturns_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "default": "PENDING",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "exclusiveMinimum": false,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": false,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bưu kiện chuyển hoàn kèm phân trang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RtoAssessmentPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Danh sách bưu kiện chuyển hoàn cần thẩm định",
+        "tags": [
+          "Dispute Desk"
+        ]
+      }
+    },
+    "/api/v1/disputes/returns/{id}/assessment": {
+      "post": {
+        "description": "`CUSTOMER_FAULT`: khách chịu cước hai chiều (`customer_charge_minor`); đơn trả trước còn trong ký quỹ thì sổ cái chuyển khoản đó sang quỹ vận chuyển. `CARRIER_FAULT`: ĐVVC đền bù cùng khoản (`carrier_compensation_minor`), ghi phải thu ĐVVC. Ghi sổ qua `FinancialLedgerService`, cùng transaction với dòng `audit_logs` `RTO_ASSESSED`. 409 khi đã thẩm định.",
+        "operationId": "DisputesController_assessReturn_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RtoAssessmentDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bưu kiện sau thẩm định",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RtoAssessmentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such resource, or the caller may not know it exists",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The resource is in a state that forbids this change",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Phân xử cước phí của một bưu kiện chuyển hoàn",
         "tags": [
           "Dispute Desk"
         ]
@@ -119285,6 +120112,25 @@
               },
               "smallClaimsOpen": {
                 "type": "integer"
+              },
+              "autoResolve": {
+                "type": "object",
+                "properties": {
+                  "pending": {
+                    "type": "integer"
+                  },
+                  "nextAt": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "pending",
+                  "nextAt"
+                ]
+              },
+              "overdueRetrievals": {
+                "type": "integer"
               }
             },
             "required": [
@@ -119295,7 +120141,9 @@
               "openCases",
               "frozenEscrow",
               "pendingRto",
-              "smallClaimsOpen"
+              "smallClaimsOpen",
+              "autoResolve",
+              "overdueRetrievals"
             ]
           }
         },
@@ -119314,27 +120162,36 @@
                 "id": {
                   "type": "string"
                 },
-                "refundCode": {
+                "disputeCode": {
                   "type": "string"
-                },
-                "reason": {
-                  "type": "string",
-                  "enum": [
-                    "QUALITY_DISPUTE",
-                    "DISPUTE_WON"
-                  ]
                 },
                 "status": {
                   "type": "string",
                   "enum": [
                     "PENDING",
-                    "PROCESSING",
-                    "SUCCEEDED",
-                    "FAILED"
+                    "APPROVED_NO_RETURN",
+                    "APPROVED_WITH_RETURN",
+                    "RETRIEVING",
+                    "REJECTED"
                   ]
                 },
-                "amountMinor": {
+                "reasonCode": {
+                  "type": "string",
+                  "enum": [
+                    "QUALITY_ISSUE",
+                    "DAMAGED",
+                    "WRONG_ITEM",
+                    "MISSING_ITEM",
+                    "NEAR_EXPIRY",
+                    "OTHER"
+                  ]
+                },
+                "claimedAmountMinor": {
                   "type": "integer"
+                },
+                "approvedAmountMinor": {
+                  "type": "integer",
+                  "nullable": true
                 },
                 "currencyCode": {
                   "type": "string"
@@ -119342,13 +120199,40 @@
                 "isReturnRequired": {
                   "type": "boolean"
                 },
-                "refundDestinationType": {
-                  "type": "string",
-                  "enum": [
-                    "ORIGINAL_PAYMENT",
-                    "BANK_ACCOUNT",
-                    "PLATFORM_VOUCHER"
-                  ]
+                "refund": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "PROCESSING",
+                        "SUCCEEDED",
+                        "FAILED"
+                      ]
+                    },
+                    "destinationType": {
+                      "type": "string",
+                      "enum": [
+                        "ORIGINAL_PAYMENT",
+                        "BANK_ACCOUNT",
+                        "PLATFORM_VOUCHER"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "status",
+                    "destinationType"
+                  ],
+                  "nullable": true
                 },
                 "customerNote": {
                   "type": "string",
@@ -119357,12 +120241,85 @@
                 "createdAt": {
                   "type": "string"
                 },
-                "processedAt": {
+                "decidedAt": {
                   "type": "string",
                   "nullable": true
                 },
-                "isSmallClaim": {
-                  "type": "boolean"
+                "decidedByActor": {
+                  "type": "string",
+                  "enum": [
+                    "USER",
+                    "SYSTEM_CRON"
+                  ],
+                  "nullable": true
+                },
+                "decisionNote": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "assessment": {
+                  "type": "object",
+                  "properties": {
+                    "smallClaimThresholdMinor": {
+                      "type": "integer"
+                    },
+                    "isSmallClaim": {
+                      "type": "boolean"
+                    },
+                    "quotaUsed": {
+                      "type": "integer"
+                    },
+                    "quotaLimit": {
+                      "type": "integer"
+                    },
+                    "quotaWindowMonths": {
+                      "type": "integer"
+                    },
+                    "isQuotaExceeded": {
+                      "type": "boolean"
+                    },
+                    "isNearExpiryException": {
+                      "type": "boolean"
+                    },
+                    "isFastTrack": {
+                      "type": "boolean"
+                    },
+                    "autoResolveAt": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "smallClaimThresholdMinor",
+                    "isSmallClaim",
+                    "quotaUsed",
+                    "quotaLimit",
+                    "quotaWindowMonths",
+                    "isQuotaExceeded",
+                    "isNearExpiryException",
+                    "isFastTrack",
+                    "autoResolveAt"
+                  ]
+                },
+                "returnShipment": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "trackingCode": {
+                      "type": "string"
+                    },
+                    "shippingStatus": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "trackingCode",
+                    "shippingStatus"
+                  ],
+                  "nullable": true
                 },
                 "subOrder": {
                   "type": "object",
@@ -119385,8 +120342,7 @@
                     "code",
                     "status",
                     "escrowStatus"
-                  ],
-                  "nullable": true
+                  ]
                 },
                 "orderCode": {
                   "type": "string"
@@ -119419,8 +120375,7 @@
                   "required": [
                     "id",
                     "name"
-                  ],
-                  "nullable": true
+                  ]
                 },
                 "evidence": {
                   "type": "array",
@@ -119436,28 +120391,53 @@
                       },
                       "url": {
                         "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "PRODUCT_PHOTO",
+                          "PACKAGING_PHOTO",
+                          "EXPIRY_LABEL",
+                          "UNBOXING_VIDEO",
+                          "CHAT_SCREENSHOT",
+                          "OTHER"
+                        ],
+                        "nullable": true
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "DISPUTE",
+                          "TICKET"
+                        ]
                       }
                     },
                     "required": [
                       "type",
-                      "url"
+                      "url",
+                      "kind",
+                      "source"
                     ]
                   }
                 }
               },
               "required": [
                 "id",
-                "refundCode",
-                "reason",
+                "disputeCode",
                 "status",
-                "amountMinor",
+                "reasonCode",
+                "claimedAmountMinor",
+                "approvedAmountMinor",
                 "currencyCode",
                 "isReturnRequired",
-                "refundDestinationType",
+                "refund",
                 "customerNote",
                 "createdAt",
-                "processedAt",
-                "isSmallClaim",
+                "decidedAt",
+                "decidedByActor",
+                "decisionNote",
+                "assessment",
+                "returnShipment",
                 "subOrder",
                 "orderCode",
                 "customer",
@@ -119525,27 +120505,36 @@
               "id": {
                 "type": "string"
               },
-              "refundCode": {
+              "disputeCode": {
                 "type": "string"
-              },
-              "reason": {
-                "type": "string",
-                "enum": [
-                  "QUALITY_DISPUTE",
-                  "DISPUTE_WON"
-                ]
               },
               "status": {
                 "type": "string",
                 "enum": [
                   "PENDING",
-                  "PROCESSING",
-                  "SUCCEEDED",
-                  "FAILED"
+                  "APPROVED_NO_RETURN",
+                  "APPROVED_WITH_RETURN",
+                  "RETRIEVING",
+                  "REJECTED"
                 ]
               },
-              "amountMinor": {
+              "reasonCode": {
+                "type": "string",
+                "enum": [
+                  "QUALITY_ISSUE",
+                  "DAMAGED",
+                  "WRONG_ITEM",
+                  "MISSING_ITEM",
+                  "NEAR_EXPIRY",
+                  "OTHER"
+                ]
+              },
+              "claimedAmountMinor": {
                 "type": "integer"
+              },
+              "approvedAmountMinor": {
+                "type": "integer",
+                "nullable": true
               },
               "currencyCode": {
                 "type": "string"
@@ -119553,13 +120542,40 @@
               "isReturnRequired": {
                 "type": "boolean"
               },
-              "refundDestinationType": {
-                "type": "string",
-                "enum": [
-                  "ORIGINAL_PAYMENT",
-                  "BANK_ACCOUNT",
-                  "PLATFORM_VOUCHER"
-                ]
+              "refund": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "PROCESSING",
+                      "SUCCEEDED",
+                      "FAILED"
+                    ]
+                  },
+                  "destinationType": {
+                    "type": "string",
+                    "enum": [
+                      "ORIGINAL_PAYMENT",
+                      "BANK_ACCOUNT",
+                      "PLATFORM_VOUCHER"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "code",
+                  "status",
+                  "destinationType"
+                ],
+                "nullable": true
               },
               "customerNote": {
                 "type": "string",
@@ -119568,12 +120584,85 @@
               "createdAt": {
                 "type": "string"
               },
-              "processedAt": {
+              "decidedAt": {
                 "type": "string",
                 "nullable": true
               },
-              "isSmallClaim": {
-                "type": "boolean"
+              "decidedByActor": {
+                "type": "string",
+                "enum": [
+                  "USER",
+                  "SYSTEM_CRON"
+                ],
+                "nullable": true
+              },
+              "decisionNote": {
+                "type": "string",
+                "nullable": true
+              },
+              "assessment": {
+                "type": "object",
+                "properties": {
+                  "smallClaimThresholdMinor": {
+                    "type": "integer"
+                  },
+                  "isSmallClaim": {
+                    "type": "boolean"
+                  },
+                  "quotaUsed": {
+                    "type": "integer"
+                  },
+                  "quotaLimit": {
+                    "type": "integer"
+                  },
+                  "quotaWindowMonths": {
+                    "type": "integer"
+                  },
+                  "isQuotaExceeded": {
+                    "type": "boolean"
+                  },
+                  "isNearExpiryException": {
+                    "type": "boolean"
+                  },
+                  "isFastTrack": {
+                    "type": "boolean"
+                  },
+                  "autoResolveAt": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "smallClaimThresholdMinor",
+                  "isSmallClaim",
+                  "quotaUsed",
+                  "quotaLimit",
+                  "quotaWindowMonths",
+                  "isQuotaExceeded",
+                  "isNearExpiryException",
+                  "isFastTrack",
+                  "autoResolveAt"
+                ]
+              },
+              "returnShipment": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "trackingCode": {
+                    "type": "string"
+                  },
+                  "shippingStatus": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "trackingCode",
+                  "shippingStatus"
+                ],
+                "nullable": true
               },
               "subOrder": {
                 "type": "object",
@@ -119596,8 +120685,7 @@
                   "code",
                   "status",
                   "escrowStatus"
-                ],
-                "nullable": true
+                ]
               },
               "orderCode": {
                 "type": "string"
@@ -119630,8 +120718,7 @@
                 "required": [
                   "id",
                   "name"
-                ],
-                "nullable": true
+                ]
               },
               "evidence": {
                 "type": "array",
@@ -119647,33 +120734,551 @@
                     },
                     "url": {
                       "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PRODUCT_PHOTO",
+                        "PACKAGING_PHOTO",
+                        "EXPIRY_LABEL",
+                        "UNBOXING_VIDEO",
+                        "CHAT_SCREENSHOT",
+                        "OTHER"
+                      ],
+                      "nullable": true
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "DISPUTE",
+                        "TICKET"
+                      ]
                     }
                   },
                   "required": [
                     "type",
-                    "url"
+                    "url",
+                    "kind",
+                    "source"
                   ]
                 }
               }
             },
             "required": [
               "id",
-              "refundCode",
-              "reason",
+              "disputeCode",
               "status",
-              "amountMinor",
+              "reasonCode",
+              "claimedAmountMinor",
+              "approvedAmountMinor",
               "currencyCode",
               "isReturnRequired",
-              "refundDestinationType",
+              "refund",
               "customerNote",
               "createdAt",
-              "processedAt",
-              "isSmallClaim",
+              "decidedAt",
+              "decidedByActor",
+              "decisionNote",
+              "assessment",
+              "returnShipment",
               "subOrder",
               "orderCode",
               "customer",
               "vendor",
               "evidence"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RtoAssessmentPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "CUSTOMER_FAULT",
+                    "CARRIER_FAULT",
+                    "CLOSED"
+                  ]
+                },
+                "shipment": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "trackingCode": {
+                      "type": "string"
+                    },
+                    "carrierCode": {
+                      "type": "string"
+                    },
+                    "shippingStatus": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "trackingCode",
+                    "carrierCode",
+                    "shippingStatus"
+                  ]
+                },
+                "subOrder": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code"
+                  ]
+                },
+                "orderCode": {
+                  "type": "string"
+                },
+                "vendor": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                },
+                "customer": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "fullName"
+                  ]
+                },
+                "declaredReason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "deliveryAttempts": {
+                  "type": "integer"
+                },
+                "outboundFeeMinor": {
+                  "type": "integer"
+                },
+                "returnFeeMinor": {
+                  "type": "integer"
+                },
+                "disputedFeeMinor": {
+                  "type": "integer"
+                },
+                "customerChargeMinor": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "carrierCompensationMinor": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "currencyCode": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "assessedAt": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "calls": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "calledAt": {
+                        "type": "string"
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "ANSWERED",
+                          "NO_ANSWER",
+                          "CUSTOMER_REFUSED",
+                          "WRONG_ADDRESS",
+                          "RESCHEDULED",
+                          "UNREACHABLE",
+                          "OTHER"
+                        ]
+                      },
+                      "durationSeconds": {
+                        "type": "integer"
+                      },
+                      "note": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "MOCK_CARRIER",
+                          "CARRIER_API",
+                          "MANUAL"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "calledAt",
+                      "outcome",
+                      "durationSeconds",
+                      "note",
+                      "source"
+                    ]
+                  }
+                },
+                "customerReports": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "body": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "body",
+                      "createdAt"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "shipment",
+                "subOrder",
+                "orderCode",
+                "vendor",
+                "customer",
+                "declaredReason",
+                "deliveryAttempts",
+                "outboundFeeMinor",
+                "returnFeeMinor",
+                "disputedFeeMinor",
+                "customerChargeMinor",
+                "carrierCompensationMinor",
+                "currencyCode",
+                "note",
+                "assessedAt",
+                "createdAt",
+                "calls",
+                "customerReports"
+              ]
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "page",
+              "limit",
+              "total",
+              "totalPages"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RtoAssessmentDecisionDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER_FAULT",
+              "CARRIER_FAULT"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
+      "RtoAssessmentResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "CUSTOMER_FAULT",
+                  "CARRIER_FAULT",
+                  "CLOSED"
+                ]
+              },
+              "shipment": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "trackingCode": {
+                    "type": "string"
+                  },
+                  "carrierCode": {
+                    "type": "string"
+                  },
+                  "shippingStatus": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "trackingCode",
+                  "carrierCode",
+                  "shippingStatus"
+                ]
+              },
+              "subOrder": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "code"
+                ]
+              },
+              "orderCode": {
+                "type": "string"
+              },
+              "vendor": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              "customer": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "fullName"
+                ]
+              },
+              "declaredReason": {
+                "type": "string",
+                "nullable": true
+              },
+              "deliveryAttempts": {
+                "type": "integer"
+              },
+              "outboundFeeMinor": {
+                "type": "integer"
+              },
+              "returnFeeMinor": {
+                "type": "integer"
+              },
+              "disputedFeeMinor": {
+                "type": "integer"
+              },
+              "customerChargeMinor": {
+                "type": "integer",
+                "nullable": true
+              },
+              "carrierCompensationMinor": {
+                "type": "integer",
+                "nullable": true
+              },
+              "currencyCode": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string",
+                "nullable": true
+              },
+              "assessedAt": {
+                "type": "string",
+                "nullable": true
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "calls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "calledAt": {
+                      "type": "string"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "ANSWERED",
+                        "NO_ANSWER",
+                        "CUSTOMER_REFUSED",
+                        "WRONG_ADDRESS",
+                        "RESCHEDULED",
+                        "UNREACHABLE",
+                        "OTHER"
+                      ]
+                    },
+                    "durationSeconds": {
+                      "type": "integer"
+                    },
+                    "note": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "MOCK_CARRIER",
+                        "CARRIER_API",
+                        "MANUAL"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "calledAt",
+                    "outcome",
+                    "durationSeconds",
+                    "note",
+                    "source"
+                  ]
+                }
+              },
+              "customerReports": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "body": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "body",
+                    "createdAt"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "shipment",
+              "subOrder",
+              "orderCode",
+              "vendor",
+              "customer",
+              "declaredReason",
+              "deliveryAttempts",
+              "outboundFeeMinor",
+              "returnFeeMinor",
+              "disputedFeeMinor",
+              "customerChargeMinor",
+              "carrierCompensationMinor",
+              "currencyCode",
+              "note",
+              "assessedAt",
+              "createdAt",
+              "calls",
+              "customerReports"
             ]
           }
         },
@@ -119773,6 +121378,17 @@
               "type": "string",
               "format": "uri"
             }
+          },
+          "disputeReasonCode": {
+            "type": "string",
+            "enum": [
+              "QUALITY_ISSUE",
+              "DAMAGED",
+              "WRONG_ITEM",
+              "MISSING_ITEM",
+              "NEAR_EXPIRY",
+              "OTHER"
+            ]
           }
         },
         "required": [

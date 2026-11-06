@@ -25,12 +25,20 @@
         "title_one": "{{formatted}} ca chờ duyệt hoàn tiền ≤ {{threshold}}đ",
         "title_other": "{{formatted}} ca chờ duyệt hoàn tiền ≤ {{threshold}}đ",
         "detail": "Ca giá trị nhỏ nên được ưu tiên phân xử trước.",
-        "action": "Phân xử"
+        "action": "Phân xử",
+        "autoResolve_one": "Hệ thống sẽ tự động hoàn tiền cho {{formatted}} ca không trả hàng nếu chưa có phán quyết, ca sớm nhất lúc {{at}}.",
+        "autoResolve_other": "Hệ thống sẽ tự động hoàn tiền cho {{formatted}} ca không trả hàng nếu chưa có phán quyết, ca sớm nhất lúc {{at}}."
+      },
+      "overdue": {
+        "title_one": "{{formatted}} ca bưu tá chậm đi thu hồi hàng",
+        "title_other": "{{formatted}} ca bưu tá chậm đi thu hồi hàng",
+        "detail": "Vận đơn thu hồi đã quá 48 giờ mà bưu tá chưa lấy hàng.",
+        "action": "Kiểm tra"
       }
     }
   },
   "cases": {
-    "subtitle": "Xem minh chứng và ra phán quyết cho các khiếu nại chất lượng đang chờ",
+    "subtitle": "Xem minh chứng và ra phán quyết cho các khiếu nại chất lượng",
     "title": "Danh sách Ticket Khiếu nại",
     "search": {
       "label": "Tìm theo mã đơn con",
@@ -39,11 +47,12 @@
     },
     "reload": "Tải lại",
     "loadFailed": "Không tải được danh sách khiếu nại.",
-    "pageSummary": "{{total}} ca đang chờ",
+    "pageSummary": "{{total}} ca",
     "empty": {
       "title": "Không có khiếu nại nào đang chờ",
       "description": "Ca mới sẽ hiện ở đây khi khách gửi khiếu nại chất lượng.",
-      "noResults": "Không có ca nào khớp mã đơn con này."
+      "noResults": "Không có ca nào khớp mã đơn con này.",
+      "otherStatus": "Không có ca nào ở trạng thái này."
     },
     "columns": {
       "subOrder": "Mã đơn con",
@@ -54,20 +63,37 @@
       "status": "Trạng thái"
     },
     "reason": {
-      "QUALITY_DISPUTE": "Khiếu nại chất lượng",
-      "DISPUTE_WON": "Khách thắng tranh chấp"
+      "QUALITY_ISSUE": "Lỗi chất lượng",
+      "DAMAGED": "Hàng bị dập, hư hỏng",
+      "WRONG_ITEM": "Giao sai hàng",
+      "MISSING_ITEM": "Thiếu hàng",
+      "NEAR_EXPIRY": "Hàng cận date",
+      "OTHER": "Lý do khác"
     },
     "status": {
-      "open": "Chờ Phân xử"
+      "PENDING": "Chờ Phân xử",
+      "RETRIEVING": "Đang thu hồi",
+      "APPROVED_WITH_RETURN": "Duyệt kèm thu hồi",
+      "APPROVED_NO_RETURN": "Đã hoàn tiền",
+      "REJECTED": "Đã từ chối"
     },
     "evidence": {
       "title": "Minh chứng",
       "emptyTitle": "Chưa có ảnh minh chứng",
-      "emptyDescription": "Khách chưa gửi ảnh hay video trong ticket hỗ trợ của đơn này.",
+      "emptyDescription": "Khách chưa nộp ảnh hay video kèm khiếu nại hoặc trong ticket hỗ trợ của đơn này.",
       "photoAlt": "Ảnh minh chứng {{index}}",
       "video": "Video {{index}}",
       "customerNote": "Ghi chú của Khách:",
-      "noNote": "Khách không để lại ghi chú."
+      "noNote": "Khách không để lại ghi chú.",
+      "fromTicket": "Từ ticket hỗ trợ",
+      "kind": {
+        "PRODUCT_PHOTO": "Ảnh sản phẩm",
+        "PACKAGING_PHOTO": "Ảnh bao bì",
+        "EXPIRY_LABEL": "Ảnh nhãn hạn dùng",
+        "UNBOXING_VIDEO": "Video mở hộp",
+        "CHAT_SCREENSHOT": "Ảnh chụp tin nhắn",
+        "OTHER": "Ảnh khách gửi"
+      }
     },
     "verdict": {
       "title": "Phán quyết & Công cụ Hỗ trợ",
@@ -86,13 +112,111 @@
       "approveDispose": "Duyệt Hoàn tiền & Khách tự Hủy hàng",
       "approveReturn": "Duyệt & Thu hồi hàng",
       "reject": "Từ chối Khiếu nại",
-      "returnRequiredHint": "Khách đã chọn trả hàng khi gửi yêu cầu, nên chỉ duyệt được kèm thu hồi.",
-      "noReturnHint": "Khách không chọn trả hàng khi gửi yêu cầu, nên chỉ duyệt được theo hướng khách tự huỷ hàng."
+      "returnRequiredHint": "Khách đã chọn trả hàng khi gửi yêu cầu.",
+      "noReturnHint": "Khách không chọn trả hàng khi gửi yêu cầu.",
+      "quota": {
+        "within": "Đã dùng {{used}}/{{limit}} lượt hoàn tiền nhanh trong {{months}} tháng",
+        "withinDetail": "Khách còn trong hạn mức hoàn tiền nhanh không cần trả hàng.",
+        "exceeded": "Đã dùng {{used}}/{{limit}} lượt hoàn tiền nhanh trong {{months}} tháng",
+        "exceededDetail": "Khách đã hết hạn mức: ca này không được hoàn tự động, cần xem kỹ trước khi duyệt.",
+        "nearExpiry": "Hàng cận date: ngoại lệ, không tính hạn mức hoàn tiền nhanh."
+      },
+      "autoResolveAt": "Hệ thống sẽ tự động hoàn tiền lúc {{at}} nếu chưa có phán quyết.",
+      "decided": {
+        "status": "Trạng thái",
+        "at": "Thời điểm",
+        "by": "Người quyết định",
+        "actor": {
+          "USER": "Cán bộ Phân xử",
+          "SYSTEM_CRON": "Hệ thống tự động (Q51)"
+        },
+        "approvedAmount": "Số tiền hoàn",
+        "returnShipment": "Vận đơn thu hồi",
+        "returnShipmentValue": "{{code}} ({{status}})",
+        "note": "Ghi chú phán quyết",
+        "none": "Không có"
+      }
     },
     "toast": {
       "APPROVE_CUSTOMER_DISPOSES": "Đã duyệt hoàn tiền cho đơn {{code}}.",
-      "APPROVE_WITH_RETURN": "Đã duyệt hoàn tiền kèm thu hồi cho đơn {{code}}.",
+      "APPROVE_WITH_RETURN": "Đã duyệt hoàn tiền và tạo vận đơn thu hồi cho đơn {{code}}.",
       "REJECT": "Đã từ chối khiếu nại đơn {{code}}."
+    },
+    "filter": {
+      "label": "Lọc theo trạng thái"
+    }
+  },
+  "returns": {
+    "subtitle": "Phân xử ai chịu cước hai chiều của các bưu kiện chuyển hoàn",
+    "title": "Danh sách Bưu kiện Chuyển hoàn",
+    "search": {
+      "label": "Tìm theo mã vận đơn",
+      "placeholder": "Mã vận đơn..."
+    },
+    "filter": {
+      "label": "Lọc theo trạng thái"
+    },
+    "loadFailed": "Không tải được danh sách bưu kiện chuyển hoàn.",
+    "pageSummary": "{{total}} bưu kiện",
+    "empty": {
+      "title": "Không có bưu kiện nào chờ thẩm định",
+      "description": "Bưu kiện giao thất bại và hoàn về sẽ hiện ở đây sau tối đa 10 phút.",
+      "noResults": "Không có bưu kiện nào khớp mã vận đơn này."
+    },
+    "columns": {
+      "tracking": "Mã Vận đơn",
+      "carrier": "Đơn vị VC",
+      "vendor": "Hợp tác xã",
+      "reason": "Lý do RTO khai báo",
+      "status": "Trạng thái"
+    },
+    "reasonWithCalls_one": "{{reason}} (Đã giao {{count}} lần)",
+    "reasonWithCalls_other": "{{reason}} (Đã giao {{count}} lần)",
+    "status": {
+      "PENDING": "Chờ Thẩm định",
+      "CUSTOMER_FAULT": "Lỗi do Khách hàng",
+      "CARRIER_FAULT": "Lỗi Bưu tá",
+      "CLOSED": "Đã đóng"
+    },
+    "outcome": {
+      "ANSWERED": "Có bắt máy",
+      "NO_ANSWER": "Máy bận / Không nghe máy",
+      "CUSTOMER_REFUSED": "Khách từ chối nhận",
+      "WRONG_ADDRESS": "Sai địa chỉ",
+      "RESCHEDULED": "Hẹn giao lại",
+      "UNREACHABLE": "Không liên lạc được",
+      "OTHER": "Không giao được"
+    },
+    "evidence": {
+      "title": "Minh chứng",
+      "callsTitle": "Lịch sử cuộc gọi từ Bưu tá ({{carrier}})",
+      "callsSource": "Theo ghi nhận của hệ thống mô phỏng ĐVVC",
+      "callCount_one": "{{count}} Cuộc gọi",
+      "callCount_other": "{{count}} Cuộc gọi",
+      "noCalls": "Chưa có cuộc gọi nào được ghi nhận.",
+      "callLine": "Cuộc gọi {{index}}: {{outcome}}",
+      "callMeta": "{{at}} • Thời lượng: {{seconds}}s",
+      "carrierNote": "Ghi chú bưu tá: {{note}}",
+      "customerReports": "Phản ánh từ Khách hàng (Qua Tổng đài):",
+      "noCustomerReports": "Khách chưa phản ánh về đơn này."
+    },
+    "verdict": {
+      "title": "Phân xử Cước phí RTO",
+      "outbound": "Cước vận chuyển chiều đi:",
+      "return": "Cước chuyển hoàn chiều về:",
+      "total": "Tổng phí tranh chấp:",
+      "decide": "Đưa ra Phán quyết",
+      "customerFault": "Lỗi do Khách hàng",
+      "customerFaultHint": "Khấu trừ {{fee}} cước 2 chiều từ tiền hoàn của Khách. HTX vô can.",
+      "carrierFault": "Fake RTO (Lỗi Bưu tá)",
+      "carrierFaultHint": "Hoàn 100% tiền cho Khách. ĐVVC phải đền bù chi phí RTO.",
+      "chargedCustomer": "Khách chịu {{fee}} cước hai chiều.",
+      "chargedCarrier": "ĐVVC đền bù {{fee}} chi phí RTO.",
+      "closed": "Bưu kiện đã đóng, không phát sinh cước."
+    },
+    "toast": {
+      "CUSTOMER_FAULT": "Đã ghi lỗi khách hàng cho vận đơn {{code}}.",
+      "CARRIER_FAULT": "Đã ghi lỗi bưu tá cho vận đơn {{code}}."
     }
   }
 }

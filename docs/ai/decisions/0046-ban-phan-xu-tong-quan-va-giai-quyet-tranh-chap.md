@@ -5,7 +5,7 @@ status: Đã chốt
 date: 2026-11-06
 lane: dispute
 author: Fullstack / Opus 5.5
-scope: apps/api/src/modules/disputes/**, apps/web/src/features/disputes/**, locales/{vi,en}/disputes.json, apps/web/src/app/router.tsx (element của /disputes, /disputes/cases)
+scope: apps/api/src/modules/disputes/**, apps/api/src/modules/payments/refunds/** (bước 4f), apps/web/src/features/disputes/**, locales/{vi,en}/disputes.json, apps/web/src/app/router.tsx (element của /disputes, /disputes/cases, /disputes/returns)
 ---
 
 ## Bối cảnh
@@ -45,6 +45,19 @@ Lane `dispute` làm bước 1c và 2a của `plan/10` §3: màn "Giải quyết 
 **4. Audit.** `RefundService.resolveDispute` không ghi `audit_logs`. Lane không sửa `RefundService` (bước 4f). `DisputesService` ghi một dòng `audit_logs` (`action = 'DISPUTE_DECIDED'`, `resource_type = 'Refund'`, before/after gồm status, quyết định, ghi chú) **sau** khi `resolveDispute` commit, trong một `runAsAdmin` riêng. Hai bước không cùng transaction: nếu ghi audit lỗi thì quyết định vẫn đứng mà không có dòng audit, và lỗi được log ở mức `error`. `TODO(plan10-4f)`: chuyển vào cùng transaction khi `RefundService` nhận `tx` từ ngoài. Ghi ở `LANES.md` cột "Chặn bởi".
 
 **5. Minh chứng.** `evidenceImages` trong `RequestRefundDto` không được lưu. Panel "Minh chứng" lấy ảnh/video từ `support_ticket_messages.media` của các ticket có `support_tickets.order_ref` bằng đúng mã đơn con (hoặc mã đơn tổng) và cùng khách. Không khớp được thì `evidence = []` và UI hiện `EmptyState`. Hai ô "Ảnh Nhãn vận đơn" / "Ảnh Cận cảnh Lỗi" cần phân loại ảnh (`dispute_evidence`, Pha 3f): không dựng, `TODO(plan10-3f)`. "Ghi chú của Khách" = `refunds.notes` (mô tả khách gửi).
+
+**6. Bước 4f (Pha 4, sau migration `0043`): ca tranh chấp là một dòng `disputes`.** Mục 1–5 ở trên là Pha 1/2a; mục này thay chúng ở những chỗ ghi rõ.
+
+- **Mở hồ sơ.** `RefundService.requestRefund` với lý do `QUALITY_DISPUTE`/`DISPUTE_WON` và đích không phải voucher mở một dòng `disputes` trong cùng transaction với `refunds` (`payments/refunds/dispute-intake.ts`). `RequestRefundDto` thêm `disputeReasonCode` tuỳ chọn (mặc định `QUALITY_ISSUE`); `evidenceImages` dạng `https://` thành `dispute_evidence` (`kind = OTHER`, video theo đuôi file thì `UNBOXING_VIDEO`). Hoàn tiền mở trước 4f được job mở hồ sơ bù, không fast-track.
+- **Bộ đánh giá** (Figma `400:20148`). `isSmallClaim = claimed ≤ 150.000đ` (Q51). Hạn mức Q52: đếm theo `buyer_id` các hồ sơ tạo trong 12 tháng lịch lùi từ lúc đọc, có `status = APPROVED_NO_RETURN` hoặc đang `PENDING` mà `is_fast_track` (ca sẽ được job hoàn). Hết hạn mức khi đã dùng ≥ 2. **Ngoại lệ cận date** (`reason_code = NEAR_EXPIRY`) bỏ qua hạn mức, không bỏ qua trần 150k. `is_fast_track = nhỏ ∧ không trả hàng ∧ (còn hạn mức ∨ cận date)`; `auto_resolve_at = lúc nộp + 2 giờ`. Khung trên UI tính lại hạn mức khi đọc (trừ chính ca đó); `is_fast_track` là cái job dùng.
+- **Ba quyết định** (`POST disputes/cases/:id/decision`, chỉ ca `PENDING` có hoàn tiền `PENDING`/`PROCESSING`, ngược lại 409): `APPROVE_CUSTOMER_DISPOSES` → `APPROVED_NO_RETURN`; `APPROVE_WITH_RETURN` → tạo vận đơn thu hồi rồi `RETRIEVING` (bỏ qua `APPROVED_WITH_RETURN` vì vận đơn có ngay trong cùng transaction); `REJECT` → `REJECTED`. Cán bộ chọn được cả hai nhánh duyệt bất kể lựa chọn trả hàng của khách (khách chọn gì chỉ hiện làm gợi ý), nên bỏ lỗi 409 "nút không khớp" của mục 3. `approved_amount_minor = claimed` (không duyệt một phần ở đợt này).
+- **Một transaction** (`runAsAdmin`): khoá dòng `disputes` → tạo vận đơn thu hồi (nếu có) → `RefundService.resolveDisputeInTx(tx, …, { returnGoods })` (ghi sổ qua `FinancialLedgerService.recordCustomerRefundOut` như cũ) → cập nhật `disputes` → `audit_logs` `DISPUTE_DECIDED`, `resource_type = 'Dispute'`. Đóng `TODO(plan10-4f)` của mục 4. `returnGoods` đặt `sub_orders.status` (`RETURNED`/`COMPLETED`) và `refunds.is_return_required` theo quyết định của cán bộ.
+- **Vận đơn thu hồi**: một dòng `shipments` mới, cùng ĐVVC, đảo địa chỉ gửi/nhận của vận đơn chiều đi đầu tiên, `READY_TO_PICK`, không COD, phí 0, mã `TH-<mã chiều đi>-<4 số>`. Đơn con không có vận đơn chiều đi → 409.
+- **Endpoint cũ** `logistics/refunds/:id/resolve` từ chối (400) hoàn tiền có hồ sơ `disputes` đang `PENDING`, để hồ sơ, sổ cái và audit không lệch.
+- **Job** `DisputesJob` (pattern `setInterval` của `OrderExpirationWorker`, mỗi 10 phút, lần đầu 30 giây sau khi khởi động, `unref`): (1) mở hồ sơ bù cho hoàn tiền tranh chấp chưa có hồ sơ; (2) mở `rto_assessments` cho lô `RETURNING`/`RETURNED` chưa thẩm định (trừ vận đơn thu hồi của tranh chấp) kèm `carrier_call_logs`; (3) hoàn tiền mọi ca fast-track tới hạn, mỗi ca một transaction, khoá `FOR UPDATE SKIP LOCKED`, đọc lại trạng thái sau khoá, ghi `decided_by_actor = SYSTEM_CRON`, `decided_by_user_id = NULL`, audit `actor_id = NULL`. Ca lỗi được log và job đi tiếp.
+- **Thẩm định chuyển hoàn** (`GET disputes/returns`, `POST disputes/returns/:id/assessment`, `/disputes/returns`, Figma `395:17071`). Cước chiều đi = `shipments.shipping_fee_minor`; **cước chiều về lấy bằng cước chiều đi** vì không có biểu giá chiều về (`TODO(plan10-4f-return-fee)`). Nhật ký cuộc gọi (Q53) dựng từ `shipments.delivery_attempts` mà mock carrier ghi: mỗi lần giao thất bại một cuộc gọi, `source = MOCK_CARRIER`, thời lượng 0, kết quả suy từ chữ lý do. Phán quyết: `CUSTOMER_FAULT` → `customer_charge_minor = chiều đi + chiều về`; đơn trả trước còn ký quỹ (`HOLDING`/`FROZEN`) thì ghi cặp `SHIPPING_CLEARING` Nợ `PLATFORM_ESCROW` / Có `PLATFORM_SHIPPING_CLEARING`; đơn COD không ghi sổ (khách chưa trả gì). `CARRIER_FAULT` → `carrier_compensation_minor` cùng khoản, cặp Nợ `CARRIER_RECEIVABLE` / Có `PLATFORM_SHIPPING_CLEARING`. Mọi bút toán qua `FinancialLedgerService.appendFinancialEntry`, khoá chống trùng `RTO_*:RTO:<id>`, cùng transaction với `audit_logs` `RTO_ASSESSED`. Không tạo `refunds`: khoản hoàn bị trừ cước thuộc lane `finance` bước 4d (`TODO(plan10-4d)`). `CLOSED` không có nút trên Figma, không dựng.
+- **Tổng quan**: số "hôm qua" giờ đúng (đọc `decided_at`/`assessed_at`). Thêm `autoResolve { pending, nextAt }` (hàng "sẽ tự động hoàn tiền" nay in được) và `overdueRetrievals` (vận đơn thu hồi còn `READY_TO_PICK` quá 48 giờ sau phán quyết, hàng "bưu tá chậm thu hồi", nút "Kiểm tra" mở `/disputes/cases?status=RETRIEVING`).
+- **Hình response đổi** (chỉ web của lane dùng): `DisputeCase.id` là id `disputes`; thêm `disputeCode`, `reasonCode`, `claimedAmountMinor`, `approvedAmountMinor`, `refund {…} | null`, `decidedAt`, `decidedByActor`, `decisionNote`, `assessment {…}`, `returnShipment`; `vendor`/`subOrder` không còn null; bỏ `amountMinor`, `reason`, `refundCode`, `processedAt`, `isSmallClaim` (vào `assessment`). `evidence[]` thêm `kind`, `source`. `GET disputes/cases` nhận `status` (mặc định `PENDING`).
 
 ## Vì sao
 
@@ -91,8 +104,20 @@ Bản đồ nhãn: lấy nguyên chữ Figma cho tiêu đề, nhãn thẻ, nhãn
 | Bố cục tuyệt đối 1280px (thẻ 300×144, bảng 1001px, hai cột 531/451)                | Lưới `StatTile` 3 cột, bảng full width, chi tiết hai cột từ `lg`                               | Layout responsive của `PageShell`                                           |
 | Tên layer "Dashboard - Finance" cho cả hai màn                                     | —                                                                                              | Chỉ là tên layer (plan/10 §5 mục 5)                                         |
 
+## Điểm mở bước 4f, gắn TODO trong code
+
+- `TODO(Q51)`: trần 150k, 2 giờ, chu kỳ 10 phút (`dispute-intake.ts`, `disputes.constants.ts`, `disputes.job.ts`).
+- `TODO(Q52)`: 2 lần / 12 tháng trượt (`dispute-intake.ts`).
+- `TODO(Q53)`: nhật ký cuộc gọi suy từ `delivery_attempts` của mock carrier (`disputes.mappers.ts`, `disputes.job.ts`, `rto-call-log-card.tsx`).
+- `TODO(plan10-4f-return-direction)`: `shipments` không có cột chiều đi/về. Mock carrier coi vận đơn thu hồi như vận đơn giao: chuyển nó sang `DELIVERED` sẽ đặt đơn con về `DELIVERED`, sang `RETURNED` sẽ đặt `CANCELLED`. Cần cột hướng (lane `contract`) và nhánh trong `mock-carrier.service.ts` (lane logistics).
+- `TODO(plan10-4f-return-fee)`: cước chiều về lấy bằng chiều đi.
+- `TODO(plan10-4f-media-evidence)`: `dispute_evidence` trỏ `media_asset_id` chưa có URL đọc được ở bàn (chỉ hiện ảnh `external_url`).
+- `TODO(plan10-4d)`: hoàn tiền RTO trừ `customer_charge_minor` do lane `finance` làm.
+- Hoàn tiền "kèm thu hồi" vẫn chi ngay lúc duyệt (hành vi `resolveDispute` từ trước), chưa chờ hàng về kho.
+
 ## Docs đã cập nhật kèm
 
 - [x] `docs/ai/LANES.md` (dòng lane `dispute`)
 - [x] `plan/10-platform-staff-roles.md` §3.1 (dòng lane `dispute`)
 - [x] `docs/ai/decisions/README.md`
+- [x] Bước 4f: `docs/ai/LANES.md` (dòng lane `dispute`), `plan/10-platform-staff-roles.md` §3.1

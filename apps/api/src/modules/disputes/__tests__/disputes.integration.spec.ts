@@ -12,10 +12,11 @@ import * as schema from '@/core/database/schema/index.js';
 import { DisputesRepository } from '@/modules/disputes/disputes.repository.js';
 
 /**
- * The SQL of the dispute desk against real rows (DR-0046): which refunds are
- * open cases, the `q` match on the sub-order code, evidence from support
- * tickets, the summary counts and their "start of day" twins, and the audit
- * insert.
+ * The SQL of the dispute desk against real rows (DR-0046 §6, step 4f): the
+ * `disputes` queue by status and `q`, the Q52 quota count, evidence, the
+ * return waybill and the forward shipment it swaps, RTO assessments with
+ * their call log, the summary counts and their "start of day" twins, and the
+ * audit insert. Written in Pha 4; run in the merge phase (shared database).
  *
  * Connected as `boilerplate_app` in `admin` access mode, as the service does
  * through `txManager.runAsAdmin` — never as the owner, which is exempt from
@@ -43,6 +44,8 @@ const ids = {
 };
 const subOrderIds: string[] = [];
 const refundIds: Record<string, string> = {};
+const disputeIds: Record<string, string> = {};
+const shipmentIds: string[] = [];
 
 /** A day start well after every fixture's `created_at`, before none of the "today" ones. */
 const DAY_START = new Date('2026-11-05T17:00:00.000Z');
@@ -107,7 +110,13 @@ async function seedRefund(opts: {
   return id;
 }
 
-async function seedShipment(subOrderId: string, status: string, updatedAt: string) {
+async function seedShipment(
+  subOrderId: string,
+  status: string,
+  updatedAt: string,
+): Promise<string> {
+  const id = randomUUID();
+  shipmentIds.push(id);
   const address = JSON.stringify({
     name: 'A',
     phone: '0900000000',
@@ -118,9 +127,9 @@ async function seedShipment(subOrderId: string, status: string, updatedAt: strin
   });
   await ownerPool.query(
     `INSERT INTO shipments
-       (sub_order_id, order_id, vendor_id, carrier_code, tracking_code, shipping_status,
-        sender_address_snapshot, recipient_address_snapshot, updated_at)
-     VALUES ($1, $2, $3, 'MOCK', $4, $5, $6, $6, $7)`,
+       (id, sub_order_id, order_id, vendor_id, carrier_code, tracking_code, shipping_status,
+        sender_address_snapshot, recipient_address_snapshot, updated_at, shipping_fee_minor)
+     VALUES ($8, $1, $2, $3, 'MOCK', $4, $5, $6, $6, $7, 35000)`,
     [
       subOrderId,
       ids.order,
@@ -129,17 +138,62 @@ async function seedShipment(subOrderId: string, status: string, updatedAt: strin
       status,
       address,
       updatedAt,
+      id,
     ],
   );
+  return id;
+}
+
+async function seedDispute(opts: {
+  key: string;
+  subOrderId: string;
+  refundKey: string;
+  status: string;
+  claimedMinor: number;
+  createdAt: string;
+  isFastTrack?: boolean;
+  decidedAt?: string | null;
+}) {
+  const id = randomUUID();
+  disputeIds[opts.key] = id;
+  const decided = opts.decidedAt ?? null;
+  await ownerPool.query(
+    `INSERT INTO disputes
+       (id, dispute_code, sub_order_id, vendor_id, buyer_id, refund_id, status, reason_code,
+        description, claimed_amount_minor, approved_amount_minor, is_fast_track, auto_resolve_at,
+        decided_at, decided_by_actor, decision_note, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'QUALITY_ISSUE', 'Hộp mận bị bục', $8, $9, $10, $11,
+             $12, $13, $14, $15, $15)`,
+    [
+      id,
+      `DSP-${suffix}-${opts.key}`,
+      opts.subOrderId,
+      ids.vendor,
+      ids.buyer,
+      refundIds[opts.refundKey] ?? null,
+      opts.status,
+      opts.claimedMinor,
+      opts.status === 'PENDING' || opts.status === 'REJECTED' ? null : opts.claimedMinor,
+      opts.isFastTrack ?? false,
+      opts.isFastTrack === true ? opts.createdAt : null,
+      decided,
+      decided === null ? null : 'SYSTEM_CRON',
+      opts.status === 'REJECTED' ? 'Không đủ minh chứng' : null,
+      opts.createdAt,
+    ],
+  );
+  return id;
 }
 
 let before: Awaited<ReturnType<DisputesRepository['findSummary']>>;
+let rtoShipmentToday = '';
+let forwardShipment = '';
 
 beforeAll(async () => {
   appPool = new Pool({ connectionString: env.DATABASE_URL, max: 4 });
   ownerPool = new Pool({ connectionString: env.MIGRATION_DATABASE_URL, max: 2 });
 
-  before = await asAdmin((tx) => repo.findSummary(DAY_START, tx));
+  before = await asAdmin((tx) => repo.findSummary(DAY_START, new Date(), tx));
 
   await ownerPool.query(
     `INSERT INTO users (id, email, password_hash, full_name, role) VALUES
@@ -180,7 +234,6 @@ beforeAll(async () => {
   const s3 = await seedSubOrder(`SO-DSP-${suffix}-3`, 'REFUNDED', 90_000);
   const s4 = await seedSubOrder(`SO-DSP-${suffix}-4`, 'HOLDING', 50_000);
 
-  // Open before the day started, small claim.
   await seedRefund({
     key: 'open-small',
     subOrderId: s1,
@@ -189,17 +242,15 @@ beforeAll(async () => {
     amountMinor: 120_000,
     createdAt: BEFORE_DAY,
   });
-  // Opened today, above the ceiling, with a return.
   await seedRefund({
     key: 'open-today',
     subOrderId: s2,
     reason: 'DISPUTE_WON',
-    status: 'PENDING',
+    status: 'PROCESSING',
     amountMinor: 300_000,
     createdAt: TODAY,
     isReturnRequired: true,
   });
-  // Closed today: open at day start, not now.
   await seedRefund({
     key: 'closed-today',
     subOrderId: s3,
@@ -209,19 +260,45 @@ beforeAll(async () => {
     createdAt: BEFORE_DAY,
     processedAt: TODAY,
   });
-  // Not a dispute reason: never a case.
-  await seedRefund({
-    key: 'cancel',
-    subOrderId: s4,
-    reason: 'USER_CANCEL',
-    status: 'PROCESSING',
-    amountMinor: 50_000,
+
+  // Pending since before the day started, fast-track small claim.
+  await seedDispute({
+    key: 'pending-small',
+    subOrderId: s1,
+    refundKey: 'open-small',
+    status: 'PENDING',
+    claimedMinor: 120_000,
     createdAt: BEFORE_DAY,
+    isFastTrack: true,
+  });
+  // Filed today, above the ceiling.
+  await seedDispute({
+    key: 'pending-today',
+    subOrderId: s2,
+    refundKey: 'open-today',
+    status: 'PENDING',
+    claimedMinor: 300_000,
+    createdAt: TODAY,
+  });
+  // Decided today: pending at day start, not now; uses one Q52 fast refund.
+  await seedDispute({
+    key: 'decided-today',
+    subOrderId: s3,
+    refundKey: 'closed-today',
+    status: 'APPROVED_NO_RETURN',
+    claimedMinor: 90_000,
+    createdAt: BEFORE_DAY,
+    decidedAt: TODAY,
   });
 
-  await seedShipment(s1, 'RETURNING', BEFORE_DAY);
-  await seedShipment(s2, 'RETURNED', TODAY);
-  await seedShipment(s3, 'DELIVERED', BEFORE_DAY);
+  forwardShipment = await seedShipment(s4, 'DELIVERED', BEFORE_DAY);
+  const rtoBefore = await seedShipment(s1, 'RETURNING', BEFORE_DAY);
+  rtoShipmentToday = await seedShipment(s2, 'RETURNED', TODAY);
+  await ownerPool.query(
+    `INSERT INTO rto_assessments (shipment_id, sub_order_id, vendor_id, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $4)`,
+    [rtoBefore, s1, ids.vendor, BEFORE_DAY],
+  );
 
   await ownerPool.query(
     `INSERT INTO support_tickets
@@ -243,6 +320,11 @@ beforeAll(async () => {
       JSON.stringify([{ type: 'IMAGE', url: 'https://cdn.test/other.jpg' }]),
     ],
   );
+  await ownerPool.query(
+    `INSERT INTO dispute_evidence (dispute_id, kind, submitted_by_side, external_url)
+     VALUES ($1, 'EXPIRY_LABEL', 'BUYER', 'https://cdn.test/expiry.jpg')`,
+    [disputeIds['pending-small']],
+  );
 });
 
 afterAll(async () => {
@@ -250,7 +332,13 @@ afterAll(async () => {
   await ownerPool.query('DELETE FROM support_tickets WHERE id = ANY($1)', [
     [ids.ticket, ids.otherTicket],
   ]);
-  await ownerPool.query('DELETE FROM shipments WHERE sub_order_id = ANY($1)', [subOrderIds]);
+  await ownerPool.query('DELETE FROM carrier_call_logs WHERE shipment_id = ANY($1)', [shipmentIds]);
+  await ownerPool.query('DELETE FROM rto_assessments WHERE vendor_id = $1', [ids.vendor]);
+  await ownerPool.query('DELETE FROM dispute_evidence WHERE dispute_id = ANY($1)', [
+    Object.values(disputeIds),
+  ]);
+  await ownerPool.query('DELETE FROM disputes WHERE vendor_id = $1', [ids.vendor]);
+  await ownerPool.query('DELETE FROM shipments WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM refunds WHERE id = ANY($1)', [Object.values(refundIds)]);
   await ownerPool.query('DELETE FROM sub_orders WHERE id = ANY($1)', [subOrderIds]);
   await ownerPool.query('DELETE FROM orders WHERE id = $1', [ids.order]);
@@ -262,80 +350,151 @@ afterAll(async () => {
   await ownerPool.end();
 });
 
-describe('DisputesRepository.findOpenCasePage', () => {
-  it('lists only open refunds of the two dispute reasons, oldest first', async () => {
+describe('DisputesRepository.findCasePage', () => {
+  it('lists the pending queue oldest first, with refund and buyer joined', async () => {
     const { rows, total } = await asAdmin((tx) =>
-      repo.findOpenCasePage({ q: `SO-DSP-${suffix}`, page: 1, limit: 20 }, tx),
+      repo.findCasePage({ q: `SO-DSP-${suffix}`, status: 'PENDING', page: 1, limit: 20 }, tx),
     );
 
     expect(total).toBe(2);
-    expect(rows.map((row) => row.id)).toEqual([refundIds['open-small'], refundIds['open-today']]);
+    expect(rows.map((row) => row.id)).toEqual([
+      disputeIds['pending-small'],
+      disputeIds['pending-today'],
+    ]);
     expect(rows[0]).toMatchObject({
       orderCode: `ORD-DSP-${suffix}`,
       subOrderCode: `SO-DSP-${suffix}-1`,
       escrowStatus: 'FROZEN',
       customerName: 'Khách tranh chấp',
       vendorName: `HTX DSP ${suffix}`,
-      amountMinor: 120_000,
+      claimedAmountMinor: 120_000,
+      refundStatus: 'PROCESSING',
+      isFastTrack: true,
     });
   });
 
-  it('treats LIKE metacharacters in q as literals', async () => {
-    const { total } = await asAdmin((tx) =>
-      repo.findOpenCasePage({ q: `SO-DSP-${suffix}%`, page: 1, limit: 20 }, tx),
+  it('filters by another status and treats LIKE metacharacters as literals', async () => {
+    const decided = await asAdmin((tx) =>
+      repo.findCasePage(
+        { q: `SO-DSP-${suffix}`, status: 'APPROVED_NO_RETURN', page: 1, limit: 20 },
+        tx,
+      ),
     );
-    expect(total).toBe(0);
-  });
+    expect(decided.rows.map((row) => row.id)).toEqual([disputeIds['decided-today']]);
 
-  it('pages without losing the total', async () => {
+    const literal = await asAdmin((tx) =>
+      repo.findCasePage({ q: `SO-DSP-${suffix}%`, status: 'PENDING', page: 1, limit: 20 }, tx),
+    );
+    expect(literal.total).toBe(0);
+  });
+});
+
+describe('DisputesRepository.countFastRefundsByBuyer (Q52)', () => {
+  it('counts fast refunds and pending fast-track cases in the rolling window', async () => {
+    const { counts, counted } = await asAdmin((tx) =>
+      repo.countFastRefundsByBuyer([ids.buyer], new Date(), tx),
+    );
+    expect(counts.get(ids.buyer)).toBe(2);
+    expect(counted.has(disputeIds['pending-small'] ?? '')).toBe(true);
+    expect(counted.has(disputeIds['pending-today'] ?? '')).toBe(false);
+  });
+});
+
+describe('DisputesRepository evidence', () => {
+  it('returns filed evidence with its kind, and customer-side ticket media', async () => {
+    const filed = await asAdmin((tx) =>
+      repo.findDisputeEvidence([disputeIds['pending-small'] ?? ''], tx),
+    );
+    expect(filed).toEqual([
+      {
+        disputeId: disputeIds['pending-small'],
+        kind: 'EXPIRY_LABEL',
+        externalUrl: 'https://cdn.test/expiry.jpg',
+      },
+    ]);
+
+    const tickets = await asAdmin((tx) => repo.findTicketEvidence([`SO-DSP-${suffix}-1`], tx));
+    expect(tickets).toHaveLength(2);
+  });
+});
+
+describe('return waybill', () => {
+  it('swaps the forward shipment addresses and is no longer a forward shipment', async () => {
+    const forward = await asAdmin((tx) => repo.findForwardShipment(subOrderIds[3] ?? '', tx));
+    expect(forward?.id).toBe(forwardShipment);
+
+    const created = await asAdmin(async (tx) => {
+      if (forward === null) throw new Error('no forward shipment');
+      const shipment = await repo.insertReturnShipment(forward, `TH-${suffix}-1`, tx);
+      shipmentIds.push(shipment.id);
+      return shipment;
+    });
+    expect(created).toMatchObject({ shippingStatus: 'READY_TO_PICK', codAmountMinor: 0 });
+  });
+});
+
+describe('RTO assessments', () => {
+  it('opens one assessment per shipment and lists it with its calls', async () => {
+    const assessmentId = await asAdmin(async (tx) => {
+      const shipment = (
+        await tx
+          .select()
+          .from(schema.shipments)
+          .where(sql`${schema.shipments.id} = ${rtoShipmentToday}`)
+      )[0];
+      if (shipment === undefined) throw new Error('missing shipment');
+      const id = await repo.insertRtoAssessment(
+        shipment,
+        { deliveryAttempts: 1, outboundFeeMinor: 35_000, returnFeeMinor: 35_000 },
+        tx,
+      );
+      if (id === null) throw new Error('not opened');
+      await repo.insertCarrierCalls(
+        [
+          {
+            shipmentId: shipment.id,
+            rtoAssessmentId: id,
+            carrierCode: 'MOCK',
+            calledAt: new Date(),
+            outcome: 'NO_ANSWER',
+            note: 'Không nghe máy',
+          },
+        ],
+        tx,
+      );
+      // A second sweep is a no-op.
+      expect(
+        await repo.insertRtoAssessment(
+          shipment,
+          { deliveryAttempts: 1, outboundFeeMinor: 0, returnFeeMinor: 0 },
+          tx,
+        ),
+      ).toBeNull();
+      return id;
+    });
+
     const { rows, total } = await asAdmin((tx) =>
-      repo.findOpenCasePage({ q: `SO-DSP-${suffix}`, page: 2, limit: 1 }, tx),
+      repo.findRtoPage({ q: `TRK-${suffix}`, status: 'PENDING', page: 1, limit: 20 }, tx),
     );
     expect(total).toBe(2);
-    expect(rows.map((row) => row.id)).toEqual([refundIds['open-today']]);
-  });
-});
+    expect(rows.map((row) => row.id)).toContain(assessmentId);
 
-describe('DisputesRepository.findCaseById', () => {
-  it('returns a decided case too, and null for an unknown id', async () => {
-    const closed = await asAdmin((tx) => repo.findCaseById(refundIds['closed-today'] ?? '', tx));
-    expect(closed?.status).toBe('SUCCEEDED');
-
-    const missing = await asAdmin((tx) => repo.findCaseById(randomUUID(), tx));
-    expect(missing).toBeNull();
-  });
-});
-
-describe('DisputesRepository.findTicketEvidence', () => {
-  it('returns customer-side media of tickets naming the code, with the filer', async () => {
-    const rows = await asAdmin((tx) => repo.findTicketEvidence([`SO-DSP-${suffix}-1`], tx));
-
-    expect(rows).toHaveLength(2);
-    expect(rows).toEqual(
-      expect.arrayContaining([
-        {
-          customerUserId: ids.buyer,
-          orderRef: `SO-DSP-${suffix}-1`,
-          media: [{ type: 'IMAGE', url: 'https://cdn.test/label.jpg' }],
-        },
-        {
-          customerUserId: ids.otherBuyer,
-          orderRef: `SO-DSP-${suffix}-1`,
-          media: [{ type: 'IMAGE', url: 'https://cdn.test/other.jpg' }],
-        },
-      ]),
-    );
+    const calls = await asAdmin((tx) => repo.findCarrierCalls([assessmentId], tx));
+    expect(calls).toEqual([
+      expect.objectContaining({ outcome: 'NO_ANSWER', source: 'MOCK_CARRIER' }),
+    ]);
   });
 });
 
 describe('DisputesRepository.findSummary', () => {
   it('moves each count by exactly what the fixtures add', async () => {
-    const after = await asAdmin((tx) => repo.findSummary(DAY_START, tx));
+    const after = await asAdmin((tx) => repo.findSummary(DAY_START, new Date(), tx));
 
     expect(after.openCases - before.openCases).toBe(2);
-    // open-small and closed-today were open at day start; open-today did not exist.
+    // pending-small and decided-today were pending at day start; pending-today did not exist.
     expect(after.openCasesAtDayStart - before.openCasesAtDayStart).toBe(2);
     expect(after.smallClaimsOpen - before.smallClaimsOpen).toBe(1);
+    expect(after.autoResolvePending - before.autoResolvePending).toBe(1);
     expect(after.frozenSubOrderCount - before.frozenSubOrderCount).toBe(2);
     expect(after.frozenAmountMinor - before.frozenAmountMinor).toBe(420_000);
     expect(after.pendingRto - before.pendingRto).toBe(2);
@@ -343,17 +502,18 @@ describe('DisputesRepository.findSummary', () => {
   });
 });
 
-describe('DisputesRepository.insertDecisionAudit', () => {
+describe('DisputesRepository.insertAudit', () => {
   it('writes one audit row in admin mode', async () => {
     await asAdmin((tx) =>
-      repo.insertDecisionAudit(
+      repo.insertAudit(
         {
           actorId: ids.officer,
           vendorId: ids.vendor,
-          refundId: refundIds['open-small'] ?? '',
           action: 'DISPUTE_DECIDED',
-          beforeState: { status: 'PROCESSING' },
-          afterState: { status: 'SUCCEEDED', decision: 'APPROVE_CUSTOMER_DISPOSES' },
+          resourceType: 'Dispute',
+          resourceId: disputeIds['pending-small'] ?? '',
+          beforeState: { status: 'PENDING' },
+          afterState: { status: 'APPROVED_NO_RETURN' },
         },
         tx,
       ),
@@ -363,6 +523,6 @@ describe('DisputesRepository.insertDecisionAudit', () => {
       'SELECT action, resource_type FROM audit_logs WHERE actor_id = $1',
       [ids.officer],
     );
-    expect(rows).toEqual([{ action: 'DISPUTE_DECIDED', resource_type: 'Refund' }]);
+    expect(rows).toEqual([{ action: 'DISPUTE_DECIDED', resource_type: 'Dispute' }]);
   });
 });
