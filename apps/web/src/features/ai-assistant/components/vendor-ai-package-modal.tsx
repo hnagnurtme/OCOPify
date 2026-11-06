@@ -21,7 +21,7 @@ const DEFAULT_PACKAGES: VendorAiPackageItem[] = [
   {
     planCode: 'AI_PACK_30',
     name: 'Gói Cơ Bản',
-    description: 'Phù hợp trải nghiệm tư vấn & tra cứu báo cáo định kỳ',
+    description: 'Tra cứu báo cáo bán hàng & phân tích hoạt động định kỳ cho gian hàng',
     creditsAdded: 30,
     priceMinor: 49_000,
     currencyCode: 'VND',
@@ -29,7 +29,7 @@ const DEFAULT_PACKAGES: VendorAiPackageItem[] = [
   {
     planCode: 'AI_PACK_100',
     name: 'Gói Tiêu Chuẩn',
-    description: 'Bổ sung 100 lượt, lập kế hoạch kinh doanh và phân tích xu hướng',
+    description: 'Phân tích xu hướng tiêu dùng & lập kế hoạch kinh doanh gian hàng hiệu quả',
     creditsAdded: 100,
     priceMinor: 129_000,
     currencyCode: 'VND',
@@ -38,13 +38,34 @@ const DEFAULT_PACKAGES: VendorAiPackageItem[] = [
   {
     planCode: 'AI_PACK_300',
     name: 'Gói Tăng Trưởng',
-    description: 'Bổ sung 300 lượt, tối ưu hóa doanh số và đón đầu mùa vụ',
+    description: 'Tối ưu hóa doanh số toàn diện & đón đầu mùa vụ lễ hội cao điểm',
     creditsAdded: 300,
     priceMinor: 299_000,
     currencyCode: 'VND',
     highlight: 'TIẾT KIỆM NHẤT',
   },
 ];
+
+const PACKAGE_FEATURES: Record<string, string[]> = {
+  AI_PACK_30: [
+    '30 lượt hỏi AI Strategist không hết hạn',
+    'Tra cứu báo cáo doanh số & sản phẩm bán chạy',
+    'Gợi ý điều chỉnh giá bán & tồn kho cơ bản',
+    'Giải đáp chính sách sàn & chuẩn OCOP',
+  ],
+  AI_PACK_100: [
+    '100 lượt hỏi AI Strategist không hết hạn',
+    'Phân tích sâu xu hướng & thị hiếu khách mua',
+    'Lập kế hoạch doanh số & tối ưu khuyến mãi',
+    'Dự báo nhập hàng & ưu tiên tốc độ AI',
+  ],
+  AI_PACK_300: [
+    '300 lượt hỏi AI Strategist không hết hạn',
+    'Chiến lược toàn diện đón đầu mùa vụ & lễ hội',
+    'Tối ưu phễu chuyển đổi & đề xuất combo OCOP',
+    'Phân tích đối thủ cùng ngành & ưu tiên tối đa',
+  ],
+};
 
 function formatVnd(amountMinor: number): string {
   return new Intl.NumberFormat('vi-VN', {
@@ -151,11 +172,18 @@ export function VendorAiPackageModal({
                   <div className="pointer-events-none absolute right-0 top-0 z-10 size-28 overflow-hidden">
                     <div
                       className={cn(
-                        'absolute -right-[34px] top-[18px] w-[130px] rotate-45 py-1 text-center text-[10px] font-black uppercase tracking-wider text-white shadow-sm',
-                        isPopular
-                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600'
-                          : 'bg-gradient-to-r from-amber-500 to-orange-500',
+                        'shadow-raised absolute -right-[34px] top-[18px] w-[130px] rotate-45 py-1 text-center text-[10px] font-black uppercase tracking-wider text-white',
+                        isPopular ? 'bg-primary' : 'bg-terracotta',
                       )}
+                      style={{
+                        background: isPopular
+                          ? 'linear-gradient(135deg, #168a5b 0%, #006a43 100%)'
+                          : 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+                        color: '#ffffff',
+                        boxShadow: isPopular
+                          ? '0 2px 6px rgba(0, 106, 67, 0.4)'
+                          : '0 2px 6px rgba(194, 65, 12, 0.4)',
+                      }}
                     >
                       {pkg.highlight}
                     </div>
@@ -180,18 +208,18 @@ export function VendorAiPackageModal({
 
                   {/* Feature Checklist */}
                   <ul className="text-muted-foreground mb-6 space-y-2 text-xs">
-                    <li className="flex items-center gap-2">
-                      <Check className="text-primary size-3.5 shrink-0" />
-                      <span>Không giới hạn thời hạn sử dụng</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="text-primary size-3.5 shrink-0" />
-                      <span>Phân tích doanh số & xu hướng</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="text-primary size-3.5 shrink-0" />
-                      <span>Gợi ý chiến lược kinh doanh</span>
-                    </li>
+                    {(
+                      PACKAGE_FEATURES[pkg.planCode] ?? [
+                        'Lượt hỏi AI Strategist không hết hạn',
+                        'Phân tích doanh số & xu hướng',
+                        'Gợi ý chiến lược kinh doanh',
+                      ]
+                    ).map((feature) => (
+                      <li key={feature} className="flex items-start gap-2">
+                        <Check className="text-primary mt-0.5 size-3.5 shrink-0" />
+                        <span className="leading-snug">{feature}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
 

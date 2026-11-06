@@ -1175,7 +1175,7 @@ export const VENDOR_AI_PACKAGES = [
   {
     planCode: 'AI_PACK_30' as const,
     name: 'Gói Cơ Bản',
-    description: 'Bổ sung 30 lượt phân tích AI cho gian hàng, phù hợp tra cứu báo cáo định kỳ.',
+    description: 'Tra cứu báo cáo bán hàng & phân tích hoạt động định kỳ cho gian hàng.',
     creditsAdded: 30,
     priceMinor: 49000,
     currencyCode: 'VND' as const,
@@ -1183,8 +1183,7 @@ export const VENDOR_AI_PACKAGES = [
   {
     planCode: 'AI_PACK_100' as const,
     name: 'Gói Tiêu Chuẩn',
-    description:
-      'Bổ sung 100 lượt phân tích AI, lập kế hoạch kinh doanh và phân tích xu hướng tiêu dùng.',
+    description: 'Phân tích xu hướng tiêu dùng & lập kế hoạch kinh doanh gian hàng hiệu quả.',
     creditsAdded: 100,
     priceMinor: 129000,
     currencyCode: 'VND' as const,
@@ -1193,7 +1192,7 @@ export const VENDOR_AI_PACKAGES = [
   {
     planCode: 'AI_PACK_300' as const,
     name: 'Gói Tăng Trưởng',
-    description: 'Bổ sung 300 lượt phân tích AI, thỏa sức tối ưu hóa gian hàng và đón đầu mùa vụ.',
+    description: 'Tối ưu hóa doanh số toàn diện & đón đầu mùa vụ lễ hội cao điểm.',
     creditsAdded: 300,
     priceMinor: 299000,
     currencyCode: 'VND' as const,

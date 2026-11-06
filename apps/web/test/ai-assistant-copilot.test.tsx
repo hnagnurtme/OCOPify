@@ -390,7 +390,7 @@ describe('AI Copilot Drawer & Entity Cards', () => {
           creditsAdded: 100,
           priceMinor: 129000,
           currencyCode: 'VND',
-          highlight: 'Phổ biến nhất • Tiết kiệm 20%',
+          highlight: 'PHỔ BIẾN NHẤT',
         },
         {
           planCode: 'AI_PACK_300',
@@ -399,7 +399,7 @@ describe('AI Copilot Drawer & Entity Cards', () => {
           creditsAdded: 300,
           priceMinor: 299000,
           currencyCode: 'VND',
-          highlight: 'Tiết kiệm 40%',
+          highlight: 'TIẾT KIỆM NHẤT',
         },
       ],
       bankAccount: {
@@ -419,6 +419,11 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Cơ Bản' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Tiêu Chuẩn' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Tăng Trưởng' })).toBeInTheDocument();
+    expect(screen.getByText('PHỔ BIẾN NHẤT')).toBeInTheDocument();
+    expect(screen.getByText('TIẾT KIỆM NHẤT')).toBeInTheDocument();
+    expect(screen.getByText('30 lượt hỏi AI Strategist không hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('100 lượt hỏi AI Strategist không hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('300 lượt hỏi AI Strategist không hết hạn')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /thanh toán ngay/i })).toHaveLength(3);
   });
 });
