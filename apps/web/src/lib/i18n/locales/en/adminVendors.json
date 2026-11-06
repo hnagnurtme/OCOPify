@@ -151,7 +151,10 @@
     "submit": "Save changes",
     "next": "Switch to {{status}}",
     "confirmOffline": "Confirm switching off",
-    "suspendedLink": "Lift the suspension in Platform operations"
+    "suspendedLink": "Lift the suspension in Platform operations",
+    "nextDeactivate": "Continue",
+    "confirmDeactivate": "Confirm deactivation",
+    "deactivateTitle": "Deactivate this storefront?"
   },
   "featured": {
     "title": "Featured storefront",

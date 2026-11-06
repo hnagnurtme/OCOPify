@@ -457,6 +457,41 @@ describe('OperationModal', () => {
     expect(within(dialog).getByText(/Chuyển về "Đang hoàn thiện"/)).toBeInTheDocument();
   });
 
+  it('needs two beats to clear isActive, and one to set it back', async () => {
+    const { fetchMock } = mockApi();
+    renderPage();
+    await screen.findByRole('link', { name: 'Chè Tân Cương' });
+
+    const dialog = await openOperation('Chè Tân Cương');
+    fireEvent.click(within(dialog).getByLabelText('Gian hàng đang hoạt động'));
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tiếp tục' }));
+    expect(calls(fetchMock, 'PATCH', '/operation')).toHaveLength(0);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận ngừng hoạt động' }));
+    await waitFor(() => {
+      expect(calls(fetchMock, 'PATCH', `/admin/vendors/${LIVE_ID}/operation`)).toHaveLength(1);
+    });
+    expect(bodyOf(calls(fetchMock, 'PATCH', '/operation')[0])).toEqual({
+      operationalStatus: 'READY_FOR_SALE',
+      isActive: false,
+    });
+  });
+
+  it('sets isActive back on in one beat', async () => {
+    const { fetchMock } = mockApi();
+    renderPage();
+    await screen.findByRole('link', { name: OFFLINE.name });
+
+    const dialog = await openOperation(OFFLINE.name);
+    fireEvent.click(within(dialog).getByLabelText('Gian hàng đang hoạt động'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(calls(fetchMock, 'PATCH', `/admin/vendors/${OFFLINE_ID}/operation`)).toHaveLength(1);
+    });
+  });
+
   it('lists what is missing for READY_FOR_SALE, keeps the button enabled, and sends isActive only when changed', async () => {
     const { fetchMock } = mockApi({ patchResponse: () => problem(409, 'RESOURCE_CONFLICT') });
     renderPage();
@@ -524,7 +559,8 @@ describe('OperationModal', () => {
     fireEvent.click(within(dialog).getByLabelText('Gian hàng đang hoạt động'));
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent('cả trang gian hàng');
-    expect(within(dialog).getByRole('button', { name: 'Lưu thay đổi' })).toBeEnabled();
+    // Clearing it is as heavy as OFFLINE, so the button only moves on (two beats).
+    expect(within(dialog).getByRole('button', { name: 'Tiếp tục' })).toBeEnabled();
   });
 });
 

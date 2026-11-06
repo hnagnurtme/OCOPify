@@ -151,7 +151,10 @@
     "submit": "Lưu thay đổi",
     "next": "Chuyển sang {{status}}",
     "confirmOffline": "Xác nhận tắt gian hàng",
-    "suspendedLink": "Gỡ khoá tại Vận hành sàn"
+    "suspendedLink": "Gỡ khoá tại Vận hành sàn",
+    "nextDeactivate": "Tiếp tục",
+    "confirmDeactivate": "Xác nhận ngừng hoạt động",
+    "deactivateTitle": "Ngừng hoạt động gian hàng này?"
   },
   "featured": {
     "title": "Gian hàng tiêu biểu",

@@ -43,6 +43,8 @@ export interface OperationModalProps {
  *   translates a 409 from its code.
  * - `OFFLINE`: two beats. The first choice only reveals the consequences; the
  *   second click sends. Scrim does not close the dialog.
+ * - Clearing `isActive` (to any status): two beats as well. Turning it back
+ *   on is one beat.
  * - `ONBOARDING`: one beat, but it also takes products off the storefront, so
  *   it carries a warning.
  */
@@ -61,7 +63,11 @@ export function OperationModal({ vendor, onClose, onFixProfile }: OperationModal
   const isStatusChanged = status !== vendor.operationalStatus;
   const isActiveChanged = isActive !== vendor.isActive;
   const hasChange = isStatusChanged || isActiveChanged;
-  const needsConfirm = status === 'OFFLINE' && isStatusChanged;
+  const isGoingOffline = status === 'OFFLINE' && isStatusChanged;
+  // Clearing `isActive` 404s the whole shop page, as heavy as OFFLINE, so it
+  // takes the same second beat. Both in one save share one confirmation.
+  const isDeactivating = vendor.isActive && !isActive;
+  const needsConfirm = isGoingOffline || isDeactivating;
   const isConfirming = needsConfirm && step === 2;
 
   const missing = status === 'READY_FOR_SALE' ? missingReadiness(vendor, isActive) : [];
@@ -121,10 +127,14 @@ export function OperationModal({ vendor, onClose, onFixProfile }: OperationModal
             isLoading={update.isPending}
           >
             {isConfirming
-              ? t('operation.confirmOffline')
-              : needsConfirm
+              ? isGoingOffline
+                ? t('operation.confirmOffline')
+                : t('operation.confirmDeactivate')
+              : isGoingOffline
                 ? t('operation.next', { status: statusLabel })
-                : t('operation.submit')}
+                : needsConfirm
+                  ? t('operation.nextDeactivate')
+                  : t('operation.submit')}
           </Button>
         </>
       }
@@ -162,7 +172,7 @@ export function OperationModal({ vendor, onClose, onFixProfile }: OperationModal
         />
         <p className="text-muted-foreground text-label">{t('operation.isActiveHint')}</p>
 
-        {vendor.isActive && !isActive ? (
+        {isDeactivating && !isConfirming ? (
           <Alert tone="warning">
             <p>{t('operation.deactivateWarning')}</p>
           </Alert>
@@ -185,11 +195,18 @@ export function OperationModal({ vendor, onClose, onFixProfile }: OperationModal
           </Alert>
         ) : null}
 
-        {isConfirming ? (
+        {isConfirming && isDeactivating && !isGoingOffline ? (
+          <Alert tone="danger" title={t('operation.deactivateTitle')}>
+            <p>{t('operation.deactivateWarning')}</p>
+          </Alert>
+        ) : null}
+
+        {isConfirming && isGoingOffline ? (
           <Alert tone="danger" title={t('operation.offlineTitle')}>
             <ul className="list-disc space-y-1 pl-5">
               <li>{t('operation.offlineHidden')}</li>
               <li>{t('operation.offlineKept')}</li>
+              {isDeactivating ? <li>{t('operation.deactivateWarning')}</li> : null}
             </ul>
             {/* Open question, TODO(vendor-offline-orders): what OFFLINE does to orders in flight is an open
                 business question (DR-0013 Q-V2). Until it is answered this copy promises
