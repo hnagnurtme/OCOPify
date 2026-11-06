@@ -84,6 +84,13 @@ export interface PersistOptions {
    * errors the applicant never asked for is the wrong answer to picking a file.
    */
   isQuiet?: boolean | undefined;
+  /**
+   * Refuse to save when the storefront fields are invalid. Off by default: on
+   * steps 2 and 3 those fields are not on screen, so an error there would block
+   * "Tiếp tục" with nothing for the applicant to fix. Their invalid values are
+   * left out of the save instead, and submit checks them for real.
+   */
+  isStorefrontStrict?: boolean | undefined;
 }
 
 /** Compared without diacritics or case: bank statements abbreviate and shout. */
@@ -131,6 +138,8 @@ export interface ApplyForm {
    * when a step failed validation (its errors are then on screen).
    */
   persist: (options?: PersistOptions) => Promise<string | null>;
+  /** The fields the last refused `persist` named, legal ones first. */
+  invalidFields: () => string[];
   missingEntries: () => MissingEntry[];
   focusMissing: (id: string) => void;
   hasHolderMismatch: boolean;
@@ -229,6 +238,10 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
         draftStore.save(next);
         return next;
       });
+      // One number, two places on screen (step 2 and step 4): keep them equal.
+      if (field === 'hotline' && typeof value === 'string') {
+        setStorefront((current) => ({ ...current, hotline: value }));
+      }
       // Clear the field's own error as soon as it is touched: leaving it up
       // while the value changes makes the form argue with the person using it.
       setLegalErrors((current) => ({ ...current, [field]: undefined }));
@@ -264,16 +277,42 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
         draftStore.save(next);
         return next;
       });
+      if (field === 'hotline' && typeof value === 'string') {
+        setLegal((current) => ({ ...current, hotline: value }));
+      }
       setStorefrontErrors((current) => ({ ...current, [field]: undefined }));
     },
     [bankOptions.codeByName, draftStore],
   );
 
+  const invalidRef = useRef<string[]>([]);
+  const invalidFields = useCallback(() => invalidRef.current, []);
+
   /** Runs the shared schema for whichever step owns these fields. */
   const persist = useCallback(
-    async ({ isQuiet = false }: PersistOptions = {}) => {
-      const legalResult = legalStepSchema.safeParse(legal);
-      const storefrontResult = storefrontStepSchema.partial().safeParse(withoutBlank(storefront));
+    async ({ isQuiet = false, isStorefrontStrict = false }: PersistOptions = {}) => {
+      /*
+       * An existing draft is patched, so only what was typed is checked. The
+       * national ID is never pre-filled from the server (it comes back masked),
+       * so a full check failed on every reload and blocked the save — and with
+       * it "Tiếp tục", the submit and every later step's fields.
+       */
+      const legalResult =
+        application === null
+          ? legalStepSchema.safeParse(legal)
+          : legalStepSchema.partial().safeParse(withoutBlank(legal));
+      /*
+       * `hotline` is on the storefront step's screen but belongs to the legal
+       * schema, which is strict: leaving it in made every parse fail with a
+       * root-level "unrecognized key" that named no field, so nothing past step
+       * 2 was ever saved and no input turned red. It is saved through `legal`.
+       */
+      const storefrontFields = Object.fromEntries(
+        Object.entries(storefront).filter(([key]) => key !== 'hotline'),
+      ) as Omit<StorefrontStepValues, 'hotline'>;
+      const storefrontResult = storefrontStepSchema
+        .partial()
+        .safeParse(withoutBlank(storefrontFields));
 
       if (!legalResult.success) {
         const next: Partial<Record<keyof LegalStepValues, string>> = {};
@@ -281,23 +320,34 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
           const field = issue.path[0];
           if (typeof field === 'string') next[field as keyof LegalStepValues] = issue.message;
         }
+        invalidRef.current = Object.keys(next);
         if (!isQuiet) setLegalErrors(next);
         return null;
       }
 
-      if (!storefrontResult.success) {
+      let storefrontData: ReturnType<typeof withoutUndefined> = {};
+      if (storefrontResult.success) {
+        storefrontData = withoutUndefined(storefrontResult.data);
+      } else if (isStorefrontStrict) {
         const next: Partial<Record<keyof StorefrontStepValues, string>> = {};
         for (const issue of storefrontResult.error.issues) {
           const field = issue.path[0];
           if (typeof field === 'string') next[field as keyof StorefrontStepValues] = issue.message;
         }
+        invalidRef.current = Object.keys(next);
         if (!isQuiet) setStorefrontErrors(next);
         return null;
+      } else {
+        // Keep the fields that are valid; drop only the ones that are not.
+        const invalid = new Set(storefrontResult.error.issues.map((issue) => issue.path[0]));
+        storefrontData = Object.fromEntries(
+          Object.entries(withoutBlank(storefrontFields)).filter(([key]) => !invalid.has(key)),
+        );
       }
 
       const body = {
         ...withoutUndefined(legalResult.data),
-        ...withoutUndefined(storefrontResult.data),
+        ...withoutUndefined(storefrontData),
       };
 
       if (application === null) {
@@ -308,9 +358,12 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
          * cast to make the shapes meet. Whatever step 4 has so far follows as a
          * patch on the row that call just created.
          */
-        const created = await save.mutateAsync({ kind: 'create', input: legalResult.data });
+        const created = await save.mutateAsync({
+          kind: 'create',
+          input: legalStepSchema.parse(legal),
+        });
 
-        const extras = withoutUndefined(storefrontResult.data);
+        const extras = withoutUndefined(storefrontData);
         if (Object.keys(extras).length > 0) {
           await save.mutateAsync({ kind: 'update', id: created.id, input: extras });
         }
@@ -450,6 +503,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       deleteProduct.mutate(productId);
     },
     persist,
+    invalidFields,
     missingEntries,
     focusMissing,
     hasHolderMismatch,

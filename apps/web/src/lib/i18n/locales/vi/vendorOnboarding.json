@@ -29,7 +29,9 @@
     "retry": "Thử lại",
     "close": "Đóng",
     "submitFailed": "Không nộp được hồ sơ. Hãy thử lại sau ít phút.",
-    "appBarTitle": "Đăng ký HTX"
+    "appBarTitle": "Đăng ký HTX",
+    "saveBlocked": "Thông tin chưa hợp lệ, kiểm tra các ô báo đỏ rồi thử lại.",
+    "saveFailed": "Không lưu được hồ sơ. Hãy thử lại."
   },
   "legal": {
     "title": "Khai báo Pháp lý & Đại diện",
@@ -155,7 +157,8 @@
     "replace": "Đổi tệp",
     "hint": "PNG, JPG, WEBP hoặc PDF, tối đa {{limit}}",
     "dropTitle": "Nhấn để tải lên hoặc kéo thả vào đây",
-    "pending": "Đã chọn, sẽ tải lên khi hồ sơ được lưu",
-    "previewAlt": "Xem trước {{label}}"
+    "pending": "Đã chọn, sẽ tự tải lên khi bạn bấm Tiếp tục hoặc Gửi hồ sơ",
+    "previewAlt": "Xem trước {{label}}",
+    "needDraft": "Chưa lưu được hồ sơ nháp nên chưa có chỗ nhận tệp. Hãy điền đủ và hợp lệ thông tin pháp lý ở bước 2, bấm Lưu nháp, rồi tải lên lại."
   }
 }
