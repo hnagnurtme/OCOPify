@@ -260,8 +260,33 @@ describe('tax (4e)', () => {
     }
   });
 
-  it('accepts a 12-digit personal id as a household tax code, and treats its CCCD as an error', () => {
-    const household = { ...clean, entityType: 'HOUSEHOLD_BUSINESS', taxId: '001234567890' };
+  it('accepts every tax id the onboarding contract accepts, hyphen optional', () => {
+    for (const taxId of ['0101234567', '0101234567-001', '0101234567001', ' 0101234567 ']) {
+      expect(validateTaxSubject({ ...clean, taxId }), taxId).toEqual([]);
+    }
+    expect(validateTaxSubject({ ...clean, taxId: '001234567890' })[0]?.issueCode).toBe(
+      'TAX_ID_INVALID_FORMAT',
+    );
+  });
+
+  it('accepts a 9-digit CMND as a format, then warns that the report wants a 12-digit CCCD', () => {
+    const issues = validateTaxSubject({
+      ...clean,
+      entityType: 'HOUSEHOLD_BUSINESS',
+      legalRepCccd: '123456789',
+    });
+    expect(issues).toEqual([
+      expect.objectContaining({
+        field: 'CCCD',
+        issueCode: 'CCCD_NOT_CHIP_ID',
+        severity: 'WARNING',
+      }),
+    ]);
+    expect(issues[0]?.detail).not.toContain('123456789');
+  });
+
+  it('treats a missing CCCD as an error for a household business, a warning otherwise', () => {
+    const household = { ...clean, entityType: 'HOUSEHOLD_BUSINESS' };
     expect(validateTaxSubject(household)).toEqual([]);
     expect(validateTaxSubject({ ...household, legalRepCccd: null })[0]).toMatchObject({
       issueCode: 'CCCD_MISSING',

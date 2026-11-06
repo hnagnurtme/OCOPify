@@ -1,3 +1,5 @@
+import { createVendorApplicationSchema, taxIdSchema } from '@repo/shared-types';
+
 import type {
   TaxValidationFieldValue,
   TaxValidationSeverityValue,
@@ -7,6 +9,11 @@ import type {
  * Tax-data checks of one shop (step 4e, Figma 504:51341). Pure: the service
  * feeds them a shop's profile and the bank and ID data of its latest accepted
  * application. `detail` never repeats a CCCD, tax id or account number.
+ *
+ * The tax id and CCCD formats are the onboarding contract's own schemas from
+ * `@repo/shared-types` (DR-0045 §7): a value the application form accepted is
+ * never a format error here. What the tax report wants beyond that (a
+ * 12-digit CCCD rather than a 9-digit CMND) is a separate warning.
  *
  * TODO(plan10-finance-tax-rules): format rules only (length and digits); no
  * lookup against the tax authority or the bank exists in the repo.
@@ -36,54 +43,57 @@ function blank(value: string | null): boolean {
   return value === null || value.trim() === '';
 }
 
-const TAX_ID_10 = /^\d{10}$/;
-const TAX_ID_BRANCH = /^\d{10}-\d{3}$/;
-/** From 2025 a personal ID number doubles as the tax code of a household business. */
-const PERSONAL_ID = /^\d{12}$/;
+/** The application form's CCCD/CMND rule (9 to 12 digits). */
+const legalRepCccdSchema = createVendorApplicationSchema.shape.legalRepCccd;
+/** The citizen ID card number the tax report expects; 9 digits is a legacy CMND. */
+const CCCD_LENGTH = 12;
 const BANK_ACCOUNT = /^\d{6,20}$/;
 
 export function validateTaxSubject(subject: TaxSubject): DetectedIssue[] {
   const issues: DetectedIssue[] = [];
   const isHousehold = subject.entityType === 'HOUSEHOLD_BUSINESS';
 
-  const taxId = subject.taxId?.replace(/\s+/g, '') ?? null;
-  if (taxId === null || taxId === '') {
+  if (blank(subject.taxId)) {
     issues.push({
       field: 'TAX_ID',
       issueCode: 'TAX_ID_MISSING',
       severity: 'ERROR',
       detail: 'Gian hàng chưa có mã số thuế',
     });
-  } else if (
-    !TAX_ID_10.test(taxId) &&
-    !TAX_ID_BRANCH.test(taxId) &&
-    !(isHousehold && PERSONAL_ID.test(taxId))
-  ) {
+  } else if (!taxIdSchema.safeParse(subject.taxId).success) {
     issues.push({
       field: 'TAX_ID',
       issueCode: 'TAX_ID_INVALID_FORMAT',
       severity: 'ERROR',
-      detail:
-        'Mã số thuế không đúng định dạng 10 số, 10-3 số (chi nhánh) hoặc 12 số (hộ kinh doanh)',
+      detail: 'Mã số thuế phải gồm 10 số, hoặc 13 số cho đơn vị trực thuộc',
     });
   }
 
   const cccdSeverity: TaxValidationSeverityValue = isHousehold ? 'ERROR' : 'WARNING';
-  const cccd = subject.legalRepCccd?.replace(/\s+/g, '') ?? null;
-  if (!subject.hasAcceptedApplication || cccd === null || cccd === '') {
+  if (!subject.hasAcceptedApplication || blank(subject.legalRepCccd)) {
     issues.push({
       field: 'CCCD',
       issueCode: 'CCCD_MISSING',
       severity: cccdSeverity,
       detail: 'Thiếu số CCCD của người đại diện trong hồ sơ đã duyệt',
     });
-  } else if (!PERSONAL_ID.test(cccd)) {
-    issues.push({
-      field: 'CCCD',
-      issueCode: 'CCCD_INVALID_FORMAT',
-      severity: cccdSeverity,
-      detail: 'Số CCCD của người đại diện không đủ 12 chữ số',
-    });
+  } else {
+    const cccd = legalRepCccdSchema.safeParse(subject.legalRepCccd);
+    if (!cccd.success) {
+      issues.push({
+        field: 'CCCD',
+        issueCode: 'CCCD_INVALID_FORMAT',
+        severity: cccdSeverity,
+        detail: 'Số CCCD/CMND của người đại diện phải gồm 9 đến 12 chữ số',
+      });
+    } else if (cccd.data.length !== CCCD_LENGTH) {
+      issues.push({
+        field: 'CCCD',
+        issueCode: 'CCCD_NOT_CHIP_ID',
+        severity: 'WARNING',
+        detail: 'Người đại diện khai CMND cũ, chưa phải CCCD 12 số; nên cập nhật trước khi kê khai',
+      });
+    }
   }
 
   const account = subject.bankAccountNumber?.replace(/\s+/g, '') ?? null;
