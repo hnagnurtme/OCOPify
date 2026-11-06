@@ -82,7 +82,7 @@ export class ProductPublicationService {
      * publishing the product approves the ones still waiting. A photo added
      * after publication goes through the photo queue instead.
      */
-    // Q66, recommended default (approve on publish): TODO(publish-approves-images), docs/ai/LANES.md §3.
+    // Q66 (DR-0055): publishing approves the product's PENDING images in the same transaction.
     if (product.status !== 'PUBLISHED') {
       const approved = await this.repo.approvePendingImages(productId, tx);
       if (approved.length > 0 && actorId !== undefined) {

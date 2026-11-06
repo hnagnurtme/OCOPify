@@ -183,16 +183,27 @@ describe('ApplicationProductSeedingService.seedForAcceptance', () => {
 });
 
 describe('ApplicationProductSeedingService.seedLenient', () => {
-  it('seeds the complete rows and reports the skipped one in the event', async () => {
-    const { service, repo, tx } = build({
+  it('creates the product without a certificate for an incomplete row and reports it (Q63)', async () => {
+    const { service, repo, seeder, tx } = build({
       products: [product(), product({ id: 'p-2', productName: 'B', issuingAuthority: ' ' })],
     });
 
     const { outcome } = await service.seedLenient(tx, params);
 
     expect(outcome?.skipped).toEqual([
-      { applicationProductId: 'p-2', productName: 'B', reason: 'thiếu cơ quan cấp' },
+      {
+        applicationProductId: 'p-2',
+        productName: 'B',
+        reason: 'thiếu cơ quan cấp',
+        productCreated: true,
+      },
     ]);
+    expect(seeder.seed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [expect.objectContaining({ applicationProductId: 'p-1' })],
+        productOnlyRows: [{ applicationProductId: 'p-2', productName: 'B' }],
+      }),
+    );
     expect(repo.insertEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         payload: expect.objectContaining({ skipped: outcome?.skipped }),
@@ -212,12 +223,16 @@ describe('ApplicationProductSeedingService.seedLenient', () => {
     expect(repo.insertEvent).not.toHaveBeenCalled();
   });
 
-  it('skips the application when every row is incomplete, so no empty event is written', async () => {
-    const { service, repo, tx } = build({ products: [product({ certificateNumber: '' })] });
+  it('skips a row with no product name whole, so no empty event is written', async () => {
+    const { service, seeder, repo, tx } = build({
+      products: [product({ productName: ' ', certificateNumber: '' })],
+    });
 
-    const { outcome } = await service.seedLenient(tx, params);
+    const { outcome, plan } = await service.seedLenient(tx, params);
 
     expect(outcome).toBeNull();
+    expect(plan.problems[0]?.productCreated).toBe(false);
+    expect(seeder.seed).not.toHaveBeenCalled();
     expect(repo.insertEvent).not.toHaveBeenCalled();
   });
 });

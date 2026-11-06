@@ -59,7 +59,7 @@ Chia theo file, không theo màn hình. Một file chỉ có một lane được
 3. Endpoint sàn: `GET admin/product-images`, `POST admin/product-images/:id/approval`, `POST admin/product-images/:id/rejection`. Quyền theo bàn Kiểm duyệt (DR-0043), cùng policy với kiểm duyệt sản phẩm.
 4. Trường `status` trên ảnh trong chi tiết sản phẩm của gian hàng và của sàn.
 5. `product-certification.service.ts` `verifyCertification`: nâng tài liệu `PENDING → VERIFIED` khi đủ điều kiện ở DR-0055 §3.
-6. `submitForReview`: chặn danh mục tạm (`TODO(submit-blocks-placeholder)`, Q68). Xuất bản sản phẩm duyệt luôn ảnh `PENDING` (`TODO(publish-approves-images)`, Q66).
+6. `submitForReview`: chặn danh mục tạm (Q68). Xuất bản sản phẩm duyệt luôn ảnh `PENDING` (Q66).
 7. `StorageProvider.copyObject(sourceKey, targetKey)` + cài đặt R2 + hai test double trong `products/__tests__/*.integration.spec.ts`.
 8. Ghi luật mới vào `docs/business-docs/` nơi DR-0025 Q27 đang được trích (ảnh sản phẩm qua duyệt).
 
@@ -129,7 +129,7 @@ Ghi dữ liệu thật và sao chép object trong bucket private. Chạy không 
 
 ## 4. Câu hỏi chặn
 
-Q63–Q69, chi tiết và đề xuất ở DR-0055 và `docs/ai/LANES.md` §3. Bước nào phụ thuộc câu nào được ghi ở cột "Phụ thuộc" của bảng trong DR. Code theo đề xuất kèm `TODO(<mã>)`; không merge bước phụ thuộc trước khi câu hỏi được chốt.
+Q63–Q69 đã chốt 2026-11-06 theo đề xuất của kiến trúc sư, ghi ở DR-0055 và `docs/ai/LANES.md` §3. Q63 backfill: dòng thiếu trường vẫn tạo sản phẩm `DRAFT`, bỏ chứng nhận (`ApplicationProductSeeder` nhận `productOnlyRows`); dòng thiếu cả tên sản phẩm thì bỏ nguyên dòng.
 
 ## 5. Rủi ro đã thấy
 

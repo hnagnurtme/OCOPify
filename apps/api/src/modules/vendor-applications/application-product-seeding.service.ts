@@ -6,6 +6,7 @@ import { provinces } from '@/core/database/schema/index.js';
 import {
   ApplicationProductSeedError,
   ApplicationProductSeeder,
+  type ApplicationProductOnlySeedRow,
   type ApplicationProductSeedResult,
   type ApplicationProductSeedRow,
 } from '@/modules/products/index.js';
@@ -20,10 +21,17 @@ export interface SeedingProblem {
   applicationProductId: string;
   productName: string;
   reason: string;
+  /**
+   * Q63, backfill: `true` when the product is still created and only its
+   * certificate is dropped; `false` when the whole row is skipped.
+   */
+  productCreated?: boolean;
 }
 
 export interface SeedingPlan {
   rows: ApplicationProductSeedRow[];
+  /** Rows with a name but an incomplete certificate; seeded only by the backfill. */
+  productOnlyRows: ApplicationProductOnlySeedRow[];
   problems: SeedingProblem[];
   /** `null` when neither address province matches a `provinces` row (Q64). */
   originProvinceId: string | null;
@@ -58,8 +66,8 @@ export class ApplicationProductSeedingService {
    * Accept path. A row that cannot be seeded blocks the acceptance and the
    * error names every such row, so the admin can use "Yêu cầu bổ sung".
    *
-   * TODO(accept-incomplete-declaration): Q63 — block, per the recommendation.
-   * TODO(accept-province-unresolved): Q64 — block when no province matches.
+   * Q63 (incomplete declaration) and Q64 (province not resolved) both block
+   * the acceptance; decided in DR-0055.
    */
   async seedForAcceptance(
     tx: Tx,
@@ -91,17 +99,19 @@ export class ApplicationProductSeedingService {
    * an application whose province does not resolve is skipped whole (nothing
    * is written; `null` is returned and the caller reports it).
    *
-   * TODO(accept-incomplete-declaration): Q63 recommends "create the product,
-   * drop the certificate" for the backfill. `ApplicationProductSeeder` has no
-   * product-only mode and belongs to `api-catalog`, so the row is skipped whole.
-   * TODO(accept-province-unresolved): Q64 — backfill skips and reports.
+   * Q63: a row with an incomplete certificate still becomes a `DRAFT` product,
+   * without a certificate, and is reported. Q64: backfill skips and reports.
+   * Both decided in DR-0055.
    */
   async seedLenient(
     tx: Tx,
     params: { application: VendorApplication; vendorId: string; adminUserId: string },
   ): Promise<{ plan: SeedingPlan; outcome: SeedOutcome | null }> {
     const plan = await this.plan(params.application, tx);
-    if (plan.originProvinceId === null || plan.rows.length === 0) {
+    if (
+      plan.originProvinceId === null ||
+      (plan.rows.length === 0 && plan.productOnlyRows.length === 0)
+    ) {
       return { plan, outcome: null };
     }
     const outcome = await this.seed(tx, {
@@ -128,6 +138,7 @@ export class ApplicationProductSeedingService {
     const documentById = new Map(documents.map((document) => [document.id, document]));
 
     const rows: ApplicationProductSeedRow[] = [];
+    const productOnlyRows: ApplicationProductOnlySeedRow[] = [];
     const problems: SeedingProblem[] = [];
     for (const product of products) {
       const missing: string[] = [];
@@ -138,11 +149,19 @@ export class ApplicationProductSeedingService {
       if (document === undefined) missing.push('thiếu tệp quyết định');
 
       if (missing.length > 0 || document === undefined) {
+        const productCreated = product.productName.trim() !== '';
         problems.push({
           applicationProductId: product.id,
           productName: product.productName,
           reason: missing.join(', '),
+          productCreated,
         });
+        if (productCreated) {
+          productOnlyRows.push({
+            applicationProductId: product.id,
+            productName: product.productName,
+          });
+        }
         continue;
       }
       rows.push({
@@ -161,7 +180,7 @@ export class ApplicationProductSeedingService {
         },
       });
     }
-    return { rows, problems, originProvinceId };
+    return { rows, productOnlyRows, problems, originProvinceId };
   }
 
   private async seed(
@@ -184,6 +203,7 @@ export class ApplicationProductSeedingService {
         applicantUserId: application.applicantUserId,
         originProvinceId: params.originProvinceId,
         rows: plan.rows,
+        productOnlyRows: plan.productOnlyRows,
       });
     } catch (error: unknown) {
       // The seeder's own pre-checks (star rating, date order) fail the same way

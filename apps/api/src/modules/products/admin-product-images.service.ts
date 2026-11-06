@@ -82,7 +82,7 @@ export class AdminProductImagesService {
    * destroy a photo whose rejection then rolls back.
    */
   async reject(imageId: string, adminUserId: string): Promise<AdminProductDetail> {
-    // Q67, recommended default (no stored reason): TODO(image-rejection-note), docs/ai/LANES.md §3.
+    // Q67 (DR-0055): a rejection stores no reason; the shop sees a "Bị từ chối" label.
     const { detail, storageKey } = await this.decide(imageId, adminUserId, 'REJECTED');
     try {
       await this.storage.deleteObject(storageKey);

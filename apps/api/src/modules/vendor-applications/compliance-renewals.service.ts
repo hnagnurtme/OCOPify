@@ -134,11 +134,6 @@ export class ComplianceRenewalsService {
     @Inject(CacheService) private readonly cache: CacheService,
   ) {}
 
-  /*
-   * TODO(Q69): `kind` is read from `query` but `queryRenewalsSchema` (strict,
-   * lane `contract`, dto/compliance-renewals.dto.ts) does not accept it yet, so
-   * the HTTP filter is dormant until that DTO gains `kind`. See LANES.md.
-   */
   async listRenewals(query: RenewalListQuery, now: Date = new Date()): Promise<RenewalPage> {
     const statuses = query.status === undefined ? OPEN_RENEWAL_STATUSES : [query.status];
     const { rows, total } = await this.txManager.runAsAdmin('compliance:renewals', (tx) =>

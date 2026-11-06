@@ -166,6 +166,28 @@ describe('ApplicationProductSeeder', () => {
     }
   });
 
+  it('dòng chỉ-sản-phẩm chỉ tạo sản phẩm DRAFT, không sao chép tệp, không ghi chứng nhận (Q63)', async () => {
+    const { tx, inserted } = makeTx();
+    const row = makeRow();
+    const productOnlyId = randomUUID();
+
+    const result = await seeder.seed({
+      ...params(tx, [row]),
+      productOnlyRows: [{ applicationProductId: productOnlyId, productName: 'Mật ong rừng' }],
+    });
+
+    expect(storage.copyObject).toHaveBeenCalledTimes(1);
+    expect(inserted.products).toHaveLength(2);
+    expect(inserted.products[1]).toMatchObject({ name: 'Mật ong rừng', status: 'DRAFT' });
+    expect(inserted.products[1]?.slug).toMatch(SLUG_PATTERN);
+    expect(inserted.certifications).toHaveLength(1);
+    expect(inserted.media).toHaveLength(1);
+    expect(result.mapping[1]).toMatchObject({
+      applicationProductId: productOnlyId,
+      certificationId: null,
+    });
+  });
+
   it('sinh slug khớp ck_products_slug, khác nhau giữa hai sản phẩm trùng tên', async () => {
     const { tx, inserted } = makeTx();
 

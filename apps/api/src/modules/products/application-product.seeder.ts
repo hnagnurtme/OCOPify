@@ -48,6 +48,16 @@ export interface ApplicationProductSeedRow {
   };
 }
 
+/**
+ * A preliminary product whose certificate cannot be seeded (Q63, backfill
+ * only): only the `DRAFT` product is created, with no scan copied and no
+ * certification written.
+ */
+export interface ApplicationProductOnlySeedRow {
+  applicationProductId: string;
+  productName: string;
+}
+
 export interface ApplicationProductSeedParams {
   /** The caller's `admin`-mode transaction. The seeder never opens or commits one. */
   tx: Tx;
@@ -59,12 +69,15 @@ export interface ApplicationProductSeedParams {
   /** Already resolved by the caller (Q64); the seeder does not guess a province. */
   originProvinceId: string;
   rows: readonly ApplicationProductSeedRow[];
+  /** Products created without a certificate (Q63, backfill only). */
+  productOnlyRows?: readonly ApplicationProductOnlySeedRow[];
 }
 
 export interface ApplicationProductSeedMapping {
   applicationProductId: string;
   productId: string;
-  certificationId: string;
+  /** `null` for a product-only row. */
+  certificationId: string | null;
 }
 
 export interface ApplicationProductSeedResult {
@@ -139,9 +152,20 @@ export class ApplicationProductSeeder {
 
   async seed(params: ApplicationProductSeedParams): Promise<ApplicationProductSeedResult> {
     const { tx, rows } = params;
-    if (rows.length === 0) return { mapping: [], copiedStorageKeys: [] };
+    const productOnlyRows = params.productOnlyRows ?? [];
+    if (rows.length === 0 && productOnlyRows.length === 0) {
+      return { mapping: [], copiedStorageKeys: [] };
+    }
 
     for (const row of rows) this.assertSeedable(row);
+    for (const row of productOnlyRows) {
+      if (row.productName.trim() === '') {
+        throw new ApplicationProductSeedError(
+          'Sản phẩm của hồ sơ không chuyển được: thiếu tên sản phẩm',
+          row.applicationProductId,
+        );
+      }
+    }
 
     const placeholderCategoryId = await this.findPlaceholderCategoryId(tx);
 
@@ -157,6 +181,9 @@ export class ApplicationProductSeeder {
         copiedStorageKeys.push(targetKey);
       }
       const mapping = await this.write(params, placeholderCategoryId, copies);
+      mapping.push(
+        ...(await this.writeProductOnly(params, placeholderCategoryId, productOnlyRows)),
+      );
       return { mapping, copiedStorageKeys };
     } catch (error: unknown) {
       await this.discardCopies(copiedStorageKeys);
@@ -177,6 +204,34 @@ export class ApplicationProductSeeder {
         );
       }
     }
+  }
+
+  private async writeProductOnly(
+    params: ApplicationProductSeedParams,
+    categoryId: string,
+    rows: readonly ApplicationProductOnlySeedRow[],
+  ): Promise<ApplicationProductSeedMapping[]> {
+    const mapping: ApplicationProductSeedMapping[] = [];
+    for (const row of rows) {
+      const [product] = await params.tx
+        .insert(products)
+        .values({
+          vendorId: params.vendorId,
+          categoryId,
+          originProvinceId: params.originProvinceId,
+          name: row.productName.trim(),
+          slug: `${slugifyProductName(row.productName)}-${randomBytes(3).toString('hex')}`,
+          status: 'DRAFT',
+        })
+        .returning({ id: products.id });
+      if (!product) throw new Error('Không thể tạo sản phẩm từ hồ sơ');
+      mapping.push({
+        applicationProductId: row.applicationProductId,
+        productId: product.id,
+        certificationId: null,
+      });
+    }
+    return mapping;
   }
 
   private async write(

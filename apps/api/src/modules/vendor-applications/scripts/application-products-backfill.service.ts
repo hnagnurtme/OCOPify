@@ -130,17 +130,17 @@ export class ApplicationProductsBackfillService {
           return this.skipped(
             base,
             plan.problems,
-            plan.rows.length,
+            plan.rows.length + plan.productOnlyRows.length,
             this.provinceNote(application),
           );
         }
-        if (plan.rows.length === 0) {
+        if (plan.rows.length === 0 && plan.productOnlyRows.length === 0) {
           return this.skipped(base, plan.problems, 0, 'Không có dòng sản phẩm nào chuyển được');
         }
         return {
           ...base,
           status: 'WOULD_SEED',
-          seedableCount: plan.rows.length,
+          seedableCount: plan.rows.length + plan.productOnlyRows.length,
           seededCount: 0,
           skippedRows: plan.problems,
         };
@@ -199,7 +199,7 @@ export class ApplicationProductsBackfillService {
           return {
             ...base,
             status: 'SEEDED',
-            seedableCount: plan.rows.length,
+            seedableCount: plan.rows.length + plan.productOnlyRows.length,
             seededCount: outcome.seededCount,
             skippedRows: outcome.skipped,
           };

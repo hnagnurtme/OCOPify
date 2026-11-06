@@ -415,7 +415,7 @@ export class VendorProductsService {
         );
       }
 
-      // Q68, recommended default (block): TODO(submit-blocks-placeholder), docs/ai/LANES.md §3.
+      // Q68 (DR-0055): block submission while the category is the placeholder.
       if (!(await this.repo.isCategoryAssignable(current.categoryId, tx))) {
         throw new ProductCategoryRequiredError();
       }
@@ -489,7 +489,7 @@ export class VendorProductsService {
    * `PENDING` for the platform to verify (DR-0055 §3). The product has to be
    * the shop's own and the paper one of its own uploads.
    *
-   * Two 409s (Q69, recommended default; TODO(Q69), docs/ai/LANES.md §3), both
+   * Two 409s (Q69, DR-0055), both
    * under `lockProduct` so two concurrent requests cannot both pass: the product already has a current certificate (the answer is
    * the renewal endpoint), or it already has an open declaration waiting for
    * the platform. `uq_product_certifications_open_renewal` only covers

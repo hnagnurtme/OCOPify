@@ -11,6 +11,7 @@ export type {
 export {
   ApplicationProductSeeder,
   ApplicationProductSeedError,
+  type ApplicationProductOnlySeedRow,
   type ApplicationProductSeedRow,
   type ApplicationProductSeedResult,
 } from './application-product.seeder.js';
