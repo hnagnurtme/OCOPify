@@ -49,17 +49,29 @@
   },
   "reject": {
     "title": "Reject the application",
-    "reasonLabel": "Reason for rejection",
-    "reasonTooShort": "The reason needs at least 5 characters",
-    "submit": "Reject",
+    "warning": "This permanently rejects the application. Make sure the reason is correct.",
+    "codeLabel": "Reason for rejection (required):",
+    "codePlaceholder": "Choose a reason...",
+    "detailLabel": "Details (kept on file and emailed to the applicant):",
+    "detailPlaceholder": "Add the specifics...",
+    "detailRequired": "\"Other\" needs details (at least 5 characters)",
+    "cancel": "Cancel",
     "confirm": "Confirm rejection",
-    "confirmHint": "Rejection is final and cannot be undone through the interface. The applicant will be emailed."
+    "codes": {
+      "DOCUMENTS_INVALID": "Legal documents are not valid",
+      "CERTIFICATE_INVALID": "OCOP certificate is invalid or expired",
+      "INFORMATION_MISMATCH": "Declared details do not match the documents",
+      "NOT_ELIGIBLE": "Not eligible to open a shop on the marketplace",
+      "OTHER": "Other reason"
+    }
   },
   "revision": {
-    "title": "Request more information",
-    "messageLabel": "What is needed",
+    "title": "Request more documents",
+    "fieldsLabel": "Choose what needs fixing (required):",
+    "messageLabel": "Notes for the applicant:",
+    "messagePlaceholder": "E.g. please photograph the front of the representative's ID card again...",
     "messageTooShort": "The message needs at least 5 characters",
-    "fieldsLabel": "Fields to revisit",
+    "cancel": "Cancel",
     "submit": "Send the request"
   },
   "steps": {

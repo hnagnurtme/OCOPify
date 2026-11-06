@@ -49,17 +49,29 @@
   },
   "reject": {
     "title": "Từ chối hồ sơ",
-    "reasonLabel": "Lý do từ chối",
-    "reasonTooShort": "Lý do phải có ít nhất 5 ký tự",
-    "submit": "Từ chối hồ sơ",
-    "confirm": "Xác nhận từ chối",
-    "confirmHint": "Từ chối là trạng thái kết thúc, không thể hoàn tác qua giao diện. Email sẽ được gửi cho đối tác."
+    "warning": "Hành động này sẽ từ chối vĩnh viễn hồ sơ đăng ký này. Hãy chắc chắn lý do từ chối là chính xác.",
+    "codeLabel": "Lý do từ chối (Bắt buộc):",
+    "codePlaceholder": "Chọn lý do...",
+    "detailLabel": "Chi tiết lý do (Sẽ lưu nội bộ và gửi email cho HTX):",
+    "detailPlaceholder": "Nhập thông tin cụ thể...",
+    "detailRequired": "Lý do \"Khác\" cần ghi chi tiết (ít nhất 5 ký tự)",
+    "cancel": "Hủy bỏ",
+    "confirm": "Xác nhận Từ chối",
+    "codes": {
+      "DOCUMENTS_INVALID": "Giấy tờ pháp lý không hợp lệ",
+      "CERTIFICATE_INVALID": "Chứng nhận OCOP không hợp lệ hoặc hết hạn",
+      "INFORMATION_MISMATCH": "Thông tin kê khai không khớp giấy tờ",
+      "NOT_ELIGIBLE": "Không đủ điều kiện mở gian hàng trên sàn",
+      "OTHER": "Lý do khác"
+    }
   },
   "revision": {
-    "title": "Yêu cầu bổ sung thông tin",
-    "messageLabel": "Nội dung yêu cầu",
+    "title": "Yêu cầu bổ sung hồ sơ",
+    "fieldsLabel": "Chọn các lỗi cần khắc phục (Bắt buộc):",
+    "messageLabel": "Ghi chú chi tiết gửi HTX:",
+    "messagePlaceholder": "VD: Vui lòng chụp lại mặt trước CCCD của người đại diện...",
     "messageTooShort": "Nội dung phải có ít nhất 5 ký tự",
-    "fieldsLabel": "Chọn mục cần bổ sung",
+    "cancel": "Hủy bỏ",
     "submit": "Gửi yêu cầu"
   },
   "steps": {
