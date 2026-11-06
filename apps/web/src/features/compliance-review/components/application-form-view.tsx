@@ -82,8 +82,14 @@ function DocumentPreview({
   const isImage = document?.mimeType?.startsWith('image/') === true;
 
   return (
-    <figure className="min-w-0 space-y-1.5">
-      <figcaption className="text-label text-muted-foreground">{label}</figcaption>
+    <figure
+      className={cn('min-w-0 space-y-1.5', shape === 'round' && 'flex flex-col items-center')}
+    >
+      <figcaption
+        className={cn('text-label text-muted-foreground', shape === 'round' && 'text-center')}
+      >
+        {label}
+      </figcaption>
       {document === undefined ? (
         <div
           className={cn(
@@ -214,6 +220,12 @@ export function ApplicationFormView({ application }: { application: AdminApplica
                   <Field label={tv('certification.productName')} className="sm:col-span-2">
                     {product.productName}
                   </Field>
+                  <Field label={tv('certification.certificateNumber')}>
+                    {(product.certificateNumber ?? '') === '' ? '—' : product.certificateNumber}
+                  </Field>
+                  <Field label={tv('certification.issuingAuthority')}>
+                    {(product.issuingAuthority ?? '') === '' ? '—' : product.issuingAuthority}
+                  </Field>
                   <Field label={tv('certification.issuedDate')}>
                     {formatDate(product.issuedDate)}
                   </Field>
@@ -235,7 +247,9 @@ export function ApplicationFormView({ application }: { application: AdminApplica
         <h2 className="text-heading text-foreground">{t('steps.storefront')}</h2>
 
         <Section index={1} heading={tv('storefront.identityHeading')}>
-          <div className="flex flex-col gap-4 sm:flex-row">
+          {/* Logo centred against the whole right column (name + cover), and a wide
+              gap so the cover sits to the right instead of hugging the logo. */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
             <DocumentPreview
               label={tv('storefront.logo')}
               document={latestOf(docs, 'STORE_LOGO')}

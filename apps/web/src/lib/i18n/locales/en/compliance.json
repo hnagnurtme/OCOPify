@@ -16,6 +16,9 @@
   "noCertificates": "No OCOP certificate declared",
   "notUploaded": "Not uploaded",
   "noDocuments": "No attachments yet",
+  "eventDetails": {
+    "productsSeeded": "{{count}} draft products created"
+  },
   "noEvents": "No activity yet",
   "stars": "{{count}} star(s)",
   "columns": {
@@ -40,6 +43,7 @@
     "overdue": "{{hours}}h overdue",
     "overdueBanner": "This application is {{hours}} hours past its review deadline. Prioritise it."
   },
+  "waitingApplicant": "Waiting for the cooperative to add the requested information. Approval becomes available once they resubmit.",
   "actions": {
     "requestInfo": "Request info",
     "reject": "Reject",
@@ -71,6 +75,7 @@
   "revision": {
     "title": "Request more documents",
     "fieldsLabel": "Choose what needs fixing (required):",
+    "selectedCount": "{{count}} selected",
     "messageLabel": "Notes for the applicant:",
     "messagePlaceholder": "E.g. please photograph the front of the representative's ID card again...",
     "messageTooShort": "The message needs at least 5 characters",
@@ -125,6 +130,7 @@
     "pickupAddressProvince": "Province (pickup)",
     "pickupAddressWard": "Ward (pickup)",
     "pickupAddressDetail": "Pickup address",
+    "bankCode": "Bank",
     "bankName": "Bank",
     "bankAccountNumber": "Account number",
     "bankAccountHolder": "Account holder"
@@ -138,6 +144,7 @@
     "APPLICATION_REJECTED": "Application rejected",
     "APPLICATION_WITHDRAWN": "Application withdrawn",
     "APPLICATION_ESCALATED": "Escalated to the head",
+    "APPLICATION_PRODUCTS_SEEDED": "Products and certificates created from the application",
     "APPLICATION_TRIAGED": "Triage updated"
   },
   "documentTypes": {

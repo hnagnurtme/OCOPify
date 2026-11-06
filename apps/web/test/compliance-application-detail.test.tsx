@@ -97,7 +97,9 @@ describe('ApplicationDetailPage', () => {
     const labels = screen
       .getAllByRole('button')
       .map((button) => button.textContent)
-      .filter((label) => label === 'Từ chối' || label === 'Y/C Bổ sung' || label === 'Phê duyệt');
-    expect(labels).toEqual(['Từ chối', 'Y/C Bổ sung', 'Phê duyệt']);
+      .filter(
+        (label) => label === 'Từ chối' || label === 'Yêu cầu bổ sung' || label === 'Phê duyệt',
+      );
+    expect(labels).toEqual(['Từ chối', 'Yêu cầu bổ sung', 'Phê duyệt']);
   });
 });

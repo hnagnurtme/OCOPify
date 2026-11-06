@@ -16,6 +16,9 @@
   "noCertificates": "Chưa khai chứng nhận OCOP nào",
   "notUploaded": "Chưa tải lên",
   "noDocuments": "Chưa có tài liệu đính kèm",
+  "eventDetails": {
+    "productsSeeded": "Đã tạo {{count}} sản phẩm nháp"
+  },
   "noEvents": "Chưa có hoạt động nào",
   "stars": "{{count}} sao",
   "columns": {
@@ -40,8 +43,9 @@
     "overdue": "quá hạn {{hours}} giờ",
     "overdueBanner": "Hồ sơ đã quá hạn xử lý {{hours}} giờ. Ưu tiên thẩm định ngay."
   },
+  "waitingApplicant": "Đang chờ HTX bổ sung thông tin. Nút phê duyệt sẽ xuất hiện khi HTX nộp lại hồ sơ.",
   "actions": {
-    "requestInfo": "Y/C Bổ sung",
+    "requestInfo": "Yêu cầu bổ sung",
     "reject": "Từ chối",
     "accept": "Phê duyệt"
   },
@@ -71,6 +75,7 @@
   "revision": {
     "title": "Yêu cầu bổ sung hồ sơ",
     "fieldsLabel": "Chọn các lỗi cần khắc phục (Bắt buộc):",
+    "selectedCount": "{{count}} mục được chọn",
     "messageLabel": "Ghi chú chi tiết gửi HTX:",
     "messagePlaceholder": "VD: Vui lòng chụp lại mặt trước CCCD của người đại diện...",
     "messageTooShort": "Nội dung phải có ít nhất 5 ký tự",
@@ -125,6 +130,7 @@
     "pickupAddressProvince": "Tỉnh/Thành (lấy hàng)",
     "pickupAddressWard": "Phường/Xã (lấy hàng)",
     "pickupAddressDetail": "Địa chỉ lấy hàng",
+    "bankCode": "Ngân hàng",
     "bankName": "Ngân hàng",
     "bankAccountNumber": "Số tài khoản",
     "bankAccountHolder": "Tên chủ tài khoản"
@@ -138,6 +144,7 @@
     "APPLICATION_REJECTED": "Từ chối hồ sơ",
     "APPLICATION_WITHDRAWN": "Rút hồ sơ",
     "APPLICATION_ESCALATED": "Leo thang lên Trưởng phòng",
+    "APPLICATION_PRODUCTS_SEEDED": "Tạo sản phẩm và chứng nhận từ hồ sơ",
     "APPLICATION_TRIAGED": "Cập nhật phân loại hồ sơ"
   },
   "documentTypes": {

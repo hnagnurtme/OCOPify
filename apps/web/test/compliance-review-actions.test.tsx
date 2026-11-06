@@ -56,10 +56,26 @@ describe('RevisionModal', () => {
   it('offers exactly the fields the wizard can highlight', () => {
     wrap(<RevisionModal applicationId="app-1" onClose={() => undefined} />);
 
-    const expected = VENDOR_APPLICATION_STEPS.flatMap((step) => step.fields);
+    // `bankName` is the label saved from `bankCode`: one tick, flagging both.
+    const expected = VENDOR_APPLICATION_STEPS.flatMap((step) => step.fields).filter(
+      (field) => field !== 'bankName',
+    );
     const checkboxes = screen.getAllByRole('checkbox');
 
     expect(checkboxes).toHaveLength(expected.length);
+  });
+
+  it('flags the bank code and the bank name with one tick', () => {
+    wrap(<RevisionModal applicationId="app-1" onClose={() => undefined} />);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ngân hàng' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sai ngân hàng' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+
+    const [body] = (mockRequestInfo.mock.calls[0] ?? []) as [
+      { requestedChanges?: { fields?: string[] } } | undefined,
+    ];
+    expect(body?.requestedChanges?.fields).toEqual(['bankCode', 'bankName']);
   });
 
   it('needs at least one tick and a message the backend accepts', () => {

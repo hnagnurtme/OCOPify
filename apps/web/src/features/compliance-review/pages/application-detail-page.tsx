@@ -65,7 +65,7 @@ export function ApplicationDetailPage() {
     application.submittedAt === null || application.submittedAt === undefined
       ? '—'
       : new Date(application.submittedAt).toLocaleString(i18n.language);
-  /* Figma `225:13188`: Từ chối, Y/C Bổ sung, Phê duyệt — in the page header,
+  /* Figma `225:13188`: Từ chối, Yêu cầu bổ sung, Phê duyệt — in the page header,
      so the decision stays in reach of the summary it is made on. */
   const decisionActions = isDecided ? null : (
     <div className="flex flex-wrap justify-end gap-2">
@@ -115,6 +115,12 @@ export function ApplicationDetailPage() {
         }
         actions={decisionActions}
       />
+
+      {/* NEED_INFO is the applicant's move: no decision applies until they resubmit,
+          so say that instead of showing a page with no buttons and no reason. */}
+      {application.status === 'NEED_INFO' ? (
+        <Alert tone="info">{t('waitingApplicant')}</Alert>
+      ) : null}
 
       {sla.kind === 'overdue' && !isDecided ? (
         <Alert tone="danger">{t('sla.overdueBanner', { hours: sla.hours })}</Alert>

@@ -112,6 +112,9 @@ export { Stack } from './stack';
 export type { StackProps } from './stack';
 export { StatusChip } from './status-chip';
 export type { StatusChipProps } from './status-chip';
+export { Timeline } from './timeline';
+export type { TimelineEntry, TimelineProps, TimelineTone } from './timeline';
+
 export { StepChain, stepPanelId } from './step-chain';
 export type { StepChainEntry, StepChainProps, StepChainState } from './step-chain';
 export { StepRail } from './step-rail';
