@@ -421,9 +421,11 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Tăng Trưởng' })).toBeInTheDocument();
     expect(screen.getByText('PHỔ BIẾN NHẤT')).toBeInTheDocument();
     expect(screen.getByText('TIẾT KIỆM NHẤT')).toBeInTheDocument();
-    expect(screen.getByText('30 lượt hỏi AIPify không hết hạn')).toBeInTheDocument();
-    expect(screen.getByText('100 lượt hỏi AIPify không hết hạn')).toBeInTheDocument();
-    expect(screen.getByText('300 lượt hỏi AIPify không hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('+30 lượt hỏi AIPify vào tài khoản')).toBeInTheDocument();
+    expect(screen.getByText('+100 lượt hỏi AIPify vào tài khoản')).toBeInTheDocument();
+    expect(screen.getByText('+300 lượt hỏi AIPify vào tài khoản')).toBeInTheDocument();
+    expect(screen.getByText('Tiết kiệm ~20% chi phí (~1.290 đ / lượt)')).toBeInTheDocument();
+    expect(screen.getByText('Tiết kiệm ~40% chi phí (chỉ ~997 đ / lượt)')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /thanh toán ngay/i })).toHaveLength(3);
   });
 });

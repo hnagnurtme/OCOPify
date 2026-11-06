@@ -48,22 +48,22 @@ const DEFAULT_PACKAGES: VendorAiPackageItem[] = [
 
 const PACKAGE_FEATURES: Record<string, string[]> = {
   AI_PACK_30: [
-    '30 lượt hỏi AIPify không hết hạn',
-    'Tra cứu báo cáo doanh số & sản phẩm bán chạy',
-    'Gợi ý điều chỉnh giá bán & tồn kho cơ bản',
-    'Giải đáp chính sách sàn & chuẩn OCOP',
+    '+30 lượt hỏi AIPify vào tài khoản',
+    'Chi phí chuẩn ~1.633 đ / lượt hỏi',
+    'Lượt hỏi không giới hạn thời hạn sử dụng',
+    'Đầy đủ tính năng phân tích & tư vấn của AIPify',
   ],
   AI_PACK_100: [
-    '100 lượt hỏi AIPify không hết hạn',
-    'Phân tích sâu xu hướng & thị hiếu khách mua',
-    'Lập kế hoạch doanh số & tối ưu khuyến mãi',
-    'Dự báo nhập hàng & ưu tiên tốc độ AI',
+    '+100 lượt hỏi AIPify vào tài khoản',
+    'Tiết kiệm ~20% chi phí (~1.290 đ / lượt)',
+    'Lượt hỏi không giới hạn thời hạn sử dụng',
+    'Đầy đủ tính năng phân tích & tư vấn của AIPify',
   ],
   AI_PACK_300: [
-    '300 lượt hỏi AIPify không hết hạn',
-    'Chiến lược toàn diện đón đầu mùa vụ & lễ hội',
-    'Tối ưu phễu chuyển đổi & đề xuất combo OCOP',
-    'Phân tích đối thủ cùng ngành & ưu tiên tối đa',
+    '+300 lượt hỏi AIPify vào tài khoản',
+    'Tiết kiệm ~40% chi phí (chỉ ~997 đ / lượt)',
+    'Lượt hỏi không giới hạn thời hạn sử dụng',
+    'Đầy đủ tính năng phân tích & tư vấn của AIPify',
   ],
 };
 
@@ -169,10 +169,10 @@ export function VendorAiPackageModal({
               >
                 {/* Diagonal Corner Ribbon */}
                 {pkg.highlight && (
-                  <div className="pointer-events-none absolute right-0 top-0 z-10 size-28 overflow-hidden">
+                  <div className="pointer-events-none absolute right-0 top-0 z-10 size-32 overflow-hidden">
                     <div
                       className={cn(
-                        'shadow-raised absolute -right-[34px] top-[18px] w-[130px] rotate-45 py-1 text-center text-[10px] font-black uppercase tracking-wider text-white',
+                        'shadow-raised absolute -right-[40px] top-[28px] w-[160px] rotate-45 py-1 text-center text-[9px] font-black uppercase tracking-tight text-white',
                         isPopular ? 'bg-primary' : 'bg-terracotta',
                       )}
                       style={{
@@ -210,9 +210,9 @@ export function VendorAiPackageModal({
                   <ul className="text-muted-foreground mb-6 space-y-2 text-xs">
                     {(
                       PACKAGE_FEATURES[pkg.planCode] ?? [
-                        'Lượt hỏi AIPify không hết hạn',
-                        'Phân tích doanh số & xu hướng',
-                        'Gợi ý chiến lược kinh doanh',
+                        `+${String(pkg.creditsAdded)} lượt hỏi AIPify vào tài khoản`,
+                        'Lượt hỏi không giới hạn thời hạn sử dụng',
+                        'Đầy đủ tính năng phân tích & tư vấn của AIPify',
                       ]
                     ).map((feature) => (
                       <li key={feature} className="flex items-start gap-2">
