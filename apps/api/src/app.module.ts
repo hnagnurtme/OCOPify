@@ -4,6 +4,7 @@ import { CoreModule } from './core/core.module.js';
 import { StorageModule } from './integrations/storage/storage.module.js';
 import { AdminFinanceModule } from './modules/admin-finance/index.js';
 import { AdminInsightsModule } from './modules/admin-insights/index.js';
+import { AiAssistantModule } from './modules/ai-assistant/index.js';
 import { AuthModule } from './modules/auth/index.js';
 import { BrowsingSessionsModule } from './modules/browsing-sessions/index.js';
 import { CartModule } from './modules/cart/index.js';
@@ -28,6 +29,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
 
 @Module({
   imports: [
+    AiAssistantModule,
     BrowsingSessionsModule,
     CoreModule,
     HealthModule,

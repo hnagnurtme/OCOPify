@@ -3,7 +3,14 @@ name = "ai-worker"
 version = "0.0.0"
 description = "AI worker health scaffold"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.34,<1"]
+dependencies = [
+    "fastapi>=0.115,<1",
+    "google-genai>=2.30.1",
+    "httpx>=0.28,<1",
+    "pydantic-settings>=2",
+    "redis>=5.0",
+    "uvicorn[standard]>=0.34,<1",
+]
 
 [dependency-groups]
 dev = [

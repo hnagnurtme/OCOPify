@@ -13,6 +13,7 @@ const env: EnvConfig = envSchema.parse({
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'a'.repeat(32),
   JWT_REFRESH_SECRET: 'b'.repeat(32),
+  INTERNAL_HMAC_SECRET: 'c'.repeat(32),
 });
 
 const user: PublicUser = {

@@ -16,6 +16,7 @@
   "vendorProducts": "Products",
   "vendorOrders": "Orders",
   "vendorChat": "Customer Chat",
+  "vendorAiAssistant": "AIPify",
   "vendorFinance": "Revenue",
   "vendorPromotions": "Promotions",
   "vendorReviews": "Customer care",
@@ -42,6 +43,7 @@
   "disputeOverview": "Overview",
   "disputeCases": "Dispute resolution",
   "disputeReturns": "Return-to-origin review",
+  "adminAiAssistant": "AIPify",
   "userMenu": {
     "label": "Account",
     "logout": "Sign out"

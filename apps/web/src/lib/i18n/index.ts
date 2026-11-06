@@ -9,6 +9,7 @@ import enAdminReviews from '@/lib/i18n/locales/en/adminReviews.json';
 import enAdminStorefront from '@/lib/i18n/locales/en/adminStorefront.json';
 import enAdminUsers from '@/lib/i18n/locales/en/adminUsers.json';
 import enAdminVendors from '@/lib/i18n/locales/en/adminVendors.json';
+import enAiAssistant from '@/lib/i18n/locales/en/aiAssistant.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
@@ -34,6 +35,7 @@ import viAdminReviews from '@/lib/i18n/locales/vi/adminReviews.json';
 import viAdminStorefront from '@/lib/i18n/locales/vi/adminStorefront.json';
 import viAdminUsers from '@/lib/i18n/locales/vi/adminUsers.json';
 import viAdminVendors from '@/lib/i18n/locales/vi/adminVendors.json';
+import viAiAssistant from '@/lib/i18n/locales/vi/aiAssistant.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
@@ -64,6 +66,7 @@ export const resources = {
     adminStorefront: viAdminStorefront,
     adminUsers: viAdminUsers,
     adminVendors: viAdminVendors,
+    aiAssistant: viAiAssistant,
     auth: viAuth,
     cart: viCart,
     common: viCommon,
@@ -91,6 +94,7 @@ export const resources = {
     adminStorefront: enAdminStorefront,
     adminUsers: enAdminUsers,
     adminVendors: enAdminVendors,
+    aiAssistant: enAiAssistant,
     auth: enAuth,
     cart: enCart,
     common: enCommon,
