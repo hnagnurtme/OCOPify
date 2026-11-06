@@ -11,6 +11,8 @@ import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
 import enCompliance from '@/lib/i18n/locales/en/compliance.json';
+import enDisputes from '@/lib/i18n/locales/en/disputes.json';
+import enFinance from '@/lib/i18n/locales/en/finance.json';
 import enHome from '@/lib/i18n/locales/en/home.json';
 import enNav from '@/lib/i18n/locales/en/nav.json';
 import enProduct from '@/lib/i18n/locales/en/product.json';
@@ -32,6 +34,8 @@ import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
 import viCompliance from '@/lib/i18n/locales/vi/compliance.json';
+import viDisputes from '@/lib/i18n/locales/vi/disputes.json';
+import viFinance from '@/lib/i18n/locales/vi/finance.json';
 import viHome from '@/lib/i18n/locales/vi/home.json';
 import viNav from '@/lib/i18n/locales/vi/nav.json';
 import viProduct from '@/lib/i18n/locales/vi/product.json';
@@ -58,6 +62,8 @@ export const resources = {
     cart: viCart,
     common: viCommon,
     compliance: viCompliance,
+    disputes: viDisputes,
+    finance: viFinance,
     home: viHome,
     nav: viNav,
     product: viProduct,
@@ -81,6 +87,8 @@ export const resources = {
     cart: enCart,
     common: enCommon,
     compliance: enCompliance,
+    disputes: enDisputes,
+    finance: enFinance,
     home: enHome,
     nav: enNav,
     product: enProduct,
