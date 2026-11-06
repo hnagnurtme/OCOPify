@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AbilityProvider, useAuthStore } from '@/entities/session';
-import { FinanceEscrowPage, FinanceOverviewPage } from '@/features/finance';
+import { FinanceEscrowPage, FinanceOverviewPage, FinanceRefundsPage } from '@/features/finance';
 import { remainingHold } from '@/features/finance/format';
 import { resolveFinancePeriod } from '@/features/finance/period';
 import { resetHttpClientForTests, setTokenProvider } from '@/lib/http/client';
@@ -120,6 +120,39 @@ const ESCROW_ROWS = [
   },
 ];
 
+const REFUND_ROWS = [
+  {
+    id: 'r1',
+    refundCode: 'RF-8112',
+    orderCode: 'OD-8112',
+    subOrderCode: 'SO-8112',
+    vendor: { id: 'v1', name: 'HTX Mộc Châu' },
+    amountMinor: 120_000,
+    reason: 'QUALITY_DISPUTE',
+    status: 'PENDING',
+    isReturnRequired: false,
+    destinationType: 'ORIGINAL_PAYMENT',
+    notes: 'Sản phẩm hư hỏng một phần',
+    createdAt: '2026-11-05T03:00:00.000Z',
+    processedAt: null,
+  },
+  {
+    id: 'r2',
+    refundCode: 'RF-8095',
+    orderCode: 'OD-8095',
+    subOrderCode: null,
+    vendor: null,
+    amountMinor: 65_000,
+    reason: 'USER_CANCEL',
+    status: 'SUCCEEDED',
+    isReturnRequired: false,
+    destinationType: 'ORIGINAL_PAYMENT',
+    notes: null,
+    createdAt: '2026-11-04T03:00:00.000Z',
+    processedAt: '2026-11-04T04:00:00.000Z',
+  },
+];
+
 function pageOf<T>(rows: readonly T[]) {
   return {
     data: rows,
@@ -156,6 +189,11 @@ function mockApi(options: MockOptions = {}) {
           points: flowPoints(options.emptyFlow === true),
         },
       });
+    }
+
+    if (url.includes('/finance/refunds')) {
+      if (options.listFails === true) return problemJson(500);
+      return json(pageOf(options.emptyList === true ? [] : REFUND_ROWS));
     }
 
     if (url.includes('/finance/escrow')) {
@@ -367,5 +405,61 @@ describe('FinanceEscrowPage', () => {
     mockApi({ listFails: true });
     renderAt(<FinanceEscrowPage />, '/finance/escrow');
     expect(await screen.findByText('Không tải được danh sách ký quỹ')).toBeInTheDocument();
+  });
+});
+
+describe('FinanceRefundsPage', () => {
+  it('lists refunds with reason, cause, amount and status, and no approve button', async () => {
+    mockApi();
+    renderAt(<FinanceRefundsPage />, '/finance/refunds');
+
+    expect(await screen.findByText('RF-8112')).toBeInTheDocument();
+    expect(screen.getByText('Đơn SO-8112')).toBeInTheDocument();
+    expect(screen.getByText('Đơn OD-8095')).toBeInTheDocument();
+    expect(screen.getAllByText('Khiếu nại chất lượng').length).toBeGreaterThan(0);
+    expect(screen.getByText('Sản phẩm hư hỏng một phần')).toBeInTheDocument();
+    expect(screen.getByText('120.000')).toBeInTheDocument();
+    expect(screen.getAllByText('Chờ xử lý').length).toBeGreaterThan(0);
+    // Deciding a refund belongs to the dispute desk (DR-0043).
+    expect(screen.queryByRole('button', { name: /Chấp thuận/ })).not.toBeInTheDocument();
+  });
+
+  it('opens on the status in the URL and sends reason and status filters', async () => {
+    const { fetchMock } = mockApi();
+    renderAt(<FinanceRefundsPage />, '/finance/refunds?status=PENDING');
+
+    await screen.findByText('RF-8112');
+    expect(calledUrls(fetchMock, '/finance/refunds')[0]?.searchParams.get('status')).toBe(
+      'PENDING',
+    );
+
+    fireEvent.change(screen.getByLabelText('Lọc theo lý do'), {
+      target: { value: 'QUALITY_DISPUTE' },
+    });
+    await waitFor(() => {
+      const last = calledUrls(fetchMock, '/finance/refunds').at(-1);
+      expect(last?.searchParams.get('reason')).toBe('QUALITY_DISPUTE');
+      expect(last?.searchParams.get('status')).toBe('PENDING');
+    });
+  });
+
+  it('keeps the return-to-origin card as a placeholder until Pha 3d', async () => {
+    mockApi();
+    renderAt(<FinanceRefundsPage />, '/finance/refunds');
+
+    expect(await screen.findByText('Hạch toán Đơn Chuyển Hoàn')).toBeInTheDocument();
+    expect(screen.getByText('Chưa có dữ liệu chuyển hoàn để hạch toán')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ghi nhận công nợ' })).not.toBeInTheDocument();
+  });
+
+  it('has an empty state and an error state', async () => {
+    mockApi({ emptyList: true });
+    renderAt(<FinanceRefundsPage />, '/finance/refunds');
+    expect(await screen.findByText('Chưa có hồ sơ bồi hoàn nào')).toBeInTheDocument();
+    cleanup();
+
+    mockApi({ listFails: true });
+    renderAt(<FinanceRefundsPage />, '/finance/refunds');
+    expect(await screen.findByText('Không tải được danh sách bồi hoàn')).toBeInTheDocument();
   });
 });

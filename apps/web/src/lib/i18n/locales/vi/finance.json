@@ -126,5 +126,55 @@
       "PAID": "Đã chi trả",
       "ON_HOLD": "Tạm dừng chi trả"
     }
+  },
+  "refunds": {
+    "subtitle": "Hồ sơ hoàn tiền của toàn sàn, theo lý do và trạng thái.",
+    "caption": "Danh sách hồ sơ bồi hoàn",
+    "orderCode": "Đơn {{code}}",
+    "loadFailed": "Không tải được danh sách bồi hoàn",
+    "empty": {
+      "title": "Chưa có hồ sơ bồi hoàn nào",
+      "description": "Hoàn tiền phát sinh từ huỷ đơn, tranh chấp hay trả hàng sẽ hiện ở đây."
+    },
+    "search": {
+      "label": "Tìm hồ sơ bồi hoàn",
+      "placeholder": "Tra cứu mã hoàn tiền, mã đơn, đối tác..."
+    },
+    "filter": {
+      "reasonLabel": "Lọc theo lý do",
+      "allReasons": "Mọi lý do",
+      "statusLabel": "Lọc theo trạng thái",
+      "allStatuses": "Mọi trạng thái"
+    },
+    "columns": {
+      "code": "Mã chứng từ",
+      "reason": "Phân loại",
+      "notes": "Nguyên nhân",
+      "createdAt": "Ngày tạo",
+      "amount": "Giá trị bồi hoàn (VND)",
+      "status": "Trạng thái"
+    },
+    "reason": {
+      "USER_CANCEL": "Khách huỷ đơn",
+      "VENDOR_REJECT": "Gian hàng từ chối",
+      "SLA_TIMEOUT": "Quá hạn xác nhận",
+      "LATE_IPN_NO_STOCK": "Hết hàng khi thanh toán về trễ",
+      "DISPUTE_WON": "Khách thắng tranh chấp",
+      "PERISHABLE_DAMAGED": "Hàng tươi hư hỏng",
+      "GOODS_RETURNED": "Hàng đã hoàn về",
+      "QUALITY_DISPUTE": "Khiếu nại chất lượng"
+    },
+    "status": {
+      "PENDING": "Chờ xử lý",
+      "PROCESSING": "Đang hoàn tiền",
+      "SUCCEEDED": "Đã hoàn tiền",
+      "FAILED": "Hoàn tiền lỗi"
+    },
+    "rto": {
+      "title": "Hạch toán Đơn Chuyển Hoàn",
+      "subtitle": "Công tác thu hồi cước vận chuyển đối với các đơn hàng giao không thành công.",
+      "pendingTitle": "Chưa có dữ liệu chuyển hoàn để hạch toán",
+      "pendingDescription": "Phí chiều đi, phí chuyển hoàn và ghi nhận công nợ sẽ có khi sổ chuyển hoàn được mở ở đợt sau."
+    }
   }
 }
