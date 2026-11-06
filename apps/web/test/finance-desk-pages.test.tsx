@@ -10,6 +10,7 @@ import { remainingHold } from '@/features/finance/format';
 import { resolveFinancePeriod } from '@/features/finance/period';
 import { resetHttpClientForTests, setTokenProvider } from '@/lib/http/client';
 import i18n from '@/lib/i18n';
+import { ToastProvider } from '@/shared/ui';
 
 import { makeSessionContext, makeUser } from './fixtures/auth';
 
@@ -93,6 +94,8 @@ const ESCROW_ROWS = [
     payoutStatus: 'HOLDING',
     deliveredAt: '2026-10-12T03:30:00.000Z',
     escrowReleaseAt: IN_TWO_DAYS,
+    holdSource: null,
+    holdReason: null,
   },
   {
     subOrderId: 's2',
@@ -105,6 +108,8 @@ const ESCROW_ROWS = [
     payoutStatus: 'ON_HOLD',
     deliveredAt: '2026-10-11T02:15:00.000Z',
     escrowReleaseAt: null,
+    holdSource: 'OTHER',
+    holdReason: null,
   },
   {
     subOrderId: 's3',
@@ -117,6 +122,43 @@ const ESCROW_ROWS = [
     payoutStatus: 'ELIGIBLE',
     deliveredAt: '2026-10-10T07:20:00.000Z',
     escrowReleaseAt: '2026-10-13T07:20:00.000Z',
+    holdSource: null,
+    holdReason: null,
+  },
+];
+
+const RTO_ROWS = [
+  {
+    shipmentId: 'sh1',
+    trackingCode: 'VN-RTO-1',
+    carrierCode: 'MOCK',
+    subOrderCode: 'SO-7001',
+    orderCode: 'OD-7001',
+    vendor: { id: 'v1', name: 'HTX Mộc Châu' },
+    outboundFeeMinor: 25_000,
+    returnFeeMinor: 0,
+    chargeMinor: 25_000,
+    assessmentStatus: null,
+    isVendorLiable: true,
+    debtRecordedAt: null,
+    debtAmountMinor: null,
+    returnedAt: '2026-11-01T00:00:00.000Z',
+  },
+  {
+    shipmentId: 'sh2',
+    trackingCode: 'VN-RTO-2',
+    carrierCode: 'MOCK',
+    subOrderCode: 'SO-7002',
+    orderCode: 'OD-7002',
+    vendor: { id: 'v2', name: 'HTX Hưng Yên' },
+    outboundFeeMinor: 30_000,
+    returnFeeMinor: 30_000,
+    chargeMinor: 30_000,
+    assessmentStatus: 'CARRIER_FAULT',
+    isVendorLiable: false,
+    debtRecordedAt: null,
+    debtAmountMinor: null,
+    returnedAt: '2026-11-02T00:00:00.000Z',
   },
 ];
 
@@ -135,6 +177,12 @@ const REFUND_ROWS = [
     notes: 'Sản phẩm hư hỏng một phần',
     createdAt: '2026-11-05T03:00:00.000Z',
     processedAt: null,
+    refundScope: 'FULL',
+    prorataBasisMinor: null,
+    vendorBorneMinor: null,
+    platformBorneMinor: null,
+    commissionRateBps: 800,
+    subOrderPayableMinor: 500_000,
   },
   {
     id: 'r2',
@@ -150,6 +198,12 @@ const REFUND_ROWS = [
     notes: null,
     createdAt: '2026-11-04T03:00:00.000Z',
     processedAt: '2026-11-04T04:00:00.000Z',
+    refundScope: 'FULL',
+    prorataBasisMinor: null,
+    vendorBorneMinor: null,
+    platformBorneMinor: null,
+    commissionRateBps: null,
+    subOrderPayableMinor: null,
   },
 ];
 
@@ -161,9 +215,26 @@ function pageOf<T>(rows: readonly T[]) {
 }
 
 function mockApi(options: MockOptions = {}) {
-  const fetchMock = vi.fn(async (url: string) => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     await Promise.resolve();
     const query = new URL(url, 'http://localhost').searchParams;
+
+    if (url.includes('/freeze')) {
+      return json({
+        data: { ...ESCROW_ROWS[0], escrowStatus: 'FROZEN', holdSource: 'FINANCE', holdReason: 'x' },
+      });
+    }
+    if (url.includes('/allocation')) {
+      return json({
+        data: { ...REFUND_ROWS[0], vendorBorneMinor: 110_400, platformBorneMinor: 9_600 },
+      });
+    }
+    if (url.includes('/finance/rto-charges/') && init?.method === 'POST') {
+      return json({ data: { ...RTO_ROWS[0], debtRecordedAt: '2026-11-06T00:00:00.000Z' } });
+    }
+    if (url.includes('/finance/rto-charges')) {
+      return json(pageOf(RTO_ROWS));
+    }
 
     if (url.includes('/finance/summary')) {
       if (options.summaryFails === true) return problemJson(500);
@@ -219,12 +290,20 @@ function renderAt(page: ReactElement, route: string) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>
         <AbilityProvider>
-          {page}
-          <LocationProbe />
+          <ToastProvider>
+            {page}
+            <LocationProbe />
+          </ToastProvider>
         </AbilityProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+function bodyOf(fetchMock: ReturnType<typeof vi.fn>, fragment: string): unknown {
+  const call = fetchMock.mock.calls.find(([url]) => String(url).includes(fragment));
+  const body = (call?.[1] as RequestInit | undefined)?.body;
+  return typeof body === 'string' ? JSON.parse(body) : undefined;
 }
 
 function calledUrls(fetchMock: ReturnType<typeof vi.fn>, fragment: string): URL[] {
@@ -375,8 +454,32 @@ describe('FinanceEscrowPage', () => {
     // Frozen: the hold column says so, the status chip is danger.
     expect(screen.getByText('Đang đóng băng')).toBeInTheDocument();
     expect(screen.getByText('Đủ ĐK giải ngân')).toBeInTheDocument();
-    // Q50: no freeze or early-release action in this wave.
-    expect(screen.queryByRole('button', { name: /Phong tỏa|Nghiệm thu/ })).not.toBeInTheDocument();
+    // Q50: freeze is offered on the held row only; a dispute freeze is not the desk's to lift,
+    // and early release stays out of this wave.
+    expect(screen.getAllByRole('button', { name: 'Phong tỏa' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Mở phong tỏa' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Nghiệm thu/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Do tranh chấp hoặc hoàn tiền')).toBeInTheDocument();
+  });
+
+  it('freezes a held escrow with a reason (Q50)', async () => {
+    const { fetchMock } = mockApi();
+    renderAt(<FinanceEscrowPage />, '/finance/escrow');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Phong tỏa' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Phong tỏa' });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(within(dialog).getByLabelText(/Lý do/), {
+      target: { value: 'Nghi giao dịch bất thường' },
+    });
+    fireEvent.click(confirm);
+
+    await waitFor(() => {
+      expect(calledUrls(fetchMock, '/finance/escrow/s1/freeze')).toHaveLength(1);
+    });
+    expect(bodyOf(fetchMock, '/freeze')).toEqual({ reason: 'Nghi giao dịch bất thường' });
   });
 
   it('sends search, status and page from the URL', async () => {
@@ -420,8 +523,28 @@ describe('FinanceRefundsPage', () => {
     expect(screen.getByText('Sản phẩm hư hỏng một phần')).toBeInTheDocument();
     expect(screen.getByText('120.000')).toBeInTheDocument();
     expect(screen.getAllByText('Chờ xử lý').length).toBeGreaterThan(0);
-    // Deciding a refund belongs to the dispute desk (DR-0043).
+    // Deciding a refund belongs to the dispute desk (DR-0043); the desk only allocates.
     expect(screen.queryByRole('button', { name: /Chấp thuận/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Bồi hoàn toàn phần').length).toBeGreaterThan(0);
+    // RF-8095 has no sub-order: nothing to allocate against.
+    expect(screen.getAllByRole('button', { name: 'Phân bổ' })).toHaveLength(1);
+  });
+
+  it('allocates a partial refund pro-rata on the real commission rate (4d, Q56)', async () => {
+    const { fetchMock } = mockApi();
+    renderAt(<FinanceRefundsPage />, '/finance/refunds');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Phân bổ' }));
+    const dialog = await screen.findByRole('dialog');
+    // 120 000 of a 500 000 sub-order at 8%: the platform gives back 9 600.
+    expect(within(dialog).getByText(/9\.600/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/110\.400/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận phân bổ' }));
+
+    await waitFor(() => {
+      expect(calledUrls(fetchMock, '/finance/refunds/r1/allocation')).toHaveLength(1);
+    });
+    expect(bodyOf(fetchMock, '/allocation')).toEqual({ refundScope: 'PARTIAL' });
   });
 
   it('opens on the status in the URL and sends reason and status filters', async () => {
@@ -443,13 +566,22 @@ describe('FinanceRefundsPage', () => {
     });
   });
 
-  it('keeps the return-to-origin card as a placeholder until Pha 3d', async () => {
-    mockApi();
+  it('records the return-leg debt only for parcels the shop is liable for', async () => {
+    const { fetchMock } = mockApi();
     renderAt(<FinanceRefundsPage />, '/finance/refunds');
 
     expect(await screen.findByText('Hạch toán Đơn Chuyển Hoàn')).toBeInTheDocument();
-    expect(screen.getByText('Chưa có dữ liệu chuyển hoàn để hạch toán')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ghi nhận công nợ' })).not.toBeInTheDocument();
+    expect(await screen.findByText('VN-RTO-1')).toBeInTheDocument();
+    expect(screen.getByText('Không ghi nợ HTX')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Ghi nhận công nợ' })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi nhận công nợ' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ghi nhận công nợ' }));
+
+    await waitFor(() => {
+      expect(calledUrls(fetchMock, '/finance/rto-charges/sh1/debt')).toHaveLength(1);
+    });
   });
 
   it('has an empty state and an error state', async () => {

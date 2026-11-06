@@ -31,9 +31,15 @@ export type FinancePeriodTotals = FinanceSummary['current'];
 export type EscrowFlow = Schemas['EscrowFlowResponseDto']['data'];
 export type EscrowFlowPoint = EscrowFlow['points'][number];
 
-export type EscrowRow = Omit<RawEscrowRow, 'deliveredAt' | 'escrowReleaseAt'> & {
+export type EscrowRow = Omit<
+  RawEscrowRow,
+  'deliveredAt' | 'escrowReleaseAt' | 'holdSource' | 'holdReason'
+> & {
   deliveredAt: string | null;
   escrowReleaseAt: string | null;
+  /** Q50: `FINANCE` when the desk froze it and may lift it; `OTHER` is a dispute. */
+  holdSource: 'FINANCE' | 'OTHER' | null;
+  holdReason: string | null;
 };
 
 export type EscrowStatus = EscrowRow['escrowStatus'];
@@ -41,13 +47,28 @@ export type PayoutStatus = EscrowRow['payoutStatus'];
 
 export type FinanceRefundRow = Omit<
   RawRefundRow,
-  'subOrderCode' | 'vendor' | 'notes' | 'processedAt'
+  | 'subOrderCode'
+  | 'vendor'
+  | 'notes'
+  | 'processedAt'
+  | 'prorataBasisMinor'
+  | 'vendorBorneMinor'
+  | 'platformBorneMinor'
+  | 'commissionRateBps'
+  | 'subOrderPayableMinor'
 > & {
   subOrderCode: string | null;
   vendor: VendorRef | null;
   notes: string | null;
   processedAt: string | null;
+  prorataBasisMinor: number | null;
+  vendorBorneMinor: number | null;
+  platformBorneMinor: number | null;
+  commissionRateBps: number | null;
+  subOrderPayableMinor: number | null;
 };
+
+export type RefundScope = FinanceRefundRow['refundScope'];
 
 export type RefundReason = FinanceRefundRow['reason'];
 export type RefundStatus = FinanceRefundRow['status'];

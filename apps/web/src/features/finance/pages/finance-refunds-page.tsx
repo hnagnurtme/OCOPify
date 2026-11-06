@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useFinanceRefunds } from '@/features/finance/api/use-finance';
+import { RefundAllocationDialog } from '@/features/finance/components/refund-allocation-dialog';
 import { buildRefundColumns } from '@/features/finance/components/refund-columns';
 import { RtoChargesCard } from '@/features/finance/components/rto-charges-card';
 import { tableStateOf, useFilterParams } from '@/features/finance/hooks/use-filter-params';
@@ -9,6 +11,7 @@ import {
   REFUND_STATUSES,
   toRefundReason,
   toRefundStatus,
+  type FinanceRefundRow,
   type RefundQuery,
 } from '@/features/finance/types';
 import {
@@ -29,10 +32,11 @@ const PAGE_SIZE = 20;
 /**
  * "Xử lý bồi hoàn" — `/finance/refunds`, Figma `287:11328` (DR-0045).
  *
- * The platform's refunds, newest first, filterable by reason and status;
- * read-only in step 1b. Below, the return-to-origin card holds its place
- * until Pha 3d gives it data. Filters live in the URL (rule 04 §C3), which is
- * how the overview's "Xử lý ngay" opens this page on pending refunds.
+ * The platform's refunds, newest first, filterable by reason and status, with
+ * the full/partial scope and the pro-rata split the desk records (step 4d).
+ * Below, the return-to-origin charges and their debt entries. Filters live in
+ * the URL (rule 04 §C3), which is how the overview's "Xử lý ngay" opens this
+ * page on pending refunds.
  */
 export function FinanceRefundsPage() {
   const { t, i18n } = useTranslation('finance');
@@ -53,13 +57,18 @@ export function FinanceRefundsPage() {
   const refunds = useFinanceRefunds(query);
   const rows = refunds.data?.items ?? [];
   const isFiltered = reason !== undefined || status !== undefined || search !== '';
+  const [allocating, setAllocating] = useState<FinanceRefundRow | null>(null);
 
   return (
     <PageShell width="full" header={<PageHeader subtitle={t('refunds.subtitle')} />}>
       <Stack gap="loose">
         <DataTable
           caption={t('refunds.caption')}
-          columns={buildRefundColumns({ t, language: i18n.language })}
+          columns={buildRefundColumns({
+            t,
+            language: i18n.language,
+            onAllocate: setAllocating,
+          })}
           rows={rows}
           rowKey={(row) => row.id}
           state={tableStateOf(refunds, rows.length, isFiltered)}
@@ -173,6 +182,15 @@ export function FinanceRefundsPage() {
 
         <RtoChargesCard />
       </Stack>
+
+      {allocating === null ? null : (
+        <RefundAllocationDialog
+          refund={allocating}
+          onClose={() => {
+            setAllocating(null);
+          }}
+        />
+      )}
     </PageShell>
   );
 }

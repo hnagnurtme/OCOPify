@@ -1,7 +1,10 @@
 {
   "title": "Kế toán Sàn",
   "common": {
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "close": "Đóng",
+    "cancel": "Hủy bỏ",
+    "noteTooShort": "Ghi chú cần ít nhất 5 ký tự"
   },
   "overview": {
     "subtitle": "Dòng tiền ký quỹ, giải ngân và doanh thu dịch vụ của toàn sàn",
@@ -103,7 +106,8 @@
       "amount": "Giá trị (VND)",
       "deliveredAt": "Thời gian Giao thành công (POD)",
       "hold": "Thời hạn Tạm giữ",
-      "status": "Trạng thái Dòng tiền"
+      "status": "Trạng thái Dòng tiền",
+      "actions": "Tác vụ"
     },
     "hold": {
       "frozen": "Đang đóng băng",
@@ -114,6 +118,12 @@
         "day_other": "còn {{count}} ngày",
         "hour_one": "còn {{count}} giờ",
         "hour_other": "còn {{count}} giờ"
+      },
+      "byFinance": "Kế toán phong tỏa: {{reason}}",
+      "byDispute": "Do tranh chấp hoặc hoàn tiền",
+      "actions": {
+        "freeze": "Phong tỏa",
+        "unfreeze": "Mở phong tỏa"
       }
     },
     "status": {
@@ -125,6 +135,22 @@
       "PROCESSING": "Đang chi trả",
       "PAID": "Đã chi trả",
       "ON_HOLD": "Tạm dừng chi trả"
+    },
+    "holdDialog": {
+      "reasonLabel": "Lý do",
+      "failed": "Không thực hiện được. Thử lại sau.",
+      "freeze": {
+        "title": "Phong tỏa ký quỹ {{code}}",
+        "description": "Tiền của đơn con sẽ không được giải ngân cho đến khi mở phong tỏa. Lý do được lưu vào nhật ký kiểm toán.",
+        "confirm": "Phong tỏa",
+        "done": "Đã phong tỏa ký quỹ {{code}}"
+      },
+      "unfreeze": {
+        "title": "Mở phong tỏa ký quỹ {{code}}",
+        "description": "Ký quỹ trở lại trạng thái tạm giữ và được giải ngân khi đủ điều kiện.",
+        "confirm": "Mở phong tỏa",
+        "done": "Đã mở phong tỏa ký quỹ {{code}}"
+      }
     }
   },
   "refunds": {
@@ -152,7 +178,9 @@
       "notes": "Nguyên nhân",
       "createdAt": "Ngày tạo",
       "amount": "Giá trị bồi hoàn (VND)",
-      "status": "Trạng thái"
+      "status": "Trạng thái",
+      "allocation": "Chi tiết phân bổ (Pro-rata)",
+      "actions": "Tác vụ"
     },
     "reason": {
       "USER_CANCEL": "Khách huỷ đơn",
@@ -173,8 +201,380 @@
     "rto": {
       "title": "Hạch toán Đơn Chuyển Hoàn",
       "subtitle": "Công tác thu hồi cước vận chuyển đối với các đơn hàng giao không thành công.",
-      "pendingTitle": "Chưa có dữ liệu chuyển hoàn để hạch toán",
-      "pendingDescription": "Phí chiều đi, phí chuyển hoàn và ghi nhận công nợ sẽ có khi sổ chuyển hoàn được mở ở đợt sau."
+      "caption": "Kiện chuyển hoàn và công nợ chiều về",
+      "emptyTitle": "Chưa có kiện chuyển hoàn nào",
+      "emptyDescription": "Kiện giao không thành công đã hoàn về người bán sẽ hiện ở đây.",
+      "loadFailed": "Không tải được danh sách chuyển hoàn",
+      "columns": {
+        "tracking": "Mã vận đơn",
+        "vendor": "Đối tác",
+        "outbound": "Phí chiều đi (VND)",
+        "charge": "Phí chuyển hoàn (VND)",
+        "assessment": "Thẩm định",
+        "debt": "Công nợ"
+      },
+      "assessment": {
+        "NONE": "Chưa thẩm định",
+        "PENDING": "Đang thẩm định",
+        "CUSTOMER_FAULT": "Lỗi khách hàng",
+        "CARRIER_FAULT": "Lỗi bưu tá",
+        "CLOSED": "Đã đóng"
+      },
+      "record": "Ghi nhận công nợ",
+      "recorded": "Đã ghi nợ",
+      "notLiable": "Không ghi nợ HTX",
+      "confirmTitle": "Ghi nhận công nợ chuyển hoàn",
+      "confirmMessage": "Ghi nợ {{amount}} đ cước chuyển hoàn kiện {{code}} vào sổ công nợ của {{vendor}}?",
+      "done": "Đã ghi nhận công nợ chuyển hoàn",
+      "failed": "Không ghi nhận được công nợ."
+    },
+    "scope": {
+      "FULL": "Bồi hoàn toàn phần",
+      "PARTIAL": "Bồi hoàn bán phần"
+    },
+    "allocation": {
+      "open": "Phân bổ",
+      "edit": "Sửa phân bổ",
+      "none": "Chưa phân bổ",
+      "vendor": "HTX chịu {{amount}}",
+      "platform": "Sàn chịu {{amount}}",
+      "title": "Xác nhận Bồi hoàn",
+      "total": "Tổng giá trị hoàn trả thực tế:",
+      "basis": "Giá trị đơn con (gốc pro-rata)",
+      "rate": "Tỷ lệ phí dịch vụ của đơn",
+      "rateValue": "{{rate}}%",
+      "vendorShare": "Phần HTX chịu",
+      "platformShare": "Phần Sàn chịu",
+      "notice": "Lưu ý: bước này chỉ ghi phân loại và phân bổ. Tiền hoàn cho khách do Cán bộ Phân xử duyệt.",
+      "invalid": "Số tiền hoàn không khớp loại bồi hoàn: bán phần phải nhỏ hơn giá trị đơn con.",
+      "confirm": "Xác nhận phân bổ",
+      "done": "Đã phân bổ hoàn tiền {{code}}",
+      "failed": "Không phân bổ được hoàn tiền này."
+    }
+  },
+  "payouts": {
+    "subtitle": "Lập kỳ, khoá số liệu và duyệt chi doanh thu cho đối tác.",
+    "caption": "Danh sách kỳ chi trả",
+    "loadFailed": "Không tải được danh sách kỳ chi trả",
+    "exportFailed": "Không xuất được tệp Excel.",
+    "tabs": {
+      "label": "Đối soát & Chi trả",
+      "batches": "Kỳ chi trả",
+      "shipping": "Chênh lệch vận chuyển"
+    },
+    "empty": {
+      "title": "Chưa có kỳ chi trả nào",
+      "description": "Lập kỳ để gom các đơn con đã giao và qua thời gian tạm giữ."
+    },
+    "filter": {
+      "label": "Lọc theo trạng thái kỳ",
+      "all": "Mọi trạng thái"
+    },
+    "columns": {
+      "code": "Mã kỳ",
+      "period": "Kỳ đối soát",
+      "partners": "Đối tác",
+      "total": "Tổng thực nhận (VND)",
+      "paidPart": "đã chi {{amount}}",
+      "status": "Trạng thái"
+    },
+    "status": {
+      "DRAFT": "Bản nháp",
+      "PENDING_APPROVAL": "Chờ duyệt chi",
+      "APPROVED": "Đang chi",
+      "PAID": "Đã chi xong",
+      "CANCELLED": "Đã huỷ"
+    },
+    "create": {
+      "open": "Lập kỳ chi trả",
+      "title": "Lập kỳ chi trả",
+      "description": "Hệ thống gom mọi đơn con giao trong khoảng ngày này, đã qua 72 giờ tạm giữ, không bị phong tỏa và chưa nằm trong kỳ nào.",
+      "start": "Từ ngày giao",
+      "end": "Đến ngày giao",
+      "endBeforeStart": "Ngày kết thúc phải sau ngày bắt đầu",
+      "note": "Ghi chú",
+      "submit": "Lập kỳ",
+      "failed": "Không lập được kỳ chi trả."
+    },
+    "detail": {
+      "back": "Danh sách kỳ chi trả",
+      "loadFailed": "Không tải được kỳ chi trả",
+      "period": "Kỳ {{period}}",
+      "lockedAt": "khoá số liệu lúc {{when}}",
+      "export": "Xuất Excel",
+      "cancel": "Huỷ kỳ",
+      "lock": "Khoá số liệu",
+      "approveAll": "Duyệt chi hàng loạt",
+      "approveSelected": "Duyệt chi {{count}} dòng đã chọn",
+      "total": "Tổng thực nhận",
+      "paid": "Đã giải ngân",
+      "partners": "Số đối tác",
+      "open": "Dòng chờ duyệt",
+      "draftHint": "Kỳ đang ở bản nháp. Khoá số liệu để bắt đầu duyệt chi.",
+      "cancelledNote": "Kỳ đã huỷ: {{note}}",
+      "lockFailed": "Không khoá được số liệu."
+    },
+    "items": {
+      "caption": "Các dòng chi trả theo đối tác",
+      "noAccount": "Chưa có tài khoản thụ hưởng",
+      "selectRow": "Chọn {{vendor}}",
+      "approve": "Duyệt chi",
+      "hold": "Tạm giữ",
+      "statement": "Sao kê",
+      "columns": {
+        "select": "Chọn",
+        "vendor": "Đối tác / Tài khoản",
+        "orders": "Số đơn",
+        "gross": "Doanh thu (VND)",
+        "commission": "Phí dịch vụ (VND)",
+        "deduction": "Khấu trừ (VND)",
+        "net": "Thực nhận (VND)",
+        "status": "Trạng thái",
+        "actions": "Tác vụ"
+      },
+      "status": {
+        "PENDING": "Chờ duyệt",
+        "APPROVED": "Đã duyệt",
+        "PAID": "Đã chi",
+        "FAILED": "Chi lỗi",
+        "ON_HOLD": "Tạm giữ"
+      }
+    },
+    "approval": {
+      "title": "Xác nhận Giải ngân",
+      "bulkTitle": "Xác nhận Giải ngân Hàng loạt",
+      "description": "Bạn đang thực hiện lệnh phê duyệt giải ngân cho kỳ thanh toán {{period}}.",
+      "partners": "Tổng số đối tác đủ ĐK:",
+      "partnerCount_one": "{{formatted}} Đối tác",
+      "partnerCount_other": "{{formatted}} Đối tác",
+      "total": "Tổng giá trị giải ngân:",
+      "beneficiary": "Tài khoản thụ hưởng:",
+      "account": "{{bank}} (TK: {{account}})",
+      "notice": "Mỗi dòng được cấp một mã lệnh chi và ghi sổ ngay khi duyệt. Email Ủy nhiệm chi (PDF) chưa được gửi tự động.",
+      "missingAccount_one": "{{count}} đối tác chưa có tài khoản thụ hưởng. Bỏ dòng đó hoặc cập nhật hồ sơ trước khi duyệt.",
+      "missingAccount_other": "{{count}} đối tác chưa có tài khoản thụ hưởng. Bỏ các dòng đó hoặc cập nhật hồ sơ trước khi duyệt.",
+      "cancel": "Hủy bỏ",
+      "confirm": "Xác nhận & Chuyển tiền",
+      "done_one": "Đã giải ngân {{amount}} cho {{count}} đối tác",
+      "done_other": "Đã giải ngân {{amount}} cho {{count}} đối tác",
+      "failed": "Không duyệt chi được."
+    },
+    "holdDialog": {
+      "title": "Tạm giữ khoản chi của {{vendor}}",
+      "description": "Dòng này không được chi trong lần duyệt hàng loạt cho đến khi được duyệt riêng.",
+      "label": "Lý do tạm giữ",
+      "done": "Đã tạm giữ dòng chi trả",
+      "failed": "Không tạm giữ được dòng này."
+    },
+    "lockDialog": {
+      "title": "Khoá số liệu kỳ chi trả",
+      "message": "Khoá {{count}} dòng với tổng {{amount}}? Sau khi khoá, số liệu kỳ không đổi được nữa."
+    },
+    "cancelDialog": {
+      "title": "Huỷ kỳ {{code}}",
+      "description": "Các đơn con trong kỳ được trả về để lập kỳ khác.",
+      "label": "Lý do huỷ",
+      "done": "Đã huỷ kỳ chi trả",
+      "failed": "Không huỷ được kỳ."
+    },
+    "statement": {
+      "title": "Sao kê: {{vendor}}",
+      "caption": "Sao kê theo đơn con",
+      "loadFailed": "Không tải được sao kê",
+      "export": "Xuất Excel sao kê",
+      "rate": "Phí {{rate}}%",
+      "columns": {
+        "code": "Mã đơn con",
+        "deliveredAt": "Ngày giao",
+        "value": "Giá trị hàng (VND)",
+        "commission": "Phí dịch vụ (VND)",
+        "net": "Thực nhận (VND)"
+      }
+    }
+  },
+  "shipping": {
+    "caption": "Chênh lệch khối lượng và cước vận chuyển",
+    "loadFailed": "Không tải được danh sách chênh lệch",
+    "empty": {
+      "title": "Chưa có chênh lệch vận chuyển nào",
+      "description": "Ghi nhận khi đơn vị vận chuyển tính cước theo khối lượng hoặc kích thước khác khai báo."
+    },
+    "search": {
+      "label": "Tìm chênh lệch vận chuyển",
+      "placeholder": "Mã vận đơn, mã đơn, đối tác..."
+    },
+    "filter": {
+      "label": "Lọc theo trạng thái",
+      "all": "Mọi trạng thái"
+    },
+    "columns": {
+      "tracking": "Mã vận đơn",
+      "vendor": "Đối tác",
+      "declared": "Khai báo",
+      "actual": "Thực tế ĐVVC",
+      "difference": "Chênh lệch (VND)",
+      "status": "Trạng thái",
+      "actions": "Tác vụ"
+    },
+    "status": {
+      "PENDING": "Chờ xử lý",
+      "DEDUCTED": "Đã khấu trừ",
+      "DISPUTED": "Đang khiếu nại",
+      "WAIVED": "Miễn trừ"
+    },
+    "actions": {
+      "deduct": "Khấu trừ",
+      "dispute": "Khiếu nại",
+      "waive": "Miễn trừ",
+      "deductTitle": "Khấu trừ chênh lệch cước",
+      "deductMessage": "Ghi nợ {{amount}} đ chênh lệch cước vào sổ công nợ của {{vendor}}?",
+      "disputeTitle": "Khiếu nại chênh lệch kiện {{code}}",
+      "waiveTitle": "Miễn trừ chênh lệch kiện {{code}}",
+      "noteLabel": "Ghi chú",
+      "deductDone": "Đã khấu trừ chênh lệch vào công nợ đối tác",
+      "disputeDone": "Đã mở khiếu nại với đơn vị vận chuyển",
+      "waiveDone": "Đã miễn trừ chênh lệch",
+      "failed": "Không xử lý được chênh lệch này."
+    },
+    "create": {
+      "open": "Ghi nhận chênh lệch",
+      "title": "Ghi nhận chênh lệch vận chuyển",
+      "shipment": "Mã kiện (shipment ID)",
+      "shipmentHint": "Khối lượng và cước khai báo được đọc từ kiện.",
+      "weight": "Khối lượng thực tế",
+      "fee": "Cước thực tế",
+      "submit": "Ghi nhận",
+      "done": "Đã ghi nhận chênh lệch",
+      "failed": "Không ghi nhận được chênh lệch."
+    }
+  },
+  "tax": {
+    "subtitle": "Bảng kê doanh thu và thuế khấu trừ theo quý, kiểm tra dữ liệu thuế của đối tác.",
+    "quarterLabel": "Quý kê khai",
+    "quarterOption": "Quý {{quarter}}",
+    "caption": "Bảng kê thuế theo đối tác",
+    "loadFailed": "Không tải được bảng kê thuế",
+    "empty": {
+      "title": "Chưa có đối tác nào trong quý",
+      "description": "Gian hàng đang hoạt động hoặc có doanh thu trong quý sẽ hiện ở đây."
+    },
+    "search": {
+      "label": "Tìm đối tác",
+      "placeholder": "Tên đối tác, mã số thuế..."
+    },
+    "tabs": {
+      "label": "Kê khai thuế",
+      "report": "Bảng kê",
+      "issues": "Kiểm tra dữ liệu"
+    },
+    "summary": {
+      "vendors": "Số đối tác",
+      "revenue": "Tổng doanh thu",
+      "withheld": "Thuế khấu trừ",
+      "withheldHint": "GTGT {{vat}} · TNCN {{pit}}",
+      "withErrors": "Đối tác còn lỗi dữ liệu",
+      "loadFailed": "Không tải được số liệu tổng hợp của quý."
+    },
+    "columns": {
+      "vendor": "Đối tác",
+      "taxId": "Mã số thuế",
+      "entityType": "Loại hình",
+      "address": "Địa chỉ",
+      "revenue": "Doanh thu (VND)",
+      "orders_one": "{{count}} đơn",
+      "orders_other": "{{count}} đơn",
+      "vat": "Thuế GTGT (VND)",
+      "pit": "Thuế TNCN (VND)",
+      "data": "Dữ liệu",
+      "actions": "Tác vụ",
+      "detail": "Chi tiết"
+    },
+    "data": {
+      "ok": "Hợp lệ",
+      "issues_one": "{{count}} vấn đề",
+      "issues_other": "{{count}} vấn đề"
+    },
+    "entityType": {
+      "COOPERATIVE": "Hợp tác xã",
+      "SME": "Doanh nghiệp",
+      "COOPERATIVE_GROUP": "Tổ hợp tác",
+      "HOUSEHOLD_BUSINESS": "Hộ kinh doanh"
+    },
+    "field": {
+      "TAX_ID": "Mã số thuế",
+      "CCCD": "CCCD",
+      "BANK_ACCOUNT": "Tài khoản ngân hàng",
+      "ADDRESS": "Địa chỉ"
+    },
+    "severity": {
+      "ERROR": "Lỗi",
+      "WARNING": "Cảnh báo"
+    },
+    "issueStatus": {
+      "OPEN": "Chưa xử lý",
+      "RESOLVED": "Đã xử lý",
+      "IGNORED": "Bỏ qua"
+    },
+    "issues": {
+      "caption": "Vấn đề dữ liệu thuế",
+      "loadFailed": "Không tải được danh sách vấn đề",
+      "empty": {
+        "title": "Không có vấn đề dữ liệu nào",
+        "description": "Chạy kiểm tra lại để rà soát MST, CCCD, tài khoản và địa chỉ của đối tác."
+      },
+      "statusLabel": "Lọc theo trạng thái xử lý",
+      "fieldLabel": "Lọc theo trường dữ liệu",
+      "allFields": "Mọi trường",
+      "run": "Kiểm tra lại",
+      "runDone": "Đã kiểm tra {{checked}} đối tác: {{found}} vấn đề mới, {{resolved}} vấn đề đã tự đóng",
+      "runFailed": "Không chạy được kiểm tra dữ liệu.",
+      "resolve": "Xử lý",
+      "columns": {
+        "vendor": "Đối tác",
+        "detail": "Vấn đề",
+        "severity": "Mức độ",
+        "detectedAt": "Phát hiện lúc"
+      }
+    },
+    "resolve": {
+      "title": "Xử lý vấn đề dữ liệu của {{vendor}}",
+      "noteLabel": "Ghi chú hiệu chỉnh",
+      "noteHint": "Bắt buộc khi bỏ qua; được lưu vào nhật ký hiệu chỉnh.",
+      "ignore": "Bỏ qua",
+      "resolved": "Đã xử lý",
+      "done": {
+        "RESOLVED": "Đã đánh dấu đã xử lý",
+        "IGNORED": "Đã bỏ qua vấn đề"
+      },
+      "failed": "Không cập nhật được vấn đề."
+    },
+    "vendor": {
+      "title": "Hồ sơ thuế đối tác",
+      "loadFailed": "Không tải được hồ sơ thuế",
+      "missing": "Chưa có",
+      "representative": "Người đại diện",
+      "cccd": "CCCD người đại diện",
+      "bank": "Tài khoản nhận tiền",
+      "issues": "Vấn đề dữ liệu trong quý",
+      "noIssues": "Không có vấn đề nào.",
+      "log": "Nhật ký hiệu chỉnh",
+      "noLog": "Chưa có hiệu chỉnh nào.",
+      "system": "hệ thống",
+      "logResolved": "đã xử lý một vấn đề dữ liệu"
+    },
+    "export": {
+      "open": "Xuất báo cáo thuế",
+      "title": "Xuất báo cáo thuế quý {{quarter}}",
+      "formatLabel": "Định dạng tệp",
+      "excel": "Excel (.xlsx)",
+      "xml": "XML (HTKK)",
+      "xmlPending": "Định dạng XML sẽ mở khi có mẫu kê khai chính thức.",
+      "errorsWarning_one": "{{count}} đối tác còn lỗi dữ liệu thuế. Tệp vẫn xuất, kèm số lỗi của từng đối tác.",
+      "errorsWarning_other": "{{count}} đối tác còn lỗi dữ liệu thuế. Tệp vẫn xuất, kèm số lỗi của từng đối tác.",
+      "submit": "Xuất tệp",
+      "done_one": "Đã xuất báo cáo {{count}} đối tác",
+      "done_other": "Đã xuất báo cáo {{count}} đối tác",
+      "failed": "Không xuất được báo cáo thuế."
     }
   }
 }
