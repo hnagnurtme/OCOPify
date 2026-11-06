@@ -3456,6 +3456,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bàn Kiểm duyệt đọc trang Tổng quan */
+        get: operations["ComplianceSummaryController_getSummary_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendor/finance/summary": {
         parameters: {
             query?: never;
@@ -38049,6 +38066,59 @@ export interface operations {
                                 operationalStatus: string;
                                 isActive: boolean;
                             };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceSummaryController_getSummary_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bốn con số, hoạt động gần đây và hồ sơ quá hạn của bàn Kiểm duyệt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            pendingApplications: {
+                                total: number;
+                                submittedToday: number;
+                            };
+                            activeVendors: {
+                                total: number;
+                                newThisMonth: number;
+                            };
+                            ocopCertifications: {
+                                active: number;
+                                expiringWithin30Days: number;
+                            };
+                            recentActivity: {
+                                id: number;
+                                /** Format: uuid */
+                                applicationId: string;
+                                legalName: string;
+                                eventType: string;
+                                actorName: string | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            }[];
+                            urgentApplications: {
+                                /** Format: uuid */
+                                id: string;
+                                legalName: string;
+                                /** Format: date-time */
+                                reviewDueAt: string;
+                                overdueHours: number;
+                            }[];
                         };
                     };
                 };

@@ -81666,6 +81666,167 @@
         ]
       }
     },
+    "/api/v1/compliance/summary": {
+      "get": {
+        "operationId": "ComplianceSummaryController_getSummary_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Bốn con số, hoạt động gần đây và hồ sơ quá hạn của bàn Kiểm duyệt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "pendingApplications",
+                        "activeVendors",
+                        "ocopCertifications",
+                        "recentActivity",
+                        "urgentApplications"
+                      ],
+                      "properties": {
+                        "pendingApplications": {
+                          "type": "object",
+                          "required": [
+                            "total",
+                            "submittedToday"
+                          ],
+                          "properties": {
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "submittedToday": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "activeVendors": {
+                          "type": "object",
+                          "required": [
+                            "total",
+                            "newThisMonth"
+                          ],
+                          "properties": {
+                            "total": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "newThisMonth": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "ocopCertifications": {
+                          "type": "object",
+                          "required": [
+                            "active",
+                            "expiringWithin30Days"
+                          ],
+                          "properties": {
+                            "active": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "expiringWithin30Days": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "recentActivity": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "applicationId",
+                              "legalName",
+                              "eventType",
+                              "actorName",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "applicationId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "legalName": {
+                                "type": "string"
+                              },
+                              "eventType": {
+                                "type": "string"
+                              },
+                              "actorName": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        },
+                        "urgentApplications": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "legalName",
+                              "reviewDueAt",
+                              "overdueHours"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "legalName": {
+                                "type": "string"
+                              },
+                              "reviewDueAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "overdueHours": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bàn Kiểm duyệt đọc trang Tổng quan",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/vendor/finance/summary": {
       "get": {
         "description": "Bốn chỉ số của \"Doanh số & Đối soát\" cộng luật chi trả. Luật chi trả trả về dưới dạng dữ liệu (thời gian giữ, điều kiện đối soát COD, tạm dừng khi tranh chấp) chứ không phải mã kỳ: hệ thống chi trả theo từng đơn, không theo kỳ.",
