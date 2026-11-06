@@ -1,12 +1,21 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
-import { DISPUTE_DECISIONS } from '@/modules/disputes/disputes.constants.js';
+import {
+  DISPUTE_DECISIONS,
+  DISPUTE_STATUSES,
+  RTO_STATUSES,
+  RTO_VERDICTS,
+} from '@/modules/disputes/disputes.constants.js';
 
-/** Open dispute cases, newest first. `q` matches the sub-order code. */
+/**
+ * Dispute cases, oldest first. `q` matches the sub-order code; `status`
+ * defaults to the queue still waiting for a verdict (`PENDING`).
+ */
 export const QueryDisputeCasesSchema = z
   .object({
     q: z.string().trim().min(1).max(100).optional(),
+    status: z.enum(DISPUTE_STATUSES).default('PENDING'),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
@@ -28,3 +37,23 @@ export const DisputeDecisionSchema = z
     path: ['notes'],
   });
 export class DisputeDecisionDto extends createZodDto(DisputeDecisionSchema) {}
+
+/** Return shipments to assess. `q` matches the tracking code ("Mã vận đơn..."). */
+export const QueryRtoAssessmentsSchema = z
+  .object({
+    q: z.string().trim().min(1).max(100).optional(),
+    status: z.enum(RTO_STATUSES).default('PENDING'),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+export class QueryRtoAssessmentsDto extends createZodDto(QueryRtoAssessmentsSchema) {}
+
+/** "Lỗi do Khách hàng" or "Fake RTO (Lỗi Bưu tá)" (Figma `399:20051`). */
+export const RtoAssessmentDecisionSchema = z
+  .object({
+    verdict: z.enum(RTO_VERDICTS),
+    note: z.string().trim().min(1).max(1000).optional(),
+  })
+  .strict();
+export class RtoAssessmentDecisionDto extends createZodDto(RtoAssessmentDecisionSchema) {}

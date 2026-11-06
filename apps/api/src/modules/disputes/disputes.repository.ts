@@ -1,62 +1,102 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, eq, ilike, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  notExists,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
   auditLogs,
+  carrierCallLogs,
+  disputeEvidence,
+  disputes,
   orders,
   refunds,
+  rtoAssessments,
   shipments,
   subOrders,
   supportTicketMessages,
   supportTickets,
   users,
   vendors,
+  type CarrierCallOutcome,
+  type CarrierCallSource,
+  type DisputeDecisionActor,
+  type DisputeEvidenceKind,
+  type DisputeReasonCode,
+  type DisputeStatus,
   type RefundDestinationType,
   type RefundStatus,
+  type RtoAssessmentStatus,
+  type Shipment,
   type SupportTicketMediaItem,
 } from '@/core/database/schema/index.js';
+import { fastRefundInWindow } from '@/modules/payments/index.js';
 
 import {
   DISPUTE_REASONS,
-  OPEN_DISPUTE_STATUSES,
+  RETRIEVAL_OVERDUE_MS,
   RTO_SHIPPING_STATUSES,
   SMALL_CLAIM_THRESHOLD_MINOR,
-  type DisputeReason,
 } from './disputes.constants.js';
 
 /**
- * Every read of the dispute desk, plus its one audit write. It runs inside
- * `txManager.runAsAdmin`, so the `admin` RLS branch is what lets it see across
- * shops (DR-0043 §4). Refund state is never written here: decisions go through
- * `RefundService.resolveDispute` (DR-0046 §3).
+ * Every read and write of the dispute desk on `disputes`, `dispute_evidence`,
+ * `rto_assessments` and `carrier_call_logs` (DR-0047). It runs inside
+ * `txManager.runAsAdmin`: those tables are written only in `admin` mode, and
+ * the `admin` RLS branch is what lets the desk see across shops (DR-0043 §4).
+ * Refund and ledger rows are never written here: money moves through
+ * `RefundService` and `FinancialLedgerService` (DR-0046 §6).
  */
 
 export interface DisputeCaseRow {
   id: string;
-  refundCode: string;
-  reason: DisputeReason;
-  status: RefundStatus;
-  amountMinor: number;
-  isReturnRequired: boolean;
-  refundDestinationType: RefundDestinationType;
-  notes: string | null;
+  disputeCode: string;
+  status: DisputeStatus;
+  reasonCode: DisputeReasonCode;
+  claimedAmountMinor: number;
+  approvedAmountMinor: number | null;
+  isFastTrack: boolean;
+  isNearExpiryException: boolean;
+  autoResolveAt: Date | null;
+  description: string | null;
   createdAt: Date;
-  processedAt: Date | null;
-  orderId: string;
+  decidedAt: Date | null;
+  decidedByActor: DisputeDecisionActor | null;
+  decisionNote: string | null;
+  refundId: string | null;
+  refundCode: string | null;
+  refundStatus: RefundStatus | null;
+  refundDestinationType: RefundDestinationType | null;
+  refundIsReturnRequired: boolean | null;
+  subOrderId: string;
+  subOrderCode: string;
+  subOrderStatus: string;
+  escrowStatus: string;
   orderCode: string;
-  subOrderId: string | null;
-  subOrderCode: string | null;
-  subOrderStatus: string | null;
-  escrowStatus: string | null;
   customerId: string;
   customerName: string;
-  vendorId: string | null;
-  vendorName: string | null;
+  vendorId: string;
+  vendorName: string;
+  returnShipmentId: string | null;
+  returnTrackingCode: string | null;
+  returnShippingStatus: string | null;
 }
 
-export interface DisputeCaseQuery {
+export interface PageQuery<TStatus extends string> {
   q?: string | undefined;
+  status: TStatus;
   page: number;
   limit: number;
 }
@@ -65,10 +105,19 @@ export interface DisputeSummaryRow {
   openCases: number;
   openCasesAtDayStart: number;
   smallClaimsOpen: number;
+  autoResolvePending: number;
+  nextAutoResolveAt: Date | null;
+  overdueRetrievals: number;
   frozenAmountMinor: number;
   frozenSubOrderCount: number;
   pendingRto: number;
   pendingRtoAtDayStart: number;
+}
+
+export interface DisputeEvidenceRow {
+  disputeId: string;
+  kind: DisputeEvidenceKind;
+  externalUrl: string | null;
 }
 
 export interface TicketEvidenceRow {
@@ -77,13 +126,87 @@ export interface TicketEvidenceRow {
   media: SupportTicketMediaItem[];
 }
 
-export interface DecisionAuditInput {
-  actorId: string;
+export interface TicketMessageRow {
+  customerUserId: string;
+  orderRef: string;
+  body: string;
+  createdAt: Date;
+}
+
+export interface AuditInput {
+  actorId: string | null;
   vendorId: string | null;
-  refundId: string;
+  action: string;
+  resourceType: string;
+  resourceId: string;
   beforeState: Record<string, unknown>;
   afterState: Record<string, unknown>;
-  action: string;
+}
+
+export interface DecisionUpdate {
+  status: DisputeStatus;
+  approvedAmountMinor: number | null;
+  decidedAt: Date;
+  decidedByActor: DisputeDecisionActor;
+  decidedByUserId: string | null;
+  decisionNote: string | null;
+  returnShipmentId: string | null;
+}
+
+export interface RtoAssessmentRow {
+  id: string;
+  status: RtoAssessmentStatus;
+  deliveryAttempts: number;
+  outboundFeeMinor: number;
+  returnFeeMinor: number;
+  customerChargeMinor: number | null;
+  carrierCompensationMinor: number | null;
+  note: string | null;
+  assessedAt: Date | null;
+  createdAt: Date;
+  shipmentId: string;
+  trackingCode: string;
+  carrierCode: string;
+  shippingStatus: string;
+  shipmentAttempts: { attemptNo: number; occurredAt: string; reason: string }[] | null;
+  subOrderId: string;
+  subOrderCode: string;
+  subOrderEscrowStatus: string;
+  orderId: string;
+  orderCode: string;
+  paymentMethod: string;
+  vendorId: string;
+  vendorName: string;
+  customerId: string;
+  customerName: string;
+}
+
+export interface CarrierCallRow {
+  id: string;
+  rtoAssessmentId: string | null;
+  calledAt: Date;
+  outcome: CarrierCallOutcome;
+  durationSeconds: number;
+  note: string | null;
+  source: CarrierCallSource;
+}
+
+export interface NewCarrierCall {
+  shipmentId: string;
+  rtoAssessmentId: string;
+  carrierCode: string;
+  calledAt: Date;
+  outcome: CarrierCallOutcome;
+  note: string | null;
+}
+
+export interface RtoAssessmentUpdate {
+  status: RtoAssessmentStatus;
+  customerChargeMinor: number | null;
+  carrierCompensationMinor: number | null;
+  note: string | null;
+  assessedAt: Date;
+  assessedByUserId: string;
 }
 
 /** `ILIKE` metacharacters in user input are literals, not wildcards. */
@@ -98,79 +221,171 @@ function toMinor(value: string | number | null | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-const IS_DISPUTE = inArray(refunds.reason, [...DISPUTE_REASONS]);
-const IS_OPEN = inArray(refunds.status, [...OPEN_DISPUTE_STATUSES]);
+function toDate(value: string | Date | null | undefined): Date | null {
+  if (value === null || value === undefined) return null;
+  const parsed = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+const returnShipments = alias(shipments, 'return_shipment');
 
 const CASE_COLUMNS = {
-  id: refunds.id,
+  id: disputes.id,
+  disputeCode: disputes.disputeCode,
+  status: disputes.status,
+  reasonCode: disputes.reasonCode,
+  claimedAmountMinor: disputes.claimedAmountMinor,
+  approvedAmountMinor: disputes.approvedAmountMinor,
+  isFastTrack: disputes.isFastTrack,
+  isNearExpiryException: disputes.isNearExpiryException,
+  autoResolveAt: disputes.autoResolveAt,
+  description: disputes.description,
+  createdAt: disputes.createdAt,
+  decidedAt: disputes.decidedAt,
+  decidedByActor: disputes.decidedByActor,
+  decisionNote: disputes.decisionNote,
+  refundId: refunds.id,
   refundCode: refunds.refundCode,
-  reason: sql<DisputeReason>`${refunds.reason}`,
-  status: refunds.status,
-  amountMinor: refunds.amountMinor,
-  isReturnRequired: refunds.isReturnRequired,
+  refundStatus: refunds.status,
   refundDestinationType: refunds.refundDestinationType,
-  notes: refunds.notes,
-  createdAt: refunds.createdAt,
-  processedAt: refunds.processedAt,
-  orderId: orders.id,
-  orderCode: orders.orderCode,
+  refundIsReturnRequired: refunds.isReturnRequired,
   subOrderId: subOrders.id,
   subOrderCode: subOrders.subOrderCode,
   subOrderStatus: subOrders.status,
   escrowStatus: subOrders.escrowStatus,
+  orderCode: orders.orderCode,
   customerId: users.id,
   customerName: users.fullName,
   vendorId: vendors.id,
   vendorName: vendors.name,
+  returnShipmentId: returnShipments.id,
+  returnTrackingCode: returnShipments.trackingCode,
+  returnShippingStatus: returnShipments.shippingStatus,
 };
+
+const RTO_COLUMNS = {
+  id: rtoAssessments.id,
+  status: rtoAssessments.status,
+  deliveryAttempts: rtoAssessments.deliveryAttempts,
+  outboundFeeMinor: rtoAssessments.outboundFeeMinor,
+  returnFeeMinor: rtoAssessments.returnFeeMinor,
+  customerChargeMinor: rtoAssessments.customerChargeMinor,
+  carrierCompensationMinor: rtoAssessments.carrierCompensationMinor,
+  note: rtoAssessments.note,
+  assessedAt: rtoAssessments.assessedAt,
+  createdAt: rtoAssessments.createdAt,
+  shipmentId: shipments.id,
+  trackingCode: shipments.trackingCode,
+  carrierCode: shipments.carrierCode,
+  shippingStatus: shipments.shippingStatus,
+  shipmentAttempts: shipments.deliveryAttempts,
+  subOrderId: subOrders.id,
+  subOrderCode: subOrders.subOrderCode,
+  subOrderEscrowStatus: subOrders.escrowStatus,
+  orderId: orders.id,
+  orderCode: orders.orderCode,
+  paymentMethod: orders.selectedPaymentMethod,
+  vendorId: vendors.id,
+  vendorName: vendors.name,
+  customerId: users.id,
+  customerName: users.fullName,
+};
+
+/** The shipment is some dispute's return waybill, not a forward delivery. */
+function isReturnWaybill(shipmentId: typeof shipments.id): SQL {
+  return sql`EXISTS (SELECT 1 FROM ${disputes} WHERE ${disputes.returnShipmentId} = ${shipmentId})`;
+}
 
 @Injectable()
 export class DisputesRepository {
-  /** Open cases, oldest first: the case closest to its deadline is on top. */
-  async findOpenCasePage(
-    query: DisputeCaseQuery,
+  // ── Cases ────────────────────────────────────────────────────────────────
+
+  /** Cases of one status, oldest first: the case closest to its deadline is on top. */
+  async findCasePage(
+    query: PageQuery<DisputeStatus>,
     tx: Tx,
   ): Promise<{ rows: DisputeCaseRow[]; total: number }> {
-    const conditions: SQL[] = [IS_DISPUTE, IS_OPEN];
+    const conditions: SQL[] = [eq(disputes.status, query.status)];
     if (query.q !== undefined) {
       conditions.push(ilike(subOrders.subOrderCode, `%${escapeLike(query.q)}%`));
     }
     const where = and(...conditions);
 
-    const rows = await tx
-      .select(CASE_COLUMNS)
-      .from(refunds)
-      .innerJoin(orders, eq(orders.id, refunds.orderId))
-      .innerJoin(users, eq(users.id, refunds.buyerId))
-      .leftJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
-      .leftJoin(vendors, eq(vendors.id, refunds.vendorId))
+    const rows = await this.caseSelect(tx)
       .where(where)
-      .orderBy(asc(refunds.createdAt), asc(refunds.id))
+      .orderBy(asc(disputes.createdAt), asc(disputes.id))
       .limit(query.limit)
       .offset((query.page - 1) * query.limit);
 
     const totals = await tx
       .select({ total: count() })
-      .from(refunds)
-      .leftJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
+      .from(disputes)
+      .innerJoin(subOrders, eq(subOrders.id, disputes.subOrderId))
       .where(where);
 
     return { rows, total: totals[0]?.total ?? 0 };
   }
 
-  /** One case by refund id, whatever its status or reason; `null` when absent. */
+  /** One case by dispute id, whatever its status; `null` when absent. */
   async findCaseById(id: string, tx: Tx): Promise<DisputeCaseRow | null> {
-    const rows = await tx
-      .select(CASE_COLUMNS)
-      .from(refunds)
-      .innerJoin(orders, eq(orders.id, refunds.orderId))
-      .innerJoin(users, eq(users.id, refunds.buyerId))
-      .leftJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
-      .leftJoin(vendors, eq(vendors.id, refunds.vendorId))
-      .where(eq(refunds.id, id))
-      .limit(1);
-
+    const rows = await this.caseSelect(tx).where(eq(disputes.id, id)).limit(1);
     return rows[0] ?? null;
+  }
+
+  /**
+   * Row lock on one dispute before deciding it. `skipLocked` is for the job:
+   * a case an officer is deciding right now is left to the officer.
+   */
+  async lockDispute(id: string, tx: Tx, skipLocked = false): Promise<boolean> {
+    const rows = await tx
+      .select({ id: disputes.id })
+      .from(disputes)
+      .where(eq(disputes.id, id))
+      .for('update', skipLocked ? { skipLocked: true } : {});
+    return rows.length > 0;
+  }
+
+  /**
+   * Q52 fast refunds per customer in the rolling window, including the cases
+   * themselves; the caller takes out the case being shown. One query a page.
+   */
+  async countFastRefundsByBuyer(
+    buyerIds: string[],
+    now: Date,
+    tx: Tx,
+  ): Promise<{ counts: Map<string, number>; counted: Set<string> }> {
+    if (buyerIds.length === 0) return { counts: new Map(), counted: new Set() };
+    const rows = await tx
+      .select({ id: disputes.id, buyerId: disputes.buyerId })
+      .from(disputes)
+      .where(and(inArray(disputes.buyerId, buyerIds), fastRefundInWindow(now)));
+    const counts = new Map<string, number>();
+    for (const row of rows) counts.set(row.buyerId, (counts.get(row.buyerId) ?? 0) + 1);
+    return { counts, counted: new Set(rows.map((row) => row.id)) };
+  }
+
+  async updateDecision(id: string, update: DecisionUpdate, tx: Tx): Promise<void> {
+    await tx
+      .update(disputes)
+      .set({ ...update, updatedAt: update.decidedAt })
+      .where(eq(disputes.id, id));
+  }
+
+  /**
+   * Evidence filed with the complaint. Rows that point at an uploaded media
+   * asset carry no URL here: TODO(plan10-4f-media-evidence).
+   */
+  async findDisputeEvidence(disputeIds: string[], tx: Tx): Promise<DisputeEvidenceRow[]> {
+    if (disputeIds.length === 0) return [];
+    return tx
+      .select({
+        disputeId: disputeEvidence.disputeId,
+        kind: disputeEvidence.kind,
+        externalUrl: disputeEvidence.externalUrl,
+      })
+      .from(disputeEvidence)
+      .where(inArray(disputeEvidence.disputeId, disputeIds))
+      .orderBy(asc(disputeEvidence.createdAt));
   }
 
   /**
@@ -199,24 +414,180 @@ export class DisputesRepository {
       .orderBy(asc(supportTicketMessages.createdAt));
   }
 
-  /**
-   * The desk's headline numbers now and at `dayStart`. "At day start" is
-   * rebuilt without a state history (DR-0046 §2, TODO(plan10-3f)): a case was
-   * open then if it existed and had not yet been closed, a closure dated by
-   * `processed_at`, else `updated_at`.
-   */
-  async findSummary(dayStart: Date, tx: Tx): Promise<DisputeSummaryRow> {
-    const at = sql`${dayStart.toISOString()}::timestamptz`;
-    const closedAt = sql`COALESCE(${refunds.processedAt}, ${refunds.updatedAt})`;
+  /** Customer messages of tickets naming one of `orderRefs` ("Phản ánh từ Khách hàng"). */
+  async findTicketMessages(orderRefs: string[], tx: Tx): Promise<TicketMessageRow[]> {
+    if (orderRefs.length === 0) return [];
 
-    const refundRows = await tx
+    return tx
       .select({
-        open: sql<number>`(COUNT(*) FILTER (WHERE ${IS_OPEN}))::int`,
-        openAtDayStart: sql<number>`(COUNT(*) FILTER (WHERE ${refunds.createdAt} < ${at} AND (${IS_OPEN} OR ${closedAt} >= ${at})))::int`,
-        smallClaims: sql<number>`(COUNT(*) FILTER (WHERE ${IS_OPEN} AND ${refunds.amountMinor} <= ${SMALL_CLAIM_THRESHOLD_MINOR}))::int`,
+        customerUserId: supportTickets.customerUserId,
+        orderRef: sql<string>`${supportTickets.orderRef}`,
+        body: supportTicketMessages.body,
+        createdAt: supportTicketMessages.createdAt,
+      })
+      .from(supportTicketMessages)
+      .innerJoin(supportTickets, eq(supportTickets.id, supportTicketMessages.ticketId))
+      .where(
+        and(
+          inArray(supportTickets.orderRef, orderRefs),
+          isNull(supportTickets.deletedAt),
+          eq(supportTicketMessages.authorSide, 'CUSTOMER'),
+        ),
+      )
+      .orderBy(desc(supportTicketMessages.createdAt));
+  }
+
+  /**
+   * The first forward shipment of a sub-order: the address pair a return
+   * waybill swaps. A dispute's own return waybill never counts.
+   */
+  async findForwardShipment(subOrderId: string, tx: Tx): Promise<Shipment | null> {
+    const rows = await tx
+      .select()
+      .from(shipments)
+      .where(and(eq(shipments.subOrderId, subOrderId), sql`NOT ${isReturnWaybill(shipments.id)}`))
+      .orderBy(asc(shipments.createdAt))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /**
+   * "Vận đơn thu hồi": a new shipment from the customer back to the vendor,
+   * same carrier, no COD. TODO(plan10-4f-return-direction): `shipments` has no
+   * direction column, so the mock carrier treats it like a forward delivery.
+   */
+  async insertReturnShipment(forward: Shipment, trackingCode: string, tx: Tx): Promise<Shipment> {
+    const [created] = await tx
+      .insert(shipments)
+      .values({
+        subOrderId: forward.subOrderId,
+        orderId: forward.orderId,
+        vendorId: forward.vendorId,
+        carrierCode: forward.carrierCode,
+        trackingCode,
+        shippingStatus: 'READY_TO_PICK',
+        codAmountMinor: 0,
+        shippingFeeMinor: 0,
+        weightGrams: forward.weightGrams,
+        senderAddressSnapshot: forward.recipientAddressSnapshot,
+        recipientAddressSnapshot: forward.senderAddressSnapshot,
+        carrierNotes: 'Vận đơn thu hồi hàng theo phán quyết tranh chấp',
+      })
+      .returning();
+    if (!created) throw new Error('Không thể tạo vận đơn thu hồi.');
+    return created;
+  }
+
+  /** Fast-track cases due at `now`, oldest deadline first. */
+  async findDueAutoResolve(now: Date, limit: number, tx: Tx): Promise<string[]> {
+    const rows = await tx
+      .select({ id: disputes.id })
+      .from(disputes)
+      .where(
+        and(
+          eq(disputes.status, 'PENDING'),
+          eq(disputes.isFastTrack, true),
+          lte(disputes.autoResolveAt, now),
+        ),
+      )
+      .orderBy(asc(disputes.autoResolveAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * Open dispute refunds filed before step 4f have no `disputes` row. This
+   * opens one per refund, never fast-track: the 2-hour promise was never
+   * made to those customers. Idempotent through `uq_disputes_refund` and
+   * `uq_disputes_open_sub_order`.
+   */
+  async openMissingDisputes(limit: number, tx: Tx): Promise<number> {
+    const candidates = await tx
+      .select({
+        refundId: refunds.id,
+        notes: refunds.notes,
+        amountMinor: refunds.amountMinor,
+        createdAt: refunds.createdAt,
+        subOrderId: subOrders.id,
+        subOrderCode: subOrders.subOrderCode,
+        vendorId: subOrders.vendorId,
+        buyerId: subOrders.buyerId,
       })
       .from(refunds)
-      .where(IS_DISPUTE);
+      .innerJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
+      .where(
+        and(
+          inArray(refunds.reason, [...DISPUTE_REASONS]),
+          inArray(refunds.status, ['PENDING', 'PROCESSING']),
+          sql`${refunds.amountMinor} > 0`,
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(disputes)
+              .where(eq(disputes.refundId, refunds.id)),
+          ),
+        ),
+      )
+      .orderBy(asc(refunds.createdAt))
+      .limit(limit);
+
+    if (candidates.length === 0) return 0;
+
+    const inserted = await tx
+      .insert(disputes)
+      .values(
+        candidates.map((row) => ({
+          disputeCode: `DSP-${row.subOrderCode}-${row.refundId.slice(0, 8)}`,
+          subOrderId: row.subOrderId,
+          vendorId: row.vendorId,
+          buyerId: row.buyerId,
+          refundId: row.refundId,
+          reasonCode: 'QUALITY_ISSUE' as const,
+          description: row.notes,
+          claimedAmountMinor: row.amountMinor,
+          createdAt: row.createdAt,
+        })),
+      )
+      .onConflictDoNothing()
+      .returning({ id: disputes.id });
+    return inserted.length;
+  }
+
+  // ── Overview ─────────────────────────────────────────────────────────────
+
+  /**
+   * The desk's headline numbers now and at `dayStart`. With `decided_at` and
+   * `assessed_at` stored, "at day start" is exact: a row was open then if it
+   * existed and had not been decided yet.
+   */
+  async findSummary(dayStart: Date, now: Date, tx: Tx): Promise<DisputeSummaryRow> {
+    const at = sql`${dayStart.toISOString()}::timestamptz`;
+    const overdueBefore = sql`${new Date(now.getTime() - RETRIEVAL_OVERDUE_MS).toISOString()}::timestamptz`;
+    const isPending = sql`${disputes.status} = 'PENDING'`;
+
+    const disputeRows = await tx
+      .select({
+        open: sql<number>`(COUNT(*) FILTER (WHERE ${isPending}))::int`,
+        openAtDayStart: sql<number>`(COUNT(*) FILTER (WHERE ${disputes.createdAt} < ${at} AND (${isPending} OR ${disputes.decidedAt} >= ${at})))::int`,
+        smallClaims: sql<number>`(COUNT(*) FILTER (WHERE ${isPending} AND ${disputes.claimedAmountMinor} <= ${SMALL_CLAIM_THRESHOLD_MINOR}))::int`,
+        autoResolve: sql<number>`(COUNT(*) FILTER (WHERE ${isPending} AND ${disputes.isFastTrack}))::int`,
+        nextAutoResolveAt: sql<
+          string | null
+        >`MIN(${disputes.autoResolveAt}) FILTER (WHERE ${isPending} AND ${disputes.isFastTrack})`,
+      })
+      .from(disputes);
+
+    const retrievalRows = await tx
+      .select({ overdue: sql<number>`COUNT(*)::int` })
+      .from(disputes)
+      .innerJoin(shipments, eq(shipments.id, disputes.returnShipmentId))
+      .where(
+        and(
+          eq(disputes.status, 'RETRIEVING'),
+          eq(shipments.shippingStatus, 'READY_TO_PICK'),
+          sql`${disputes.decidedAt} < ${overdueBefore}`,
+        ),
+      );
 
     const escrowRows = await tx
       .select({
@@ -226,22 +597,25 @@ export class DisputesRepository {
       .from(subOrders)
       .where(eq(subOrders.escrowStatus, 'FROZEN'));
 
+    const isRtoPending = sql`${rtoAssessments.status} = 'PENDING'`;
     const rtoRows = await tx
       .select({
-        pending: sql<number>`COUNT(*)::int`,
-        pendingAtDayStart: sql<number>`(COUNT(*) FILTER (WHERE ${shipments.updatedAt} < ${at}))::int`,
+        pending: sql<number>`(COUNT(*) FILTER (WHERE ${isRtoPending}))::int`,
+        pendingAtDayStart: sql<number>`(COUNT(*) FILTER (WHERE ${rtoAssessments.createdAt} < ${at} AND (${isRtoPending} OR ${rtoAssessments.assessedAt} >= ${at})))::int`,
       })
-      .from(shipments)
-      .where(inArray(shipments.shippingStatus, [...RTO_SHIPPING_STATUSES]));
+      .from(rtoAssessments);
 
-    const refund = refundRows[0];
+    const dispute = disputeRows[0];
     const escrow = escrowRows[0];
     const rto = rtoRows[0];
 
     return {
-      openCases: refund?.open ?? 0,
-      openCasesAtDayStart: refund?.openAtDayStart ?? 0,
-      smallClaimsOpen: refund?.smallClaims ?? 0,
+      openCases: dispute?.open ?? 0,
+      openCasesAtDayStart: dispute?.openAtDayStart ?? 0,
+      smallClaimsOpen: dispute?.smallClaims ?? 0,
+      autoResolvePending: dispute?.autoResolve ?? 0,
+      nextAutoResolveAt: toDate(dispute?.nextAutoResolveAt),
+      overdueRetrievals: retrievalRows[0]?.overdue ?? 0,
       frozenAmountMinor: toMinor(escrow?.amount),
       frozenSubOrderCount: escrow?.subOrders ?? 0,
       pendingRto: rto?.pending ?? 0,
@@ -249,15 +623,157 @@ export class DisputesRepository {
     };
   }
 
-  async insertDecisionAudit(input: DecisionAuditInput, tx: Tx): Promise<void> {
-    await tx.insert(auditLogs).values({
-      actorId: input.actorId,
-      vendorId: input.vendorId,
-      action: input.action,
-      resourceType: 'Refund',
-      resourceId: input.refundId,
-      beforeState: input.beforeState,
-      afterState: input.afterState,
-    });
+  // ── RTO assessments ──────────────────────────────────────────────────────
+
+  /**
+   * Shipments back with the vendor (or on the way) that nobody assessed yet.
+   * A dispute's return waybill is not an RTO.
+   */
+  async findRtoCandidates(limit: number, tx: Tx): Promise<Shipment[]> {
+    return tx
+      .select()
+      .from(shipments)
+      .where(
+        and(
+          inArray(shipments.shippingStatus, [...RTO_SHIPPING_STATUSES]),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(rtoAssessments)
+              .where(eq(rtoAssessments.shipmentId, shipments.id)),
+          ),
+          sql`NOT ${isReturnWaybill(shipments.id)}`,
+        ),
+      )
+      .orderBy(asc(shipments.updatedAt))
+      .limit(limit);
+  }
+
+  /** `null` when another sweep opened it first (`uq_rto_assessments_shipment`). */
+  async insertRtoAssessment(
+    shipment: Shipment,
+    values: { deliveryAttempts: number; outboundFeeMinor: number; returnFeeMinor: number },
+    tx: Tx,
+  ): Promise<string | null> {
+    const rows = await tx
+      .insert(rtoAssessments)
+      .values({
+        shipmentId: shipment.id,
+        subOrderId: shipment.subOrderId,
+        vendorId: shipment.vendorId,
+        ...values,
+      })
+      .onConflictDoNothing()
+      .returning({ id: rtoAssessments.id });
+    return rows[0]?.id ?? null;
+  }
+
+  async insertCarrierCalls(calls: NewCarrierCall[], tx: Tx): Promise<void> {
+    if (calls.length === 0) return;
+    await tx.insert(carrierCallLogs).values(
+      calls.map((call) => ({
+        shipmentId: call.shipmentId,
+        rtoAssessmentId: call.rtoAssessmentId,
+        carrierCode: call.carrierCode,
+        source: 'MOCK_CARRIER' as const,
+        calledAt: call.calledAt,
+        outcome: call.outcome,
+        durationSeconds: 0,
+        note: call.note,
+      })),
+    );
+  }
+
+  async findRtoPage(
+    query: PageQuery<RtoAssessmentStatus>,
+    tx: Tx,
+  ): Promise<{ rows: RtoAssessmentRow[]; total: number }> {
+    const conditions: SQL[] = [eq(rtoAssessments.status, query.status)];
+    if (query.q !== undefined) {
+      conditions.push(ilike(shipments.trackingCode, `%${escapeLike(query.q)}%`));
+    }
+    const where = and(...conditions);
+
+    const rows = await this.rtoSelect(tx)
+      .where(where)
+      .orderBy(asc(rtoAssessments.createdAt), asc(rtoAssessments.id))
+      .limit(query.limit)
+      .offset((query.page - 1) * query.limit);
+
+    const totals = await tx
+      .select({ total: count() })
+      .from(rtoAssessments)
+      .innerJoin(shipments, eq(shipments.id, rtoAssessments.shipmentId))
+      .where(where);
+
+    return { rows, total: totals[0]?.total ?? 0 };
+  }
+
+  /** One assessment; `forUpdate` locks its row first, before a verdict. */
+  async findRtoById(id: string, tx: Tx, forUpdate = false): Promise<RtoAssessmentRow | null> {
+    if (forUpdate) {
+      await tx
+        .select({ id: rtoAssessments.id })
+        .from(rtoAssessments)
+        .where(eq(rtoAssessments.id, id))
+        .for('update');
+    }
+    const rows = await this.rtoSelect(tx).where(eq(rtoAssessments.id, id)).limit(1);
+    return rows[0] ?? null;
+  }
+
+  async findCarrierCalls(assessmentIds: string[], tx: Tx): Promise<CarrierCallRow[]> {
+    if (assessmentIds.length === 0) return [];
+    return tx
+      .select({
+        id: carrierCallLogs.id,
+        rtoAssessmentId: carrierCallLogs.rtoAssessmentId,
+        calledAt: carrierCallLogs.calledAt,
+        outcome: carrierCallLogs.outcome,
+        durationSeconds: carrierCallLogs.durationSeconds,
+        note: carrierCallLogs.note,
+        source: carrierCallLogs.source,
+      })
+      .from(carrierCallLogs)
+      .where(inArray(carrierCallLogs.rtoAssessmentId, assessmentIds))
+      .orderBy(desc(carrierCallLogs.calledAt));
+  }
+
+  async updateRtoAssessment(id: string, update: RtoAssessmentUpdate, tx: Tx): Promise<void> {
+    await tx
+      .update(rtoAssessments)
+      .set({ ...update, updatedAt: update.assessedAt })
+      .where(eq(rtoAssessments.id, id));
+  }
+
+  // ── Audit ────────────────────────────────────────────────────────────────
+
+  async insertAudit(input: AuditInput, tx: Tx): Promise<void> {
+    await tx.insert(auditLogs).values(input);
+  }
+
+  private caseSelect(tx: Tx) {
+    return tx
+      .select(CASE_COLUMNS)
+      .from(disputes)
+      .innerJoin(subOrders, eq(subOrders.id, disputes.subOrderId))
+      .innerJoin(orders, eq(orders.id, subOrders.orderId))
+      .innerJoin(users, eq(users.id, disputes.buyerId))
+      .innerJoin(vendors, eq(vendors.id, disputes.vendorId))
+      .leftJoin(refunds, eq(refunds.id, disputes.refundId))
+      .leftJoin(returnShipments, eq(returnShipments.id, disputes.returnShipmentId))
+      .$dynamic();
+  }
+
+  private rtoSelect(tx: Tx) {
+    return tx
+      .select(RTO_COLUMNS)
+      .from(rtoAssessments)
+      .innerJoin(shipments, eq(shipments.id, rtoAssessments.shipmentId))
+      .innerJoin(subOrders, eq(subOrders.id, rtoAssessments.subOrderId))
+      .innerJoin(orders, eq(orders.id, subOrders.orderId))
+      .innerJoin(vendors, eq(vendors.id, rtoAssessments.vendorId))
+      .innerJoin(users, eq(users.id, subOrders.buyerId))
+      .$dynamic();
   }
 }
