@@ -964,7 +964,15 @@ export class AiAssistantRepository {
       usedCredits: number;
       remainingCredits: number;
     };
-    packages: typeof VENDOR_AI_PACKAGES;
+    packages: {
+      planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300';
+      name: string;
+      description: string;
+      creditsAdded: number;
+      priceMinor: number;
+      currencyCode: 'VND';
+      highlight?: string;
+    }[];
     bankAccount: typeof OCOPIFY_VIETQR_BANK_ACCOUNT;
     recentPurchases: {
       id: string;

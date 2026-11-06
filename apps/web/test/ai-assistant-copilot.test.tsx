@@ -366,7 +366,7 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     expect(textarea).toBeDisabled();
   });
 
-  it('renders VendorAiPackageModal with plan cards and VietQR payment information', () => {
+  it('renders VendorAiPackageModal with plan cards and direct payment buttons', () => {
     const mockQuotaDetails: VendorAiQuotaDetails = {
       quota: {
         currentPlanCode: 'FREE_STARTER',
@@ -416,11 +416,9 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     );
 
     expect(screen.getByText('Nâng cấp gói AI Strategist')).toBeInTheDocument();
-    expect(screen.getByText('Gói Khởi Động')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 5, name: 'Gói Tiêu Chuẩn' })).toBeInTheDocument();
-    expect(screen.getByText('Gói Tăng Trưởng')).toBeInTheDocument();
-    expect(screen.getByText('090123456789')).toBeInTheDocument();
-    expect(screen.getByText('CONG TY CO PHAN OCOPIFY VIET NAM')).toBeInTheDocument();
-    expect(screen.getByText('OCOP AI AI_PACK_100')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Gói Khởi Động' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Gói Tiêu Chuẩn' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Gói Tăng Trưởng' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /thanh toán ngay/i })).toHaveLength(3);
   });
 });
