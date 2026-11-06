@@ -3,7 +3,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import type { LoginFormValues } from '@/features/auth/types';
-import { Input } from '@/shared/ui';
+import { IconButton, Input } from '@/shared/ui';
 
 import { PasswordHeader } from './password-header';
 
@@ -29,29 +29,24 @@ export function PasswordInput({
   return (
     <div className="space-y-1.5">
       <PasswordHeader onForgotPassword={onForgotPassword} />
-      <div className="relative">
-        <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <Lock className="size-4" />
-        </span>
-        <Input
-          id="auth-password"
-          {...register('password')}
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="current-password"
-          placeholder={t('form.passwordPlaceholder')}
-          error={errors.password?.message}
-          className="h-11 pl-10 pr-10"
-        />
-        <button
-          type="button"
-          aria-label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
-          onClick={togglePasswordVisibility}
-          className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3"
-          tabIndex={-1}
-        >
-          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
-      </div>
+      <Input
+        id="auth-password"
+        {...register('password')}
+        type={showPassword ? 'text' : 'password'}
+        size="lg"
+        autoComplete="current-password"
+        placeholder={t('form.passwordPlaceholder')}
+        error={errors.password?.message}
+        startIcon={<Lock className="size-4" />}
+        endAction={
+          <IconButton
+            label={showPassword ? t('form.hidePassword') : t('form.showPassword')}
+            onClick={togglePasswordVisibility}
+            tabIndex={-1}
+            icon={showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          />
+        }
+      />
     </div>
   );
 }
