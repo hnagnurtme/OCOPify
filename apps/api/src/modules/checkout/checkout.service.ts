@@ -21,6 +21,7 @@ import {
   FinancialLedgerService,
   PaymentGatewayRegistry,
   type PaymentNextAction,
+  settleCancelRefund,
 } from '@/modules/payments/index.js';
 
 import type {
@@ -1497,16 +1498,13 @@ export class CheckoutService {
       if (isPaidOnline) {
         const randSuffix = Math.floor(1000 + Math.random() * 9000);
         const refundCode = `RFD-${order.orderCode}-${String(randSuffix)}`;
-        await tx.insert(schema.refunds).values({
+        await settleCancelRefund(tx, this.ledgerService, {
+          order,
           refundCode,
-          orderId: order.id,
-          buyerId: userId,
           amountMinor: order.grandTotalMinor,
           reason: 'USER_CANCEL',
-          status: 'PENDING',
-          isReturnRequired: false,
-          refundDestinationType: 'ORIGINAL_PAYMENT',
           notes: `Hủy trực tiếp đơn hàng đã thanh toán online: ${cancelReason}`,
+          now,
         });
       }
 

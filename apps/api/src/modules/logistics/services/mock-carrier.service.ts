@@ -8,7 +8,7 @@ import {
   ReviewCancelRequestDto,
   UpdateShipmentStatusDto,
 } from '@/modules/logistics/dto/logistics.dto.js';
-import { FinancialLedgerService } from '@/modules/payments/index.js';
+import { FinancialLedgerService, settleCancelRefund } from '@/modules/payments/index.js';
 import {
   deriveOrderCodeFromSubOrderCode,
   insertOrderLifecycleNotification,
@@ -576,20 +576,16 @@ export class MockCarrierService {
       if (isPaidOnline) {
         const randSuffix = Math.floor(1000 + Math.random() * 9000);
         const refundCode = `RFD-${subOrder.subOrderCode}-${String(randSuffix)}`;
-        await tx.insert(schema.refunds).values({
+        await settleCancelRefund(tx, this.ledgerService, {
+          order,
+          subOrder,
           refundCode,
-          orderId: order.id,
-          subOrderId: subOrder.id,
-          buyerId: subOrder.buyerId,
-          vendorId: subOrder.vendorId,
           amountMinor: subOrder.payableMinor,
           reason: hasBuyerRequest ? 'USER_CANCEL' : 'VENDOR_REJECT',
-          status: 'PENDING',
-          isReturnRequired: false,
-          refundDestinationType: 'ORIGINAL_PAYMENT',
           notes: hasBuyerRequest
             ? 'Hoàn tiền cho kiện hàng được Người bán đồng ý hủy'
             : 'Hoàn tiền cho kiện hàng do Người bán chủ động hủy',
+          now,
         });
 
         await insertOrderLifecycleNotification(tx, {
