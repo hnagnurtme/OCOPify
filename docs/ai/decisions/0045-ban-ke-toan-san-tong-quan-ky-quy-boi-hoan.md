@@ -5,7 +5,7 @@ status: Đã chốt
 date: 2026-11-06
 lane: finance
 author: Lane finance / Opus 5.5
-scope: apps/api/src/modules/admin-finance/**, apps/web/src/features/finance/**, locale vi/en finance.json, apps/web/src/app/router.tsx (ba element /finance, /finance/escrow, /finance/refunds)
+scope: apps/api/src/modules/admin-finance/**, apps/web/src/features/finance/**, locale vi/en finance.json, apps/web/src/app/router.tsx (năm element /finance, /finance/escrow, /finance/refunds, /finance/payouts, /finance/tax)
 ---
 
 ## Bối cảnh
@@ -79,8 +79,71 @@ Lane `finance` làm bước 1b và 2a của `plan/10-platform-staff-roles.md` §
 | Card "Hạch toán Đơn Chuyển Hoàn" (bảng RTO, nút "Ghi nhận công nợ")                      | Card giữ tiêu đề và mô tả, thân là `EmptyState` "Cần dữ liệu chuyển hoàn"; `TODO(plan10-3d)`                                                      | Cần `GET finance/rto-charges` và cột Pha 3d                                                            |
 | Màu nền mục sidebar đang chọn `#EAF7F0`                                                  | Token nền mục đang chọn của sidebar dùng chung                                                                                                    | DR-0043 Lệch #4                                                                                        |
 
+## Bổ sung Pha 4 (2026-11-06): 4c, 4d, 4e và phong tỏa ký quỹ (Q50)
+
+Đọc thêm Figma `287:14345` (dialog duyệt chi hàng loạt) và `292:15709` (dialog bồi hoàn bán phần). Các frame còn lại của §2.2 đã đọc ở Pha 1. Không sửa `schema/**`, `drizzle/**`, `FinancialLedgerService` hay `src/integrations/**`.
+
+**5. Ghi của bàn kế toán.** Ba controller mới (`FinanceOperationsController`, `FinancePayoutsController`, `FinanceTaxController`), mỗi cái `@CheckPolicies(manage FinanceDesk)` ở mức class, test policy liệt kê đủ mọi handler. Mọi ghi chạy trong một `runAsAdmin` cùng một dòng `audit_logs` (`FINANCE_*`). Tiền chỉ đi qua `FinancialLedgerService` của `PaymentsModule`: `appendVendorEntry` cho công nợ, `recordSubOrderEscrowRelease` + `recordVendorPayout` cho chi trả, đúng như bộ giải ngân tự động.
+
+- _Phong tỏa (Q50)_: `POST finance/escrow/:subOrderId/freeze|unfreeze` với `reason` (5–500 ký tự). `HOLDING → FROZEN` và ngược lại; lý do nằm trong `audit_logs.after_state`. Không cần cột mới: nguồn đóng băng đọc từ audit gần nhất của bàn (`holdSource = FINANCE | OTHER` trên mỗi dòng `GET finance/escrow`). Bàn chỉ mở được phong tỏa của chính mình, và chỉ khi đơn con không còn refund `PENDING/PROCESSING` hay dispute mở. Nghiệm thu sớm: không làm (Q50).
+- _Phân bổ hoàn tiền (4d)_: `POST finance/refunds/:id/allocation { refundScope }`. Server tính: gốc pro-rata = `sub_orders.payable_minor`; sàn chịu `floor(amount × commission_rate_bps / 10000)`, gian hàng chịu phần còn lại. `PARTIAL` phải nhỏ hơn gốc. Không chuyển tiền: hoàn tiền vẫn là `resolve` của bàn phân xử (DR-0043). Khoá sửa khi refund `SUCCEEDED` và đã phân bổ.
+- _Công nợ chuyển hoàn (4d)_: `GET finance/rto-charges` (vận đơn `RETURNED` + `rto_assessments` nếu có), `POST finance/rto-charges/:shipmentId/debt` ghi `SHIPPING_DEBT_RETURN` DEBIT vào sổ phụ gian hàng, khoá chống trùng `SHIPPING_DEBT_RETURN:SHIPMENT:<id>`. Số tiền: `return_fee_minor` đã thẩm định, không có thì `shipping_fee_minor` chiều đi. Gian hàng không chịu khi thẩm định `CARRIER_FAULT`, hoặc `CUSTOMER_FAULT` có `customer_charge_minor > 0`.
+- _Chênh lệch vận chuyển (4d)_: `GET/POST finance/shipping-adjustments`, `POST …/:id/deduction|dispute|waiver`. Khai báo đọc từ `shipments`, client chỉ gửi số đo và phí thực tế. Khấu trừ chỉ khi chênh lệch dương, ghi `SHIPPING_DEBT_WEIGHT` DEBIT (khoá `SHIPPING_DEBT_WEIGHT:ADJUSTMENT:<id>`).
+
+**6. Kỳ chi trả (4c).** `finance/payout-batches`: list, tạo, chi tiết, `lock`, `approval`, `cancellation`, `export`, `items/:itemId/statement(/export)`.
+
+- Lập kỳ gom đơn con `DELIVERED` giao trong khoảng ngày (giờ Việt Nam, gồm hai đầu, tối đa 92 ngày), qua 72 giờ tạm giữ, `escrow_status = HOLDING`, `payout_status IN (HOLDING, ELIGIBLE)`, tiền đã về (trả trước có `paid_at`; COD đã thu và đối soát `SETTLED`), không còn refund mở, chưa nằm trong `payout_item_sub_orders`. Đây là bốn cổng của `EscrowSchedulerService` viết lại thành SQL. Đơn con được gom chuyển `payout_status = PROCESSING`, nên bộ giải ngân tự động (lọc `HOLDING`) không chi trùng. Huỷ kỳ trả về `HOLDING`.
+- Một dòng một gian hàng; `gross = net + commission`, `deduction = 0`. Tài khoản thụ hưởng chụp từ hồ sơ `ACCEPTED` mới nhất (Q47). API chỉ trả số tài khoản đã che `••••1234`; số đầy đủ chỉ có trong tệp Excel để nhập cổng ngân hàng.
+- Luồng: `DRAFT` → khoá số liệu → `PENDING_APPROVAL` → duyệt (đơn lẻ hoặc tối đa 100 dòng) → `APPROVED` khi có dòng đã chi, `PAID` khi không còn dòng `PENDING/ON_HOLD`. "Xác nhận & Chuyển tiền" của Figma là một bước: dòng được duyệt nhận mã lệnh chi `UNC-…` và chuyển `PAID` ngay, từng đơn con được giải phóng ký quỹ và ghi chi trả với mã đó làm tham chiếu ngân hàng. Tất cả hoặc không: một dòng thiếu tài khoản, hoặc có đơn con bị phong tỏa sau khi lập kỳ, làm cả yêu cầu bị từ chối (409). `HOLD` tạm giữ dòng kèm ghi chú.
+
+**7. Thuế (4e).** `GET finance/tax-reports(?quarter)`, `…/summary`, `…/vendors/:vendorId`, `GET finance/tax-validation-issues`, `POST finance/tax-validations`, `POST finance/tax-validation-issues/:id/resolution`, `POST finance/tax-exports`.
+
+- Doanh thu quý = `sub_order_value_minor` của đơn con `DELIVERED/COMPLETED` có `delivered_at` trong quý (giờ Việt Nam). Thuế khấu trừ chỉ cho hộ kinh doanh: 1% GTGT, 0,5% TNCN, làm tròn xuống (`TODO(plan10-finance-tax-rates)`).
+- Bộ kiểm tra theo định dạng: MST 10 số, 10-3 số, hoặc 12 số cho hộ kinh doanh; CCCD người đại diện 12 số (lỗi với hộ kinh doanh, cảnh báo với loại khác); tài khoản 6–20 chữ số, có mã ngân hàng, có chủ tài khoản; địa chỉ có tỉnh và số nhà. `detail` không lặp lại giá trị. Bàn chạy lại thì đóng luôn vấn đề đã hết, người gọi là người xử lý; job thì chỉ mở vấn đề mới.
+- Job `FinanceTaxValidationJob` chạy 6 giờ một lần cho quý hiện tại, theo mẫu `setInterval` của `OrderExpirationWorker` (thêm `unref()`).
+- Nhật ký hiệu chỉnh = `audit_logs` `FINANCE_TAX_ISSUE_RESOLVED` của gian hàng.
+- Xuất (Q54): chỉ `EXCEL`, tệp `.xlsx` trả base64 trong JSON. Dialog vẽ lựa chọn XML như Figma nhưng tắt (`TODO(tax-xml-format)`).
+
+**8. Excel.** Repo không có thư viện bảng tính. `export/xlsx-writer.ts` viết `.xlsx` một sheet: ZIP lưu thẳng (không nén) với CRC-32 tự tính, chuỗi inline (không công thức, chặn CSV injection). Hợp đồng chỉ mô tả JSON (plan/09 §3.7), nên tệp đi dưới dạng `{ fileName, mimeType, contentBase64, rowCount }` và web lưu bằng object URL.
+
+**9. Route.** Không thêm route: `/finance/payouts` có hai tab (kỳ chi trả, chênh lệch vận chuyển, theo plan/10 §5.1), chi tiết kỳ mở tại chỗ bằng `?batch=<id>`; `/finance/tax` có hai tab (bảng kê, kiểm tra dữ liệu). `router.tsx` chỉ đổi element của hai route stub. Không cần nav entry mới.
+
+### Phương án đã loại (Pha 4)
+
+| Phương án                                                                        | Vì sao loại                                                                                                                                                               |
+| :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cột lý do phong tỏa trên `sub_orders`                                            | Cấm sửa `schema/**`; audit đã giữ lý do, người, lúc, và phân biệt được phong tỏa của bàn với đóng băng do tranh chấp                                                      |
+| Duyệt rồi mới "Xác nhận đã chi" ở bước riêng                                     | Figma `287:14345` chỉ có một nút "Xác nhận & Chuyển tiền"; không có cổng ngân hàng thật để chờ                                                                            |
+| Trừ công nợ vận chuyển vào `deduction_amount_minor` của dòng chi                 | `recordVendorPayout` ghi đủ `vendor_net_earning_minor`; trừ ở dòng chi mà sổ cái không có bút toán bù thì hai số lệch nhau. Cần method mới trong `FinancialLedgerService` |
+| Lưu tệp thuế vào object storage và ghi `tax_exports`                             | `StorageProvider` không có thao tác ghi phía server; gọi PUT ký sẵn từ service phạm luật `no-restricted-globals` (`fetch` phải qua `src/integrations/`), lane khác sở hữu |
+| Ghi `tax_exports` với `storage_key` giả                                          | `COMPLETED` cần `storage_key` thật; một khoá không trỏ tới tệp nào là dữ liệu sai                                                                                         |
+| Thư viện `exceljs`/`xlsx`                                                        | Thêm dependency cho một sheet; writer 200 dòng đủ và có test                                                                                                              |
+| Route con `/finance/payouts/:id`, `/finance/shipping`, `/finance/tax/validation` | Luật hội tụ A7: `router.tsx` chỉ đổi element route của lane                                                                                                               |
+
+### Lệch Figma (Pha 4)
+
+| Figma                                                                                   | Dùng thay                                                                                                | Vì sao                                              |
+| :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :-------------------------------------------------- |
+| `287:14345` "Ngân hàng chỉ định: Vietinbank (TK: 11223344)" (tài khoản chi của sàn)     | Bỏ dòng này ở dialog hàng loạt; dialog đơn lẻ hiện tài khoản thụ hưởng đã che                            | Hệ thống chưa có tài khoản chi của sàn              |
+| `287:14345` "Hệ thống sẽ tự động gửi email Ủy nhiệm chi (PDF)…"                         | Ghi chú: mỗi dòng có mã lệnh chi; email UNC chưa gửi tự động. `TODO(plan10-finance-payment-order-email)` | Chưa có bộ dựng PDF                                 |
+| `292:15709` "Xác nhận Bồi hoàn Bán phần", "hoàn trả tiền về phương thức thanh toán gốc" | "Xác nhận Bồi hoàn" chỉ ghi phân loại và phân bổ; nút "Xác nhận phân bổ"                                 | Duyệt và chi hoàn tiền là của bàn phân xử (DR-0043) |
+| `504:51690` "Export PDF/Excel"                                                          | Chỉ Excel (kỳ và sao kê). `TODO(plan10-finance-statement-pdf)`                                           | Chưa có bộ dựng PDF                                 |
+| Phí dịch vụ 5% / 6% trong nhãn                                                          | Tỷ lệ thật của từng đơn con trong sao kê và dialog phân bổ (Q56)                                         | Q56                                                 |
+| `504:51006` chọn kiện bằng danh sách                                                    | Ô nhập mã kiện (shipment ID). `TODO(plan10-finance-shipment-picker)`                                     | Không có endpoint tra cứu vận đơn cho bàn kế toán   |
+
+### Điểm mở, gắn TODO trong code
+
+- `TODO(tax-xml-format)` (Q54), `TODO(plan10-finance-tax-rates)`, `TODO(plan10-finance-tax-rules)` (chỉ kiểm định dạng).
+- `TODO(plan10-finance-tax-export-storage)`: chưa ghi `tax_exports`; cần `StorageProvider.putObject` (lane sở hữu `src/integrations/**`). Xuất thuế ghi `audit_logs` `FINANCE_TAX_EXPORTED`.
+- `TODO(plan10-finance-payout-deduction)`: cấn trừ công nợ vào dòng chi cần method mới của `FinancialLedgerService`.
+- `TODO(plan10-finance-rto-liability)`: ai chịu cước chiều về.
+- `TODO(plan10-finance-payment-order-email)`, `TODO(plan10-finance-statement-pdf)`, `TODO(plan10-finance-shipment-picker)`.
+- Q51–Q53 không áp ở lane này (thuộc lane `dispute`, bước 4f).
+- Integration test `admin-finance-writes.integration.spec.ts` viết, chưa chạy (DB dùng chung); pha merge chạy cùng `admin-finance.integration.spec.ts`.
+
 ## Docs đã cập nhật kèm
 
 - [x] `docs/ai/decisions/README.md` (một dòng)
 - [x] `docs/ai/LANES.md` (dòng lane `finance`)
 - [x] `plan/10-platform-staff-roles.md` §3.1 (dòng lane `finance`)
+- [x] Pha 4: `docs/ai/LANES.md` dòng `finance`, `plan/10` §3.1 dòng 4c/4d/4e
