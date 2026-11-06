@@ -150,5 +150,33 @@
     "title": "Phê duyệt hồ sơ",
     "message": "Phê duyệt {{name}}? Gian hàng sẽ được tạo và thư thông báo gửi cho đối tác.",
     "confirm": "Phê duyệt"
+  },
+  "overview": {
+    "subtitle": "Tình hình xét duyệt gian hàng và chứng nhận OCOP trên sàn.",
+    "loadFailed": "Không tải được số liệu tổng quan",
+    "retry": "Thử lại",
+    "kpi": {
+      "pending": "Hồ sơ chờ duyệt",
+      "pendingToday": "+{{count}} hồ sơ mới hôm nay",
+      "pendingNoneToday": "Chưa có hồ sơ mới hôm nay",
+      "activeVendors": "Gian hàng hoạt động",
+      "newThisMonth": "+{{count}} trong tháng này",
+      "expiring": "Sắp hết hạn OCOP",
+      "expiringHint": "Cần yêu cầu gia hạn",
+      "certifications": "Chứng nhận OCOP",
+      "certificationsHint": "Đang còn hiệu lực"
+    },
+    "activity": {
+      "title": "Hoạt động gần đây",
+      "empty": "Chưa có hoạt động nào",
+      "by": "{{when}} bởi {{actor}}"
+    },
+    "urgent": {
+      "title": "Hồ sơ cần xử lý gấp",
+      "empty": "Không có hồ sơ nào quá hạn xử lý",
+      "overdue": "Đã tồn đọng {{count}} giờ",
+      "action": "Xử lý ngay",
+      "viewAll": "Xem tất cả hồ sơ quá hạn"
+    }
   }
 }

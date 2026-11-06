@@ -188,6 +188,12 @@ const ApplicationDetailPage = lazy(() =>
   })),
 );
 
+const ComplianceOverviewPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.ComplianceOverviewPage,
+  })),
+);
+
 const VendorDetailPage = lazy(() =>
   import('@/features/vendors').then((module) => ({ default: module.VendorDetailPage })),
 );
@@ -393,7 +399,7 @@ export function AppRouter() {
             {/* Wave seven: one surface per platform desk (plan/10, DR-0043).
                 Registered with their sidebar rows; each desk lane swaps the
                 stub for its page. */}
-            <Route path="/compliance" element={<UnderConstruction />} />
+            <Route path="/compliance" element={<ComplianceOverviewPage />} />
             <Route path="/compliance/applications" element={<ApplicationsListPage />} />
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/compliance/certifications" element={<UnderConstruction />} />

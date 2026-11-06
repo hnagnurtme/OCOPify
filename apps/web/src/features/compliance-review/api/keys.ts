@@ -9,4 +9,9 @@ export const complianceKeys = {
   all: ['admin-vendor-applications'] as const,
   list: (query: AdminApplicationQuery) => [...complianceKeys.all, query] as const,
   detail: (id: string) => [...complianceKeys.all, 'detail', id] as const,
+  /*
+   * Under `all` on purpose: a decision invalidates `all`, so the overview's
+   * counts refresh with the queue.
+   */
+  summary: () => [...complianceKeys.all, 'summary'] as const,
 } as const;

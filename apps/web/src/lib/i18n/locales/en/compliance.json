@@ -150,5 +150,33 @@
     "title": "Approve application",
     "message": "Approve {{name}}? The storefront is created and the partner is emailed.",
     "confirm": "Approve"
+  },
+  "overview": {
+    "subtitle": "Where cooperative reviews and OCOP certificates stand on the marketplace.",
+    "loadFailed": "Could not load the overview figures",
+    "retry": "Retry",
+    "kpi": {
+      "pending": "Applications awaiting review",
+      "pendingToday": "+{{count}} new today",
+      "pendingNoneToday": "No new applications today",
+      "activeVendors": "Active shops",
+      "newThisMonth": "+{{count}} this month",
+      "expiring": "OCOP expiring soon",
+      "expiringHint": "Renewal needed",
+      "certifications": "OCOP certificates",
+      "certificationsHint": "Currently valid"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "empty": "No activity yet",
+      "by": "{{when}} by {{actor}}"
+    },
+    "urgent": {
+      "title": "Applications needing urgent action",
+      "empty": "No application is past its review deadline",
+      "overdue": "Waiting {{count}} hours past deadline",
+      "action": "Handle now",
+      "viewAll": "See every overdue application"
+    }
   }
 }
