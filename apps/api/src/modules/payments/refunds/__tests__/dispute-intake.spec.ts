@@ -6,6 +6,7 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import {
   assessDispute,
+  isAcceptedEvidenceUrl,
   openDisputeForRefund,
   quotaWindowStart,
 } from '@/modules/payments/refunds/dispute-intake.js';
@@ -54,6 +55,26 @@ describe('assessDispute', () => {
       isNearExpiryException: false,
       isFastTrack: false,
     });
+  });
+});
+
+describe('isAcceptedEvidenceUrl', () => {
+  const local = 'http://localhost:9000/ocopify-media-public';
+
+  it('always accepts https', () => {
+    expect(isAcceptedEvidenceUrl('https://cdn.example.com/a.jpg')).toBe(true);
+  });
+
+  it('accepts http only under the configured http public domain', () => {
+    expect(isAcceptedEvidenceUrl(`${local}/refund-evidence/a.jpg`, local)).toBe(true);
+    expect(isAcceptedEvidenceUrl(`${local}/refund-evidence/a.jpg`, `${local}/`)).toBe(true);
+    expect(isAcceptedEvidenceUrl('http://evil.example.com/a.jpg', local)).toBe(false);
+    expect(isAcceptedEvidenceUrl(`${local}-other/a.jpg`, local)).toBe(false);
+  });
+
+  it('refuses http when no http public domain is configured', () => {
+    expect(isAcceptedEvidenceUrl(`${local}/a.jpg`)).toBe(false);
+    expect(isAcceptedEvidenceUrl(`${local}/a.jpg`, 'https://cdn.example.com')).toBe(false);
   });
 });
 

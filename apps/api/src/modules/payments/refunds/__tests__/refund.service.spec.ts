@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AppConfig } from '@/config/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -76,6 +77,7 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
     service = new RefundService(
       mockTxManager as TransactionManager,
       mockLedgerService as FinancialLedgerService,
+      { storage: {} } as unknown as AppConfig,
     );
   });
 

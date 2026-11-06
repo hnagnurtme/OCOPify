@@ -130,14 +130,28 @@ export async function countFastRefundsInWindow(
   return rows[0]?.total ?? 0;
 }
 
+/**
+ * Evidence is stored by URL. `https://` is always accepted; `http://` only
+ * under the configured public media domain, which is how the local MinIO
+ * serves uploads. Any other URL is refused.
+ */
+export function isAcceptedEvidenceUrl(url: string, publicDomain?: string): boolean {
+  if (url.startsWith('https://')) return true;
+  if (!publicDomain?.startsWith('http://')) return false;
+  const prefix = publicDomain.endsWith('/') ? publicDomain : `${publicDomain}/`;
+  return url.startsWith(prefix);
+}
+
 const VIDEO_EXTENSION = /\.(mp4|mov|webm|m4v)(\?|#|$)/i;
 
 export interface OpenDisputeInput {
   refund: schema.Refund;
   subOrder: schema.SubOrder;
   reasonCode: schema.DisputeReasonCode;
-  /** `RequestRefundDto.evidenceImages`; only `https://` URLs fit the column CHECK. */
+  /** `RequestRefundDto.evidenceImages`; only URLs `isAcceptedEvidenceUrl` accepts are kept. */
   evidenceUrls: readonly string[];
+  /** `R2_PUBLIC_DOMAIN`; lets an `http://` URL under it count as evidence (local MinIO). */
+  publicDomain?: string | undefined;
   now: Date;
 }
 
@@ -186,7 +200,7 @@ export async function openDisputeForRefund(
   if (!dispute) throw new Error('Không thể mở hồ sơ tranh chấp.');
 
   const evidence = input.evidenceUrls
-    .filter((url) => url.startsWith('https://'))
+    .filter((url) => isAcceptedEvidenceUrl(url, input.publicDomain))
     .map((url): schema.NewDisputeEvidence => ({
       disputeId: dispute.id,
       // The customer form does not classify photos; a video is told apart by extension.
