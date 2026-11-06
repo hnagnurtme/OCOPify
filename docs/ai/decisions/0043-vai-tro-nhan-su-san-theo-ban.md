@@ -121,6 +121,6 @@ Vì vậy phải chọn cách tách quyền theo bàn. Người dùng chốt ph�
 
 ## Docs đã cập nhật kèm
 
-- [x] `plan/10-platform-staff-roles.md` (§1, §6, commit `56715c5`)
+- [x] `plan/10-platform-staff-roles.md` (§1, §6, commit `a5cb901`)
 - [ ] `docs/ai/LANES.md`: thêm lane `compliance`, `finance`, `dispute` khi bắt đầu Pha 1
 - [ ] `docs/rules/07-security.md`: thêm mục subject bàn, khi code bước 0c xong
