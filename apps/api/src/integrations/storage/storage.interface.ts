@@ -24,6 +24,11 @@ export interface VerifiedMedia {
 export interface StorageProvider {
   createMediaUpload(storageKey: string, mimeType: string): Promise<StorageUploadResult>;
   finalizeMediaUpload(storageKey: string, isPublic: boolean): Promise<VerifiedMedia>;
+  /**
+   * Normalizes an image stored under any key and publishes the copy to the
+   * public media bucket. The source object is left untouched.
+   */
+  publishImageFromObject(sourceKey: string): Promise<VerifiedMedia>;
 
   generatePresignedUploadUrl(options: StorageUploadOptions): Promise<StorageUploadResult>;
   generateSignedDownloadUrl(storageKey: string, expiresInSeconds?: number): Promise<string>;

@@ -19,6 +19,7 @@
     "upload:r2": "tsx src/core/database/upload-images-to-r2.ts",
     "db:studio": "drizzle-kit studio",
     "clean": "rm -rf dist .turbo coverage",
+    "backfill:vendor-branding": "tsx src/modules/vendor-applications/scripts/backfill-vendor-branding.ts",
     "backfill:application-products": "tsx src/modules/vendor-applications/scripts/backfill-application-products.ts",
     "storage:move-vendor-docs": "tsx src/integrations/storage/move-vendor-documents-private.ts"
   },

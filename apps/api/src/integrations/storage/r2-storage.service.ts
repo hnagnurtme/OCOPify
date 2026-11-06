@@ -188,14 +188,34 @@ export class R2StorageService implements StorageProvider {
   }
 
   async finalizeMediaUpload(storageKey: string, isPublic: boolean): Promise<VerifiedMedia> {
-    const { privateBucket, publicBucket } = this.mediaBuckets();
+    const { privateBucket } = this.mediaBuckets();
     if (!storageKey.startsWith('media/staging/')) {
       throw new Error('Only staged media uploads can be finalized.');
     }
+    return this.normalizeImage(privateBucket, storageKey, isPublic);
+  }
+
+  /**
+   * Decodes an image that already sits in storage under any key and writes a
+   * normalized copy to the public media bucket. For an application's logo and
+   * cover, which were uploaded as private documents and become the shop's
+   * public branding when the application is accepted.
+   */
+  async publishImageFromObject(sourceKey: string): Promise<VerifiedMedia> {
+    this.mediaBuckets();
+    return this.normalizeImage(this.bucketFor(sourceKey), sourceKey, true);
+  }
+
+  private async normalizeImage(
+    sourceBucket: string,
+    sourceKey: string,
+    isPublic: boolean,
+  ): Promise<VerifiedMedia> {
+    const { privateBucket, publicBucket } = this.mediaBuckets();
     const response = await this.s3Client.send(
       new GetObjectCommand({
-        Bucket: privateBucket,
-        Key: storageKey,
+        Bucket: sourceBucket,
+        Key: sourceKey,
       }),
     );
     const maxBytes = 10 * 1024 * 1024;

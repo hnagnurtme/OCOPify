@@ -237,7 +237,7 @@ export class ApplicationProductSeedingService {
    * Q64: `address_province` is a name, so it is matched by name, ignoring case
    * and spacing; when it does not match, the pickup province is tried.
    */
-  private async resolveProvinceId(application: VendorApplication, tx: Tx): Promise<string | null> {
+  async resolveProvinceId(application: VendorApplication, tx: Tx): Promise<string | null> {
     const candidates = [application.addressProvince, application.pickupAddressProvince]
       .filter((name): name is string => name !== null && name.trim() !== '')
       .map(normaliseName);

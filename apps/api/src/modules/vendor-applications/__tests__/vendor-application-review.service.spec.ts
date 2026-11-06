@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AppConfig } from '@/config/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
 import type { MailService } from '@/core/mail/mail.service.js';
+import type { ApplicationBrandingService } from '@/modules/vendor-applications/application-branding.service.js';
 import type { ApplicationProductSeedingService } from '@/modules/vendor-applications/application-product-seeding.service.js';
 import { VendorApplicationIncompleteError } from '@/modules/vendor-applications/errors/index.js';
 import { VendorApplicationReviewService } from '@/modules/vendor-applications/vendor-application-review.service.js';
@@ -58,6 +59,13 @@ function build(
   const productSeeding = {
     seedForAcceptance: seeding.seedForAcceptance ?? vi.fn(),
     discardCopies: seeding.discardCopies ?? vi.fn().mockResolvedValue(undefined),
+    resolveProvinceId: vi.fn().mockResolvedValue(null),
+  };
+  const branding = {
+    seedForAcceptance: vi
+      .fn()
+      .mockResolvedValue({ logoAssetId: null, coverAssetId: null, publishedStorageKeys: [] }),
+    discardCopies: vi.fn().mockResolvedValue(undefined),
   };
   const service = new VendorApplicationReviewService(
     txManager as unknown as TransactionManager,
@@ -66,6 +74,7 @@ function build(
     { sendNotificationMail: vi.fn() } as unknown as MailService,
     { appName: 'OCOPify' } as unknown as AppConfig,
     productSeeding as unknown as ApplicationProductSeedingService,
+    branding as unknown as ApplicationBrandingService,
   );
   return { service, repo, productSeeding, application };
 }

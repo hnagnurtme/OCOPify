@@ -12,6 +12,7 @@ import {
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { MailService } from '@/core/mail/mail.service.js';
 
+import { ApplicationBrandingService } from './application-branding.service.js';
 import { ApplicationProductSeedingService } from './application-product-seeding.service.js';
 import type {
   NeedInfoVendorApplicationDto,
@@ -71,6 +72,8 @@ export class VendorApplicationReviewService {
     @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(ApplicationProductSeedingService)
     private readonly productSeeding: ApplicationProductSeedingService,
+    @Inject(ApplicationBrandingService)
+    private readonly branding: ApplicationBrandingService,
   ) {}
 
   /** Admin tra cứu danh sách hồ sơ */
@@ -234,6 +237,7 @@ export class VendorApplicationReviewService {
     // Objects copied for the seeded certificates live outside the transaction, so
     // a rollback after the copy has to delete them by hand (DR-0055 §1).
     let copiedStorageKeys: string[] = [];
+    let publishedBrandingKeys: string[] = [];
 
     const { result, contact } = await this.txManager
       .runAsAdmin(`admin:accept-application:${id}`, async (tx) => {
@@ -273,7 +277,8 @@ export class VendorApplicationReviewService {
           }
         }
 
-        // 3. Tạo tổ chức Vendor mới
+        // 3. Tạo tổ chức Vendor mới (tỉnh/thành khớp theo tên với danh mục `provinces`)
+        const provinceId = await this.productSeeding.resolveProvinceId(app, tx);
         let newVendor: Vendor;
         try {
           const [inserted] = await tx
@@ -295,6 +300,7 @@ export class VendorApplicationReviewService {
                */
               addressWard: app.addressWard,
               addressDetail: app.addressDetail,
+              provinceId,
               operationalStatus: 'ONBOARDING',
               isActive: true,
             })
@@ -386,6 +392,14 @@ export class VendorApplicationReviewService {
         });
         copiedStorageKeys = seeded.copiedStorageKeys;
 
+        // 8. Logo và ảnh bìa khai ở bước "Nhận diện gian hàng" thành ảnh công khai của gian hàng
+        const brandingSeeded = await this.branding.seedForAcceptance(tx, {
+          applicationId: id,
+          vendorId: newVendor.id,
+          applicantUserId: app.applicantUserId,
+        });
+        publishedBrandingKeys = brandingSeeded.publishedStorageKeys;
+
         return {
           result: {
             application: await this.mapper.toResponse(updated, [], [], { maskPii: false }),
@@ -396,6 +410,7 @@ export class VendorApplicationReviewService {
       })
       .catch(async (error: unknown) => {
         await this.productSeeding.discardCopies(copiedStorageKeys);
+        await this.branding.discardCopies(publishedBrandingKeys);
         throw error;
       });
 
