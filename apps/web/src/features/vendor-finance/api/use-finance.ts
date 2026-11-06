@@ -25,11 +25,16 @@ function periodParams(period: Partial<FinancePeriod>): Record<string, string> {
 
 export function useFinanceSummary(
   period: Partial<FinancePeriod>,
+  vendorId?: string,
 ): UseQueryResult<VendorFinanceSummary, ApiError> {
   return useQuery<VendorFinanceSummary, ApiError>({
-    queryKey: vendorFinanceKeys.summaryFor(period),
+    queryKey: vendorFinanceKeys.summaryFor(period, vendorId),
     queryFn: async () =>
-      apiClient.get(VENDOR_FINANCE_ENDPOINTS.SUMMARY, { params: periodParams(period) }),
+      vendorId === undefined
+        ? apiClient.get(VENDOR_FINANCE_ENDPOINTS.SUMMARY, { params: periodParams(period) })
+        : apiClient.get(VENDOR_FINANCE_ENDPOINTS.ADMIN_SUMMARY, {
+            params: { ...periodParams(period), vendorId },
+          }),
     placeholderData: keepPreviousData,
   });
 }
@@ -37,13 +42,18 @@ export function useFinanceSummary(
 export function useRevenueSeries(
   period: Partial<FinancePeriod>,
   granularity: RevenueGranularity,
+  vendorId?: string,
 ): UseQueryResult<VendorRevenueSeries, ApiError> {
   return useQuery<VendorRevenueSeries, ApiError>({
-    queryKey: vendorFinanceKeys.revenueFor(period, granularity),
+    queryKey: vendorFinanceKeys.revenueFor(period, granularity, vendorId),
     queryFn: async () =>
-      apiClient.get(VENDOR_FINANCE_ENDPOINTS.REVENUE_SERIES, {
-        params: { ...periodParams(period), granularity },
-      }),
+      vendorId === undefined
+        ? apiClient.get(VENDOR_FINANCE_ENDPOINTS.REVENUE_SERIES, {
+            params: { ...periodParams(period), granularity },
+          })
+        : apiClient.get(VENDOR_FINANCE_ENDPOINTS.ADMIN_REVENUE_SERIES, {
+            params: { ...periodParams(period), granularity, vendorId },
+          }),
     placeholderData: keepPreviousData,
   });
 }

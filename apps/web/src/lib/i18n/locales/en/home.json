@@ -58,6 +58,13 @@
     "ctaStandards": "Learn OCOP Standards",
     "imageAlt": "Vietnamese farmers harvesting OCOP tea"
   },
+  "banners": {
+    "carouselLabel": "Home banners",
+    "slideLabel": "Banner {{current}} of {{total}}",
+    "previous": "Previous banner",
+    "next": "Next banner",
+    "goTo": "Go to banner {{position}}"
+  },
   "flashSale": {
     "defaultTitle": "Seasonal Flash Sale",
     "viewAll": "View All Flash Sales",

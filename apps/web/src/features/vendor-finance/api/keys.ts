@@ -12,11 +12,15 @@ import type {
  */
 export const vendorFinanceKeys = {
   summary: ['vendor-finance-summary'] as const,
-  summaryFor: (period: Partial<FinancePeriod>) => [...vendorFinanceKeys.summary, period] as const,
+  summaryFor: (period: Partial<FinancePeriod>, vendorId?: string) =>
+    [...vendorFinanceKeys.summary, vendorId ?? 'self', period] as const,
 
   revenue: ['vendor-finance-revenue'] as const,
-  revenueFor: (period: Partial<FinancePeriod>, granularity: RevenueGranularity) =>
-    [...vendorFinanceKeys.revenue, granularity, period] as const,
+  revenueFor: (
+    period: Partial<FinancePeriod>,
+    granularity: RevenueGranularity,
+    vendorId?: string,
+  ) => [...vendorFinanceKeys.revenue, vendorId ?? 'self', granularity, period] as const,
 
   payouts: ['vendor-finance-payouts'] as const,
   payoutList: (query: PayoutQuery) => [...vendorFinanceKeys.payouts, query] as const,

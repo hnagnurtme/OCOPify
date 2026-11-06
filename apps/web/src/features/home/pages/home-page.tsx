@@ -3,6 +3,7 @@ import {
   FeaturedProductsSection,
   FlashSaleSection,
   HeroSection,
+  HomeBannersSection,
   HomeSectionsBlock,
   RecommendationsSection,
   StorefrontFooter,
@@ -42,6 +43,9 @@ export function HomePage() {
 
         {/* SECTION 8: Câu Chuyện OCOP Bản Sắc matching Figma 53:922 */}
         <StoriesSection />
+
+        {/* Banner quảng bá do quản trị sàn đăng tại /admin/storefront; ẩn khi chưa có banner */}
+        <HomeBannersSection />
       </main>
 
       {/* 3. Footer matching Figma 185:3608 / 181:1051 */}

@@ -90,7 +90,6 @@
     "loading": "Loading storefront details",
     "notFound": "Storefront not found",
     "loadFailed": "Could not load the storefront details",
-    "clearSelection": "Close and clear selection",
     "logo": "Logo",
     "cover": "Cover image",
     "noPublicImage": "No displayable image yet",
@@ -212,5 +211,8 @@
     "operation": "Storefront status updated",
     "featured": "Featured storefront updated",
     "profile": "Storefront profile saved"
+  },
+  "detailPage": {
+    "back": "← Back to shops"
   }
 }

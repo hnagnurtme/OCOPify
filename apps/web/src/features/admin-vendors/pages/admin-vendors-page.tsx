@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { useAdminVendors } from '@/features/admin-vendors/api/use-admin-vendors';
 import { FeaturedModal } from '@/features/admin-vendors/components/featured-modal';
 import { OperationModal } from '@/features/admin-vendors/components/operation-modal';
 import { buildVendorColumns } from '@/features/admin-vendors/components/vendor-columns';
 import { VendorCounts } from '@/features/admin-vendors/components/vendor-counts';
-import { VendorDetailPanel } from '@/features/admin-vendors/components/vendor-detail-panel';
 import { VendorFilters } from '@/features/admin-vendors/components/vendor-filters';
 import { formatCount } from '@/features/admin-vendors/format';
 import { useVendorParams } from '@/features/admin-vendors/hooks/use-vendor-params';
@@ -49,18 +48,8 @@ type VendorDialog =
 export function AdminVendorsPage() {
   const { t, i18n } = useTranslation('adminVendors');
   const language = i18n.language;
-  const {
-    params,
-    filter,
-    isFiltered,
-    page,
-    selectedId,
-    setFilter,
-    setParams,
-    linkTo,
-    clearFilters,
-    closePanel,
-  } = useVendorParams();
+  const { filter, isFiltered, page, setFilter, clearFilters } = useVendorParams();
+  const navigate = useNavigate();
   const [dialog, setDialog] = useState<VendorDialog | null>(null);
 
   const list = useAdminVendors({ ...filter, page, limit: PAGE_SIZE });
@@ -70,7 +59,7 @@ export function AdminVendorsPage() {
   const columns = buildVendorColumns({
     t,
     language,
-    panelLink: (id) => linkTo({ vendor: id }),
+    detailLink: (id) => `/admin/vendors/${id}`,
     onChangeOperation: (vendor) => {
       setDialog({ kind: 'operation', vendor });
     },
@@ -118,12 +107,6 @@ export function AdminVendorsPage() {
         setFilter(key, undefined);
       },
     };
-  }
-
-  function openPanel(vendorId: string) {
-    const next = new URLSearchParams(params);
-    next.set('vendor', vendorId);
-    setParams(next);
   }
 
   return (
@@ -236,28 +219,15 @@ export function AdminVendorsPage() {
         }
       />
 
-      {selectedId === undefined ? null : (
-        <VendorDetailPanel
-          vendorId={selectedId}
-          // While a dialog is open on top, Escape must close only the dialog: both
-          // listen on the document, and losing the panel would lose its unsaved draft.
-          onClose={dialog === null ? closePanel : noop}
-          onChangeOperation={(vendor) => {
-            setDialog({ kind: 'operation', vendor });
-          }}
-          onChangeFeatured={(vendor) => {
-            setDialog({ kind: 'featured', vendor });
-          }}
-        />
-      )}
-
       {dialog?.kind === 'operation' ? (
         <OperationModal
           vendor={dialog.vendor}
           onClose={() => {
             setDialog(null);
           }}
-          onFixProfile={openPanel}
+          onFixProfile={(vendorId) => {
+            void navigate(`/admin/vendors/${vendorId}`);
+          }}
         />
       ) : null}
       {dialog?.kind === 'featured' ? (
@@ -270,8 +240,4 @@ export function AdminVendorsPage() {
       ) : null}
     </PageShell>
   );
-}
-
-function noop(): void {
-  return undefined;
 }

@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AbilityProvider, useAuthStore } from '@/entities/session';
-import { AdminVendorsPage } from '@/features/admin-vendors';
+import { AdminVendorDetailPage, AdminVendorsPage } from '@/features/admin-vendors';
 import { toAdminVendor } from '@/features/admin-vendors/normalize';
 import {
   buildProfilePatch,
@@ -139,6 +139,17 @@ function mockApi(options: MockOptions = {}) {
       return json({ data: vendors.find((vendor) => vendor.id === id) ?? LIVE });
     }
 
+    if (path.endsWith('/orders/stats')) {
+      return json({ data: { total: 0, overdueConfirmationCount: 0, byStatus: {} } });
+    }
+    if (path.endsWith('/orders')) {
+      return json({ data: [], meta: { page: 1, limit: 5, total: 0, totalPages: 0 } });
+    }
+    if (path.endsWith('/finance/summary')) {
+      return json({ data: { periodRevenueMinor: 0, availableBalanceMinor: 0 } });
+    }
+    if (path.endsWith('/finance/revenue-series')) return json({ data: { points: [] } });
+
     const detail = /\/admin\/vendors\/([^/]+)$/.exec(path);
     if (detail !== null) {
       const found = vendors.find((vendor) => vendor.id === detail[1]);
@@ -213,6 +224,27 @@ function renderPage(route = '/admin/vendors') {
           <ToastProvider>
             <AdminVendorsPage />
             <LocationProbe />
+          </ToastProvider>
+        </AbilityProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+function renderDetail(vendorId: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[`/admin/vendors/${vendorId}`]}>
+        <AbilityProvider>
+          <ToastProvider>
+            <Routes>
+              <Route path="/admin/vendors" element={<LocationProbe />} />
+              <Route path="/admin/vendors/:vendorId" element={<AdminVendorDetailPage />} />
+            </Routes>
           </ToastProvider>
         </AbilityProvider>
       </MemoryRouter>
@@ -608,60 +640,65 @@ describe('FeaturedModal', () => {
   });
 });
 
-describe('Detail panel and profile form', () => {
-  it('opens from ?vendor=, reads its own detail, and shows the read-only blocks', async () => {
-    const { fetchMock } = mockApi();
-    renderPage(`/admin/vendors?vendor=${LIVE_ID}`);
+describe('Detail page and profile form', () => {
+  it('links each row to its own page', async () => {
+    mockApi();
+    renderPage();
 
-    const panel = await screen.findByRole('dialog', { name: 'Chè Tân Cương' });
-    expect(within(panel).getByText('0101234567')).toBeInTheDocument();
-    expect(within(panel).getByText('Hợp tác xã')).toBeInTheDocument();
-    expect(within(panel).getByAltText('Logo Chè')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'Tạm khoá tại Vận hành sàn' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Chè Tân Cương' })).toHaveAttribute(
+      'href',
+      `/admin/vendors/${LIVE_ID}`,
+    );
+  });
+
+  it('reads the shop and its overview from the admin endpoints only', async () => {
+    const { fetchMock } = mockApi();
+    renderDetail(LIVE_ID);
+
+    expect(await screen.findByRole('heading', { name: 'Chè Tân Cương' })).toBeInTheDocument();
+    expect(screen.getByText('0101234567')).toBeInTheDocument();
+    expect(screen.getByText('Hợp tác xã')).toBeInTheDocument();
+    expect(screen.getByAltText('Logo Chè')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tạm khoá tại Vận hành sàn' })).toHaveAttribute(
       'href',
       '/admin/operations',
     );
-    expect(calls(fetchMock, 'GET', `/admin/vendors/${LIVE_ID}`).length).toBeGreaterThan(0);
-    // `vendor` never reaches the list endpoint.
-    expect(tableListUrls(fetchMock).every((url) => !url.searchParams.has('vendor'))).toBe(true);
+    expect(screen.getByRole('link', { name: /Danh sách gian hàng/ })).toHaveAttribute(
+      'href',
+      '/admin/vendors',
+    );
+
+    await waitFor(() => {
+      expect(calls(fetchMock, 'GET', `/admin/vendors/${LIVE_ID}/orders/stats`)).toHaveLength(1);
+    });
+    expect(calls(fetchMock, 'GET', `/admin/vendors/${LIVE_ID}/orders?`).length).toBeGreaterThan(0);
+    expect(calls(fetchMock, 'GET', '/api/v1/vendor/')).toHaveLength(0);
   });
 
   it('says so, and offers a way out, for a vendor that does not exist', async () => {
     mockApi();
-    renderPage('/admin/vendors?vendor=99999999-9999-4999-8999-999999999999');
+    renderDetail('99999999-9999-4999-8999-999999999999');
 
     expect(await screen.findByText('Không tìm thấy gian hàng')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng và bỏ chọn' }));
-    expect(screen.getByTestId('search')).not.toHaveTextContent('vendor');
+    fireEvent.click(screen.getByRole('button', { name: /Danh sách gian hàng/ }));
+    expect(await screen.findByTestId('search')).toBeInTheDocument();
   });
 
   it('warns when the catalogue province differs from the one in the application', async () => {
-    mockApi({
-      vendors: [
-        makeVendor({
-          addressProvince: 'Hà Nội',
-        }),
-      ],
-    });
-    renderPage(`/admin/vendors?vendor=${LIVE_ID}`);
+    mockApi({ vendors: [makeVendor({ addressProvince: 'Hà Nội' })] });
+    renderDetail(LIVE_ID);
 
-    const panel = await screen.findByRole('dialog', { name: 'Chè Tân Cương' });
-    expect(
-      await within(panel).findByText(/Tỉnh theo danh mục hành chính khác/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Tỉnh theo danh mục hành chính khác/)).toBeInTheDocument();
   });
 
   it('sends only the changed field, and nothing when nothing changed', async () => {
     const { fetchMock } = mockApi();
-    renderPage(`/admin/vendors?vendor=${LIVE_ID}`);
+    renderDetail(LIVE_ID);
 
-    const panel = await screen.findByRole('dialog', { name: 'Chè Tân Cương' });
-    const save = within(panel).getByRole('button', { name: 'Lưu hồ sơ' });
+    const save = await screen.findByRole('button', { name: 'Lưu hồ sơ' });
     expect(save).toBeDisabled();
 
-    fireEvent.change(within(panel).getByLabelText('Hotline'), {
-      target: { value: '0909 000 111' },
-    });
+    fireEvent.change(screen.getByLabelText('Hotline'), { target: { value: '0909 000 111' } });
     expect(save).toBeEnabled();
     fireEvent.click(save);
 
@@ -673,31 +710,13 @@ describe('Detail panel and profile form', () => {
 
   it('blocks blanking the description of a live vendor before the server does', async () => {
     const { fetchMock } = mockApi();
-    renderPage(`/admin/vendors?vendor=${LIVE_ID}`);
+    renderDetail(LIVE_ID);
 
-    const panel = await screen.findByRole('dialog', { name: 'Chè Tân Cương' });
-    fireEvent.change(within(panel).getByLabelText(/^Mô tả/), { target: { value: '' } });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Lưu hồ sơ' }));
+    fireEvent.change(await screen.findByLabelText(/^Mô tả/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }));
 
-    expect(await within(panel).findByText('Gian hàng đang bán cần có mô tả')).toBeInTheDocument();
+    expect(await screen.findByText('Gian hàng đang bán cần có mô tả')).toBeInTheDocument();
     expect(calls(fetchMock, 'PATCH', '/profile')).toHaveLength(0);
-  });
-
-  it('keeps Escape on the dialog on top instead of closing the panel under it', async () => {
-    mockApi();
-    renderPage(`/admin/vendors?vendor=${LIVE_ID}`);
-
-    const panel = await screen.findByRole('dialog', { name: 'Chè Tân Cương' });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Gian hàng tiêu biểu' }));
-    await screen.findByRole('dialog', { name: 'Gian hàng tiêu biểu' });
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Gian hàng tiêu biểu' })).toBeNull();
-    });
-    expect(screen.getByRole('dialog', { name: 'Chè Tân Cương' })).toBeInTheDocument();
-    expect(screen.getByTestId('search')).toHaveTextContent(`vendor=${LIVE_ID}`);
   });
 });
 

@@ -22,7 +22,7 @@ export interface VendorColumnsOptions {
   t: TFunction<'adminVendors'>;
   language: string;
   /** `?…` that opens the panel for `id`, keeping every other parameter. */
-  panelLink: (id: string) => string;
+  detailLink: (id: string) => string;
   onChangeOperation: (vendor: AdminVendor) => void;
   onChangeFeatured: (vendor: AdminVendor) => void;
 }
@@ -33,7 +33,7 @@ export interface VendorColumnsOptions {
  * would be a button that earns a 400.
  */
 export function buildVendorColumns(options: VendorColumnsOptions): DataTableColumn<AdminVendor>[] {
-  const { t, language, panelLink, onChangeOperation, onChangeFeatured } = options;
+  const { t, language, detailLink, onChangeOperation, onChangeFeatured } = options;
 
   return [
     {
@@ -45,7 +45,7 @@ export function buildVendorColumns(options: VendorColumnsOptions): DataTableColu
       // A real link, not `onRowClick`: it is reachable with Tab and opens with Enter.
       cell: (row) => (
         <IdentityCell
-          to={panelLink(row.id)}
+          to={detailLink(row.id)}
           primary={row.displayName ?? row.name}
           secondary={row.slug}
         />
@@ -123,7 +123,7 @@ export function buildVendorColumns(options: VendorColumnsOptions): DataTableColu
       cell: (row) => (
         <ActionsCell>
           <Link
-            to={panelLink(row.id)}
+            to={detailLink(row.id)}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             {t('actions.view')}

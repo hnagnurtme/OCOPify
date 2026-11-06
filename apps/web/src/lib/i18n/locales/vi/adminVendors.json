@@ -90,7 +90,6 @@
     "loading": "Đang tải chi tiết gian hàng",
     "notFound": "Không tìm thấy gian hàng",
     "loadFailed": "Không tải được chi tiết gian hàng",
-    "clearSelection": "Đóng và bỏ chọn",
     "logo": "Logo",
     "cover": "Ảnh bìa",
     "noPublicImage": "Chưa có ảnh hiển thị được",
@@ -212,5 +211,8 @@
     "operation": "Đã cập nhật trạng thái gian hàng",
     "featured": "Đã cập nhật gian hàng tiêu biểu",
     "profile": "Đã lưu hồ sơ gian hàng"
+  },
+  "detailPage": {
+    "back": "← Danh sách gian hàng"
   }
 }

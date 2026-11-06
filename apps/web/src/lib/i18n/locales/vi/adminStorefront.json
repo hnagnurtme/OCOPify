@@ -65,6 +65,14 @@
       "show": "Banner đã hiển thị trên trang chủ.",
       "delete": "Đã xóa banner."
     },
+    "preview": {
+      "title": "Xem trước trên trang chủ",
+      "untitled": "Tên banner",
+      "empty": "Chọn hình ảnh để xem trước. Kích thước khuyên dùng {{desktop}} px (tỉ lệ 3:1).",
+      "desktop": "Máy tính · khuyên dùng {{size}} px",
+      "mobile": "Điện thoại · khuyên dùng {{size}} px",
+      "noMobile": "Chưa có ảnh điện thoại, trang chủ dùng ảnh máy tính trong khung nhỏ hơn."
+    },
     "form": {
       "createTitle": "Thêm Banner mới",
       "editTitle": "Chỉnh sửa Banner",

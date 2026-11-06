@@ -58,6 +58,13 @@
     "ctaStandards": "Tìm hiểu chuẩn OCOP",
     "imageAlt": "Nông dân thu hoạch chè OCOP Việt Nam"
   },
+  "banners": {
+    "carouselLabel": "Banner trang chủ",
+    "slideLabel": "Banner {{current}} trên {{total}}",
+    "previous": "Banner trước",
+    "next": "Banner tiếp theo",
+    "goTo": "Đến banner {{position}}"
+  },
   "flashSale": {
     "defaultTitle": "Flash Sale Mùa Vụ",
     "viewAll": "Xem tất cả Flash Sale",

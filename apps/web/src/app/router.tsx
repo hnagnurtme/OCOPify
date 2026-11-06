@@ -242,6 +242,12 @@ const AdminVendorsPage = lazy(() =>
   })),
 );
 
+const AdminVendorDetailPage = lazy(() =>
+  import('@/features/admin-vendors').then((module) => ({
+    default: module.AdminVendorDetailPage,
+  })),
+);
+
 const ApplicationsListPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.ApplicationsListPage,
@@ -516,6 +522,7 @@ export function AppRouter() {
             <Route path="/admin/storefront" element={<AdminStorefrontPage />} />
             <Route path="/admin/reviews" element={<AdminReviewsPage />} />
             <Route path="/admin/vendors" element={<AdminVendorsPage />} />
+            <Route path="/admin/vendors/:vendorId" element={<AdminVendorDetailPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
 
             {/* Wave seven: one surface per platform desk (plan/10, DR-0043).

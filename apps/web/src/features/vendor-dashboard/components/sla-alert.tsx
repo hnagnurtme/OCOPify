@@ -6,6 +6,8 @@ import { Alert, TEXT_LINK } from '@/shared/ui';
 
 export interface SlaAlertProps {
   stats: VendorOrderStats | undefined;
+  /** Set when an admin reads another shop: the shop's own order desk is not theirs to open. */
+  isReadOnly?: boolean;
 }
 
 /**
@@ -18,7 +20,7 @@ export interface SlaAlertProps {
  * Renders nothing when the backlog is clear: a band that is always on screen
  * is a band nobody notices on the day it turns red.
  */
-export function SlaAlert({ stats }: SlaAlertProps) {
+export function SlaAlert({ stats, isReadOnly = false }: SlaAlertProps) {
   const { t } = useTranslation('vendorDashboard');
 
   const overdue = stats?.overdueConfirmationCount ?? 0;
@@ -28,9 +30,11 @@ export function SlaAlert({ stats }: SlaAlertProps) {
     <Alert tone="warning">
       <p className="font-semibold">{t('sla.title', { count: overdue })}</p>
       <p>{t('sla.body')}</p>
-      <Link className={TEXT_LINK} to="/vendor/orders?status=AWAITING_CONFIRMATION">
-        {t('sla.action')}
-      </Link>
+      {isReadOnly ? null : (
+        <Link className={TEXT_LINK} to="/vendor/orders?status=AWAITING_CONFIRMATION">
+          {t('sla.action')}
+        </Link>
+      )}
     </Alert>
   );
 }
