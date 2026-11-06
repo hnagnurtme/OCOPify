@@ -2,10 +2,13 @@ import { useTranslation } from 'react-i18next';
 
 import type { DocumentType } from '@repo/shared-types';
 
+import { OcopCertificateCard } from '@/entities/ocop-certification';
 import type { AdminApplicationDetail } from '@/features/vendor-onboarding';
 import {
   Badge,
   Card,
+  RecordAddressField,
+  RecordBankFields,
   RecordDocumentPreview,
   RecordField,
   RecordFields,
@@ -43,10 +46,6 @@ function DocumentPreview({
   );
 }
 
-function joinAddress(...parts: readonly (string | null | undefined)[]): string {
-  return parts.filter((part): part is string => typeof part === 'string' && part !== '').join(', ');
-}
-
 /**
  * The hồ sơ laid out as the applicant filled it in: the same three steps, the
  * same numbered groups, the same labels — read-only, with the scans shown
@@ -76,13 +75,12 @@ export function ApplicationFormView({ application }: { application: AdminApplica
             <Field label={tv('legal.hotline')}>
               <span className="tabular-nums">{application.hotline}</span>
             </Field>
-            <Field label={tv('legal.addressHeading')} className="sm:col-span-2">
-              {joinAddress(
-                application.addressDetail,
-                application.addressWard,
-                application.addressProvince,
-              )}
-            </Field>
+            <RecordAddressField
+              label={tv('legal.addressHeading')}
+              detail={application.addressDetail}
+              ward={application.addressWard}
+              province={application.addressProvince}
+            />
           </Fields>
           <DocumentPreview
             label={tv('legal.businessLicense')}
@@ -116,35 +114,26 @@ export function ApplicationFormView({ application }: { application: AdminApplica
         ) : (
           <ul className="space-y-4">
             {application.products.map((product, index) => (
-              <li key={product.id} className="border-border rounded-surface space-y-4 border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-body text-foreground font-semibold">
-                    {tv('certification.cardTitle', { index: index + 1 })}
-                  </h3>
-                  <Badge tone="warning">
-                    {tv('certification.stars', { count: product.starRating })}
-                  </Badge>
-                </div>
-                <Fields>
-                  <Field label={tv('certification.productName')} className="sm:col-span-2">
-                    {product.productName}
-                  </Field>
-                  <Field label={tv('certification.certificateNumber')}>
-                    {(product.certificateNumber ?? '') === '' ? '—' : product.certificateNumber}
-                  </Field>
-                  <Field label={tv('certification.issuingAuthority')}>
-                    {(product.issuingAuthority ?? '') === '' ? '—' : product.issuingAuthority}
-                  </Field>
-                  <Field label={tv('certification.issuedDate')}>
-                    {formatDate(product.issuedDate)}
-                  </Field>
-                  <Field label={tv('certification.expiresAt')}>
-                    {formatDate(product.expiresAt)}
-                  </Field>
-                </Fields>
-                <DocumentPreview
-                  label={tv('certification.document')}
+              <li key={product.id}>
+                <OcopCertificateCard
+                  title={tv('certification.cardTitle', { index: index + 1 })}
+                  starRating={product.starRating}
+                  starsLabel={tv('certification.stars', { count: product.starRating })}
+                  productName={product.productName}
+                  certificateNumber={product.certificateNumber}
+                  issuingAuthority={product.issuingAuthority}
+                  issuedAt={formatDate(product.issuedDate)}
+                  expiresAt={formatDate(product.expiresAt)}
                   document={docs.find((document) => document.id === product.documentFileId)}
+                  labels={{
+                    productName: tv('certification.productName'),
+                    certificateNumber: tv('certification.certificateNumber'),
+                    issuingAuthority: tv('certification.issuingAuthority'),
+                    issuedAt: tv('certification.issuedDate'),
+                    expiresAt: tv('certification.expiresAt'),
+                    document: tv('certification.document'),
+                    documentEmpty: t('notUploaded'),
+                  }}
                 />
               </li>
             ))}
@@ -188,27 +177,28 @@ export function ApplicationFormView({ application }: { application: AdminApplica
                 </Badge>
               ) : null}
             </Field>
-            <Field label={tv('storefront.pickupHeading')} className="sm:col-span-2">
-              {joinAddress(
-                application.pickupAddressDetail,
-                application.pickupAddressWard,
-                application.pickupAddressProvince,
-              )}
-            </Field>
+            <RecordAddressField
+              label={tv('storefront.pickupHeading')}
+              detail={application.pickupAddressDetail}
+              ward={application.pickupAddressWard}
+              province={application.pickupAddressProvince}
+            />
           </Fields>
         </Section>
 
         <Section index={3} heading={tv('storefront.bankHeading')}>
           <Fields>
-            <Field label={tv('storefront.bankName')}>
-              {application.bankName ?? application.bankCode}
-            </Field>
-            <Field label={tv('storefront.bankAccountNumber')}>
-              <span className="tabular-nums">{application.bankAccountNumber}</span>
-            </Field>
-            <Field label={tv('storefront.bankAccountHolder')} className="sm:col-span-2">
-              {application.bankAccountHolder}
-            </Field>
+            <RecordBankFields
+              bankName={application.bankName}
+              bankCode={application.bankCode}
+              accountNumber={application.bankAccountNumber}
+              accountHolder={application.bankAccountHolder}
+              labels={{
+                bankName: tv('storefront.bankName'),
+                accountNumber: tv('storefront.bankAccountNumber'),
+                accountHolder: tv('storefront.bankAccountHolder'),
+              }}
+            />
           </Fields>
         </Section>
       </Card>

@@ -15,6 +15,7 @@ import {
 } from '@/features/admin-vendors/profile-rules';
 import type { AdminVendor, ProvinceSummary } from '@/features/admin-vendors/types';
 import { vendorErrorKey } from '@/features/admin-vendors/vendor-errors';
+import { SectionCard } from '@/shared/components/section-card';
 import { Alert, Button, Input, Select, StickyFormBar, Textarea, useToast } from '@/shared/ui';
 
 export interface VendorProfileFormProps {
@@ -94,70 +95,73 @@ export function VendorProfileForm({ vendor, provinces }: VendorProfileFormProps)
       }}
       className="space-y-4"
     >
-      <div className="space-y-1">
-        <h3 className="text-foreground text-body font-semibold">{t('profile.title')}</h3>
-        <p className="text-muted-foreground text-label">{t('profile.images')}</p>
-        {rules.isDescriptionRequired ? (
-          <p className="text-muted-foreground text-label">{t('profile.liveRule')}</p>
-        ) : null}
-      </div>
+      <SectionCard variant="plain" title={t('profile.title')}>
+        <div className="space-y-4">
+          <p className="text-muted-foreground text-label">
+            {rules.isDescriptionRequired ? t('profile.liveRule') : t('profile.images')}
+          </p>
+          <Input
+            label={t('profile.displayName')}
+            value={values.displayName}
+            maxLength={DISPLAY_NAME_MAX}
+            error={errorText(shown.displayName, 'displayName')}
+            isRequired
+            disabled={update.isPending}
+            onChange={(event) => {
+              edit({ displayName: event.target.value });
+            }}
+          />
+          <Textarea
+            label={t('profile.description')}
+            value={values.description}
+            maxLength={DESCRIPTION_MAX}
+            rows={5}
+            className="min-h-32 leading-relaxed"
+            error={errorText(shown.description, 'description')}
+            isRequired={rules.isDescriptionRequired}
+            disabled={update.isPending}
+            onChange={(event) => {
+              edit({ description: event.target.value });
+            }}
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label={t('profile.hotline')}
+              value={values.hotline}
+              maxLength={HOTLINE_MAX}
+              error={errorText(shown.hotline, 'hotline')}
+              disabled={update.isPending}
+              onChange={(event) => {
+                edit({ hotline: event.target.value });
+              }}
+            />
+            <Select
+              label={t('profile.province')}
+              value={values.provinceId}
+              hint={provinces === undefined ? t('profile.provincesLoading') : undefined}
+              error={errorText(shown.provinceId, 'provinceId')}
+              isRequired={!rules.isProvinceClearable}
+              disabled={update.isPending || provinces === undefined}
+              {...(rules.isProvinceClearable || original.provinceId === ''
+                ? { placeholder: t('profile.provinceNone') }
+                : {})}
+              options={(provinces ?? []).map((province) => ({
+                value: province.id,
+                label: province.name,
+              }))}
+              onChange={(event) => {
+                edit({ provinceId: event.target.value });
+              }}
+            />
+          </div>
 
-      <Input
-        label={t('profile.displayName')}
-        value={values.displayName}
-        maxLength={DISPLAY_NAME_MAX}
-        error={errorText(shown.displayName, 'displayName')}
-        isRequired
-        disabled={update.isPending}
-        onChange={(event) => {
-          edit({ displayName: event.target.value });
-        }}
-      />
-      <Textarea
-        label={t('profile.description')}
-        value={values.description}
-        maxLength={DESCRIPTION_MAX}
-        error={errorText(shown.description, 'description')}
-        isRequired={rules.isDescriptionRequired}
-        disabled={update.isPending}
-        onChange={(event) => {
-          edit({ description: event.target.value });
-        }}
-      />
-      <Input
-        label={t('profile.hotline')}
-        value={values.hotline}
-        maxLength={HOTLINE_MAX}
-        error={errorText(shown.hotline, 'hotline')}
-        disabled={update.isPending}
-        onChange={(event) => {
-          edit({ hotline: event.target.value });
-        }}
-      />
-      <Select
-        label={t('profile.province')}
-        value={values.provinceId}
-        hint={provinces === undefined ? t('profile.provincesLoading') : undefined}
-        error={errorText(shown.provinceId, 'provinceId')}
-        isRequired={!rules.isProvinceClearable}
-        disabled={update.isPending || provinces === undefined}
-        {...(rules.isProvinceClearable || original.provinceId === ''
-          ? { placeholder: t('profile.provinceNone') }
-          : {})}
-        options={(provinces ?? []).map((province) => ({
-          value: province.id,
-          label: province.name,
-        }))}
-        onChange={(event) => {
-          edit({ provinceId: event.target.value });
-        }}
-      />
-
-      {update.isError ? (
-        <Alert tone="danger">
-          <p>{t(vendorErrorKey(update.error, 'profile'))}</p>
-        </Alert>
-      ) : null}
+          {update.isError ? (
+            <Alert tone="danger">
+              <p>{t(vendorErrorKey(update.error, 'profile'))}</p>
+            </Alert>
+          ) : null}
+        </div>
+      </SectionCard>
 
       <StickyFormBar status={isDirty ? t('profile.unsaved') : t('profile.noChanges')}>
         <Button

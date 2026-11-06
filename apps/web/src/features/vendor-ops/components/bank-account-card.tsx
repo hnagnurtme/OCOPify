@@ -11,10 +11,10 @@ import {
 } from '@/features/vendor-ops/api/use-bank-account';
 import type { BankAccountView, PendingBankChange } from '@/features/vendor-ops/types';
 import { useAbility } from '@/lib/auth';
+import { SectionCard } from '@/shared/components/section-card';
 import {
   Alert,
   Button,
-  Card,
   DataList,
   Divider,
   Input,
@@ -368,13 +368,8 @@ export function BankAccountCard() {
     // implicit submission; the group is not a control.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the group is not a control; it only intercepts Enter
     <div role="group" aria-label={t('settings.bank.title')} onKeyDown={swallowEnter}>
-      <Card>
+      <SectionCard index={3} title={t('settings.bank.title')}>
         <Stack gap="normal">
-          <div>
-            <h2 className="text-foreground text-heading font-bold">{t('settings.bank.title')}</h2>
-            <p className="text-muted-foreground text-label">{t('settings.bank.hint')}</p>
-          </div>
-
           {bank.isPending ? (
             <p className="text-muted-foreground text-label">{t('common.loading')}</p>
           ) : bank.isError || data === undefined ? (
@@ -422,7 +417,7 @@ export function BankAccountCard() {
             </>
           )}
         </Stack>
-      </Card>
+      </SectionCard>
     </div>
   );
 }
