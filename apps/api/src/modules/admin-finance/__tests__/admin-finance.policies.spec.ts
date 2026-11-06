@@ -19,7 +19,7 @@ import { FinanceTaxController } from '@/modules/admin-finance/finance-tax.contro
  * so editing `@CheckPolicies` changes the answer here too. Every handler is
  * listed: a new endpoint missing from this table fails the last test.
  */
-type ControllerClass = abstract new (...args: never[]) => unknown;
+type ControllerClass = new (...args: never[]) => object;
 
 const CONTROLLERS: [ControllerClass, string[]][] = [
   [FinanceDeskController, ['getSummary', 'getEscrowFlow', 'listEscrow', 'listRefunds']],
@@ -71,9 +71,9 @@ const HANDLERS: [ControllerClass, string][] = CONTROLLERS.flatMap(([controller, 
 );
 
 function contextFor([controller, handlerName]: [ControllerClass, string]): ExecutionContextHost {
-  const handler: unknown = Reflect.get(controller.prototype as object, handlerName);
+  const handler: unknown = Reflect.get(controller.prototype, handlerName);
   if (typeof handler !== 'function') throw new Error(`${handlerName} is not a route handler`);
-  return new ExecutionContextHost([], controller as never, handler);
+  return new ExecutionContextHost([], controller, handler);
 }
 
 async function guardFor(auth: AuthContext | undefined): Promise<PoliciesGuard> {
@@ -146,7 +146,7 @@ describe('finance desk route policy', () => {
 
   it('covers every route handler declared on the four controllers', () => {
     for (const [controller, names] of CONTROLLERS) {
-      const declared = Object.getOwnPropertyNames(controller.prototype as object).filter(
+      const declared = Object.getOwnPropertyNames(controller.prototype).filter(
         (name) => name !== 'constructor',
       );
       expect([...declared].sort(), controller.name).toEqual([...names].sort());
