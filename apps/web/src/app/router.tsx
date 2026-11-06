@@ -469,9 +469,11 @@ export function AppRouter() {
             <Route path="/vendor/reviews" element={<VendorReviewsPage />} />
             <Route path="/vendor/certifications" element={<VendorCertificationsPage />} />
             <Route path="/vendor/settings" element={<VendorSettingsPage />} />
+            {/* The facility certificate queue moved to the compliance desk with
+                its API (DR-0048). The old path stays as a redirect. */}
             <Route
               path="/admin/vendor-certifications"
-              element={<AdminVendorCertificationsPage />}
+              element={<Navigate to="/compliance/vendor-certifications" replace />}
             />
             {/* The platform's half of the catalogue: a different surface, a
                 different set of endpoints and a different rule about who may
@@ -500,6 +502,10 @@ export function AppRouter() {
             {/* Renewal review sits under "Quản lý chứng nhận" (plan/10 4b, §5.2). */}
             <Route path="/compliance/certifications/renewals" element={<RenewalsListPage />} />
             <Route path="/compliance/certifications/renewals/:id" element={<RenewalReviewPage />} />
+            <Route
+              path="/compliance/vendor-certifications"
+              element={<AdminVendorCertificationsPage />}
+            />
             <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
             <Route path="/finance/payouts" element={<FinancePayoutsPage />} />
