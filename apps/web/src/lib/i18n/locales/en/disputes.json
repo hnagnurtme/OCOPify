@@ -1,3 +1,98 @@
 {
-  "title": "Dispute officer"
+  "title": "Dispute officer",
+  "common": {
+    "retry": "Retry",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "overview": {
+    "subtitle": "Complaints, frozen escrow and returned parcels waiting for the dispute desk",
+    "loadFailed": "Could not load the overview figures.",
+    "kpi": {
+      "openCases": "Open complaints",
+      "frozenEscrow": "Frozen escrow",
+      "pendingRto": "Returns awaiting assessment",
+      "casesDelta": "{{formatted}} cases",
+      "comparedToYesterday": "vs. yesterday",
+      "frozenHint_one": "Across {{formatted}} frozen sub-order",
+      "frozenHint_other": "Across {{formatted}} frozen sub-orders"
+    },
+    "queue": {
+      "title": "Needs attention",
+      "subtitle": "Complaints closest to their deadline",
+      "empty": "No case is close to its deadline.",
+      "smallClaims": {
+        "title_one": "{{formatted}} refund case of {{threshold}} VND or less awaiting a decision",
+        "title_other": "{{formatted}} refund cases of {{threshold}} VND or less awaiting a decision",
+        "detail": "Small claims should be decided first.",
+        "action": "Decide"
+      }
+    }
+  },
+  "cases": {
+    "subtitle": "Review evidence and decide the quality complaints waiting for the desk",
+    "title": "Complaint tickets",
+    "search": {
+      "label": "Search by sub-order code",
+      "placeholder": "Search sub-order code...",
+      "clear": "Clear search"
+    },
+    "reload": "Reload",
+    "loadFailed": "Could not load the complaints.",
+    "pageSummary": "{{total}} open cases",
+    "empty": {
+      "title": "No complaint is waiting",
+      "description": "New cases appear here when a customer files a quality complaint.",
+      "noResults": "No case matches this sub-order code."
+    },
+    "columns": {
+      "subOrder": "Sub-order",
+      "customer": "Customer",
+      "vendor": "Cooperative",
+      "amount": "Amount (VND)",
+      "reason": "Complaint reason",
+      "status": "Status"
+    },
+    "reason": {
+      "QUALITY_DISPUTE": "Quality complaint",
+      "DISPUTE_WON": "Dispute won by customer"
+    },
+    "status": {
+      "open": "Awaiting decision"
+    },
+    "evidence": {
+      "title": "Evidence",
+      "emptyTitle": "No evidence yet",
+      "emptyDescription": "The customer has not attached photos or videos in a support ticket for this order.",
+      "photoAlt": "Evidence photo {{index}}",
+      "video": "Video {{index}}",
+      "customerNote": "Customer note:",
+      "noNote": "The customer left no note."
+    },
+    "verdict": {
+      "title": "Verdict & tools",
+      "assessment": "System assessment",
+      "smallClaim": {
+        "title": "Small order (≤ {{threshold}} VND)",
+        "detail": "The amount is within the fast-refund ceiling. Decide it first."
+      },
+      "largeClaim": {
+        "title": "Order above {{threshold}} VND",
+        "detail": "Check the evidence carefully before approving a refund."
+      },
+      "rejectReason": "Rejection reason (if any)",
+      "rejectPlaceholder": "Enter a reason if you intend to reject the complaint...",
+      "rejectReasonRequired": "Enter a rejection reason of at least {{min}} characters.",
+      "approveDispose": "Approve refund, customer disposes of the goods",
+      "approveReturn": "Approve & collect the goods",
+      "reject": "Reject complaint",
+      "returnRequiredHint": "The customer chose to return the goods when filing, so only an approval with collection applies.",
+      "noReturnHint": "The customer did not choose a return when filing, so only an approval without collection applies."
+    },
+    "toast": {
+      "APPROVE_CUSTOMER_DISPOSES": "Refund approved for order {{code}}.",
+      "APPROVE_WITH_RETURN": "Refund with collection approved for order {{code}}.",
+      "REJECT": "Complaint rejected for order {{code}}."
+    }
+  }
 }
