@@ -13,6 +13,7 @@
   "vendorProducts": "Sản phẩm",
   "vendorOrders": "Đơn hàng",
   "vendorChat": "Tin nhắn tư vấn",
+  "vendorAiAssistant": "AIPify",
   "vendorFinance": "Doanh số",
   "vendorPromotions": "Ưu đãi",
   "vendorReviews": "Chăm sóc khách hàng",
@@ -23,6 +24,7 @@
   "adminVendors": "Gian hàng",
   "adminUsers": "Người dùng",
   "adminCertifications": "Thẩm định chứng nhận",
+  "adminAiAssistant": "AIPify",
   "userMenu": {
     "label": "Tài khoản",
     "logout": "Đăng xuất"

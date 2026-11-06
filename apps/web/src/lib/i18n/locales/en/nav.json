@@ -13,6 +13,7 @@
   "vendorProducts": "Products",
   "vendorOrders": "Orders",
   "vendorChat": "Customer Chat",
+  "vendorAiAssistant": "AIPify",
   "vendorFinance": "Revenue",
   "vendorPromotions": "Promotions",
   "vendorReviews": "Customer care",
@@ -23,6 +24,7 @@
   "adminVendors": "Storefronts",
   "adminUsers": "Users",
   "adminCertifications": "Certificate review",
+  "adminAiAssistant": "AIPify",
   "userMenu": {
     "label": "Account",
     "logout": "Sign out"

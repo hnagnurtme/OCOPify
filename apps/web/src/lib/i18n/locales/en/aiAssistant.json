@@ -1,0 +1,38 @@
+{
+  "copilotTitle": "AIPify",
+  "customerTitle": "AIPify",
+  "vendorTitle": "AIPify",
+  "adminTitle": "AIPify",
+  "customerSubtitle": "AI assistant for exploring OCOP specialties",
+  "vendorSubtitle": "Smart business advisor for OCOP storefront",
+  "adminSubtitle": "AI assistant for platform governance & monitoring",
+  "openCopilot": "Open AIPify",
+  "closeCopilot": "Close AIPify",
+  "clearConversation": "Clear conversation",
+  "clearConfirm": "Are you sure you want to clear current chat history?",
+  "placeholder": "Message AIPify...",
+  "send": "Send",
+  "thinking": "AIPify is responding...",
+  "emptyStateTitle": "Hello! I am AIPify",
+  "emptyStateDesc": "OCOPify intelligent AI assistant. Ask any questions about OCOPify to get started!",
+  "viewProduct": "View product",
+  "viewApplication": "View application",
+  "errorOccurred": "An error occurred while processing your request. Please try again.",
+  "prompts": {
+    "customer": {
+      "featuredOcop": "Recommend 4-star and 5-star Central Vietnam specialties",
+      "teaCoffee": "Find organic tea & coffee with OCOP certification",
+      "policies": "What are OCOPify return and refund policies?"
+    },
+    "vendor": {
+      "revenue": "Report my shop revenue and orders over last 7 days",
+      "topSelling": "Which products are selling best and current stock?",
+      "stockWarning": "Check low stock items that need restocking"
+    },
+    "admin": {
+      "pendingReview": "Overview of pending OCOP applications",
+      "approvalRate": "Statistics on OCOP product stars distribution",
+      "qualityAudit": "List of OCOP certifications expiring soon"
+    }
+  }
+}

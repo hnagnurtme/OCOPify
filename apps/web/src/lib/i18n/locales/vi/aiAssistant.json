@@ -1,0 +1,38 @@
+{
+  "copilotTitle": "AIPify",
+  "customerTitle": "AIPify",
+  "vendorTitle": "AIPify",
+  "adminTitle": "AIPify",
+  "customerSubtitle": "Trợ lý ảo hỗ trợ khám phá đặc sản OCOP",
+  "vendorSubtitle": "Cố vấn kinh doanh thông minh cho Gian hàng",
+  "adminSubtitle": "Trợ lý giám sát & điều hành hệ thống OCOPify",
+  "openCopilot": "Mở AIPify",
+  "closeCopilot": "Đóng AIPify",
+  "clearConversation": "Xóa cuộc trò chuyện",
+  "clearConfirm": "Bạn có chắc muốn xóa lịch sử trò chuyện hiện tại?",
+  "placeholder": "Nhắn tin cho AIPify...",
+  "send": "Gửi",
+  "thinking": "AIPify đang trả lời...",
+  "emptyStateTitle": "Xin chào! Tôi là AIPify",
+  "emptyStateDesc": "Trợ lý ảo thông minh của OCOPify. Hãy đặt bất kỳ câu hỏi nào về OCOPify để được hỗ trợ nhé!",
+  "viewProduct": "Xem sản phẩm",
+  "viewApplication": "Xem hồ sơ",
+  "errorOccurred": "Có lỗi xảy ra khi xử lý yêu cầu. Vui lòng thử lại sau.",
+  "prompts": {
+    "customer": {
+      "featuredOcop": "Gợi ý đặc sản OCOP 4 sao và 5 sao miền Trung",
+      "teaCoffee": "Tìm sản phẩm trà & cà phê organic đạt chuẩn OCOP",
+      "policies": "Chính sách bảo hành và đổi trả hàng OCOPify như thế nào?"
+    },
+    "vendor": {
+      "revenue": "Báo cáo doanh số và đơn hàng trong 7 ngày qua của shop",
+      "topSelling": "Sản phẩm nào đang bán chạy nhất và còn bao nhiêu tồn kho?",
+      "stockWarning": "Kiểm tra mặt hàng sắp hết hàng cần nhập bổ sung"
+    },
+    "admin": {
+      "pendingReview": "Tổng quan hồ sơ thẩm định OCOP đang chờ duyệt",
+      "approvalRate": "Thống kê phân bố sản phẩm OCOP theo số sao trên toàn sàn",
+      "qualityAudit": "Danh sách các chứng nhận OCOP sắp hết hạn kiểm định"
+    }
+  }
+}

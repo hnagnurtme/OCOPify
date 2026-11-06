@@ -22,6 +22,7 @@ const REGISTERED_PATHS = [
   '/vendor/orders',
   '/vendor/orders/:subOrderCode',
   '/vendor/chat',
+  '/vendor/ai-assistant',
   '/vendor/finance',
   '/vendor/promotions',
   '/vendor/reviews',
@@ -32,6 +33,7 @@ const REGISTERED_PATHS = [
   '/admin/vendor-applications',
   '/admin/vendors',
   '/admin/users',
+  '/admin/ai-assistant',
 ];
 
 describe('nav registry against the router', () => {

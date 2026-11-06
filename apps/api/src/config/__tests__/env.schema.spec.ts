@@ -8,6 +8,7 @@ const base = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_ACCESS_SECRET: 'a'.repeat(32),
   JWT_REFRESH_SECRET: 'b'.repeat(32),
+  INTERNAL_HMAC_SECRET: 'c'.repeat(32),
 };
 
 function issuePaths(input: Record<string, unknown>): string[] {
@@ -22,6 +23,12 @@ describe('envSchema', () => {
 
   it('rejects a short JWT secret', () => {
     expect(issuePaths({ ...base, JWT_ACCESS_SECRET: 'tooshort' })).toContain('JWT_ACCESS_SECRET');
+  });
+
+  it('rejects a short INTERNAL_HMAC_SECRET', () => {
+    expect(issuePaths({ ...base, INTERNAL_HMAC_SECRET: 'tooshort' })).toContain(
+      'INTERNAL_HMAC_SECRET',
+    );
   });
 
   it('rejects reusing one secret for both token types', () => {

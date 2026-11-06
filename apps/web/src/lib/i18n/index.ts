@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import enAdminProducts from '@/lib/i18n/locales/en/adminProducts.json';
+import enAiAssistant from '@/lib/i18n/locales/en/aiAssistant.json';
 import enAuth from '@/lib/i18n/locales/en/auth.json';
 import enCart from '@/lib/i18n/locales/en/cart.json';
 import enCommon from '@/lib/i18n/locales/en/common.json';
@@ -18,6 +19,7 @@ import enVendorOnboarding from '@/lib/i18n/locales/en/vendorOnboarding.json';
 import enVendorOps from '@/lib/i18n/locales/en/vendorOps.json';
 import enVendorOrders from '@/lib/i18n/locales/en/vendorOrders.json';
 import viAdminProducts from '@/lib/i18n/locales/vi/adminProducts.json';
+import viAiAssistant from '@/lib/i18n/locales/vi/aiAssistant.json';
 import viAuth from '@/lib/i18n/locales/vi/auth.json';
 import viCart from '@/lib/i18n/locales/vi/cart.json';
 import viCommon from '@/lib/i18n/locales/vi/common.json';
@@ -39,6 +41,7 @@ export const defaultNS = 'auth';
 export const resources = {
   vi: {
     adminProducts: viAdminProducts,
+    aiAssistant: viAiAssistant,
     auth: viAuth,
     cart: viCart,
     common: viCommon,
@@ -57,6 +60,7 @@ export const resources = {
   },
   en: {
     adminProducts: enAdminProducts,
+    aiAssistant: enAiAssistant,
     auth: enAuth,
     cart: enCart,
     common: enCommon,

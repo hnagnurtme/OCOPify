@@ -153,6 +153,17 @@ export const envSchema = z
     ZALOPAY_KEY1: z.string().optional(),
     ZALOPAY_KEY2: z.string().optional(),
     ZALOPAY_API_URL: z.string().url().default('https://sb-openapi.zalopay.vn'),
+
+    // AI Assistant Copilot & AI Worker Integration
+    AI_ASSISTANT_ENABLED: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((val) => val === 'true'),
+    AI_ASSISTANT_ROLES: z
+      .string()
+      .default('PUBLIC,CUSTOMER,VENDOR_ADMIN,VENDOR_STAFF,PLATFORM_ADMIN'),
+    AI_WORKER_URL: z.string().url().default('http://localhost:8000'),
+    INTERNAL_HMAC_SECRET: z.string().min(MIN_SECRET_LENGTH),
   })
   .superRefine((env, ctx) => {
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {

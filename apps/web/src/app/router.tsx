@@ -122,6 +122,12 @@ const VendorChatPage = lazy(() =>
   })),
 );
 
+const AiAssistantPage = lazy(() =>
+  import('@/features/ai-assistant').then((module) => ({
+    default: module.AiAssistantPage,
+  })),
+);
+
 const CustomerChatPage = lazy(() =>
   import('@/features/chat').then((module) => ({
     default: module.CustomerChatPage,
@@ -342,6 +348,10 @@ export function AppRouter() {
             <Route path="/vendor/orders" element={<VendorOrdersPage />} />
             <Route path="/vendor/orders/:subOrderCode" element={<VendorOrderDetailPage />} />
             <Route path="/vendor/chat" element={<VendorChatPage />} />
+            <Route
+              path="/vendor/ai-assistant"
+              element={<AiAssistantPage persona="VENDOR_STRATEGIST" />}
+            />
             {/* "Doanh số & Đối soát", read-only (plan/08 §4.2, DR-0038). The
                 sidebar row is gated on `manage Payout`, which only OWNER
                 holds, and the page's endpoints refuse anybody else. */}
@@ -361,6 +371,10 @@ export function AppRouter() {
             <Route path="/admin/products" element={<AdminProductsPage />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
+            <Route
+              path="/admin/ai-assistant"
+              element={<AiAssistantPage persona="ADMIN_COPILOT" />}
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

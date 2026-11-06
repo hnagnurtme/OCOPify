@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Bot,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -127,6 +128,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     requiresActiveVendor: true,
   },
   {
+    path: '/vendor/ai-assistant',
+    labelKey: 'vendorAiAssistant',
+    icon: Bot,
+    // AI Business Strategist is daily shop work, so every active member holds it.
+    can: { action: 'manage', subject: 'Product' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
     path: '/vendor/products',
     labelKey: 'vendorProducts',
     icon: Package,
@@ -248,6 +259,15 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     icon: ShieldCheck,
     // `manage all`: the platform's queue over every cooperative's papers, and
     // the one question only PLATFORM_ADMIN answers yes to (DR-0018).
+    can: { action: 'manage', subject: 'all' },
+    inSidebar: true,
+    group: 'admin',
+  },
+  {
+    path: '/admin/ai-assistant',
+    labelKey: 'adminAiAssistant',
+    icon: Bot,
+    // Platform Admin Copilot over the whole platform.
     can: { action: 'manage', subject: 'all' },
     inSidebar: true,
     group: 'admin',
