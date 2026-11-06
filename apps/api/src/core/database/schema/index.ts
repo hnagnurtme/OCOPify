@@ -325,3 +325,16 @@ export type {
   ShippingAdjustment,
   ShippingAdjustmentStatus,
 } from './shipping-adjustments.js';
+
+export { taxExports, taxValidationIssues } from './tax-exports.js';
+export type {
+  NewTaxExport,
+  NewTaxValidationIssue,
+  TaxExport,
+  TaxExportFormat,
+  TaxExportStatus,
+  TaxValidationField,
+  TaxValidationIssue,
+  TaxValidationIssueStatus,
+  TaxValidationSeverity,
+} from './tax-exports.js';

@@ -288,6 +288,13 @@
       "when": 1793580000000,
       "tag": "0041_refund_scope_shipping_adjustments",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793590000000,
+      "tag": "0042_tax_exports",
+      "breakpoints": true
     }
   ]
 }

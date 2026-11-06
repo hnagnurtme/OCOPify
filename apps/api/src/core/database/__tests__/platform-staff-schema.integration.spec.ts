@@ -653,3 +653,77 @@ describe('0041 refunds.refund_scope and shipping_adjustments', () => {
     });
   });
 });
+
+describe('0042 tax_exports and tax_validation_issues', () => {
+  const insertIssue = `INSERT INTO tax_validation_issues (period_quarter, vendor_id, field, issue_code)
+                       VALUES ($1, $2, $3, $4)`;
+
+  it('is admin-only for both tables, vendor included', async () => {
+    await withContext(ADMIN, async (client) => {
+      await client.query(insertIssue, ['2026-Q3', vendorA.id, 'TAX_ID', 'TAX_ID_CHECKSUM']);
+      await client.query(
+        `INSERT INTO tax_exports (period_quarter, requested_by_user_id) VALUES ('2026-Q3', $1)`,
+        [admin.id],
+      );
+      for (const context of [
+        { accessMode: 'vendor', vendorId: vendorA.id },
+        { accessMode: 'customer', userId: applicant.id },
+        { accessMode: 'public' },
+      ] satisfies AccessContext[]) {
+        await setMode(client, context);
+        expect(await countRows(client, 'SELECT count(*) AS n FROM tax_validation_issues', [])).toBe(
+          0,
+        );
+        expect(await countRows(client, 'SELECT count(*) AS n FROM tax_exports', [])).toBe(0);
+        expect(
+          await failureCode(client, insertIssue, ['2026-Q3', vendorA.id, 'CCCD', 'CCCD_LENGTH']),
+        ).toBe(RLS_VIOLATION);
+      }
+    });
+  });
+
+  it('refuses a malformed quarter, XML before Q54 is settled, a duplicate open issue and a silent ignore', async () => {
+    await withContext(ADMIN, async (client) => {
+      expect(await failureCode(client, insertIssue, ['2026-Q5', vendorA.id, 'TAX_ID', 'X'])).toBe(
+        CHECK_VIOLATION,
+      );
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO tax_exports (period_quarter, format, requested_by_user_id) VALUES ('2026-Q3', 'XML', $1)`,
+          [admin.id],
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO tax_exports (period_quarter, status, completed_at, requested_by_user_id)
+           VALUES ('2026-Q3', 'COMPLETED', now(), $1)`,
+          [admin.id],
+        ),
+      ).toBe(CHECK_VIOLATION);
+      await client.query(insertIssue, [
+        '2026-Q3',
+        vendorA.id,
+        'BANK_ACCOUNT',
+        'BANK_HOLDER_MISMATCH',
+      ]);
+      expect(
+        await failureCode(client, insertIssue, [
+          '2026-Q3',
+          vendorA.id,
+          'BANK_ACCOUNT',
+          'BANK_HOLDER_MISMATCH',
+        ]),
+      ).toBe('23505');
+      expect(
+        await failureCode(
+          client,
+          `UPDATE tax_validation_issues SET status = 'IGNORED', resolved_at = now(), resolved_by_user_id = $2
+            WHERE vendor_id = $1`,
+          [vendorA.id, admin.id],
+        ),
+      ).toBe(CHECK_VIOLATION);
+    });
+  });
+});
