@@ -1,6 +1,7 @@
 import { BrowserRouter } from 'react-router-dom';
 
 import { useAuthStore, useSessionSync } from '@/entities/session';
+import { AiCopilotDrawer } from '@/features/ai-assistant';
 import { useInitAuthSession } from '@/features/auth';
 import { PageLoader } from '@/shared/ui';
 
@@ -25,6 +26,7 @@ export function AppCore() {
     <AppProviders>
       <ScrollRestoration />
       <AppRouter />
+      <AiCopilotDrawer />
     </AppProviders>
   );
 }

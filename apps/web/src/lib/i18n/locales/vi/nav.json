@@ -16,6 +16,7 @@
   "vendorProducts": "Sản phẩm",
   "vendorOrders": "Đơn hàng",
   "vendorChat": "Tin nhắn tư vấn",
+  "vendorAiAssistant": "AIPify",
   "vendorFinance": "Doanh số",
   "vendorPromotions": "Ưu đãi",
   "vendorReviews": "Chăm sóc khách hàng",
@@ -42,6 +43,7 @@
   "disputeOverview": "Tổng quan",
   "disputeCases": "Giải quyết tranh chấp",
   "disputeReturns": "Thẩm định chuyển hoàn",
+  "adminAiAssistant": "AIPify",
   "userMenu": {
     "label": "Tài khoản",
     "logout": "Đăng xuất"

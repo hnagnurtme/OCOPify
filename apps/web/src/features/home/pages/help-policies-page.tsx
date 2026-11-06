@@ -23,6 +23,10 @@ import { StorefrontFooter, StorefrontHeader } from '@/features/home/components';
 import {
   FAQ_ITEMS,
   HELP_CATEGORIES,
+  OCOPIFY_PLATFORM_INFO,
+  OCOPIFY_PRIVACY_POLICY,
+  OCOPIFY_QUALITY_COMMITMENTS,
+  OCOPIFY_TERMS_OF_SERVICE,
   OCOP_STAR_GUIDES,
   PROTECTION_72H_STEPS,
   type HelpSectionId,
@@ -349,38 +353,22 @@ export function HelpAndPoliciesPage() {
                     </h3>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <div className="border-border/40 bg-card shadow-2xs space-y-2 rounded-xl border p-4">
-                        <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
-                          <Award className="size-5" />
+                      {OCOPIFY_QUALITY_COMMITMENTS.map((commitment) => (
+                        <div
+                          key={commitment.key}
+                          className="border-border/40 bg-card shadow-2xs space-y-2 rounded-xl border p-4"
+                        >
+                          <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
+                            {commitment.iconName === 'Award' && <Award className="size-5" />}
+                            {commitment.iconName === 'Sparkles' && <Sparkles className="size-5" />}
+                            {commitment.iconName === 'Truck' && <Truck className="size-5" />}
+                          </div>
+                          <h4 className="text-foreground text-sm font-bold">{commitment.title}</h4>
+                          <p className="text-muted-foreground text-xs leading-relaxed">
+                            {commitment.description}
+                          </p>
                         </div>
-                        <h4 className="text-foreground text-sm font-bold">100% OCOP Chính Danh</h4>
-                        <p className="text-muted-foreground text-xs leading-relaxed">
-                          Mọi gian hàng đều phải cung cấp quyết định phân hạng sao và giấy chứng
-                          nhận ATTP được cơ quan thẩm quyền cấp phép.
-                        </p>
-                      </div>
-
-                      <div className="border-border/40 bg-card shadow-2xs space-y-2 rounded-xl border p-4">
-                        <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
-                          <Sparkles className="size-5" />
-                        </div>
-                        <h4 className="text-foreground text-sm font-bold">Date Mới &gt; 50%</h4>
-                        <p className="text-muted-foreground text-xs leading-relaxed">
-                          Nói không với hàng cận date. Nông sản chế biến cam kết thời hạn sử dụng
-                          thực tế khi nhận còn lớn hơn 50% tổng hạn sử dụng.
-                        </p>
-                      </div>
-
-                      <div className="border-border/40 bg-card shadow-2xs space-y-2 rounded-xl border p-4">
-                        <div className="bg-primary-light text-primary flex size-9 items-center justify-center rounded-lg">
-                          <Truck className="size-5" />
-                        </div>
-                        <h4 className="text-foreground text-sm font-bold">Giao Tận Vườn</h4>
-                        <p className="text-muted-foreground text-xs leading-relaxed">
-                          Nông sản được đóng gói tại vườn của Hợp tác xã và bưu tá lấy hàng trực
-                          tiếp, giảm thiểu tối đa các chặng lưu kho trung gian.
-                        </p>
-                      </div>
+                      ))}
                     </div>
                   </div>
 
@@ -440,8 +428,8 @@ export function HelpAndPoliciesPage() {
                         <li className="flex items-start gap-2">
                           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
                           <span>
-                            <strong>Áp dụng:</strong> Đơn hàng dưới 150.000₫ hoặc nông sản tươi sống
-                            bị dập nát, hư hỏng trong quá trình vận chuyển.
+                            <strong>Áp dụng:</strong> Nông sản tươi sống bị dập nát, hư hỏng trong
+                            quá trình vận chuyển hoặc nhóm hàng hóa không thể gửi trả lại.
                           </span>
                         </li>
                         <li className="flex items-start gap-2">
@@ -482,8 +470,9 @@ export function HelpAndPoliciesPage() {
                         <li className="flex items-start gap-2">
                           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-blue-600" />
                           <span>
-                            <strong>Áp dụng:</strong> Đơn hàng giá trị trên 150.000₫ hoặc sản phẩm
-                            sai kích cỡ, sai phân loại cần thu hồi.
+                            <strong>Áp dụng:</strong> Các sản phẩm thuộc nhóm có thể gửi trả lại
+                            (đặc sản khô đóng gói, chế biến, giao sai kích cỡ, sai phân loại cần thu
+                            hồi còn nguyên vẹn bao bì).
                           </span>
                         </li>
                         <li className="flex items-start gap-2">
@@ -600,17 +589,14 @@ export function HelpAndPoliciesPage() {
                   <div className="border-border/40 bg-card shadow-2xs space-y-3 rounded-2xl border p-5">
                     <h3 className="text-foreground text-base font-bold">Sứ Mệnh Của OCOPify</h3>
                     <p className="text-muted-foreground text-xs leading-relaxed">
-                      OCOPify là nền tảng thương mại điện tử chuyên biệt đầu tiên kết nối trực tiếp
-                      các Hợp tác xã, tổ hợp tác và bà con nông dân đạt chứng nhận OCOP đến người
-                      tiêu dùng cả nước. Chúng tôi cam kết minh bạch nguồn gốc, kiểm định khắt khe
-                      và bảo vệ quyền lợi tài chính của cả người mua lẫn người bán.
+                      {OCOPIFY_PLATFORM_INFO.mission}
                     </p>
                     <div className="pt-2">
                       <Link
-                        to="/map"
+                        to={OCOPIFY_PLATFORM_INFO.mapPageUrl}
                         className="text-primary inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
                       >
-                        <span>Khám phá Bản đồ Đặc sản 34 Tỉnh thành trên OCOPify →</span>
+                        <span>Khám phá {OCOPIFY_PLATFORM_INFO.mapPageTitle} →</span>
                       </Link>
                     </div>
                   </div>
@@ -762,61 +748,19 @@ export function HelpAndPoliciesPage() {
                   </div>
 
                   <div className="divide-border/30 divide-y pt-1">
-                    <div className="space-y-2 py-5 first:pt-2">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          1
-                        </span>
-                        <span>Tài khoản &amp; Bảo mật</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        Người dùng chịu trách nhiệm bảo mật mật khẩu và số điện thoại đăng nhập.
-                        OCOPify không chịu trách nhiệm với các giao dịch phát sinh do người dùng để
-                        lộ thông tin đăng nhập cho bên thứ ba.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 py-5">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          2
-                        </span>
-                        <span>Đặt hàng &amp; Giá niêm yết</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        Mọi giá sản phẩm trên OCOPify đều được niêm yết công khai bằng Việt Nam Đồng
-                        (VNĐ) và đã bao gồm các loại thuế theo quy định. Đơn hàng được xác nhận khi
-                        người bán tiếp nhận và chuẩn bị gửi bưu tá.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 py-5">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          3
-                        </span>
-                        <span>Cơ chế Giữ Tiền Bảo Vệ Khách Hàng 72 Giờ</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        Khoản tiền thanh toán của người mua được OCOPify tạm giữ trong 72 giờ kể từ
-                        lúc giao hàng thành công để đảm bảo sản phẩm đúng chất lượng và cam kết
-                        trước khi tất toán cho người bán.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 py-5">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          4
-                        </span>
-                        <span>Trách nhiệm của Chủ thể Nông sản OCOP</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        Cửa hàng cam kết cung cấp đúng hàng đạt chứng nhận OCOP, date mới trên 50%,
-                        đúng khối lượng và quy cách bao bì đã đăng tải trên sàn. Mọi hành vi gian
-                        lận sao OCOP sẽ bị đình chỉ vĩnh viễn tài khoản.
-                      </p>
-                    </div>
+                    {OCOPIFY_TERMS_OF_SERVICE.map((term) => (
+                      <div key={term.id} className="space-y-2 py-5 first:pt-2">
+                        <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
+                          <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                            {term.id}
+                          </span>
+                          <span>{term.title}</span>
+                        </h3>
+                        <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
+                          {term.content}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -855,46 +799,19 @@ export function HelpAndPoliciesPage() {
                   </div>
 
                   <div className="divide-border/30 divide-y pt-1">
-                    <div className="space-y-2 py-5 first:pt-2">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          1
-                        </span>
-                        <span>Thu thập thông tin cần thiết</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        Chúng tôi chỉ thu thập họ tên, số điện thoại, địa chỉ nhận hàng và email để
-                        phục vụ việc giao nhận nông sản và thông báo trạng thái đơn hàng.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 py-5">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          2
-                        </span>
-                        <span>Bảo mật thông tin thanh toán</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        OCOPify không lưu trữ số thẻ ngân hàng hay mã CVV của khách hàng. Mọi giao
-                        dịch qua VietQR, MoMo, ZaloPay, VNPay đều được mã hóa bằng chuẩn SSL 256-bit
-                        qua cổng thanh toán trung gian được Ngân hàng Nhà nước cấp phép.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 py-5">
-                      <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
-                        <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
-                          3
-                        </span>
-                        <span>Cam kết không chia sẻ dữ liệu</span>
-                      </h3>
-                      <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
-                        Thông tin của bạn tuyệt đối không bị bán hay chia sẻ cho bất kỳ bên thứ ba
-                        nào vì mục đích quảng cáo rác. Dữ liệu địa chỉ chỉ được gửi cho đơn vị vận
-                        chuyển phụ trách phát kiện hàng của bạn.
-                      </p>
-                    </div>
+                    {OCOPIFY_PRIVACY_POLICY.map((item) => (
+                      <div key={item.id} className="space-y-2 py-5 first:pt-2">
+                        <h3 className="text-foreground flex items-center gap-2.5 text-base font-bold">
+                          <span className="bg-primary-light text-primary flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                            {item.id}
+                          </span>
+                          <span>{item.title}</span>
+                        </h3>
+                        <p className="text-foreground-secondary pl-8 text-sm leading-relaxed">
+                          {item.content}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

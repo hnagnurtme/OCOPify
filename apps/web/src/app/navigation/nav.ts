@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeCheck,
+  Bot,
   CalendarClock,
   ClipboardCheck,
   FileText,
@@ -130,6 +131,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     labelKey: 'vendorChat',
     icon: MessageSquare,
     // Answering customers is daily shop work, so every active member holds it.
+    can: { action: 'manage', subject: 'Product' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/ai-assistant',
+    labelKey: 'vendorAiAssistant',
+    icon: Bot,
+    // AI Business Strategist is daily shop work, so every active member holds it.
     can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
@@ -409,6 +420,15 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     can: { action: 'manage', subject: 'DisputeDesk' },
     inSidebar: true,
     group: 'dispute',
+  },
+  {
+    path: '/admin/ai-assistant',
+    labelKey: 'adminAiAssistant',
+    icon: Bot,
+    // Platform Admin Copilot over the whole platform.
+    can: { action: 'manage', subject: 'all' },
+    inSidebar: true,
+    group: 'admin',
   },
 ];
 

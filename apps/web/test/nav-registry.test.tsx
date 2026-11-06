@@ -24,6 +24,7 @@ const REGISTERED_PATHS = [
   '/vendor/orders',
   '/vendor/orders/:subOrderCode',
   '/vendor/chat',
+  '/vendor/ai-assistant',
   '/vendor/finance',
   '/vendor/promotions',
   '/vendor/reviews',
@@ -53,6 +54,7 @@ const REGISTERED_PATHS = [
   '/disputes',
   '/disputes/cases',
   '/disputes/returns',
+  '/admin/ai-assistant',
 ];
 
 describe('nav registry against the router', () => {
@@ -95,6 +97,7 @@ describe('platform admin group (DR-0041)', () => {
       '/admin/reviews',
       '/admin/vendors',
       '/admin/users',
+      '/admin/ai-assistant',
     ]);
   });
 
