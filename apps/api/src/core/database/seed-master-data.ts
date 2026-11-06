@@ -974,8 +974,10 @@ async function main() {
             starRating: certData.star_rating as 3 | 4 | 5,
             certificateNumber: certData.decision_number,
             issuingAuthority: certData.issuing_body,
-            issuedAt: new Date('2024-01-01'),
-            expiresAt: new Date('2028-12-31'),
+            // Relative to the run, so a seed replayed years later still yields a
+            // current certificate (OCOP certificates run 36 months).
+            issuedAt: new Date(Date.now() - 365 * 86_400_000),
+            expiresAt: new Date(Date.now() + 2 * 365 * 86_400_000),
             documentAssetId: certAsset.id,
             status: 'VERIFIED',
             isCurrent: true,
@@ -1280,7 +1282,10 @@ async function main() {
               discountType: 'PERCENTAGE',
               discountValue: item.discountValue,
               minOrderValueMinor: item.minOrder,
-              expiresAt: new Date('2026-10-30T23:59:59Z'),
+              // Relative to the run: a fixed date breaks
+              // ck_vendor_vouchers_validity_window (expires_at > starts_at = now())
+              // once it has passed.
+              expiresAt: new Date(Date.now() + 90 * 86_400_000),
               isActive: true,
             })
             .onConflictDoNothing();
