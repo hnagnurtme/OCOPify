@@ -102,7 +102,7 @@ function QueueHeader() {
   const { t } = useTranslation('disputes');
   return (
     <div>
-      <h2 className="text-heading text-foreground uppercase">{t('overview.queue.title')}</h2>
+      <h2 className="text-heading text-foreground font-semibold">{t('overview.queue.title')}</h2>
       <p className="text-muted-foreground text-label">{t('overview.queue.subtitle')}</p>
     </div>
   );

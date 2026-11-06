@@ -285,7 +285,7 @@ describe('AdminStorefrontPage — tabs', () => {
     mockApi();
     renderPage();
 
-    expect(screen.getByRole('tab', { name: 'Banner Trang chủ' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Banner trang chủ' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -301,7 +301,7 @@ describe('AdminStorefrontPage — tabs', () => {
     mockApi();
     renderPage('/admin/storefront?tab=sections');
 
-    expect(screen.getByRole('tab', { name: 'Phân khu Nổi bật' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Phân khu nổi bật' })).toHaveAttribute(
       'aria-selected',
       'true',
     );

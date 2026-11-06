@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatThresholdBps } from '@/features/admin-operations/format';
 import type { DisciplineThresholds } from '@/features/admin-operations/types';
-import { Alert, PageHeader } from '@/shared/ui';
+import { Alert } from '@/shared/ui';
 
 export interface VendorOperationsHeaderProps {
   /** From `stats` or the list's `meta`; `undefined` until either answers. */
@@ -21,18 +21,18 @@ export function VendorOperationsHeader({ settings }: VendorOperationsHeaderProps
 
   return (
     <>
-      <PageHeader
-        title={t('operations.title')}
-        {...(settings === undefined
-          ? {}
-          : {
-              subtitle: t('operations.subtitle', {
-                days: settings.windowDays,
-                warning: formatThresholdBps(i18n.language, settings.thresholds.warningFromBps),
-                violation: formatThresholdBps(i18n.language, settings.thresholds.violationAboveBps),
-              }),
+      <div>
+        <h2 className="text-heading text-foreground font-semibold">{t('operations.title')}</h2>
+        {settings === undefined ? null : (
+          <p className="text-muted-foreground text-body">
+            {t('operations.subtitle', {
+              days: settings.windowDays,
+              warning: formatThresholdBps(i18n.language, settings.thresholds.warningFromBps),
+              violation: formatThresholdBps(i18n.language, settings.thresholds.violationAboveBps),
             })}
-      />
+          </p>
+        )}
+      </div>
 
       <Alert tone="info" title={t('operations.attribution.title')}>
         <p>

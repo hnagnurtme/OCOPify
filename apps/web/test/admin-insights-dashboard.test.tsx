@@ -214,7 +214,7 @@ describe('AdminDashboardPage', () => {
     mockApi();
     renderPage();
 
-    expect(await screen.findByText('Tổng HTX Hoạt động')).toBeInTheDocument();
+    expect(await screen.findByText('Tổng HTX hoạt động')).toBeInTheDocument();
     expect(screen.getByText('Sản phẩm OCOP')).toBeInTheDocument();
     expect(screen.getByText('Tổng giá trị giao dịch (GMV)')).toBeInTheDocument();
     expect(screen.queryByText(/Lượng truy cập/)).not.toBeInTheDocument();

@@ -11,7 +11,7 @@ import { ToastProvider } from '@/shared/ui';
 import { makeSessionContext, makeUser } from './fixtures/auth';
 
 /*
- * "Phân khu Nổi bật" (`449:23138`, Q39). Checked here: the table draws the six
+ * "Phân khu nổi bật" (`449:23138`, Q39). Checked here: the table draws the six
  * Figma columns with the unit of each display type, the arrows send the whole
  * new order to `PUT admin/home-sections/order`, hide / show / delete go through
  * their confirm dialogs to the publication sub-resource and the section itself,
@@ -264,7 +264,7 @@ describe('AdminStorefrontPage — sections tab', () => {
     await screen.findByText('Săn Sale Giá Sốc');
     fireEvent.click(screen.getByRole('button', { name: 'Ẩn' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Ẩn Phân khu' });
+    const dialog = await screen.findByRole('dialog', { name: 'Ẩn phân khu' });
     expect(
       within(dialog).getByText(
         'Bạn có chắc chắn muốn ẩn phân khu "Săn Sale Giá Sốc"? Phân khu này sẽ không hiển thị cho người dùng.',
@@ -285,7 +285,7 @@ describe('AdminStorefrontPage — sections tab', () => {
 
     await screen.findByText('HTX Tiêu Biểu');
     fireEvent.click(screen.getByRole('button', { name: 'Hiển thị' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Hiển thị Phân khu' });
+    const dialog = await screen.findByRole('dialog', { name: 'Hiển thị phân khu' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Hiển thị phân khu' }));
 
     expect(await screen.findByText('Phân khu không còn tồn tại.')).toBeInTheDocument();
@@ -300,7 +300,7 @@ describe('AdminStorefrontPage — sections tab', () => {
 
     await screen.findByText('Săn Sale Giá Sốc');
     fireEvent.click(screen.getAllByRole('button', { name: 'Xóa' })[0]!);
-    const dialog = await screen.findByRole('dialog', { name: 'Xóa Phân khu' });
+    const dialog = await screen.findByRole('dialog', { name: 'Xóa phân khu' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Xóa phân khu' }));
 
     await waitFor(() => {

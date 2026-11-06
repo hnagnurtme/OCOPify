@@ -73,7 +73,7 @@ describe('DisputeOverviewPage', () => {
 
     expect(await screen.findByText('142')).toBeInTheDocument();
     expect(screen.getByText('Khiếu nại chờ xử lý')).toBeInTheDocument();
-    expect(screen.getByText('Ký quỹ đang Đóng băng')).toBeInTheDocument();
+    expect(screen.getByText('Ký quỹ đang đóng băng')).toBeInTheDocument();
     expect(screen.getByText('Đơn RTO chờ thẩm định')).toBeInTheDocument();
     expect(screen.getByText('28')).toBeInTheDocument();
     expect(screen.getByText('+12 ca')).toBeInTheDocument();

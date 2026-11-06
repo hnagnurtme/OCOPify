@@ -138,7 +138,7 @@ export function RtoTable({
   return (
     <Card isFlush>
       <div className="border-border border-b p-4">
-        <h2 className="text-heading text-foreground uppercase">{t('returns.title')}</h2>
+        <h2 className="text-heading text-foreground font-semibold">{t('returns.title')}</h2>
       </div>
       <DataTable
         caption={t('returns.title')}

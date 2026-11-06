@@ -131,7 +131,7 @@ describe('DisputeReturnsPage', () => {
       'true',
     );
     expect(screen.getByText('Khách từ chối nhận (Đã giao 3 lần)')).toBeInTheDocument();
-    expect(screen.getAllByText('Chờ Thẩm định').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Chờ thẩm định').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('2 Cuộc gọi')).toBeInTheDocument();
     expect(screen.getByText('Cuộc gọi 2: Máy bận / Không nghe máy')).toBeInTheDocument();
     expect(screen.getByText('Cuộc gọi 1: Có bắt máy')).toBeInTheDocument();
@@ -144,7 +144,7 @@ describe('DisputeReturnsPage', () => {
     const fetchMock = mockApi();
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Lỗi do Khách hàng' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Lỗi do khách hàng' }));
 
     await waitFor(() => {
       expect(fetchMock.mock.calls.filter(([url]) => url.includes('/assessment'))).toHaveLength(1);
@@ -165,6 +165,6 @@ describe('DisputeReturnsPage', () => {
     renderPage('/disputes/returns?status=CARRIER_FAULT');
 
     expect(await screen.findByText('ĐVVC đền bù 65.000 VND chi phí RTO.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lỗi do Khách hàng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lỗi do khách hàng' })).not.toBeInTheDocument();
   });
 });

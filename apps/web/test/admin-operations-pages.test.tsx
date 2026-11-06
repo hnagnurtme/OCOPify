@@ -270,7 +270,7 @@ describe('AdminOperationsPage', () => {
 
     expect(await screen.findByText('HTX Chè Mộc Châu')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Giám sát Tỷ lệ Hủy đơn do lỗi Người bán' }),
+      screen.getByRole('heading', { name: 'Giám sát tỷ lệ hủy đơn do lỗi người bán' }),
     ).toBeInTheDocument();
     expect(
       screen.getByText('Chu kỳ 30 ngày gần nhất • Ngưỡng cảnh báo: 5% • Ngưỡng phạt: 10%'),
@@ -390,7 +390,7 @@ describe('AdminOperationsPage — shop suspension', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Khóa gian hàng HTX Lúa Vàng ST25' }));
 
-    const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận Khóa gian hàng' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận khóa gian hàng' }));
     expect(dialog.getByText('HTX Lúa Vàng ST25')).toBeInTheDocument();
     expect(dialog.getByText('13,4% (vượt ngưỡng 10%)')).toBeInTheDocument();
     expect(dialog.getByText('9 / 67 đơn trong 30 ngày')).toBeInTheDocument();
@@ -409,7 +409,7 @@ describe('AdminOperationsPage — shop suspension', () => {
     await screen.findByText('HTX Chè Mộc Châu');
 
     fireEvent.click(screen.getByRole('button', { name: 'Khóa gian hàng HTX Lúa Vàng ST25' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận Khóa gian hàng' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Xác nhận khóa gian hàng' }));
     fireEvent.change(dialog.getByLabelText(/Lý do khóa/), {
       target: { value: '  Tỷ lệ huỷ vượt ngưỡng  ' },
     });

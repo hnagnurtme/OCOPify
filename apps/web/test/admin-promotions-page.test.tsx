@@ -482,7 +482,7 @@ describe('AdminPromotionsPage — rows and actions', () => {
     await screen.findByText('OCOP50K');
 
     fireEvent.click(within(rowOf('OCOP50K')).getByRole('button', { name: 'Tạm dừng' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Tạm dừng Voucher' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Tạm dừng voucher' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Tạm dừng' }));
 
     await waitFor(() => {
@@ -518,7 +518,7 @@ describe('AdminPromotionsPage — rows and actions', () => {
     await screen.findByText('TETOCOP');
 
     fireEvent.click(within(rowOf('TETOCOP')).getByRole('button', { name: 'Xoá' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Xoá Voucher' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Xoá voucher' }));
     fireEvent.click(dialog.getByRole('button', { name: 'Xoá voucher' }));
 
     await waitFor(() => {
@@ -532,7 +532,7 @@ describe('AdminPromotionsPage — rows and actions', () => {
     await screen.findByText('FREESHIP');
 
     fireEvent.click(within(rowOf('FREESHIP')).getByRole('button', { name: 'Gia hạn' }));
-    const dialog = within(await screen.findByRole('dialog', { name: 'Gia hạn Voucher' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Gia hạn voucher' }));
     fireEvent.change(dialog.getByLabelText('Tổng số lượng'), { target: { value: '700' } });
     fireEvent.click(dialog.getByRole('button', { name: 'Lưu thay đổi' }));
 
