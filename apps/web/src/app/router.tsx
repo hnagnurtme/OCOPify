@@ -21,6 +21,14 @@ const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
 );
 
+const StoriesPage = lazy(() =>
+  import('@/features/home').then((module) => ({ default: module.StoriesPage })),
+);
+
+const StoryDetailPage = lazy(() =>
+  import('@/features/home').then((module) => ({ default: module.StoryDetailPage })),
+);
+
 const OcopMapPage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.OcopMapPage })),
 );
@@ -177,6 +185,12 @@ const AdminVendorCertificationsPage = lazy(() =>
 const AdminDashboardPage = lazy(() =>
   import('@/features/admin-dashboard').then((module) => ({
     default: module.AdminDashboardPage,
+  })),
+);
+
+const AdminProductDetailPage = lazy(() =>
+  import('@/features/admin-products').then((module) => ({
+    default: module.AdminProductDetailPage,
   })),
 );
 
@@ -354,6 +368,8 @@ export function AppRouter() {
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
           <Route path="/map" element={<OcopMapPage />} />
+          <Route path="/stories" element={<StoriesPage />} />
+          <Route path="/stories/:slug" element={<StoryDetailPage />} />
           <Route path="/catalog" element={<SearchResultsPage />} />
           <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />
@@ -490,6 +506,7 @@ export function AppRouter() {
                 different set of endpoints and a different rule about who may
                 publish (DR-0016). */}
             <Route path="/admin/products" element={<AdminProductsPage />} />
+            <Route path="/admin/products/:productId" element={<AdminProductDetailPage />} />
             {/* Wave six: the Figma admin surface (plan/09, DR-0041). Registered
                 first, filled in by one lane per page. */}
             <Route path="/admin" element={<AdminDashboardPage />} />

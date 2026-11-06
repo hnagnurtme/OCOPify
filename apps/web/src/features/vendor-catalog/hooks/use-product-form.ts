@@ -98,6 +98,8 @@ export interface ProductFormController {
 export interface UseProductFormOptions {
   /** `undefined` creates; a uuid edits that product. */
   productId: string | undefined;
+  /** `admin` reads through the platform's endpoint; the form is read-only there. */
+  scope?: 'vendor' | 'admin';
   onSaved: (message: string) => void;
 }
 
@@ -116,12 +118,13 @@ export interface UseProductFormOptions {
  */
 export function useProductForm({
   productId,
+  scope = 'vendor',
   onSaved,
 }: UseProductFormOptions): ProductFormController {
   const { t } = useTranslation('vendorCatalog');
   const isEditing = productId !== undefined;
 
-  const detail = useVendorProductDetail(productId);
+  const detail = useVendorProductDetail(productId, scope);
   const product = detail.data;
   const defaultVariant = product?.variants.find((variant) => variant.isDefault) ?? null;
   const isPublished =

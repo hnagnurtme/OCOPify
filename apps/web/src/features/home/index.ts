@@ -6,4 +6,6 @@ export * from './components';
 export * from './pages/home-page';
 export * from './pages/ocop-map-page';
 export * from './pages/help-policies-page';
+export * from './pages/stories-page';
+export * from './pages/story-detail-page';
 export * from './data/help-policies-data';

@@ -45,6 +45,12 @@ export interface VendorProductFormPageProps {
    * once (DR-0031).
    */
   isReadOnly?: boolean;
+  /**
+   * `admin` is the moderation desk opening the same screen: it reads through
+   * the platform's endpoint, goes back to `/admin/products` and offers none of
+   * the shop's own transitions (DR-0050).
+   */
+  audience?: 'vendor' | 'admin';
 }
 
 /**
@@ -56,7 +62,12 @@ export interface VendorProductFormPageProps {
  * and an action card at the foot. The fields, the publish lock and the two save
  * intents are `useProductForm`'s.
  */
-export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormPageProps = {}) {
+export function VendorProductFormPage({
+  isReadOnly = false,
+  audience = 'vendor',
+}: VendorProductFormPageProps = {}) {
+  const isAdmin = audience === 'admin';
+  const backTo = isAdmin ? '/admin/products?tab=pending' : '/vendor/products';
   const { t } = useTranslation('vendorCatalog');
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -68,9 +79,10 @@ export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormP
 
   const controller = useProductForm({
     productId,
+    scope: audience,
     onSaved: (message) => {
       showToast({ type: 'success', message });
-      void navigate('/vendor/products');
+      void navigate(backTo);
     },
   });
   const { form, product, isEditing, isPublished, isDraft, isSaving } = controller;
@@ -160,7 +172,7 @@ export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormP
       header={<PageHeader title={t('title')} subtitle={t('subtitle')} />}
     >
       <Link
-        to="/vendor/products"
+        to={backTo}
         className="text-muted-foreground hover:text-foreground text-body inline-flex w-fit items-center gap-2"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
@@ -325,23 +337,25 @@ export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormP
               </div>
               {isReadOnly ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link className={buttonVariants({ variant: 'outline' })} to="/vendor/products">
+                  <Link className={buttonVariants({ variant: 'outline' })} to={backTo}>
                     {t('formPage.back')}
                   </Link>
 
-                  <Link
-                    className={buttonVariants({ variant: 'outline' })}
-                    to={`/vendor/products/${productId ?? ''}/edit`}
-                  >
-                    <Pencil className="size-4" aria-hidden="true" />
-                    {t('actions.edit')}
-                  </Link>
+                  {isAdmin ? null : (
+                    <Link
+                      className={buttonVariants({ variant: 'outline' })}
+                      to={`/vendor/products/${productId ?? ''}/edit`}
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
+                      {t('actions.edit')}
+                    </Link>
+                  )}
 
                   {/* Each transition is legal in exactly one state, so the one
                       that is not offered is hidden rather than greyed out:
                       `PENDING_REVIEW → PENDING_REVIEW` is not a transition the
                       trigger allows (DR-0012 Q7, Q17). */}
-                  {isDraft ? (
+                  {isDraft && !isAdmin ? (
                     <CanAction
                       I="update"
                       {...(productSubject === undefined ? {} : { this: productSubject })}
@@ -364,7 +378,7 @@ export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormP
                     </CanAction>
                   ) : null}
 
-                  {isPublished ? (
+                  {isPublished && !isAdmin ? (
                     <CanAction
                       I="update"
                       {...(productSubject === undefined ? {} : { this: productSubject })}

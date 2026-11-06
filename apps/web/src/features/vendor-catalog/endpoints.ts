@@ -12,6 +12,8 @@ import type { paths } from '@repo/api-contract';
 export const VENDOR_CATALOG_ENDPOINTS = {
   PRODUCTS: '/api/v1/vendor/products',
   PRODUCT: '/api/v1/vendor/products/{id}',
+  /** Same document, read by the moderation desk on `/admin/products/:id` (DR-0050). */
+  ADMIN_PRODUCT: '/api/v1/admin/products/{id}',
   PRODUCT_VARIANTS: '/api/v1/vendor/products/{id}/variants',
   VARIANT: '/api/v1/vendor/product-variants/{id}',
   VARIANT_STOCK: '/api/v1/vendor/product-variants/{id}/stock',

@@ -11,7 +11,6 @@ import {
 } from '@/features/admin-products/api/use-admin-product-mutations';
 import { useAdminProducts } from '@/features/admin-products/api/use-admin-products';
 import { ProductRejectionDialog } from '@/features/admin-products/components/product-rejection-dialog';
-import { ProductReviewPanel } from '@/features/admin-products/components/product-review-panel';
 import type { ProductRowAction } from '@/features/admin-products/components/product-row-actions';
 import { buildAdminProductColumns } from '@/features/admin-products/components/product-table-columns';
 import {
@@ -92,7 +91,6 @@ export function AdminProductsPage() {
   const page = Math.max(1, Number(params.get('page') ?? '1'));
   const search = params.get('q') ?? '';
   const sort: SortState | null = parseSort(params.get('sort') ?? '');
-  const openProductId = params.get('product') ?? undefined;
 
   const sortBy: AdminProductSortField =
     sort !== null && isAdminProductSortField(sort.field) ? sort.field : 'createdAt';
@@ -138,18 +136,6 @@ export function AdminProductsPage() {
     // results reads as "no products" rather than "no page".
     if (key !== 'page') next.delete('page');
     setParams(next);
-  }
-
-  /**
-   * Opening and closing the panel replaces the history entry instead of pushing
-   * one. Pushing would turn the browser's back button into "reopen the panel I
-   * just closed".
-   */
-  function setPanel(value: string | undefined) {
-    const next = new URLSearchParams(params);
-    if (value === undefined) next.delete('product');
-    else next.set('product', value);
-    setParams(next, { replace: true });
   }
 
   function onRequestAction(row: AdminProductSummary, kind: ProductRowAction) {
@@ -201,21 +187,11 @@ export function AdminProductsPage() {
     reject.mutate({ id, body }, settle(name, t('toast.rejected')));
   }
 
-  const linkTo = (patch: Record<string, string | undefined>): string => {
-    const next = new URLSearchParams(params);
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) next.delete(key);
-      else next.set(key, value);
-    }
-    return `?${next.toString()}`;
-  };
-
   const isActionPending = publish.isPending || unpublish.isPending || reject.isPending;
 
   const columns = buildAdminProductColumns({
     t,
     language: i18n.language,
-    linkTo,
     onRequestAction,
     pendingId: isActionPending && pendingAction !== null ? pendingAction.row.id : undefined,
     // The queue reads "Ngày đăng" (submission); every other tab "Ngày tạo".
@@ -397,15 +373,6 @@ export function AdminProductsPage() {
             setPendingAction(null);
           }}
           onConfirm={onConfirm}
-        />
-      )}
-
-      {openProductId === undefined ? null : (
-        <ProductReviewPanel
-          productId={openProductId}
-          onClose={() => {
-            setPanel(undefined);
-          }}
         />
       )}
     </div>

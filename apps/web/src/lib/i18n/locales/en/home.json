@@ -97,7 +97,12 @@
     "title": "Stories",
     "viewAll": "Read More Agriculture Stories",
     "readingTime": "{{minutes}} min read",
-    "readMore": "Read story"
+    "readMore": "Read story",
+    "empty": "No stories yet.",
+    "notFound": "Story not found.",
+    "backToList": "All stories",
+    "prev": "Previous",
+    "next": "Next"
   },
   "product": {
     "defaultAlt": "OCOP Specialty",

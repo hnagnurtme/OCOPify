@@ -97,7 +97,12 @@
     "title": "Câu Chuyện",
     "viewAll": "Đọc thêm ký sự nông sản",
     "readingTime": "{{minutes}} phút đọc",
-    "readMore": "Đọc câu chuyện"
+    "readMore": "Đọc câu chuyện",
+    "empty": "Chưa có câu chuyện nào.",
+    "notFound": "Không tìm thấy câu chuyện này.",
+    "backToList": "Tất cả câu chuyện",
+    "prev": "Trang trước",
+    "next": "Trang sau"
   },
   "product": {
     "defaultAlt": "Nông sản OCOP",

@@ -298,11 +298,11 @@
   --container-form: 26rem;
   --container-page: 100rem;
   /*
-   * The storefront's content column, narrower than `page`: the shop pages are
-   * drawn at 1400px and a 1600px column leaves the hero banner and the product
-   * grid reading as two different sites.
+   * The storefront's content column. Full width so header, hero banner, grids
+   * and footer all sit flush with the viewport edges (gutters come from the
+   * `px-*` on each section) instead of a centred 1400px column.
    */
-  --container-storefront: 87.5rem;
+  --container-storefront: 100%;
   --container-dialog-sm: 25rem;
   --container-dialog-md: 32rem;
   --container-dialog-lg: 45rem;
