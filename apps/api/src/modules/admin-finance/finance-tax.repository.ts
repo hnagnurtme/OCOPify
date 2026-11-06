@@ -339,8 +339,8 @@ export class FinanceTaxRepository {
     note: string | null,
     userId: string,
     tx: Tx,
-  ): Promise<number> {
-    if (ids.length === 0) return 0;
+  ): Promise<string[]> {
+    if (ids.length === 0) return [];
     const now = new Date();
     const rows = await tx
       .update(taxValidationIssues)
@@ -353,7 +353,7 @@ export class FinanceTaxRepository {
       })
       .where(and(inArray(taxValidationIssues.id, [...ids]), eq(taxValidationIssues.status, 'OPEN')))
       .returning({ id: taxValidationIssues.id });
-    return rows.length;
+    return rows.map((row) => row.id);
   }
 
   async countOpenIssues(quarter: string, tx: Tx): Promise<number> {

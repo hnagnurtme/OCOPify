@@ -268,6 +268,22 @@ describe('tax data check (4e)', () => {
     const run = await tax.runValidation('2001-Q1', ids.admin);
     expect(run.checkedVendorCount).toBeGreaterThan(0);
 
+    const audit = await ownerPool.query<{ resource_type: string; after_state: unknown }>(
+      `SELECT resource_type, after_state FROM audit_logs
+        WHERE actor_id = $1 AND action = 'FINANCE_TAX_VALIDATION_RUN' AND resource_id = '2001-Q1'`,
+      [ids.admin],
+    );
+    expect(audit.rows).toHaveLength(1);
+    expect(audit.rows[0]).toMatchObject({
+      resource_type: 'TaxValidationRun',
+      after_state: {
+        quarter: '2001-Q1',
+        newIssueCount: run.newIssueCount,
+        resolvedIssueCount: 0,
+        resolvedIssueIds: [],
+      },
+    });
+
     const issues = await ownerPool.query<{ id: string; issue_code: string }>(
       `SELECT id, issue_code FROM tax_validation_issues WHERE vendor_id = $1 AND period_quarter = '2001-Q1'`,
       [ids.vendor],
@@ -285,5 +301,48 @@ describe('tax data check (4e)', () => {
 
     const detail = await tax.getVendorDetail(ids.vendor, '2001-Q1');
     expect(detail.log.map((entry) => entry.action)).toContain('FINANCE_TAX_ISSUE_RESOLVED');
+  });
+
+  it('closes an issue the data no longer shows, with the closing ids in the run audit', async () => {
+    await ownerPool.query('UPDATE vendors SET address_detail = NULL WHERE id = $1', [ids.vendor]);
+    await tax.runValidation('2001-Q1', ids.admin);
+    const opened = await ownerPool.query<{ id: string }>(
+      `SELECT id FROM tax_validation_issues
+        WHERE vendor_id = $1 AND period_quarter = '2001-Q1' AND issue_code = 'ADDRESS_INCOMPLETE'
+          AND status = 'OPEN'`,
+      [ids.vendor],
+    );
+    const addressIssue = opened.rows[0]?.id ?? '';
+    expect(addressIssue).not.toBe('');
+
+    // The 13-digit branch id without a hyphen is valid in the onboarding contract.
+    await ownerPool.query(
+      `UPDATE vendors SET address_detail = '1 Lê Lợi', tax_id = '0101234567001' WHERE id = $1`,
+      [ids.vendor],
+    );
+    const run = await tax.runValidation('2001-Q1', ids.admin);
+    expect(run.resolvedIssueCount).toBeGreaterThanOrEqual(1);
+
+    const closed = await ownerPool.query<{ status: string; resolved_by_user_id: string }>(
+      'SELECT status, resolved_by_user_id FROM tax_validation_issues WHERE id = $1',
+      [addressIssue],
+    );
+    expect(closed.rows[0]).toEqual({ status: 'RESOLVED', resolved_by_user_id: ids.admin });
+
+    const audit = await ownerPool.query<{ after_state: { resolvedIssueIds: string[] } }>(
+      `SELECT after_state FROM audit_logs
+        WHERE actor_id = $1 AND action = 'FINANCE_TAX_VALIDATION_RUN'
+        ORDER BY created_at DESC LIMIT 1`,
+      [ids.admin],
+    );
+    expect(audit.rows[0]?.after_state.resolvedIssueIds).toContain(addressIssue);
+
+    const taxIdIssues = await ownerPool.query<{ id: string }>(
+      `SELECT id FROM tax_validation_issues
+        WHERE vendor_id = $1 AND period_quarter = '2001-Q1'
+          AND issue_code = 'TAX_ID_INVALID_FORMAT' AND status = 'OPEN'`,
+      [ids.vendor],
+    );
+    expect(taxIdIssues.rows).toHaveLength(0);
   });
 });

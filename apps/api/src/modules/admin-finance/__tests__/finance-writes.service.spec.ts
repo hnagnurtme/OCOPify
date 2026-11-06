@@ -7,7 +7,8 @@ import { FinanceOperationsService } from '@/modules/admin-finance/finance-operat
 import type { FinancePayoutsRepository } from '@/modules/admin-finance/finance-payouts.repository.js';
 import { FinancePayoutsService } from '@/modules/admin-finance/finance-payouts.service.js';
 import { FinanceTaxValidationJob } from '@/modules/admin-finance/finance-tax-validation.job.js';
-import type { FinanceTaxService } from '@/modules/admin-finance/finance-tax.service.js';
+import type { FinanceTaxRepository } from '@/modules/admin-finance/finance-tax.repository.js';
+import { FinanceTaxService } from '@/modules/admin-finance/finance-tax.service.js';
 import type { FinancialLedgerService } from '@/modules/payments/index.js';
 
 /**
@@ -331,6 +332,81 @@ describe('payout approval (4c)', () => {
       expect.anything(),
     );
     expect(ledger.recordVendorPayout).not.toHaveBeenCalled();
+  });
+});
+
+describe('tax data check (4e)', () => {
+  function taxService() {
+    const values = vi.fn().mockResolvedValue(undefined);
+    const tx = { insert: vi.fn(() => ({ values })) };
+    const manager = {
+      runAsAdmin: vi.fn((_reason: string, work: (t: unknown) => unknown) => work(tx)),
+    } as unknown as TransactionManager;
+    const repo = {
+      findTaxSubjects: vi.fn().mockResolvedValue([
+        {
+          vendorId: 'v1',
+          entityType: 'COOPERATIVE',
+          taxId: '0101234567001',
+          addressProvince: 'Huế',
+          addressWard: null,
+          addressDetail: '1 Lê Lợi',
+          applicationId: 'a1',
+          legalRepCccd: '001234567890',
+          bankCode: 'VCB',
+          bankAccountNumber: '0123456789',
+          bankAccountHolder: 'HTX MOT',
+        },
+      ]),
+      insertIssues: vi.fn().mockResolvedValue(0),
+      findOpenIssueKeys: vi
+        .fn()
+        .mockResolvedValue([
+          { id: 'i1', vendorId: 'v1', field: 'TAX_ID', issueCode: 'TAX_ID_INVALID_FORMAT' },
+        ]),
+      closeIssues: vi.fn().mockResolvedValue(['i1']),
+      countOpenIssues: vi.fn().mockResolvedValue(0),
+    };
+    const service = new FinanceTaxService(repo as unknown as FinanceTaxRepository, manager);
+    return { service, repo, tx, values };
+  }
+
+  it('closes what the data no longer shows and audits the run in the same transaction', async () => {
+    const { service, repo, tx, values } = taxService();
+    const run = await service.runValidation('2026-Q4', ACTOR);
+
+    expect(run).toEqual({
+      quarter: '2026-Q4',
+      checkedVendorCount: 1,
+      newIssueCount: 0,
+      resolvedIssueCount: 1,
+      openIssueCount: 0,
+    });
+    expect(repo.closeIssues).toHaveBeenCalledWith(
+      ['i1'],
+      'RESOLVED',
+      expect.any(String),
+      ACTOR,
+      tx,
+    );
+    expect(tx.insert).toHaveBeenCalledTimes(1);
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorId: ACTOR,
+        vendorId: null,
+        action: 'FINANCE_TAX_VALIDATION_RUN',
+        resourceType: 'TaxValidationRun',
+        resourceId: '2026-Q4',
+        afterState: { ...run, resolvedIssueIds: ['i1'] },
+      }),
+    );
+  });
+
+  it('lets the sweep job open issues only, with no resolver and no audit row', async () => {
+    const { service, repo, tx } = taxService();
+    await service.sweepValidation('2026-Q4');
+    expect(repo.closeIssues).not.toHaveBeenCalled();
+    expect(tx.insert).not.toHaveBeenCalled();
   });
 });
 

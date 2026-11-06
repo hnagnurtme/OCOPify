@@ -135,25 +135,37 @@ export class FinanceTaxService {
   /**
    * "Kiểm tra lại": checks every active shop, opens new issues and, with an
    * accountant as the resolver, closes open ones the data no longer shows.
+   * One `FINANCE_TAX_VALIDATION_RUN` audit row records the run and the ids it
+   * closed, in the same transaction as the writes.
    */
   async runValidation(quarter: string, actorId: string): Promise<TaxValidationRun> {
-    return this.txManager.runAsAdmin('finance:tax-validate', (tx) =>
-      this.validate(quarter, tx, actorId),
-    );
+    return this.txManager.runAsAdmin('finance:tax-validate', async (tx) => {
+      const { run, resolvedIssueIds } = await this.validate(quarter, tx, actorId);
+      await insertFinanceAudit(tx, {
+        actorId,
+        vendorId: null,
+        action: FINANCE_AUDIT_ACTIONS.TAX_VALIDATION_RUN,
+        resourceType: 'TaxValidationRun',
+        resourceId: quarter,
+        afterState: { ...run, resolvedIssueIds },
+      });
+      return run;
+    });
   }
 
   /** The 4e sweep job: opens new issues only (a closed issue needs a user). */
   async sweepValidation(quarter: string): Promise<TaxValidationRun> {
-    return this.txManager.runAsAdmin('finance:tax-validate-sweep', (tx) =>
-      this.validate(quarter, tx, null),
-    );
+    return this.txManager.runAsAdmin('finance:tax-validate-sweep', async (tx) => {
+      const { run } = await this.validate(quarter, tx, null);
+      return run;
+    });
   }
 
   private async validate(
     quarter: string,
     tx: Tx,
     actorId: string | null,
-  ): Promise<TaxValidationRun> {
+  ): Promise<{ run: TaxValidationRun; resolvedIssueIds: string[] }> {
     const subjects = await this.repo.findTaxSubjects(tx);
     const detected = subjects.flatMap((subject) =>
       validateTaxSubject({
@@ -172,7 +184,7 @@ export class FinanceTaxService {
 
     const newIssueCount = await this.repo.insertIssues(quarter, detected, tx);
 
-    let resolvedIssueCount = 0;
+    let resolvedIssueIds: string[] = [];
     if (actorId !== null) {
       const stillThere = new Set(
         detected.map((issue) => `${issue.vendorId}|${issue.field}|${issue.issueCode}`),
@@ -183,7 +195,7 @@ export class FinanceTaxService {
           checked.has(issue.vendorId) &&
           !stillThere.has(`${issue.vendorId}|${issue.field}|${issue.issueCode}`),
       );
-      resolvedIssueCount = await this.repo.closeIssues(
+      resolvedIssueIds = await this.repo.closeIssues(
         fixed.map((issue) => issue.id),
         'RESOLVED',
         'Tự đóng khi kiểm tra lại: dữ liệu đã hợp lệ',
@@ -193,11 +205,14 @@ export class FinanceTaxService {
     }
 
     return {
-      quarter,
-      checkedVendorCount: subjects.length,
-      newIssueCount,
-      resolvedIssueCount,
-      openIssueCount: await this.repo.countOpenIssues(quarter, tx),
+      run: {
+        quarter,
+        checkedVendorCount: subjects.length,
+        newIssueCount,
+        resolvedIssueCount: resolvedIssueIds.length,
+        openIssueCount: await this.repo.countOpenIssues(quarter, tx),
+      },
+      resolvedIssueIds,
     };
   }
 
