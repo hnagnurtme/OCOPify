@@ -6,6 +6,7 @@ import {
   FileText,
   LayoutDashboard,
   Landmark,
+  MessageSquare,
   MessageSquareHeart,
   MonitorSmartphone,
   Package,
@@ -120,6 +121,16 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     icon: ShoppingBag,
     // Daily work of the shop, so every ACTIVE member holds it, STAFF included.
     can: { action: 'manage', subject: 'Order' },
+    inSidebar: true,
+    group: 'vendor',
+    requiresActiveVendor: true,
+  },
+  {
+    path: '/vendor/chat',
+    labelKey: 'vendorChat',
+    icon: MessageSquare,
+    // Answering customers is daily shop work, so every active member holds it.
+    can: { action: 'manage', subject: 'Product' },
     inSidebar: true,
     group: 'vendor',
     requiresActiveVendor: true,

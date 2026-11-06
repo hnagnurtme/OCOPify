@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
+import { useChatDockStore } from '@/features/chat';
 import { CancelOrderModal, RefundRequestModal, useConfirmDelivery } from '@/features/checkout';
 import { formatVnd } from '@/features/home';
 import type { ProductReviewMediaItem } from '@/features/products';
@@ -26,6 +27,7 @@ type OrderTab =
 export function ProfileOrdersPage() {
   const { t } = useTranslation('profile');
   const { showToast } = useToast();
+  const { openChatWithVendor } = useChatDockStore();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const confirmDeliveryMutation = useConfirmDelivery();
@@ -359,10 +361,17 @@ export function ProfileOrdersPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      showToast({
-                        type: 'info',
-                        message: `Đang kết nối tới ${order.vendorName}...`,
+                      openChatWithVendor({
+                        vendor: {
+                          id: order.vendorId,
+                          slug: order.vendorSlug,
+                          name: order.vendorName,
+                        },
+                        orderCode: order.orderCode,
                       });
+                      void navigate(
+                        `/chat?vendor=${order.vendorSlug}&orderCode=${order.orderCode}`,
+                      );
                     }}
                     className="border-border text-foreground-secondary hover:bg-muted/30 hover:text-foreground rounded-lg border bg-white px-4 py-2 text-xs font-medium transition-colors sm:text-sm"
                   >

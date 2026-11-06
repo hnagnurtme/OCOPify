@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/index.js';
 import { BrowsingSessionsModule } from './modules/browsing-sessions/index.js';
 import { CartModule } from './modules/cart/index.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { ChatModule } from './modules/chat/index.js';
 import { CheckoutModule } from './modules/checkout/index.js';
 import { ContentModule } from './modules/contents/index.js';
 import { DisputesModule } from './modules/disputes/index.js';
@@ -35,6 +36,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     AuthModule,
     CartModule,
     CatalogModule,
+    ChatModule,
     CheckoutModule,
     ContentModule,
     DisputesModule,

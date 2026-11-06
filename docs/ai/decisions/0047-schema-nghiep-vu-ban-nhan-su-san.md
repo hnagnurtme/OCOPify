@@ -23,12 +23,12 @@ Figma đã đọc để lấy giá trị enum:
 
 | Bước | Migration                                | Nội dung                                                                                                                                                          |
 | :--- | :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 3a   | `0038_vendor_applications_review_queue`  | `rejection_reason_code`, `assigned_reviewer_id`, `severity`, `review_hold_status`, `escalated_at`, `escalated_to`, trigger `trg_vendor_applications_review_guard` |
-| 3b   | `0039_product_certifications_renewal`    | `renews_certification_id` (FK ghép tự trỏ, cùng sản phẩm), trạng thái `NEED_INFO`, `review_note`                                                                  |
-| 3c   | `0040_payout_batches`                    | `payout_batches`, `payout_items`, `payout_item_sub_orders`, hàm `deny_non_admin_delete()`                                                                         |
-| 3d   | `0041_refund_scope_shipping_adjustments` | `refunds.refund_scope`, `prorata_basis_minor`, `vendor_borne_minor`, `platform_borne_minor`; bảng `shipping_adjustments`                                          |
-| 3e   | `0042_tax_exports`                       | `tax_exports`, `tax_validation_issues`                                                                                                                            |
-| 3f   | `0043_disputes_rto`                      | `disputes`, `dispute_evidence`, `rto_assessments`, `carrier_call_logs`                                                                                            |
+| 3a   | `0039_vendor_applications_review_queue`  | `rejection_reason_code`, `assigned_reviewer_id`, `severity`, `review_hold_status`, `escalated_at`, `escalated_to`, trigger `trg_vendor_applications_review_guard` |
+| 3b   | `0040_product_certifications_renewal`    | `renews_certification_id` (FK ghép tự trỏ, cùng sản phẩm), trạng thái `NEED_INFO`, `review_note`                                                                  |
+| 3c   | `0041_payout_batches`                    | `payout_batches`, `payout_items`, `payout_item_sub_orders`, hàm `deny_non_admin_delete()`                                                                         |
+| 3d   | `0042_refund_scope_shipping_adjustments` | `refunds.refund_scope`, `prorata_basis_minor`, `vendor_borne_minor`, `platform_borne_minor`; bảng `shipping_adjustments`                                          |
+| 3e   | `0043_tax_exports`                       | `tax_exports`, `tax_validation_issues`                                                                                                                            |
+| 3f   | `0044_disputes_rto`                      | `disputes`, `dispute_evidence`, `rto_assessments`, `carrier_call_logs`                                                                                            |
 
 **2. RLS — một policy mỗi bảng, ENABLE + FORCE, `TO boilerplate_app, boilerplate_owner`**
 

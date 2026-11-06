@@ -95,15 +95,15 @@ export function HeaderNotificationDropdown() {
         type="button"
         data-testid="header-notification-bell"
         onClick={handleBellClick}
-        className="text-foreground rounded-overlay hover:bg-muted relative flex size-10 cursor-pointer items-center justify-center transition-colors"
+        className="text-foreground rounded-overlay hover:bg-muted relative flex size-9 shrink-0 cursor-pointer items-center justify-center transition-colors xl:size-10"
         title={t('header.notifications', { defaultValue: 'Thông báo' })}
         aria-label={t('header.notifications', { defaultValue: 'Thông báo' })}
       >
-        <Bell className="size-5" />
+        <Bell className="size-4.5 xl:size-5" />
         {isAuthenticated && unreadCount > 0 ? (
           <span
             data-testid="header-notification-badge"
-            className="bg-destructive rounded-pill text-caption text-destructive-foreground absolute right-1 top-1 flex size-4 min-w-4 items-center justify-center px-1 font-bold"
+            className="bg-destructive rounded-pill xl:text-caption text-destructive-foreground absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center px-1 text-[10px] font-bold"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>

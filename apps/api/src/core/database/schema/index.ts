@@ -358,3 +358,15 @@ export type {
   RtoAssessment,
   RtoAssessmentStatus,
 } from './disputes.js';
+
+export { chatConversations, chatMessages } from './chat.js';
+export type {
+  ChatConversation,
+  ChatMessage,
+  ChatMessageReaction,
+  ChatMessageType,
+  ChatProductPayload,
+  ChatSenderRole,
+  NewChatConversation,
+  NewChatMessage,
+} from './chat.js';
