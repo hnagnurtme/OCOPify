@@ -84386,6 +84386,1638 @@
         ]
       }
     },
+    "/api/v1/compliance/sla-backlog": {
+      "get": {
+        "operationId": "ComplianceSlaController_getBacklog_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": true,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "severity",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "overdue",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "reviewerId",
+            "in": "query",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "UNASSIGNED"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": false,
+            "name": "escalation",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hồ sơ quá hạn SLA, quá lâu nhất trước, phân trang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "legalName",
+                          "status",
+                          "submittedAt",
+                          "reviewDueAt",
+                          "overdueMinutes",
+                          "severity",
+                          "reviewHoldStatus",
+                          "assignedReviewer",
+                          "escalatedAt",
+                          "escalatedToName"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "legalName": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "SUBMITTED",
+                              "RESUBMITTED"
+                            ]
+                          },
+                          "submittedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "reviewDueAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "overdueMinutes": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "NORMAL",
+                              "HIGH",
+                              "CRITICAL"
+                            ]
+                          },
+                          "reviewHoldStatus": {
+                            "type": "string",
+                            "enum": [
+                              "ON_HOLD",
+                              "AWAITING_CROSSCHECK"
+                            ],
+                            "nullable": true
+                          },
+                          "assignedReviewer": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": [
+                              "id",
+                              "fullName"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "fullName": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "escalatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "escalatedToName": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bàn Kiểm duyệt đọc hồ sơ quá hạn SLA 24 giờ",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/sla-backlog/stats": {
+      "get": {
+        "operationId": "ComplianceSlaController_getStats_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Bốn con số của màn SLA và lần leo thang 17:00 kế tiếp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "backlog",
+                        "awaitingEscalation",
+                        "escalated",
+                        "dueSoon",
+                        "nextEscalationAt"
+                      ],
+                      "properties": {
+                        "backlog": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "awaitingEscalation": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "escalated": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "dueSoon": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "nextEscalationAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bàn Kiểm duyệt đọc bốn con số của màn SLA",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/reviewers": {
+      "get": {
+        "operationId": "ComplianceSlaController_listReviewers_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Nhân sự bàn Kiểm duyệt và Quản trị tổng nhận được hồ sơ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "fullName",
+                          "isHead"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "fullName": {
+                            "type": "string"
+                          },
+                          "isHead": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Danh sách chuyên viên nhận được hồ sơ",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/applications/escalation": {
+      "post": {
+        "operationId": "ComplianceSlaController_escalate_v1",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalateApplicationsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hồ sơ đã leo thang và hồ sơ bỏ qua",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "escalatedIds",
+                        "skippedIds"
+                      ],
+                      "properties": {
+                        "escalatedIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "skippedIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leo thang nhiều hồ sơ lên Quản trị tổng (Q48)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/applications/{id}/triage": {
+      "patch": {
+        "operationId": "ComplianceSlaController_triage_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageApplicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hồ sơ sau khi phân loại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "legalName",
+                        "status",
+                        "submittedAt",
+                        "reviewDueAt",
+                        "overdueMinutes",
+                        "severity",
+                        "reviewHoldStatus",
+                        "assignedReviewer",
+                        "escalatedAt",
+                        "escalatedToName"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "SUBMITTED",
+                            "RESUBMITTED"
+                          ]
+                        },
+                        "submittedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "reviewDueAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "overdueMinutes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "severity": {
+                          "type": "string",
+                          "enum": [
+                            "NORMAL",
+                            "HIGH",
+                            "CRITICAL"
+                          ]
+                        },
+                        "reviewHoldStatus": {
+                          "type": "string",
+                          "enum": [
+                            "ON_HOLD",
+                            "AWAITING_CROSSCHECK"
+                          ],
+                          "nullable": true
+                        },
+                        "assignedReviewer": {
+                          "type": "object",
+                          "nullable": true,
+                          "required": [
+                            "id",
+                            "fullName"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "fullName": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "escalatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "escalatedToName": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Phân công chuyên viên, mức độ, tạm giữ của một hồ sơ",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/renewals": {
+      "get": {
+        "operationId": "ComplianceRenewalsController_list_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 100,
+              "exclusiveMaximum": false,
+              "exclusiveMinimum": true,
+              "default": 20,
+              "type": "integer"
+            }
+          },
+          {
+            "required": false,
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hồ sơ gia hạn chứng nhận OCOP đang chờ, sắp hết hạn trước",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "status",
+                          "certificateNumber",
+                          "starRating",
+                          "submittedAt",
+                          "reviewNote",
+                          "product",
+                          "vendor",
+                          "previous",
+                          "daysUntilPreviousExpiry"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "NEED_INFO"
+                            ]
+                          },
+                          "certificateNumber": {
+                            "type": "string"
+                          },
+                          "starRating": {
+                            "type": "integer",
+                            "minimum": 3,
+                            "maximum": 5
+                          },
+                          "submittedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "reviewNote": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "product": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "vendor": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "previous": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": [
+                              "id",
+                              "certificateNumber",
+                              "expiresAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "certificateNumber": {
+                                "type": "string"
+                              },
+                              "expiresAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          },
+                          "daysUntilPreviousExpiry": {
+                            "type": "integer",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "limit",
+                        "total",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bàn Kiểm duyệt đọc hồ sơ gia hạn chứng nhận OCOP đang chờ",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/renewals/{id}": {
+      "get": {
+        "operationId": "ComplianceRenewalsController_get_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đối chiếu bản cũ và bản gia hạn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "renewal",
+                        "previous",
+                        "product",
+                        "vendor",
+                        "affectedProducts",
+                        "daysUntilPreviousExpiry"
+                      ],
+                      "properties": {
+                        "renewal": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "isCurrent",
+                            "certificateNumber",
+                            "starRating",
+                            "issuingAuthority",
+                            "issuedAt",
+                            "expiresAt",
+                            "submittedAt",
+                            "verifiedAt",
+                            "reviewNote",
+                            "document"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "NEED_INFO",
+                                "VERIFIED",
+                                "REVOKED"
+                              ]
+                            },
+                            "isCurrent": {
+                              "type": "boolean"
+                            },
+                            "certificateNumber": {
+                              "type": "string"
+                            },
+                            "starRating": {
+                              "type": "integer",
+                              "minimum": 3,
+                              "maximum": 5
+                            },
+                            "issuingAuthority": {
+                              "type": "string"
+                            },
+                            "issuedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewNote": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "document": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "fileName",
+                                "url"
+                              ],
+                              "properties": {
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "isCurrent",
+                            "certificateNumber",
+                            "starRating",
+                            "issuingAuthority",
+                            "issuedAt",
+                            "expiresAt",
+                            "submittedAt",
+                            "verifiedAt",
+                            "reviewNote",
+                            "document"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "NEED_INFO",
+                                "VERIFIED",
+                                "REVOKED"
+                              ]
+                            },
+                            "isCurrent": {
+                              "type": "boolean"
+                            },
+                            "certificateNumber": {
+                              "type": "string"
+                            },
+                            "starRating": {
+                              "type": "integer",
+                              "minimum": 3,
+                              "maximum": 5
+                            },
+                            "issuingAuthority": {
+                              "type": "string"
+                            },
+                            "issuedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewNote": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "document": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "fileName",
+                                "url"
+                              ],
+                              "properties": {
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "product": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "affectedProducts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "slug",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DRAFT",
+                                  "PENDING_REVIEW",
+                                  "PUBLISHED",
+                                  "ARCHIVED"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "daysUntilPreviousExpiry": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chứng nhận cũ, bản gia hạn và sản phẩm bị ảnh hưởng",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/renewals/{id}/info-request": {
+      "post": {
+        "operationId": "ComplianceRenewalsController_requestInfo_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewalDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hồ sơ gia hạn sau khi chuyển NEED_INFO",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "renewal",
+                        "previous",
+                        "product",
+                        "vendor",
+                        "affectedProducts",
+                        "daysUntilPreviousExpiry"
+                      ],
+                      "properties": {
+                        "renewal": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "isCurrent",
+                            "certificateNumber",
+                            "starRating",
+                            "issuingAuthority",
+                            "issuedAt",
+                            "expiresAt",
+                            "submittedAt",
+                            "verifiedAt",
+                            "reviewNote",
+                            "document"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "NEED_INFO",
+                                "VERIFIED",
+                                "REVOKED"
+                              ]
+                            },
+                            "isCurrent": {
+                              "type": "boolean"
+                            },
+                            "certificateNumber": {
+                              "type": "string"
+                            },
+                            "starRating": {
+                              "type": "integer",
+                              "minimum": 3,
+                              "maximum": 5
+                            },
+                            "issuingAuthority": {
+                              "type": "string"
+                            },
+                            "issuedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewNote": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "document": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "fileName",
+                                "url"
+                              ],
+                              "properties": {
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "isCurrent",
+                            "certificateNumber",
+                            "starRating",
+                            "issuingAuthority",
+                            "issuedAt",
+                            "expiresAt",
+                            "submittedAt",
+                            "verifiedAt",
+                            "reviewNote",
+                            "document"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "NEED_INFO",
+                                "VERIFIED",
+                                "REVOKED"
+                              ]
+                            },
+                            "isCurrent": {
+                              "type": "boolean"
+                            },
+                            "certificateNumber": {
+                              "type": "string"
+                            },
+                            "starRating": {
+                              "type": "integer",
+                              "minimum": 3,
+                              "maximum": 5
+                            },
+                            "issuingAuthority": {
+                              "type": "string"
+                            },
+                            "issuedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewNote": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "document": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "fileName",
+                                "url"
+                              ],
+                              "properties": {
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "product": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "affectedProducts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "slug",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DRAFT",
+                                  "PENDING_REVIEW",
+                                  "PUBLISHED",
+                                  "ARCHIVED"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "daysUntilPreviousExpiry": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Yêu cầu gian hàng bổ sung hồ sơ gia hạn (NEED_INFO)",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/renewals/{id}/rejection": {
+      "post": {
+        "operationId": "ComplianceRenewalsController_reject_v1",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewalDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hồ sơ gia hạn sau khi bị từ chối",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "renewal",
+                        "previous",
+                        "product",
+                        "vendor",
+                        "affectedProducts",
+                        "daysUntilPreviousExpiry"
+                      ],
+                      "properties": {
+                        "renewal": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "isCurrent",
+                            "certificateNumber",
+                            "starRating",
+                            "issuingAuthority",
+                            "issuedAt",
+                            "expiresAt",
+                            "submittedAt",
+                            "verifiedAt",
+                            "reviewNote",
+                            "document"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "NEED_INFO",
+                                "VERIFIED",
+                                "REVOKED"
+                              ]
+                            },
+                            "isCurrent": {
+                              "type": "boolean"
+                            },
+                            "certificateNumber": {
+                              "type": "string"
+                            },
+                            "starRating": {
+                              "type": "integer",
+                              "minimum": 3,
+                              "maximum": 5
+                            },
+                            "issuingAuthority": {
+                              "type": "string"
+                            },
+                            "issuedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewNote": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "document": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "fileName",
+                                "url"
+                              ],
+                              "properties": {
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "previous": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "status",
+                            "isCurrent",
+                            "certificateNumber",
+                            "starRating",
+                            "issuingAuthority",
+                            "issuedAt",
+                            "expiresAt",
+                            "submittedAt",
+                            "verifiedAt",
+                            "reviewNote",
+                            "document"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "NEED_INFO",
+                                "VERIFIED",
+                                "REVOKED"
+                              ]
+                            },
+                            "isCurrent": {
+                              "type": "boolean"
+                            },
+                            "certificateNumber": {
+                              "type": "string"
+                            },
+                            "starRating": {
+                              "type": "integer",
+                              "minimum": 3,
+                              "maximum": 5
+                            },
+                            "issuingAuthority": {
+                              "type": "string"
+                            },
+                            "issuedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "submittedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "verifiedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "reviewNote": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "document": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "fileName",
+                                "url"
+                              ],
+                              "properties": {
+                                "fileName": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "product": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "vendor": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "affectedProducts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "slug",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "DRAFT",
+                                  "PENDING_REVIEW",
+                                  "PUBLISHED",
+                                  "ARCHIVED"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "daysUntilPreviousExpiry": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Từ chối hồ sơ gia hạn chứng nhận",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
     "/api/v1/vendor/finance/summary": {
       "get": {
         "description": "Bốn chỉ số của \"Doanh số & Đối soát\" cộng luật chi trả. Luật chi trả trả về dưới dạng dữ liệu (thời gian giữ, điều kiện đối soát COD, tạm dừng khi tranh chấp) chứ không phải mã kỳ: hệ thống chi trả theo từng đơn, không theo kỳ.",
@@ -105831,6 +107463,62 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "EscalateApplicationsDto": {
+        "type": "object",
+        "properties": {
+          "applicationIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "applicationIds"
+        ]
+      },
+      "TriageApplicationDto": {
+        "type": "object",
+        "properties": {
+          "assignedReviewerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "HIGH",
+              "CRITICAL"
+            ]
+          },
+          "reviewHoldStatus": {
+            "type": "string",
+            "enum": [
+              "ON_HOLD",
+              "AWAITING_CROSSCHECK"
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "RenewalDecisionDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "note"
         ]
       },
       "VendorFinanceSummaryResponseDto": {

@@ -3,6 +3,14 @@ import { Module } from '@nestjs/common';
 import { StorageModule } from '@/integrations/storage/index.js';
 
 import { AdminVendorApplicationsController } from './admin-vendor-applications.controller.js';
+import { ComplianceCertificationExpiryWorker } from './compliance-certification-expiry.worker.js';
+import { ComplianceEscalationWorker } from './compliance-escalation.worker.js';
+import { ComplianceRenewalsController } from './compliance-renewals.controller.js';
+import { ComplianceRenewalsRepository } from './compliance-renewals.repository.js';
+import { ComplianceRenewalsService } from './compliance-renewals.service.js';
+import { ComplianceSlaController } from './compliance-sla.controller.js';
+import { ComplianceSlaRepository } from './compliance-sla.repository.js';
+import { ComplianceSlaService } from './compliance-sla.service.js';
 import { ComplianceSummaryController } from './compliance-summary.controller.js';
 import { ComplianceSummaryRepository } from './compliance-summary.repository.js';
 import { ComplianceSummaryService } from './compliance-summary.service.js';
@@ -18,6 +26,8 @@ import { VendorApplicationsService } from './vendor-applications.service.js';
     VendorApplicationsController,
     AdminVendorApplicationsController,
     ComplianceSummaryController,
+    ComplianceSlaController,
+    ComplianceRenewalsController,
   ],
   providers: [
     VendorApplicationsRepository,
@@ -26,6 +36,12 @@ import { VendorApplicationsService } from './vendor-applications.service.js';
     VendorApplicationMapper,
     ComplianceSummaryRepository,
     ComplianceSummaryService,
+    ComplianceSlaRepository,
+    ComplianceSlaService,
+    ComplianceEscalationWorker,
+    ComplianceRenewalsRepository,
+    ComplianceRenewalsService,
+    ComplianceCertificationExpiryWorker,
   ],
   exports: [VendorApplicationsService, VendorApplicationReviewService],
 })
