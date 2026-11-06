@@ -218,7 +218,7 @@ export class AuthService {
    * the only two answers, and they are not interchangeable.
    */
   /**
-   * Narrows the guard's `UserContext` to the three fields the SPA needs.
+   * Narrows the guard's `UserContext` to the four fields the SPA needs.
    *
    * It calls the same `resolveUserContext` with the same inputs as
    * `JwtAuthGuard`, so a membership the API will honour is a membership the
@@ -237,6 +237,7 @@ export class AuthService {
       activeVendorId: resolved.activeVendorId ?? null,
       activeVendorRole: resolved.activeVendorRole ?? null,
       memberships: resolved.memberships ?? [],
+      platformDesk: resolved.platformDesk ?? null,
     };
   }
 

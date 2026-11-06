@@ -25,6 +25,7 @@ export function WorkspaceBadge({ isCollapsed }: WorkspaceBadgeProps) {
   const { t } = useTranslation('nav');
   const role = useAuthStore((state) => state.user?.role);
   const activeVendorRole = useAuthStore((state) => state.sessionContext?.activeVendorRole ?? null);
+  const platformDesk = useAuthStore((state) => state.sessionContext?.platformDesk ?? null);
 
   const isAdmin = role === 'PLATFORM_ADMIN';
   const hasVendor = activeVendorRole !== null;
@@ -34,9 +35,10 @@ export function WorkspaceBadge({ isCollapsed }: WorkspaceBadgeProps) {
 
   const Icon = isAdmin ? ShieldCheck : Store;
   const name = isAdmin ? t('workspace.admin') : t('workspace.vendor');
-  const detail = isAdmin
-    ? t('workspace.adminDetail')
-    : t(`workspace.roles.${activeVendorRole ?? 'STAFF'}`);
+  // Desk staff are named by their desk, as the Figma sidebars do (DR-0043).
+  const adminDetail =
+    platformDesk === null ? t('workspace.adminDetail') : t(`workspace.desks.${platformDesk}`);
+  const detail = isAdmin ? adminDetail : t(`workspace.roles.${activeVendorRole ?? 'STAFF'}`);
 
   return (
     <div

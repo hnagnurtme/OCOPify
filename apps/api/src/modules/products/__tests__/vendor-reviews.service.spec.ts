@@ -34,6 +34,9 @@ function review(overrides: Partial<ProductReview> = {}): ProductReview {
     vendorReply: null,
     vendorReplyAt: null,
     status: 'APPROVED',
+    moderatedByUserId: null,
+    moderatedAt: null,
+    moderationReason: null,
     createdAt: new Date('2026-06-01T00:00:00Z'),
     updatedAt: new Date('2026-06-01T00:00:00Z'),
     deletedAt: null,
@@ -95,8 +98,8 @@ describe('VendorReviewsService', () => {
     expect(repo.setVendorReply).not.toHaveBeenCalled();
   });
 
-  it('refuses to answer a review that is not approved', async () => {
-    vi.mocked(repo.findForVendorById!).mockResolvedValue(row({ status: 'PENDING' }));
+  it('refuses to answer a review a platform admin has hidden', async () => {
+    vi.mocked(repo.findForVendorById!).mockResolvedValue(row({ status: 'HIDDEN' }));
 
     await expect(
       service.upsertReply(REVIEW_ID, { body: 'Xin chào' }, staff),

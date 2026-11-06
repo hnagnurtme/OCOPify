@@ -22,6 +22,7 @@ export interface PublicBannerCard {
 export interface AdminBannerSummary {
   id: string;
   title: string;
+  desktopImage: PublicImage;
   placement: 'HOME_HERO';
   startsAt: string;
   endsAt: string | null;
@@ -133,10 +134,14 @@ export function toPublicBannerCard(
   };
 }
 
-export function toAdminBannerSummary(banner: Banner): AdminBannerSummary {
+export function toAdminBannerSummary(
+  banner: Banner,
+  desktopImage: PublicImage,
+): AdminBannerSummary {
   return {
     id: banner.id,
     title: banner.title,
+    desktopImage,
     placement: 'HOME_HERO',
     startsAt: banner.startsAt.toISOString(),
     endsAt: banner.endsAt ? banner.endsAt.toISOString() : null,

@@ -30,6 +30,14 @@ export type SubOrderStatus =
 
 export type EscrowStatus = 'HOLDING' | 'FROZEN' | 'RELEASED' | 'REFUNDED';
 
+/**
+ * Who ended a cancelled sub-order (Q33). The cancellation rate counts only
+ * `VENDOR` and `SYSTEM_SLA`; `BUYER` includes a cancellation the vendor merely
+ * approved. `null` is "not cancelled" or "no known initiator".
+ */
+export type SubOrderCancelInitiator =
+  'BUYER' | 'VENDOR' | 'SYSTEM_SLA' | 'SYSTEM_PAYMENT' | 'ADMIN';
+
 export type PayoutStatus = 'HOLDING' | 'ELIGIBLE' | 'PROCESSING' | 'PAID' | 'ON_HOLD';
 
 export const subOrders = pgTable(
@@ -111,6 +119,8 @@ export const subOrders = pgTable(
 
     cancelReason: text('cancel_reason'),
 
+    cancelInitiator: text('cancel_initiator').$type<SubOrderCancelInitiator>(),
+
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -132,7 +142,15 @@ export const subOrders = pgTable(
       'ck_sub_orders_amounts_non_negative',
       sql`${table.rawSubtotalMinor} >= 0 AND ${table.vendorDiscountMinor} >= 0 AND ${table.subOrderValueMinor} >= 0 AND ${table.payableMinor} >= 0 AND ${table.commissionAmountMinor} >= 0 AND ${table.vendorNetEarningMinor} >= 0`,
     ),
+    check(
+      'ck_sub_orders_cancel_initiator',
+      sql`${table.cancelInitiator} IS NULL OR ${table.cancelInitiator} IN ('BUYER', 'VENDOR', 'SYSTEM_SLA', 'SYSTEM_PAYMENT', 'ADMIN')`,
+    ),
     uniqueIndex('uq_sub_orders_code').on(table.subOrderCode),
+    // Targets of composite FKs that pin a row to the sub-order's vendor (0040).
+    uniqueIndex('uq_sub_orders_id_vendor').on(table.id, table.vendorId),
+    // Same, for the buyer (0043).
+    uniqueIndex('uq_sub_orders_id_buyer').on(table.id, table.buyerId),
     index('idx_sub_orders_order_id').on(table.orderId),
     index('idx_sub_orders_vendor_status').on(table.vendorId, table.status),
     index('idx_sub_orders_vendor_payout').on(table.vendorId, table.payoutStatus),

@@ -1,0 +1,120 @@
+{
+  "subtitle": "Đánh giá được đăng ngay khi khách gửi. Kiểm tra nội dung, hình ảnh của khách và ẩn những đánh giá vi phạm khỏi gian hàng.",
+  "actions": {
+    "retry": "Thử lại",
+    "reload": "Tải lại",
+    "clearSearch": "Xoá từ khoá",
+    "clearFilters": "Xoá bộ lọc",
+    "cancel": "Hủy",
+    "close": "Đóng",
+    "hide": "Ẩn đánh giá",
+    "unhide": "Hiện lại"
+  },
+  "status": {
+    "APPROVED": "Đang hiển thị",
+    "HIDDEN": "Đã ẩn"
+  },
+  "rating": {
+    "label": "{{count}} trên 5 sao"
+  },
+  "stats": {
+    "heading": "Chỉ số đánh giá",
+    "error": "Không tải được chỉ số đánh giá",
+    "errorHint": "Danh sách bên dưới vẫn dùng được.",
+    "recent": "Đánh giá mới 7 ngày",
+    "recentHint": "{{count}} đánh giá có ảnh",
+    "lowRating": "Đánh giá 1–2 sao 7 ngày",
+    "lowRatingHint": "Đang hiển thị công khai",
+    "hidden": "Đã ẩn",
+    "hiddenHint": "{{count}} đánh giá ẩn trong 7 ngày qua",
+    "total": "Tổng đánh giá",
+    "averageHint": "Điểm trung bình đang hiển thị: {{rating}}/5",
+    "averageNone": "Chưa có đánh giá nào đang hiển thị"
+  },
+  "workspace": {
+    "heading": "Không gian kiểm duyệt"
+  },
+  "search": {
+    "label": "Tìm đánh giá",
+    "placeholder": "Nội dung, người viết, sản phẩm, gian hàng…"
+  },
+  "filters": {
+    "status": "Trạng thái",
+    "allStatuses": "Mọi trạng thái",
+    "rating": "Số sao",
+    "allRatings": "Mọi số sao",
+    "ratingOption": "{{count}} sao"
+  },
+  "vendorFilter": {
+    "active": "Đang lọc theo một gian hàng.",
+    "named": "Đang xem đánh giá của {{vendor}}.",
+    "clear": "Bỏ lọc gian hàng"
+  },
+  "list": {
+    "title": "Danh sách đánh giá",
+    "subtitle": "{{total}} đánh giá · mới nhất trước",
+    "subtitleLoading": "Đang tải…",
+    "viewing": "Đang xem",
+    "where": "{{product}} · {{vendor}}",
+    "photos": "{{count}} ảnh",
+    "replied": "Nhà bán đã phản hồi",
+    "pageSummary": "{{total}} đánh giá",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "error": {
+    "title": "Không tải được danh sách đánh giá",
+    "description": "Kiểm tra kết nối rồi thử lại."
+  },
+  "empty": {
+    "title": "Chưa có đánh giá nào",
+    "description": "Đánh giá của khách sẽ hiện ở đây ngay khi được gửi."
+  },
+  "noResults": {
+    "title": "Không có đánh giá khớp bộ lọc",
+    "description": "Thử bỏ bớt bộ lọc hoặc đổi từ khoá."
+  },
+  "detail": {
+    "eyebrow": "Đánh giá sản phẩm",
+    "subtitle": "{{vendor}} · {{date}}",
+    "verified": "Đã mua hàng",
+    "hiddenTitle": "Đã ẩn bởi {{name}} lúc {{date}}",
+    "reason": "Lý do: {{reason}}",
+    "restoredTitle": "Đã hiện lại bởi {{name}} lúc {{date}}",
+    "previousReason": "Lý do lần ẩn trước: {{reason}}",
+    "unknownAdmin": "quản trị viên",
+    "photos": "Ảnh của khách",
+    "photoAlt": "Ảnh {{index}} của đánh giá, mở cỡ đầy đủ trong thẻ mới",
+    "vendorReply": "Phản hồi của nhà bán",
+    "noReply": "Nhà bán chưa phản hồi.",
+    "repliedAt": "Gửi lúc {{date}}",
+    "vendorReviews": "Xem các đánh giá khác của {{vendor}}",
+    "logged": "Quyết định được lưu vào nhật ký.",
+    "noneTitle": "Chọn một đánh giá",
+    "noneDescription": "Chi tiết đánh giá hiện ở đây."
+  },
+  "hide": {
+    "title": "Ẩn đánh giá",
+    "effect": "Đánh giá sẽ rời trang sản phẩm và không còn tính vào điểm trung bình. Có thể hiện lại sau.",
+    "groundsLegend": "Lý do vi phạm",
+    "grounds": {
+      "OFF_PLATFORM_CONTACT": "Thông tin liên hệ ngoài nền tảng",
+      "ABUSIVE": "Công kích cá nhân / ngôn từ không phù hợp",
+      "SPAM": "Spam hoặc nội dung không liên quan",
+      "SENSITIVE_IMAGE": "Hình ảnh nhạy cảm"
+    },
+    "noteLabel": "Ghi chú thêm",
+    "notePlaceholder": "Mô tả cụ thể phần vi phạm để người khác hiểu vì sao đánh giá bị ẩn…",
+    "reasonRequired": "Chọn ít nhất một lý do hoặc ghi chú lý do ẩn.",
+    "confirm": "Xác nhận ẩn"
+  },
+  "unhide": {
+    "title": "Hiện lại đánh giá",
+    "message": "Đánh giá của {{name}} sẽ hiện lại trên trang sản phẩm và được tính vào điểm trung bình.",
+    "confirm": "Hiện lại"
+  },
+  "toast": {
+    "hidden": "Đã ẩn đánh giá của {{name}}.",
+    "restored": "Đã hiện lại đánh giá của {{name}}."
+  }
+}

@@ -6,17 +6,22 @@ import type { ProductStatus } from '@repo/shared-types';
 
 import {
   usePublishProduct,
+  useRejectProduct,
   useUnpublishProduct,
 } from '@/features/admin-products/api/use-admin-product-mutations';
 import { useAdminProducts } from '@/features/admin-products/api/use-admin-products';
+import { ProductRejectionDialog } from '@/features/admin-products/components/product-rejection-dialog';
 import { ProductReviewPanel } from '@/features/admin-products/components/product-review-panel';
+import type { ProductRowAction } from '@/features/admin-products/components/product-row-actions';
 import { buildAdminProductColumns } from '@/features/admin-products/components/product-table-columns';
 import {
   isAdminProductSortField,
   type AdminProductQuery,
   type AdminProductSortField,
   type AdminProductSummary,
+  type RejectProductBody,
 } from '@/features/admin-products/types';
+import type { ApiError } from '@/lib/http/client';
 import {
   Alert,
   Button,
@@ -62,9 +67,8 @@ const TAB_STATUS: Record<TabValue, ProductStatus | undefined> = {
 };
 
 interface PendingAction {
-  id: string;
-  name: string;
-  kind: 'publish' | 'unpublish';
+  row: AdminProductSummary;
+  kind: ProductRowAction;
 }
 
 /**
@@ -108,6 +112,7 @@ export function AdminProductsPage() {
   const products = useAdminProducts(query);
   const publish = usePublishProduct();
   const unpublish = useUnpublishProduct();
+  const reject = useRejectProduct();
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   /**
@@ -147,39 +152,53 @@ export function AdminProductsPage() {
     setParams(next, { replace: true });
   }
 
-  function onRequestAction(row: AdminProductSummary, kind: 'publish' | 'unpublish') {
+  function onRequestAction(row: AdminProductSummary, kind: ProductRowAction) {
     setRefusal(null);
-    setPendingAction({ id: row.id, name: row.name, kind });
+    setPendingAction({ row, kind });
   }
 
+  /** Both outcomes of a move, shared by the three of them. */
+  function settle(name: string, successMessage: string) {
+    return {
+      onSuccess: () => {
+        setPendingAction(null);
+        showToast({ type: 'success', message: successMessage });
+      },
+      onError: (error: ApiError) => {
+        setPendingAction(null);
+        // `ApiError.message` is the problem document's `detail`.
+        setRefusal({ name, detail: error.message });
+        // Announced by `role="alert"`, and scrolled to as well: on a phone
+        // the band can be above the fold the reviewer is looking at.
+        requestAnimationFrame(() => {
+          refusalRef.current?.scrollIntoView({ block: 'center' });
+          refusalRef.current?.focus();
+        });
+      },
+    };
+  }
+
+  /** `publish` and `unpublish` take no body: the dialog only confirms. */
   function onConfirm() {
     if (pendingAction === null) return;
-    const { id, name, kind } = pendingAction;
-    const mutation = kind === 'publish' ? publish : unpublish;
+    const { row, kind } = pendingAction;
+    const { id, name } = row;
+    if (kind === 'publish') {
+      publish.mutate({ id }, settle(name, t('toast.published')));
+    } else {
+      unpublish.mutate({ id }, settle(name, t('toast.unpublished')));
+    }
+  }
 
-    mutation.mutate(
-      { id },
-      {
-        onSuccess: () => {
-          setPendingAction(null);
-          showToast({
-            type: 'success',
-            message: kind === 'publish' ? t('toast.published') : t('toast.unpublished'),
-          });
-        },
-        onError: (error) => {
-          setPendingAction(null);
-          // `ApiError.message` is the problem document's `detail`.
-          setRefusal({ name, detail: error.message });
-          // Announced by `role="alert"`, and scrolled to as well: on a phone
-          // the band can be above the fold the reviewer is looking at.
-          requestAnimationFrame(() => {
-            refusalRef.current?.scrollIntoView({ block: 'center' });
-            refusalRef.current?.focus();
-          });
-        },
-      },
-    );
+  /**
+   * `reject` sends what the dialog collected to `POST …/rejection`: the
+   * product goes back to `DRAFT` and the cooperative reads the reasons on its
+   * own product page (Q37).
+   */
+  function onConfirmReject(body: RejectProductBody) {
+    if (pendingAction === null) return;
+    const { id, name } = pendingAction.row;
+    reject.mutate({ id, body }, settle(name, t('toast.rejected')));
   }
 
   const linkTo = (patch: Record<string, string | undefined>): string => {
@@ -191,14 +210,16 @@ export function AdminProductsPage() {
     return `?${next.toString()}`;
   };
 
-  const isActionPending = publish.isPending || unpublish.isPending;
+  const isActionPending = publish.isPending || unpublish.isPending || reject.isPending;
 
   const columns = buildAdminProductColumns({
     t,
     language: i18n.language,
     linkTo,
     onRequestAction,
-    pendingId: isActionPending && pendingAction !== null ? pendingAction.id : undefined,
+    pendingId: isActionPending && pendingAction !== null ? pendingAction.row.id : undefined,
+    // The queue reads "Ngày đăng" (submission); every other tab "Ngày tạo".
+    dateColumn: tab === 'pending' ? 'submitted' : 'created',
   });
   const columnVisibility = useColumnVisibility('admin-products', columns);
 
@@ -342,7 +363,18 @@ export function AdminProductsPage() {
         </Tabs>
       </Stack>
 
-      {pendingAction === null ? null : (
+      {pendingAction?.kind === 'reject' ? (
+        <ProductRejectionDialog
+          product={pendingAction.row}
+          isPending={isActionPending}
+          onCancel={() => {
+            setPendingAction(null);
+          }}
+          onConfirm={onConfirmReject}
+        />
+      ) : null}
+
+      {pendingAction === null || pendingAction.kind === 'reject' ? null : (
         <ConfirmDialog
           title={
             pendingAction.kind === 'publish'
@@ -351,8 +383,8 @@ export function AdminProductsPage() {
           }
           message={
             pendingAction.kind === 'publish'
-              ? t('confirm.publishMessage', { name: pendingAction.name })
-              : t('confirm.unpublishMessage', { name: pendingAction.name })
+              ? t('confirm.publishMessage', { name: pendingAction.row.name })
+              : t('confirm.unpublishMessage', { name: pendingAction.row.name })
           }
           confirmLabel={
             pendingAction.kind === 'publish' ? t('actions.publish') : t('actions.unpublish')

@@ -1,6 +1,8 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
+import { PRODUCT_REJECTION_REASON_CODES } from '@/core/database/schema/products.js';
+
 export const PublicImageSchema = z.object({
   url: z.string(),
   altText: z.string(),
@@ -125,6 +127,21 @@ export const AdminProductCertificationSchema = z.object({
   createdAt: z.string(),
 });
 
+/**
+ * The platform's last refusal of a product (Q37), or `null` when it was never
+ * refused or the shop has since sent it back to review — resubmission clears
+ * it (migration 0033). Who refused it is not exposed: the shop deals with "the
+ * platform", not with a named reviewer.
+ */
+export const ProductRejectionSchema = z.union([
+  z.object({
+    reasonCodes: z.array(z.enum(PRODUCT_REJECTION_REASON_CODES)),
+    note: z.union([z.string(), z.null()]),
+    rejectedAt: z.string(),
+  }),
+  z.null(),
+]);
+
 export const AdminProductDetailSchema = z.object({
   id: z.string(),
   vendorId: z.string(),
@@ -152,6 +169,7 @@ export const AdminProductDetailSchema = z.object({
   variants: z.array(AdminProductVariantSchema),
   images: z.array(AdminProductImageSchema),
   certifications: z.array(AdminProductCertificationSchema),
+  rejection: ProductRejectionSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -182,6 +200,15 @@ export const AdminProductSummarySchema = z.object({
   starRating: z.union([z.literal(3), z.literal(4), z.literal(5), z.null()]),
   status: z.string(),
   isFeatured: z.boolean(),
+  // Figma `396:17922` "Quy cách" and "Kích thước": the default variant's
+  // packaging, null when the shop has not filled it or there is no default.
+  packagingSpec: z.union([z.string(), z.null()]),
+  lengthCm: z.union([z.number().int(), z.null()]),
+  widthCm: z.union([z.number().int(), z.null()]),
+  heightCm: z.union([z.number().int(), z.null()]),
+  // DR-0042 §2 "Ngày đăng": the last time the shop sent it to review.
+  submittedAt: z.union([z.string(), z.null()]),
+  createdAt: z.string(),
   updatedAt: z.string(),
 });
 
@@ -245,6 +272,8 @@ export const VendorProductSummarySchema = z.object({
      whose photos are not uploaded yet. */
   primaryImage: z.union([PublicImageSchema, z.null()]),
   publishedAt: z.union([z.string(), z.null()]),
+  /* Why the platform sent this draft back (Q37); `null` otherwise. */
+  rejection: ProductRejectionSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
 });

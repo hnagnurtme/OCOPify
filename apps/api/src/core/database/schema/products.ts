@@ -14,6 +14,7 @@ import {
 
 import { categories } from './categories.js';
 import { provinces } from './provinces.js';
+import { users } from './users.js';
 import { vendors } from './vendors.js';
 
 /**
@@ -23,6 +24,22 @@ import { vendors } from './vendors.js';
  * held to that single transition by `trg_products_vendor_status_guard`.
  */
 export type ProductStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
+
+/**
+ * The six reasons of the "Từ chối sản phẩm" modal (DR-0042 §2, Q37). A
+ * rejection carries one or more of them; `ck_products_rejection_codes` keeps
+ * the column inside this set.
+ */
+export const PRODUCT_REJECTION_REASON_CODES = [
+  'PERISHABLE_NOT_MVP',
+  'PACKAGING_NOT_FIXED',
+  'MISSING_DIMENSIONS',
+  'CERTIFICATION_INVALID',
+  'IMAGES_UNCLEAR',
+  'DESCRIPTION_VIOLATION',
+] as const;
+
+export type ProductRejectionReasonCode = (typeof PRODUCT_REJECTION_REASON_CODES)[number];
 
 export interface ProductSpecificationItem {
   key: string;
@@ -65,6 +82,18 @@ export const products = pgTable(
 
     publishedAt: timestamp('published_at', { withTimezone: true }),
 
+    rejectionReasonCodes: text('rejection_reason_codes')
+      .array()
+      .$type<ProductRejectionReasonCode[]>(),
+
+    rejectionNote: text('rejection_note'),
+
+    rejectedAt: timestamp('rejected_at', { withTimezone: true }),
+
+    rejectedByUserId: uuid('rejected_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+
     isFeatured: boolean('is_featured').notNull().default(false),
 
     featuredSortOrder: integer('featured_sort_order').notNull().default(0),
@@ -99,6 +128,20 @@ export const products = pgTable(
       'ck_products_deleted_status',
       sql`${table.deletedAt} IS NULL OR ${table.status} = 'ARCHIVED'`,
     ),
+
+    check(
+      'ck_products_rejection_codes',
+      sql`${table.rejectionReasonCodes} IS NULL OR (cardinality(${table.rejectionReasonCodes}) >= 1 AND ${table.rejectionReasonCodes} <@ ARRAY['PERISHABLE_NOT_MVP', 'PACKAGING_NOT_FIXED', 'MISSING_DIMENSIONS', 'CERTIFICATION_INVALID', 'IMAGES_UNCLEAR', 'DESCRIPTION_VIOLATION']::text[])`,
+    ),
+
+    check(
+      'ck_products_rejection_consistency',
+      sql`(${table.rejectionReasonCodes} IS NULL) = (${table.rejectedAt} IS NULL) AND (${table.rejectionNote} IS NULL OR ${table.rejectionReasonCodes} IS NOT NULL)`,
+    ),
+
+    index('idx_products_rejected_by_user_id')
+      .on(table.rejectedByUserId)
+      .where(sql`${table.rejectedByUserId} IS NOT NULL`),
 
     index('idx_products_vendor_created').on(table.vendorId, table.createdAt, table.id),
 

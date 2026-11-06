@@ -5,7 +5,10 @@ import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
 import type { MediaService } from '@/modules/media/index.js';
-import { VendorNotFoundError } from '@/modules/vendors/errors/vendor.errors.js';
+import {
+  VendorNotFoundError,
+  VendorSuspendedError,
+} from '@/modules/vendors/errors/vendor.errors.js';
 import { type VendorsRepository } from '@/modules/vendors/vendors.repository.js';
 import { VendorsService } from '@/modules/vendors/vendors.service.js';
 
@@ -24,6 +27,7 @@ describe('VendorsService', () => {
       audit: vi.fn(),
       lock: vi.fn(),
       hasAcceptedApplication: vi.fn().mockResolvedValue(true),
+      findOpenSuspension: vi.fn().mockResolvedValue(undefined),
       isProvinceActive: vi.fn().mockResolvedValue(true),
 
       findPublicVendors: vi.fn(),
@@ -135,6 +139,46 @@ describe('VendorsService', () => {
     });
 
     expect(result.id).toBe(mockVendorId);
+    expect(mockRepo.updateOperation).toHaveBeenCalled();
+  });
+
+  it('từ chối READY_FOR_SALE khi gian hàng còn lượt khoá chưa gỡ', async () => {
+    const minLiftedAt = new Date('2026-11-08T00:00:00.000Z');
+    (mockRepo.findById as ReturnType<typeof vi.fn>).mockResolvedValue({
+      vendor: { id: mockVendorId, operationalStatus: 'OFFLINE', isActive: true },
+    });
+    (mockRepo.findOpenSuspension as ReturnType<typeof vi.fn>).mockResolvedValue({ minLiftedAt });
+
+    const attempt = service.updateOperation(mockVendorId, mockUserId, {
+      operationalStatus: 'READY_FOR_SALE',
+      isActive: true,
+    });
+
+    await expect(attempt).rejects.toBeInstanceOf(VendorSuspendedError);
+    await expect(attempt).rejects.toMatchObject({ status: 409, code: 'VENDOR_SUSPENDED' });
+    expect(mockRepo.updateOperation).not.toHaveBeenCalled();
+  });
+
+  it('vẫn cho đặt OFFLINE khi còn lượt khoá', async () => {
+    (mockRepo.findById as ReturnType<typeof vi.fn>).mockResolvedValue({
+      vendor: {
+        id: mockVendorId,
+        operationalStatus: 'READY_FOR_SALE',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      logoAsset: null,
+      coverAsset: null,
+      province: null,
+      region: null,
+    });
+    (mockRepo.findOpenSuspension as ReturnType<typeof vi.fn>).mockResolvedValue({
+      minLiftedAt: new Date(),
+    });
+
+    await service.updateOperation(mockVendorId, mockUserId, { operationalStatus: 'OFFLINE' });
+
     expect(mockRepo.updateOperation).toHaveBeenCalled();
   });
 });

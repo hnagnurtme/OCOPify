@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
@@ -140,15 +140,80 @@ const VendorFinancePage = lazy(() =>
   })),
 );
 
+// Finance desk (plan/10 §2.2, DR-0045).
+const FinanceOverviewPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceOverviewPage,
+  })),
+);
+
+const FinanceEscrowPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceEscrowPage,
+  })),
+);
+
+const FinancePayoutsPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinancePayoutsPage,
+  })),
+);
+const FinanceTaxPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceTaxPage,
+  })),
+);
+const FinanceRefundsPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceRefundsPage,
+  })),
+);
+
 const AdminVendorCertificationsPage = lazy(() =>
   import('@/features/vendor-ops').then((module) => ({
     default: module.AdminVendorCertificationsPage,
   })),
 );
 
+const AdminDashboardPage = lazy(() =>
+  import('@/features/admin-dashboard').then((module) => ({
+    default: module.AdminDashboardPage,
+  })),
+);
+
 const AdminProductsPage = lazy(() =>
   import('@/features/admin-products').then((module) => ({
     default: module.AdminProductsPage,
+  })),
+);
+
+const AdminStorefrontPage = lazy(() =>
+  import('@/features/admin-storefront').then((module) => ({
+    default: module.AdminStorefrontPage,
+  })),
+);
+
+const AdminOperationsPage = lazy(() =>
+  import('@/features/admin-operations').then((module) => ({
+    default: module.AdminOperationsPage,
+  })),
+);
+
+const AdminCertificationsPage = lazy(() =>
+  import('@/features/admin-operations').then((module) => ({
+    default: module.AdminCertificationsPage,
+  })),
+);
+
+const AdminPromotionsPage = lazy(() =>
+  import('@/features/admin-promotions').then((module) => ({
+    default: module.AdminPromotionsPage,
+  })),
+);
+
+const AdminReviewsPage = lazy(() =>
+  import('@/features/admin-reviews').then((module) => ({
+    default: module.AdminReviewsPage,
   })),
 );
 
@@ -161,6 +226,36 @@ const ApplicationsListPage = lazy(() =>
 const ApplicationDetailPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.ApplicationDetailPage,
+  })),
+);
+
+const ComplianceOverviewPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.ComplianceOverviewPage,
+  })),
+);
+
+const SlaBacklogPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.SlaBacklogPage,
+  })),
+);
+
+const RenewalsListPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.RenewalsListPage,
+  })),
+);
+
+const RenewalReviewPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.RenewalReviewPage,
+  })),
+);
+
+const OcopCertificationsPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.OcopCertificationsPage,
   })),
 );
 
@@ -219,6 +314,24 @@ const ProfileVouchersPage = lazy(() =>
 const ShipperSimulatorPage = lazy(() =>
   import('@/features/logistics').then((module) => ({
     default: module.ShipperSimulatorPage,
+  })),
+);
+
+const DisputeOverviewPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeOverviewPage,
+  })),
+);
+
+const DisputeCasesPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeCasesPage,
+  })),
+);
+
+const DisputeReturnsPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeReturnsPage,
   })),
 );
 
@@ -314,8 +427,13 @@ export function AppRouter() {
             }
           >
             <Route path="/vendor" element={<VendorDashboardPage />} />
-            <Route path="/admin/vendor-applications" element={<ApplicationsListPage />} />
-            <Route path="/admin/vendor-applications/:id" element={<ApplicationDetailPage />} />
+            {/* The review queue moved to the compliance desk (plan/10, DR-0043).
+                The old paths stay as redirects: emails and bookmarks carry them. */}
+            <Route
+              path="/admin/vendor-applications"
+              element={<Navigate to="/compliance/applications" replace />}
+            />
+            <Route path="/admin/vendor-applications/:id" element={<LegacyApplicationRedirect />} />
 
             {/*
               Registered now, built later. These three rows are in the sidebar
@@ -359,8 +477,37 @@ export function AppRouter() {
                 different set of endpoints and a different rule about who may
                 publish (DR-0016). */}
             <Route path="/admin/products" element={<AdminProductsPage />} />
+            {/* Wave six: the Figma admin surface (plan/09, DR-0041). Registered
+                first, filled in by one lane per page. */}
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/operations" element={<AdminOperationsPage />} />
+            <Route path="/admin/operations/certifications" element={<AdminCertificationsPage />} />
+            <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
+            <Route path="/admin/storefront" element={<AdminStorefrontPage />} />
+            <Route path="/admin/reviews" element={<AdminReviewsPage />} />
             <Route path="/admin/vendors" element={<UnderConstruction />} />
             <Route path="/admin/users" element={<UnderConstruction />} />
+
+            {/* Wave seven: one surface per platform desk (plan/10, DR-0043).
+                Registered with their sidebar rows; each desk lane swaps the
+                stub for its page. */}
+            <Route path="/compliance" element={<ComplianceOverviewPage />} />
+            <Route path="/compliance/applications" element={<ApplicationsListPage />} />
+            {/* Static segment, ranked above `:id` (plan/10 4a, DR-0044 §6). */}
+            <Route path="/compliance/applications/sla" element={<SlaBacklogPage />} />
+            <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
+            <Route path="/compliance/certifications" element={<OcopCertificationsPage />} />
+            {/* Renewal review sits under "Quản lý chứng nhận" (plan/10 4b, §5.2). */}
+            <Route path="/compliance/certifications/renewals" element={<RenewalsListPage />} />
+            <Route path="/compliance/certifications/renewals/:id" element={<RenewalReviewPage />} />
+            <Route path="/finance" element={<FinanceOverviewPage />} />
+            <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
+            <Route path="/finance/payouts" element={<FinancePayoutsPage />} />
+            <Route path="/finance/refunds" element={<FinanceRefundsPage />} />
+            <Route path="/finance/tax" element={<FinanceTaxPage />} />
+            <Route path="/disputes" element={<DisputeOverviewPage />} />
+            <Route path="/disputes/cases" element={<DisputeCasesPage />} />
+            <Route path="/disputes/returns" element={<DisputeReturnsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -368,4 +515,10 @@ export function AppRouter() {
       </Suspense>
     </ErrorBoundary>
   );
+}
+
+/** Keeps an old `/admin/vendor-applications/:id` link working after the move. */
+function LegacyApplicationRedirect() {
+  const { id = '' } = useParams();
+  return <Navigate to={`/compliance/applications/${id}`} replace />;
 }

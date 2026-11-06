@@ -512,6 +512,7 @@ export class PaymentWebhookService {
           confirmByAt,
           cancelledAt: null,
           cancelReason: null,
+          cancelInitiator: null,
           updatedAt: now,
         })
         .where(eq(schema.subOrders.orderId, order.id));

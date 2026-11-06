@@ -31,6 +31,11 @@ export interface BannerWithAssets {
   mobileAsset: MediaAsset | null;
 }
 
+export interface BannerWithDesktopAsset {
+  banner: Banner;
+  desktopAsset: MediaAsset;
+}
+
 function extractBannerTargetValue(cta: BannerTarget): BannerTargetValue {
   switch (cta.type) {
     case 'PRODUCT':
@@ -131,7 +136,7 @@ export class BannersRepository {
   async findAdminBanners(
     query: QueryAdminBannersDto,
     tx: Tx,
-  ): Promise<{ items: Banner[]; total: number }> {
+  ): Promise<{ items: BannerWithDesktopAsset[]; total: number }> {
     const conditions = [isNull(banners.deletedAt)];
 
     if (query.placement) {
@@ -146,9 +151,12 @@ export class BannersRepository {
 
     const [countRow] = await tx.select({ count: count() }).from(banners).where(whereClause);
 
+    // The admin grid shows each banner's picture, so the desktop asset rides
+    // along here rather than costing one detail request per card.
     const items = await tx
-      .select()
+      .select({ banner: banners, desktopAsset: this.desktopAlias })
       .from(banners)
+      .innerJoin(this.desktopAlias, eq(banners.desktopAssetId, this.desktopAlias.id))
       .where(whereClause)
       .orderBy(asc(banners.sortOrder), desc(banners.createdAt))
       .limit(query.limit)

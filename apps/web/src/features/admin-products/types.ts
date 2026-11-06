@@ -45,12 +45,28 @@ export interface AdminProductCertification extends Omit<
 
 export interface AdminProductSummary extends Omit<
   RawSummary,
-  'vendorName' | 'categoryName' | 'priceMinor' | 'starRating'
+  | 'vendorName'
+  | 'categoryName'
+  | 'priceMinor'
+  | 'starRating'
+  | 'packagingSpec'
+  | 'lengthCm'
+  | 'widthCm'
+  | 'heightCm'
+  | 'submittedAt'
 > {
   vendorName: string | null;
   categoryName: string | null;
   priceMinor: number | null;
   starRating: number | null;
+  /** The default variant's packaging — Figma `396:17922` "Quy cách". */
+  packagingSpec: string | null;
+  /** The default variant's box, in centimetres — Figma "Kích thước". */
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  /** When the shop last sent it to review — DR-0042 §2 "Ngày đăng". */
+  submittedAt: string | null;
 }
 
 export interface AdminProductDetail extends Omit<
@@ -112,8 +128,15 @@ export interface AdminProductQuery {
   sortOrder: 'asc' | 'desc';
 }
 
-/** Which publication move a confirmation dialog is about to make. */
-export const ADMIN_PRODUCT_ACTIONS = ['publish', 'unpublish', 'archive'] as const;
+/**
+ * Which publication move a confirmation dialog is about to make.
+ *
+ * `reject` is the queue's "Từ chối" (Figma `419:20796`): `PENDING_REVIEW →
+ * DRAFT` through `POST …/rejection`, which also stores the reasons for the
+ * cooperative to read and notifies its owners (Q37). It is not `unpublish`:
+ * that one takes a product off sale and keeps no reason.
+ */
+export const ADMIN_PRODUCT_ACTIONS = ['publish', 'unpublish', 'reject', 'archive'] as const;
 export type AdminProductAction = (typeof ADMIN_PRODUCT_ACTIONS)[number];
 
 /** May this status take that move? The service and the trigger agree with this. */
@@ -121,5 +144,28 @@ export function isActionLegal(action: AdminProductAction, status: ProductStatus 
   if (status === null) return false;
   if (action === 'publish') return status === 'DRAFT' || status === 'PENDING_REVIEW';
   if (action === 'unpublish') return status === 'PUBLISHED';
+  if (action === 'reject') return status === 'PENDING_REVIEW';
   return status !== 'ARCHIVED';
+}
+
+/** The body of `POST admin/products/:id/rejection`. */
+export type RejectProductBody = components['schemas']['RejectProductDto'];
+export type ProductRejectionReason = RejectProductBody['reasonCodes'][number];
+
+/**
+ * The six refusal reasons of Figma `419:20796`, in the order drawn. Typed
+ * against the contract, so a code the API renames is a compile error; the
+ * labels live in i18n under `reject.reasons`.
+ */
+export const PRODUCT_REJECTION_REASONS = [
+  'PERISHABLE_NOT_MVP',
+  'PACKAGING_NOT_FIXED',
+  'MISSING_DIMENSIONS',
+  'CERTIFICATION_INVALID',
+  'IMAGES_UNCLEAR',
+  'DESCRIPTION_VIOLATION',
+] as const satisfies readonly ProductRejectionReason[];
+
+export function isProductRejectionReason(value: string): value is ProductRejectionReason {
+  return PRODUCT_REJECTION_REASONS.some((candidate) => candidate === value);
 }

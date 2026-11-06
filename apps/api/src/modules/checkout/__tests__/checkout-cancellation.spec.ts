@@ -239,6 +239,17 @@ describe('CheckoutService - Order Cancellation Flow (TDD)', () => {
 
     expect(result.status).toBe('CANCELLED');
     expect(mockTx.update).toHaveBeenCalled();
+
+    // Q33: a buyer-initiated cancellation is recorded as such on the sub-orders.
+    const writes: Record<string, unknown>[] = mockTx.update.mock.results.flatMap(
+      (r: { value: { set: { mock: { calls: Record<string, unknown>[][] } } } }) =>
+        r.value.set.mock.calls.map((c) => c[0] ?? {}),
+    );
+    const cancelledSubOrderWrites = writes.filter(
+      (w) => w['status'] === 'CANCELLED' && 'cancelReason' in w && 'cancelInitiator' in w,
+    );
+    expect(cancelledSubOrderWrites).toHaveLength(1);
+    expect(cancelledSubOrderWrites[0]).toMatchObject({ cancelInitiator: 'BUYER' });
   });
 
   it('gửi Yêu cầu hủy (Cancel Request) khi kiện hàng đã CONFIRMED hoặc PACKING', async () => {

@@ -28,6 +28,15 @@ export const auditLogs = pgTable(
     index('idx_audit_logs_vendor_id').on(table.vendorId),
     index('idx_audit_logs_actor_id').on(table.actorId),
     index('idx_audit_logs_created_at').on(table.createdAt),
+    // Latest entry of one action on one resource: the admin product queue's
+    // `submittedAt` (products.repository.ts) looks up
+    // (resource_type, resource_id, action) and wants the newest created_at.
+    index('idx_audit_logs_resource_action_created').on(
+      table.resourceType,
+      table.resourceId,
+      table.action,
+      table.createdAt.desc(),
+    ),
   ],
 );
 

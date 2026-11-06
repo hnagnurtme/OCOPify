@@ -231,3 +231,200 @@ describe('trg_products_vendor_status_guard', () => {
     expect(rows).toEqual([{ status: 'PUBLISHED' }]);
   });
 });
+
+describe('trg_products_vendor_status_guard — rejection columns (0033)', () => {
+  const reject = `UPDATE products
+                     SET rejection_reason_codes = ARRAY['IMAGES_UNCLEAR', 'MISSING_DIMENSIONS'],
+                         rejection_note = 'Chụp lại ảnh', rejected_at = now()
+                   WHERE id = $1`;
+  const clear = `UPDATE products
+                    SET rejection_reason_codes = NULL, rejection_note = NULL,
+                        rejected_at = NULL, rejected_by_user_id = NULL
+                  WHERE id = $1`;
+
+  async function asMode(client: PoolClient, mode: 'admin' | 'vendor'): Promise<void> {
+    await client.query(`SELECT set_config('app.access_mode', $1, true)`, [mode]);
+    await client.query(`SELECT set_config('app.vendor_id', $1, true)`, [
+      mode === 'vendor' ? vendorA.id : '',
+    ]);
+  }
+
+  it('lets admin mode reject a product, then lets the vendor read why', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:reject' }, async (client) => {
+      await client.query(reject, [productA.id]);
+      await asMode(client, 'vendor');
+      const { rows } = await client.query<{ rejection_reason_codes: string[] }>(
+        'SELECT rejection_reason_codes FROM products WHERE id = $1',
+        [productA.id],
+      );
+      expect(rows[0]?.rejection_reason_codes).toEqual(['IMAGES_UNCLEAR', 'MISSING_DIMENSIONS']);
+    });
+  });
+
+  it('refuses a vendor writing a rejection, even on its own draft', async () => {
+    await expect(
+      withContext({ accessMode: 'vendor', vendorId: vendorA.id }, (client) =>
+        client.query(reject, [productA.id]),
+      ),
+    ).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('refuses a vendor editing or clearing the rejection while the product stays a draft', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:reject' }, async (client) => {
+      await client.query(reject, [productA.id]);
+      await asMode(client, 'vendor');
+      await expect(
+        (async () => {
+          await client.query('SAVEPOINT s');
+          try {
+            await client.query(clear, [productA.id]);
+          } catch (error) {
+            await client.query('ROLLBACK TO SAVEPOINT s');
+            throw error;
+          }
+        })(),
+      ).rejects.toMatchObject({ code: '42501' });
+      await expect(
+        client.query(`UPDATE products SET rejection_note = 'sửa lại' WHERE id = $1`, [productA.id]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
+  });
+
+  it('lets a vendor wipe the rejection in the same statement that resubmits the product', async () => {
+    await withContext({ accessMode: 'admin', reason: 'test:reject' }, async (client) => {
+      await client.query(reject, [productA.id]);
+      await asMode(client, 'vendor');
+      const { rows } = await client.query<{ status: string; rejection_reason_codes: unknown }>(
+        `UPDATE products
+            SET status = 'PENDING_REVIEW', rejection_reason_codes = NULL, rejection_note = NULL,
+                rejected_at = NULL, rejected_by_user_id = NULL
+          WHERE id = $1
+          RETURNING status, rejection_reason_codes`,
+        [productA.id],
+      );
+      expect(rows).toEqual([{ status: 'PENDING_REVIEW', rejection_reason_codes: null }]);
+    });
+  });
+
+  it('enforces the six-code set, at least one code, and the all-or-nothing rule', async () => {
+    const bad = async (setClause: string): Promise<unknown> =>
+      withContext({ accessMode: 'admin', reason: 'test:check' }, (client) =>
+        client.query(`UPDATE products SET ${setClause} WHERE id = $1`, [productA.id]),
+      );
+
+    await expect(
+      bad(`rejection_reason_codes = ARRAY['NOT_A_CODE'], rejected_at = now()`),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      bad(`rejection_reason_codes = ARRAY[]::text[], rejected_at = now()`),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(bad(`rejection_reason_codes = ARRAY['IMAGES_UNCLEAR']`)).rejects.toMatchObject({
+      code: '23514',
+    });
+    await expect(bad(`rejected_at = now()`)).rejects.toMatchObject({ code: '23514' });
+    await expect(bad(`rejection_note = 'lẻ loi'`)).rejects.toMatchObject({ code: '23514' });
+  });
+});
+
+describe('products_reviews moderation (0034)', () => {
+  const insertReview = `INSERT INTO products_reviews (id, product_id, reviewer_name, rating, content)
+                        VALUES ($1, $2, 'Khách', 5, 'Trà thơm') RETURNING id`;
+
+  async function withReview<T>(fn: (client: PoolClient, reviewId: string) => Promise<T>) {
+    return withContext({ accessMode: 'admin', reason: 'test:review' }, async (client) => {
+      const reviewId = randomUUID();
+      await client.query(insertReview, [reviewId, productA.id]);
+      return fn(client, reviewId);
+    });
+  }
+
+  async function failure(client: PoolClient, statement: string, params: unknown[]) {
+    await client.query('SAVEPOINT attempt');
+    try {
+      await client.query(statement, params);
+    } catch (error) {
+      await client.query('ROLLBACK TO SAVEPOINT attempt');
+      return (error as { code?: string }).code;
+    }
+    return undefined;
+  }
+
+  it('publishes a new review as APPROVED and accepts only APPROVED or HIDDEN', async () => {
+    await withReview(async (client, reviewId) => {
+      const { rows } = await client.query<{ status: string }>(
+        'SELECT status FROM products_reviews WHERE id = $1',
+        [reviewId],
+      );
+      expect(rows[0]?.status).toBe('APPROVED');
+      expect(
+        await failure(client, `UPDATE products_reviews SET status = 'PENDING' WHERE id = $1`, [
+          reviewId,
+        ]),
+      ).toBe('23514');
+    });
+  });
+
+  it('refuses to hide a review without a reason, and records who hid it when given one', async () => {
+    await withReview(async (client, reviewId) => {
+      expect(
+        await failure(client, `UPDATE products_reviews SET status = 'HIDDEN' WHERE id = $1`, [
+          reviewId,
+        ]),
+      ).toBe('23514');
+      expect(
+        await failure(
+          client,
+          `UPDATE products_reviews SET status = 'HIDDEN', moderation_reason = '  ', moderated_at = now() WHERE id = $1`,
+          [reviewId],
+        ),
+      ).toBe('23514');
+      const { rowCount } = await client.query(
+        `UPDATE products_reviews
+            SET status = 'HIDDEN', moderation_reason = 'Chứa số điện thoại', moderated_at = now()
+          WHERE id = $1`,
+        [reviewId],
+      );
+      expect(rowCount).toBe(1);
+    });
+  });
+
+  it('keeps a hidden review off the public storefront', async () => {
+    await withReview(async (client, reviewId) => {
+      await client.query(
+        `UPDATE products_reviews
+            SET status = 'HIDDEN', moderation_reason = 'Spam', moderated_at = now()
+          WHERE id = $1`,
+        [reviewId],
+      );
+      await client.query(`SELECT set_config('app.access_mode', 'public', true)`);
+      const { rows } = await client.query<{ count: string }>(
+        'SELECT count(*) FROM products_reviews WHERE id = $1',
+        [reviewId],
+      );
+      expect(rows[0]?.count).toBe('0');
+    });
+  });
+
+  it('lets a vendor answer a review but not touch its moderation columns', async () => {
+    await withReview(async (client, reviewId) => {
+      await client.query(`SELECT set_config('app.access_mode', 'vendor', true)`);
+      await client.query(`SELECT set_config('app.vendor_id', $1, true)`, [vendorA.id]);
+
+      const answered = await client.query(
+        `UPDATE products_reviews SET vendor_reply = 'Cảm ơn', vendor_reply_at = now() WHERE id = $1`,
+        [reviewId],
+      );
+      expect(answered.rowCount).toBe(1);
+
+      for (const set of [
+        `moderation_reason = 'tự sửa'`,
+        `moderated_at = now()`,
+        `status = 'HIDDEN', moderation_reason = 'tự ẩn', moderated_at = now()`,
+      ]) {
+        expect(
+          await failure(client, `UPDATE products_reviews SET ${set} WHERE id = $1`, [reviewId]),
+        ).toBe('42501');
+      }
+    });
+  });
+});

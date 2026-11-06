@@ -12,6 +12,20 @@ export const RefundReasonEnum = z.enum([
   'QUALITY_DISPUTE',
 ]);
 
+/**
+ * What the customer complains about (`disputes.reason_code`, DR-0047). Only
+ * read for `QUALITY_DISPUTE` / `DISPUTE_WON`. Customer-chosen, so it never
+ * skips the Q52 quota; `NEAR_EXPIRY` goes to an officer. Optional so existing clients keep working (DR-0046 §6).
+ */
+export const DisputeReasonCodeEnum = z.enum([
+  'QUALITY_ISSUE',
+  'DAMAGED',
+  'WRONG_ITEM',
+  'MISSING_ITEM',
+  'NEAR_EXPIRY',
+  'OTHER',
+]);
+
 export const RefundDestinationEnum = z.enum([
   'ORIGINAL_PAYMENT',
   'BANK_ACCOUNT',
@@ -34,6 +48,7 @@ export const RequestRefundSchema = z.object({
   bankAccount: BankAccountInputSchema.optional(),
   description: z.string().trim().min(5).max(1000),
   evidenceImages: z.array(z.string().url()).optional(),
+  disputeReasonCode: DisputeReasonCodeEnum.optional(),
 });
 
 export class RequestRefundDto extends createZodDto(RequestRefundSchema) {}

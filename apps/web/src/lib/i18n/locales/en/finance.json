@@ -1,0 +1,580 @@
+{
+  "title": "Platform accountant",
+  "common": {
+    "retry": "Try again",
+    "close": "Close",
+    "cancel": "Cancel",
+    "noteTooShort": "The note needs at least 5 characters"
+  },
+  "overview": {
+    "subtitle": "Escrow cash flow, payouts and service revenue across the platform",
+    "period": {
+      "label": "Reporting period",
+      "options": {
+        "this-month": "This month",
+        "last-month": "Last month",
+        "last-30-days": "Last 30 days"
+      }
+    },
+    "kpi": {
+      "comparedToPrevious": "vs previous period",
+      "loadFailed": "Could not load the overview. Reload the page to try again.",
+      "transactionVolume": "Transaction volume",
+      "escrowBalance": "Escrow balance",
+      "heldDocuments": "orders on hold",
+      "heldWithFrozen": "orders on hold, {{frozen}} frozen",
+      "payoutForecast": "Payouts ready",
+      "payees": "Partners to pay",
+      "serviceRevenue": "Service revenue"
+    },
+    "flow": {
+      "title": "Escrow cash flow",
+      "subtitle_one": "Last {{count}} day",
+      "subtitle_other": "Last {{count}} days",
+      "ariaLabel": "Money into escrow and money released per day",
+      "inflow": "Into escrow",
+      "released": "Released / paid out",
+      "empty": "No escrow movement in the last 7 days.",
+      "loadFailed": "Could not load the cash flow chart"
+    },
+    "activity": {
+      "title": "Latest escrow activity",
+      "subtitle": "Newest entries on the escrow account",
+      "empty": "No escrow entries yet.",
+      "platform": "the platform",
+      "meta": "{{code}} · {{when}}",
+      "types": {
+        "PAYMENT_IN_ESCROW": "Received {{amount}} into escrow",
+        "COD_ESCROW_ALLOCATED": "Moved {{amount}} of reconciled COD into escrow",
+        "ESCROW_RELEASE_TO_VENDOR": "Released {{amount}} to {{vendor}}",
+        "REFUND_OUT": "Refunded {{amount}} to a buyer from escrow"
+      }
+    },
+    "queue": {
+      "title": "Needs attention",
+      "subtitle": "Work that needs action now",
+      "empty": "Nothing is waiting.",
+      "refunds": {
+        "title_one": "{{formatted}} refund waiting",
+        "title_other": "{{formatted}} refunds waiting",
+        "detail": "Refunds not yet completed; follow them until the money reaches the buyer.",
+        "action": "Handle now"
+      },
+      "tax": {
+        "title_one": "{{formatted}} partner without a tax ID",
+        "title_other": "{{formatted}} partners without a tax ID",
+        "detail": "Active shops that have not declared a tax ID.",
+        "action": "Check now"
+      }
+    }
+  },
+  "table": {
+    "noResults": "No rows match the filters",
+    "clearFilters": "Clear filters",
+    "clearSearch": "Clear search",
+    "reload": "Reload",
+    "pageSummary": "{{total}} rows",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "escrow": {
+    "subtitle": "Keep track of online payments while they are held in escrow.",
+    "caption": "Sub-orders by escrow status",
+    "orderCode": "Order {{code}}",
+    "loadFailed": "Could not load the escrow list",
+    "empty": {
+      "title": "Nothing in escrow yet",
+      "description": "Paid sub-orders show here until they are paid out."
+    },
+    "search": {
+      "label": "Search escrow",
+      "placeholder": "Sub-order code, order code, partner..."
+    },
+    "filter": {
+      "label": "Filter by escrow status",
+      "all": "All statuses",
+      "options": {
+        "HOLDING": "On hold",
+        "FROZEN": "Frozen",
+        "RELEASED": "Released",
+        "REFUNDED": "Refunded to buyer"
+      }
+    },
+    "columns": {
+      "code": "Document",
+      "vendor": "Partner",
+      "amount": "Amount (VND)",
+      "deliveredAt": "Delivered at (POD)",
+      "hold": "Hold ends",
+      "status": "Cash status",
+      "actions": "Actions"
+    },
+    "hold": {
+      "frozen": "Frozen",
+      "awaitingDelivery": "Awaiting delivery",
+      "due": "Due now",
+      "left": {
+        "day_one": "{{count}} day left",
+        "day_other": "{{count}} days left",
+        "hour_one": "{{count}} hour left",
+        "hour_other": "{{count}} hours left"
+      },
+      "byFinance": "Frozen by finance: {{reason}}",
+      "byDispute": "Held by a dispute or refund",
+      "actions": {
+        "freeze": "Freeze",
+        "unfreeze": "Unfreeze"
+      }
+    },
+    "status": {
+      "HOLDING": "On hold",
+      "FROZEN": "Frozen",
+      "REFUNDED": "Refunded to buyer",
+      "RELEASED": "Released",
+      "ELIGIBLE": "Ready to pay out",
+      "PROCESSING": "Paying out",
+      "PAID": "Paid out",
+      "ON_HOLD": "Payout paused"
+    },
+    "holdDialog": {
+      "reasonLabel": "Reason",
+      "failed": "That did not go through. Try again later.",
+      "freeze": {
+        "title": "Freeze escrow {{code}}",
+        "description": "The sub-order's money will not be paid out until the freeze is lifted. The reason goes to the audit log.",
+        "confirm": "Freeze",
+        "done": "Escrow {{code}} frozen"
+      },
+      "unfreeze": {
+        "title": "Unfreeze escrow {{code}}",
+        "description": "The escrow goes back on hold and is paid out once eligible.",
+        "confirm": "Unfreeze",
+        "done": "Escrow {{code}} unfrozen"
+      }
+    }
+  },
+  "refunds": {
+    "subtitle": "Refunds across the platform, by reason and status.",
+    "caption": "Refunds",
+    "orderCode": "Order {{code}}",
+    "loadFailed": "Could not load refunds",
+    "empty": {
+      "title": "No refunds yet",
+      "description": "Refunds from cancellations, disputes and returns show here."
+    },
+    "search": {
+      "label": "Search refunds",
+      "placeholder": "Refund code, order code, partner..."
+    },
+    "filter": {
+      "reasonLabel": "Filter by reason",
+      "allReasons": "All reasons",
+      "statusLabel": "Filter by status",
+      "allStatuses": "All statuses"
+    },
+    "columns": {
+      "code": "Document",
+      "reason": "Type",
+      "notes": "Cause",
+      "createdAt": "Created",
+      "amount": "Refund amount (VND)",
+      "status": "Status",
+      "allocation": "Pro-rata allocation",
+      "actions": "Actions"
+    },
+    "reason": {
+      "USER_CANCEL": "Buyer cancelled",
+      "VENDOR_REJECT": "Shop rejected",
+      "SLA_TIMEOUT": "Confirmation overdue",
+      "LATE_IPN_NO_STOCK": "Out of stock on late payment",
+      "DISPUTE_WON": "Buyer won dispute",
+      "PERISHABLE_DAMAGED": "Perishable goods damaged",
+      "GOODS_RETURNED": "Goods returned",
+      "QUALITY_DISPUTE": "Quality complaint"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "PROCESSING": "Refunding",
+      "SUCCEEDED": "Refunded",
+      "FAILED": "Refund failed"
+    },
+    "rto": {
+      "title": "Return-to-origin accounting",
+      "subtitle": "Recovering shipping fees on parcels that could not be delivered.",
+      "caption": "Returned parcels and return-leg debts",
+      "emptyTitle": "No returned parcels yet",
+      "emptyDescription": "Parcels that failed delivery and came back to the seller show here.",
+      "loadFailed": "Could not load returned parcels",
+      "columns": {
+        "tracking": "Tracking code",
+        "vendor": "Partner",
+        "outbound": "Outbound fee (VND)",
+        "charge": "Return fee (VND)",
+        "assessment": "Assessment",
+        "debt": "Debt"
+      },
+      "assessment": {
+        "NONE": "Not assessed",
+        "PENDING": "Under assessment",
+        "CUSTOMER_FAULT": "Customer at fault",
+        "CARRIER_FAULT": "Carrier at fault",
+        "CLOSED": "Closed"
+      },
+      "record": "Record debt",
+      "recorded": "Debt recorded",
+      "notLiable": "Not charged to shop",
+      "confirmTitle": "Record return-leg debt",
+      "confirmMessage": "Charge {{amount}} VND of return shipping for parcel {{code}} to {{vendor}}?",
+      "done": "Return-leg debt recorded",
+      "failed": "The debt could not be recorded."
+    },
+    "scope": {
+      "FULL": "Full refund",
+      "PARTIAL": "Partial refund"
+    },
+    "allocation": {
+      "open": "Allocate",
+      "edit": "Edit allocation",
+      "none": "Not allocated",
+      "vendor": "Shop bears {{amount}}",
+      "platform": "Platform bears {{amount}}",
+      "title": "Confirm refund allocation",
+      "total": "Actual refund total:",
+      "basis": "Sub-order value (pro-rata base)",
+      "rate": "Service fee rate of the order",
+      "rateValue": "{{rate}}%",
+      "vendorShare": "Shop's share",
+      "platformShare": "Platform's share",
+      "notice": "This only records the scope and the split. The dispute desk approves paying the buyer.",
+      "invalid": "The amount does not fit the scope: a partial refund must be less than the sub-order value.",
+      "confirm": "Confirm allocation",
+      "done": "Refund {{code}} allocated",
+      "failed": "This refund could not be allocated."
+    }
+  },
+  "payouts": {
+    "subtitle": "Draw up periods, lock figures and approve partner payouts.",
+    "caption": "Payout periods",
+    "loadFailed": "Could not load payout periods",
+    "exportFailed": "The Excel file could not be exported.",
+    "tabs": {
+      "label": "Reconciliation & payouts",
+      "batches": "Payout periods",
+      "shipping": "Shipping differences"
+    },
+    "empty": {
+      "title": "No payout period yet",
+      "description": "Draw up a period to collect delivered sub-orders past their hold."
+    },
+    "filter": {
+      "label": "Filter by period status",
+      "all": "All statuses"
+    },
+    "columns": {
+      "code": "Period code",
+      "period": "Period",
+      "partners": "Partners",
+      "total": "Total net (VND)",
+      "paidPart": "{{amount}} paid",
+      "status": "Status"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PENDING_APPROVAL": "Awaiting approval",
+      "APPROVED": "Paying",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    },
+    "create": {
+      "open": "New payout period",
+      "title": "New payout period",
+      "description": "Collects every sub-order delivered in these days, past the 72-hour hold, not frozen and not in another period.",
+      "start": "Delivered from",
+      "end": "Delivered to",
+      "endBeforeStart": "The end date must be after the start date",
+      "note": "Note",
+      "submit": "Create period",
+      "failed": "The payout period could not be created."
+    },
+    "detail": {
+      "back": "Payout periods",
+      "loadFailed": "Could not load the payout period",
+      "period": "Period {{period}}",
+      "lockedAt": "figures locked at {{when}}",
+      "export": "Export Excel",
+      "cancel": "Cancel period",
+      "lock": "Lock figures",
+      "approveAll": "Approve all",
+      "approveSelected": "Approve {{count}} selected",
+      "total": "Total net",
+      "paid": "Paid out",
+      "partners": "Partners",
+      "open": "Lines awaiting approval",
+      "draftHint": "This period is a draft. Lock its figures to start approving.",
+      "cancelledNote": "Period cancelled: {{note}}",
+      "lockFailed": "The figures could not be locked."
+    },
+    "items": {
+      "caption": "Payout lines by partner",
+      "noAccount": "No beneficiary account",
+      "selectRow": "Select {{vendor}}",
+      "approve": "Approve",
+      "hold": "Hold",
+      "statement": "Statement",
+      "columns": {
+        "select": "Select",
+        "vendor": "Partner / Account",
+        "orders": "Orders",
+        "gross": "Revenue (VND)",
+        "commission": "Service fee (VND)",
+        "deduction": "Deductions (VND)",
+        "net": "Net (VND)",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "PENDING": "Awaiting approval",
+        "APPROVED": "Approved",
+        "PAID": "Paid",
+        "FAILED": "Failed",
+        "ON_HOLD": "On hold"
+      }
+    },
+    "approval": {
+      "title": "Confirm payout",
+      "bulkTitle": "Confirm bulk payout",
+      "description": "You are approving the payout for period {{period}}.",
+      "partners": "Eligible partners:",
+      "partnerCount_one": "{{formatted}} partner",
+      "partnerCount_other": "{{formatted}} partners",
+      "total": "Total payout:",
+      "beneficiary": "Beneficiary account:",
+      "account": "{{bank}} (Acc: {{account}})",
+      "notice": "Each line gets a payment order code and is booked on approval. The payment order email (PDF) is not sent automatically yet.",
+      "missingAccount_one": "{{count}} partner has no beneficiary account. Leave it out or update its profile first.",
+      "missingAccount_other": "{{count}} partners have no beneficiary account. Leave them out or update their profiles first.",
+      "cancel": "Cancel",
+      "confirm": "Confirm & transfer",
+      "done_one": "Paid {{amount}} to {{count}} partner",
+      "done_other": "Paid {{amount}} to {{count}} partners",
+      "failed": "The payout could not be approved."
+    },
+    "holdDialog": {
+      "title": "Hold the payout to {{vendor}}",
+      "description": "This line is left out of bulk approvals until approved on its own.",
+      "label": "Reason for holding",
+      "done": "Payout line held",
+      "failed": "This line could not be held."
+    },
+    "lockDialog": {
+      "title": "Lock period figures",
+      "message": "Lock {{count}} lines totalling {{amount}}? The figures cannot change afterwards."
+    },
+    "cancelDialog": {
+      "title": "Cancel period {{code}}",
+      "description": "Its sub-orders go back to be drawn into another period.",
+      "label": "Reason for cancelling",
+      "done": "Payout period cancelled",
+      "failed": "The period could not be cancelled."
+    },
+    "statement": {
+      "title": "Statement: {{vendor}}",
+      "caption": "Statement by sub-order",
+      "loadFailed": "Could not load the statement",
+      "export": "Export statement",
+      "rate": "Fee {{rate}}%",
+      "columns": {
+        "code": "Sub-order",
+        "deliveredAt": "Delivered",
+        "value": "Goods value (VND)",
+        "commission": "Service fee (VND)",
+        "net": "Net (VND)"
+      }
+    }
+  },
+  "shipping": {
+    "caption": "Shipping weight and fee differences",
+    "loadFailed": "Could not load shipping differences",
+    "empty": {
+      "title": "No shipping differences yet",
+      "description": "Record one when the carrier bills a weight or size other than declared."
+    },
+    "search": {
+      "label": "Search shipping differences",
+      "placeholder": "Tracking code, order, partner..."
+    },
+    "filter": {
+      "label": "Filter by status",
+      "all": "All statuses"
+    },
+    "columns": {
+      "tracking": "Tracking code",
+      "vendor": "Partner",
+      "declared": "Declared",
+      "actual": "Carrier measured",
+      "difference": "Difference (VND)",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "DEDUCTED": "Deducted",
+      "DISPUTED": "Disputed",
+      "WAIVED": "Waived"
+    },
+    "actions": {
+      "deduct": "Deduct",
+      "dispute": "Dispute",
+      "waive": "Waive",
+      "deductTitle": "Deduct the fee difference",
+      "deductMessage": "Charge {{amount}} VND of fee difference to {{vendor}}?",
+      "disputeTitle": "Dispute the difference on parcel {{code}}",
+      "waiveTitle": "Waive the difference on parcel {{code}}",
+      "noteLabel": "Note",
+      "deductDone": "Difference charged to the partner",
+      "disputeDone": "Dispute opened with the carrier",
+      "waiveDone": "Difference waived",
+      "failed": "This difference could not be processed."
+    },
+    "create": {
+      "open": "Record difference",
+      "title": "Record a shipping difference",
+      "shipment": "Shipment ID",
+      "shipmentHint": "Declared weight and fee are read from the shipment.",
+      "weight": "Measured weight",
+      "fee": "Billed fee",
+      "submit": "Record",
+      "done": "Shipping difference recorded",
+      "failed": "The difference could not be recorded."
+    }
+  },
+  "tax": {
+    "subtitle": "Quarterly revenue and withholding by partner, and partner tax-data checks.",
+    "quarterLabel": "Filing quarter",
+    "quarterOption": "Quarter {{quarter}}",
+    "caption": "Tax report by partner",
+    "loadFailed": "Could not load the tax report",
+    "empty": {
+      "title": "No partner in this quarter",
+      "description": "Active shops and shops with revenue in the quarter show here."
+    },
+    "search": {
+      "label": "Search partners",
+      "placeholder": "Partner name, tax ID..."
+    },
+    "tabs": {
+      "label": "Tax filing",
+      "report": "Report",
+      "issues": "Data checks"
+    },
+    "summary": {
+      "vendors": "Partners",
+      "revenue": "Total revenue",
+      "withheld": "Tax withheld",
+      "withheldHint": "VAT {{vat}} · PIT {{pit}}",
+      "withErrors": "Partners with data errors",
+      "loadFailed": "Could not load the quarter's totals."
+    },
+    "columns": {
+      "vendor": "Partner",
+      "taxId": "Tax ID",
+      "entityType": "Entity type",
+      "address": "Address",
+      "revenue": "Revenue (VND)",
+      "orders_one": "{{count}} order",
+      "orders_other": "{{count}} orders",
+      "vat": "VAT (VND)",
+      "pit": "PIT (VND)",
+      "data": "Data",
+      "actions": "Actions",
+      "detail": "Details"
+    },
+    "data": {
+      "ok": "Valid",
+      "issues_one": "{{count}} issue",
+      "issues_other": "{{count}} issues"
+    },
+    "entityType": {
+      "COOPERATIVE": "Cooperative",
+      "SME": "Enterprise",
+      "COOPERATIVE_GROUP": "Cooperative group",
+      "HOUSEHOLD_BUSINESS": "Household business"
+    },
+    "field": {
+      "TAX_ID": "Tax ID",
+      "CCCD": "Citizen ID",
+      "BANK_ACCOUNT": "Bank account",
+      "ADDRESS": "Address"
+    },
+    "severity": {
+      "ERROR": "Error",
+      "WARNING": "Warning"
+    },
+    "issueStatus": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved",
+      "IGNORED": "Ignored"
+    },
+    "issues": {
+      "caption": "Tax data issues",
+      "loadFailed": "Could not load the issues",
+      "empty": {
+        "title": "No data issues",
+        "description": "Run the checks again to review partners' tax IDs, citizen IDs, accounts and addresses."
+      },
+      "statusLabel": "Filter by resolution status",
+      "fieldLabel": "Filter by data field",
+      "allFields": "All fields",
+      "run": "Run checks",
+      "runDone": "Checked {{checked}} partners: {{found}} new issues, {{resolved}} closed automatically",
+      "runFailed": "The data checks could not run.",
+      "resolve": "Resolve",
+      "columns": {
+        "vendor": "Partner",
+        "detail": "Issue",
+        "severity": "Severity",
+        "detectedAt": "Detected"
+      }
+    },
+    "resolve": {
+      "title": "Resolve a data issue of {{vendor}}",
+      "noteLabel": "Correction note",
+      "noteHint": "Required when ignoring; kept in the correction log.",
+      "ignore": "Ignore",
+      "resolved": "Mark resolved",
+      "done": {
+        "RESOLVED": "Marked as resolved",
+        "IGNORED": "Issue ignored"
+      },
+      "failed": "The issue could not be updated."
+    },
+    "vendor": {
+      "title": "Partner tax file",
+      "loadFailed": "Could not load the tax file",
+      "missing": "Missing",
+      "representative": "Legal representative",
+      "cccd": "Representative's citizen ID",
+      "bank": "Payout account",
+      "issues": "Data issues this quarter",
+      "noIssues": "No issues.",
+      "log": "Correction log",
+      "noLog": "No corrections yet.",
+      "system": "system",
+      "logResolved": "resolved a data issue"
+    },
+    "export": {
+      "open": "Export tax report",
+      "title": "Export tax report {{quarter}}",
+      "formatLabel": "File format",
+      "excel": "Excel (.xlsx)",
+      "xml": "XML (HTKK)",
+      "xmlPending": "XML opens once the official filing template is available.",
+      "errorsWarning_one": "{{count}} partner still has tax data errors. The file is exported anyway, with each partner's error count.",
+      "errorsWarning_other": "{{count}} partners still have tax data errors. The file is exported anyway, with each partner's error count.",
+      "submit": "Export",
+      "done_one": "Exported the report for {{count}} partner",
+      "done_other": "Exported the report for {{count}} partners",
+      "failed": "The tax report could not be exported."
+    }
+  }
+}

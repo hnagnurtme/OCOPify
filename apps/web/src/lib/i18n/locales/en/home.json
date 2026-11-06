@@ -126,5 +126,8 @@
     "certificationsHeading": "CERTIFICATIONS & PAYMENT",
     "certificationsAlt": "Ministry of Industry and Trade certification and Visa, Mastercard, MoMo, ZaloPay, VNPay gateways",
     "copyright": "© 2026 OCOPify. Proudly elevating Vietnamese agricultural heritage."
+  },
+  "homeSections": {
+    "carouselLabel": "Products in {{title}}"
   }
 }

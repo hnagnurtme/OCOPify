@@ -114,6 +114,8 @@ export const shipments = pgTable(
       sql`${table.codAmountMinor} >= 0 AND ${table.shippingFeeMinor} >= 0 AND ${table.weightGrams} >= 0`,
     ),
     uniqueIndex('uq_shipments_tracking_code').on(table.trackingCode),
+    // Target of composite FKs that pin a row to the shipment's vendor (0041).
+    uniqueIndex('uq_shipments_id_vendor').on(table.id, table.vendorId),
     index('idx_shipments_sub_order_id').on(table.subOrderId),
     index('idx_shipments_order_id').on(table.orderId),
     index('idx_shipments_vendor_id').on(table.vendorId),

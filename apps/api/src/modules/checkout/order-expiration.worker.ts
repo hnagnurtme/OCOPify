@@ -206,6 +206,7 @@ export class OrderExpirationWorker implements OnModuleInit, OnModuleDestroy {
           status: 'CANCELLED',
           cancelledAt: now,
           cancelReason,
+          cancelInitiator: 'SYSTEM_PAYMENT',
           updatedAt: now,
         })
         .where(eq(schema.subOrders.orderId, order.id));

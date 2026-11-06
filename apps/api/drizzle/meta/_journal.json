@@ -211,6 +211,104 @@
       "when": 1793500000000,
       "tag": "0030_customer_vendor_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1793510000000,
+      "tag": "0031_audit_logs_resource_action_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793520000000,
+      "tag": "0032_vendor_suspensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793530000000,
+      "tag": "0033_sub_orders_cancel_initiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793540000000,
+      "tag": "0034_product_rejection",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793550000000,
+      "tag": "0035_product_reviews_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793560000000,
+      "tag": "0036_platform_promotion_budgets",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793570000000,
+      "tag": "0037_home_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793580000000,
+      "tag": "0038_users_platform_desk",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1793590000000,
+      "tag": "0039_vendor_applications_review_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793600000000,
+      "tag": "0040_product_certifications_renewal",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793610000000,
+      "tag": "0041_payout_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793620000000,
+      "tag": "0042_refund_scope_shipping_adjustments",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1793630000000,
+      "tag": "0043_tax_exports",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793640000000,
+      "tag": "0044_disputes_rto",
+      "breakpoints": true
     }
   ]
 }

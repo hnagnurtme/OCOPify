@@ -11,3 +11,4 @@ export * from './use-record-interaction';
 export * from './use-browsing-session';
 export * from './use-product-search';
 export * from './use-trending-searches';
+export * from './use-home-sections';

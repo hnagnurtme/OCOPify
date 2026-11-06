@@ -20,8 +20,13 @@ import { mediaAssets } from '@/core/database/schema/media-assets.js';
 import { productCertifications } from '@/core/database/schema/product-certifications.js';
 import { productImages } from '@/core/database/schema/product-images.js';
 import { productVariants } from '@/core/database/schema/product-variants.js';
-import { products } from '@/core/database/schema/products.js';
+import { products, type ProductRejectionReasonCode } from '@/core/database/schema/products.js';
 import { provinces } from '@/core/database/schema/provinces.js';
+import {
+  userNotifications,
+  type NewUserNotification,
+} from '@/core/database/schema/user-notifications.js';
+import { vendorMemberships } from '@/core/database/schema/vendor-memberships.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 
@@ -157,6 +162,39 @@ const CATEGORY_NAME_SQL = sql<string | null>`(
     LIMIT 1
   )`;
 
+/*
+ * The default variant's packaging, for the four columns of the admin queue
+ * (Figma `396:17922`: "Quy cách", "Kích thước"). One sub-select per value,
+ * like the other derived columns here, so the page stays one statement. The
+ * partial unique index `uq_product_variants_one_default` guarantees at most
+ * one row; `LIMIT 1` only states it.
+ *
+ * `.mapWith(...)` for the same reason as `CURRENT_CERT_EXPIRES_AT_SQL`: a
+ * scalar sub-query carries no column type, so the driver may hand back text.
+ */
+function defaultVariantSelect(
+  column: 'packaging_spec' | 'length_cm' | 'width_cm' | 'height_cm',
+): SQL {
+  return sql`(
+    SELECT v.${sql.raw(column)}
+    FROM public.product_variants v
+    WHERE v.product_id = public.products.id
+      AND v.is_default
+      AND v.deleted_at IS NULL
+    LIMIT 1
+  )`;
+}
+
+const DEFAULT_PACKAGING_SPEC_SQL = defaultVariantSelect('packaging_spec').mapWith(
+  (value: unknown): string | null => (typeof value === 'string' ? value : null),
+);
+
+function defaultVariantDimension(column: 'length_cm' | 'width_cm' | 'height_cm') {
+  return defaultVariantSelect(column).mapWith((value: unknown): number | null =>
+    value === null ? null : Number(value),
+  );
+}
+
 const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
@@ -164,6 +202,14 @@ const SORT_TARGETS: Record<VendorProductSortField, SQLWrapper> = {
   stockQuantity: AVAILABLE_STOCK_SQL,
   priceMinor: MIN_PRICE_SQL,
 };
+
+/** The four rejection columns, all back to `NULL` (Q37, migration 0033). */
+const CLEARED_REJECTION = {
+  rejectionReasonCodes: null,
+  rejectionNote: null,
+  rejectedAt: null,
+  rejectedByUserId: null,
+} as const;
 
 @Injectable()
 export class ProductsRepository {
@@ -328,6 +374,29 @@ export class ProductsRepository {
 
     const offset = (dto.page - 1) * dto.limit;
     const direction = dto.sortOrder === 'asc' ? asc : desc;
+    // When the shop last sent this product to review: the newest
+    // `VENDOR_PRODUCT_SUBMITTED` entry the vendor surface writes on
+    // `DRAFT -> PENDING_REVIEW` (`VendorProductsService.submitForReview`).
+    // DR-0042 §2 reads the queue's "Ngày đăng" as this moment, not
+    // `created_at`, so a product refused and resubmitted moves to the date of
+    // the new submission. NULL for a product that reached the queue without
+    // that entry (seeded or inserted outside the API). A LATERAL join keeps it
+    // one statement for the whole page, served by
+    // `idx_audit_logs_resource_action_created`.
+    const submitted = tx
+      .select({ createdAt: auditLogs.createdAt })
+      .from(auditLogs)
+      .where(
+        and(
+          eq(auditLogs.resourceType, 'Product'),
+          eq(auditLogs.resourceId, sql`${products.id}::text`),
+          eq(auditLogs.action, 'VENDOR_PRODUCT_SUBMITTED'),
+        ),
+      )
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(1)
+      .as('submitted');
+
     const items = await tx
       .select({
         product: products,
@@ -336,8 +405,14 @@ export class ProductsRepository {
         availableStock: AVAILABLE_STOCK_SQL,
         minPriceMinor: MIN_PRICE_SQL,
         currentStarRating: CURRENT_STAR_RATING_SQL,
+        packagingSpec: DEFAULT_PACKAGING_SPEC_SQL,
+        lengthCm: defaultVariantDimension('length_cm'),
+        widthCm: defaultVariantDimension('width_cm'),
+        heightCm: defaultVariantDimension('height_cm'),
+        submittedAt: submitted.createdAt,
       })
       .from(products)
+      .leftJoinLateral(submitted, sql`true`)
       .where(whereClause)
       // Same tiebreaker as the vendor surface: without it two products sharing
       // a sort value drift between pages.
@@ -413,9 +488,89 @@ export class ProductsRepository {
       .set({
         status,
         publishedAt,
+        // Publishing settles any earlier refusal (Q37): a product on sale
+        // must not keep telling its shop why it was turned down.
+        ...(status === 'PUBLISHED' && CLEARED_REJECTION),
         updatedAt: new Date(),
       })
       .where(eq(products.id, id));
+  }
+
+  /**
+   * Từ chối: `PENDING_REVIEW` → `DRAFT`, keeping the reasons (Q37).
+   *
+   * The status predicate is in the `WHERE`, not only in the service, so two
+   * reviewers racing on the same row cannot both reject it: the loser updates
+   * nothing and gets `null`. The four columns move together, which is what
+   * `ck_products_rejection_consistency` requires.
+   */
+  async rejectProduct(
+    id: string,
+    input: {
+      reasonCodes: ProductRejectionReasonCode[];
+      note: string | null;
+      rejectedAt: Date;
+      rejectedByUserId: string;
+    },
+    tx: Tx,
+  ): Promise<ProductEntity | null> {
+    const [updated] = await tx
+      .update(products)
+      .set({
+        status: 'DRAFT',
+        publishedAt: null,
+        rejectionReasonCodes: input.reasonCodes,
+        rejectionNote: input.note,
+        rejectedAt: input.rejectedAt,
+        rejectedByUserId: input.rejectedByUserId,
+        updatedAt: input.rejectedAt,
+      })
+      .where(
+        and(eq(products.id, id), eq(products.status, 'PENDING_REVIEW'), isNull(products.deletedAt)),
+      )
+      .returning();
+    return updated ?? null;
+  }
+
+  /** Nhật ký kiểm toán của một lần từ chối, kèm lý do để tra lại sau */
+  async auditRejection(actorId: string, product: ProductEntity, tx: Tx): Promise<void> {
+    await tx.insert(auditLogs).values({
+      actorId,
+      vendorId: product.vendorId,
+      action: 'PRODUCT_REJECTED',
+      resourceType: 'Product',
+      resourceId: product.id,
+      beforeState: { status: 'PENDING_REVIEW' },
+      afterState: {
+        status: product.status,
+        reasonCodes: product.rejectionReasonCodes,
+        note: product.rejectionNote,
+      },
+    });
+  }
+
+  /**
+   * The people a shop-level notice goes to: active `OWNER` and `ADMIN`
+   * members. `STAFF` is left out on purpose — a refusal is a decision about
+   * the catalogue, which staff do not own.
+   */
+  async findVendorManagerUserIds(vendorId: string, tx: Tx): Promise<string[]> {
+    const rows = await tx
+      .select({ userId: vendorMemberships.userId })
+      .from(vendorMemberships)
+      .where(
+        and(
+          eq(vendorMemberships.vendorId, vendorId),
+          inArray(vendorMemberships.role, ['OWNER', 'ADMIN']),
+          eq(vendorMemberships.status, 'ACTIVE'),
+        ),
+      );
+    return rows.map((row) => row.userId);
+  }
+
+  async insertNotifications(rows: NewUserNotification[], tx: Tx): Promise<void> {
+    if (rows.length === 0) return;
+    await tx.insert(userNotifications).values(rows);
   }
 
   /** Tạo biến thể mới cho sản phẩm */
@@ -911,7 +1066,10 @@ export class ProductsRepository {
   async submitProductForReview(id: string, tx: Tx): Promise<ProductEntity | null> {
     const [updated] = await tx
       .update(products)
-      .set({ status: 'PENDING_REVIEW', updatedAt: new Date() })
+      // The refusal is wiped in the same statement: the trigger allows a
+      // vendor to clear the four rejection columns only together with
+      // `DRAFT -> PENDING_REVIEW` (migration 0033).
+      .set({ status: 'PENDING_REVIEW', ...CLEARED_REJECTION, updatedAt: new Date() })
       .where(and(eq(products.id, id), eq(products.status, 'DRAFT'), isNull(products.deletedAt)))
       .returning();
     return updated ?? null;

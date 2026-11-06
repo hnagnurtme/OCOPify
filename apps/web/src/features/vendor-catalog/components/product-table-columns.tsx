@@ -234,6 +234,11 @@ export function buildProductColumns({
       width: 'xs',
       cell: (row) => {
         const status = toProductStatus(row.status);
+        // A refused draft reads as refused, not as a plain draft: it is the
+        // one the shop has to act on (Q37).
+        if (status === 'DRAFT' && row.rejection !== null) {
+          return <StatusChip tone="danger" label={t('status.REJECTED')} />;
+        }
         return (
           <StatusChip
             tone={status === null ? 'neutral' : (STATUS_TONE[status] ?? 'neutral')}

@@ -1,0 +1,279 @@
+{
+  "title": "Quản lý hiển thị",
+  "subtitle": "Banner, phân khu và thương hiệu nổi bật trên trang chủ sàn",
+  "tabs": {
+    "label": "Khu vực hiển thị",
+    "banners": "Banner Trang chủ",
+    "sections": "Phân khu Nổi bật",
+    "brands": "Thương hiệu / HTX"
+  },
+  "common": {
+    "cancel": "Huỷ",
+    "save": "Lưu thay đổi",
+    "close": "Đóng",
+    "retry": "Thử lại",
+    "loading": "Đang tải"
+  },
+  "banners": {
+    "title": "Banner Trang chủ",
+    "description": "Quản lý các banner hiển thị trên trang chủ sàn thương mại",
+    "add": "Thêm Banner mới",
+    "loadFailed": "Không tải được danh sách banner. Kiểm tra kết nối rồi thử lại.",
+    "position": "Vị trí #{{value}}",
+    "refusal": "Chưa thực hiện được với banner \"{{name}}\"",
+    "status": {
+      "PUBLISHED": "Đang hiển thị",
+      "DRAFT": "Đã ẩn",
+      "ARCHIVED": "Đã xoá"
+    },
+    "schedule": {
+      "ended": "Đã qua ngày kết thúc, trang chủ không còn hiển thị",
+      "upcoming": "Lên trang chủ từ {{date}}"
+    },
+    "actions": {
+      "edit": "Sửa",
+      "hide": "Ẩn",
+      "show": "Hiển thị",
+      "delete": "Xóa",
+      "editBlocked": "Ẩn banner trước khi sửa: chỉ banner đã ẩn mới sửa được."
+    },
+    "empty": {
+      "title": "Chưa có banner nào",
+      "description": "Bấm \"Thêm Banner mới\" để tạo banner đầu tiên cho trang chủ."
+    },
+    "confirm": {
+      "hide": {
+        "title": "Ẩn Banner",
+        "message": "Bạn có chắc chắn muốn ẩn banner \"{{name}}\"? Banner sẽ không được hiển thị trên trang chủ nữa.",
+        "confirm": "Ẩn banner"
+      },
+      "show": {
+        "title": "Hiển thị Banner",
+        "message": "Bạn có chắc chắn muốn hiển thị banner \"{{name}}\"? Khách hàng sẽ nhìn thấy banner này trên trang chủ.",
+        "confirm": "Hiển thị banner"
+      },
+      "delete": {
+        "title": "Xóa Banner",
+        "message": "Bạn có chắc chắn muốn xóa banner \"{{name}}\"? Hành động này không thể hoàn tác.",
+        "confirm": "Xóa banner"
+      }
+    },
+    "toast": {
+      "created": "Đã thêm banner. Banner đang ẩn cho tới khi bạn bấm \"Hiển thị\".",
+      "updated": "Đã lưu thay đổi của banner.",
+      "hide": "Đã ẩn banner khỏi trang chủ.",
+      "show": "Banner đã hiển thị trên trang chủ.",
+      "delete": "Đã xóa banner."
+    },
+    "form": {
+      "createTitle": "Thêm Banner mới",
+      "editTitle": "Chỉnh sửa Banner",
+      "detailFailed": "Không tải được chi tiết banner. Thử lại để chỉnh sửa.",
+      "title": "Tên banner",
+      "titlePlaceholder": "Nhập tên banner...",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Một câu giới thiệu hiện dưới tên banner",
+      "image": "Hình ảnh",
+      "mobileImage": "Ảnh cho điện thoại (tuỳ chọn)",
+      "sortOrder": "Vị trí hiển thị",
+      "sortOrderPlaceholder": "VD: 1",
+      "sortOrderHint": "Số nhỏ hơn hiện trước trên trang chủ.",
+      "ctaGroup": "Nút trên banner",
+      "targetType": "Trỏ tới",
+      "targetNone": "Không có nút",
+      "target": {
+        "PRODUCT": "Sản phẩm",
+        "VENDOR": "Gian hàng HTX",
+        "STORY": "Câu chuyện",
+        "CATEGORY": "Danh mục",
+        "CATALOG": "Trang danh sách sản phẩm"
+      },
+      "ctaLabel": "Chữ trên nút",
+      "ctaLabelPlaceholder": "VD: Mua ngay",
+      "targetSlug": "Đường dẫn đích",
+      "targetSlugPlaceholder": "VD: tra-shan-tuyet",
+      "targetSlugHint": "Phần cuối đường dẫn của trang đích. Trang đó phải đang công khai.",
+      "targetSlugCatalogHint": "Đường dẫn của một danh mục để lọc sẵn, hoặc để trống để mở toàn bộ sản phẩm.",
+      "startsAt": "Hiển thị từ",
+      "endsAt": "Đến",
+      "endsAtHint": "Để trống nếu banner không có ngày kết thúc.",
+      "errors": {
+        "titleRequired": "Nhập tên banner.",
+        "titleTooLong": "Tên banner tối đa 255 ký tự.",
+        "descriptionTooLong": "Mô tả tối đa 1000 ký tự.",
+        "imageRequired": "Chọn ảnh cho banner.",
+        "sortOrderInvalid": "Vị trí hiển thị là số nguyên từ 0 trở lên.",
+        "ctaLabelRequired": "Nhập chữ trên nút, hoặc chọn \"Không có nút\".",
+        "ctaLabelTooLong": "Chữ trên nút tối đa 100 ký tự.",
+        "targetSlugRequired": "Nhập đường dẫn của trang đích.",
+        "startsAtRequired": "Chọn thời điểm bắt đầu hiển thị.",
+        "endsAtBeforeStart": "Thời điểm kết thúc phải sau thời điểm bắt đầu.",
+        "uploadFailed": "Tải ảnh lên không thành công. Thử lại hoặc chọn ảnh khác.",
+        "saveFailed": "Chưa lưu được banner. Kiểm tra kết nối rồi thử lại."
+      }
+    }
+  },
+  "sections": {
+    "title": "Phân khu Nổi bật",
+    "description": "Quản lý các danh mục và block sản phẩm nổi bật trên trang chủ",
+    "pending": {
+      "title": "Phân khu Nổi bật đang được xây dựng",
+      "description": "Tính năng này đang chờ chốt cách chọn sản phẩm cho từng phân khu. Banner và Thương hiệu / HTX đã dùng được."
+    },
+    "add": "Thêm Phân khu",
+    "caption": "Danh sách phân khu nổi bật trên trang chủ",
+    "loadFailed": "Không tải được danh sách phân khu. Kiểm tra kết nối rồi thử lại.",
+    "refusal": "Chưa thực hiện được với phân khu \"{{name}}\"",
+    "columns": {
+      "title": "Tên phân khu",
+      "displayType": "Kiểu hiển thị",
+      "maxItems": "Số lượng SP",
+      "order": "Thứ tự",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "displayType": {
+      "CAROUSEL": "Carousel cuộn ngang",
+      "FLASH_SALE": "Flash Sale (Đếm ngược)",
+      "BRAND_LIST": "Danh sách Thương hiệu"
+    },
+    "selectionMode": {
+      "MANUAL": "Chọn thủ công"
+    },
+    "maxItems": {
+      "CAROUSEL_one": "{{count}} sản phẩm",
+      "CAROUSEL_other": "{{count}} sản phẩm",
+      "FLASH_SALE_one": "{{count}} sản phẩm",
+      "FLASH_SALE_other": "{{count}} sản phẩm",
+      "BRAND_LIST_one": "{{count}} thương hiệu",
+      "BRAND_LIST_other": "{{count}} thương hiệu"
+    },
+    "pickedCount_one": "Đã chọn {{count}} sản phẩm",
+    "pickedCount_other": "Đã chọn {{count}} sản phẩm",
+    "status": {
+      "shown": "Đang hiển thị",
+      "hidden": "Đã ẩn"
+    },
+    "actions": {
+      "edit": "Sửa",
+      "hide": "Ẩn",
+      "show": "Hiển thị",
+      "delete": "Xóa"
+    },
+    "order": {
+      "up": "Đưa \"{{name}}\" lên trên",
+      "down": "Đưa \"{{name}}\" xuống dưới"
+    },
+    "empty": {
+      "title": "Chưa có phân khu nào",
+      "description": "Bấm \"Thêm Phân khu\" để tạo khối đầu tiên cho trang chủ."
+    },
+    "confirm": {
+      "hide": {
+        "title": "Ẩn Phân khu",
+        "message": "Bạn có chắc chắn muốn ẩn phân khu \"{{name}}\"? Phân khu này sẽ không hiển thị cho người dùng.",
+        "confirm": "Ẩn phân khu"
+      },
+      "show": {
+        "title": "Hiển thị Phân khu",
+        "message": "Bạn có chắc chắn muốn hiển thị phân khu \"{{name}}\"? Khách hàng sẽ nhìn thấy phân khu này trên trang chủ.",
+        "confirm": "Hiển thị phân khu"
+      },
+      "delete": {
+        "title": "Xóa Phân khu",
+        "message": "Bạn có chắc chắn muốn xóa phân khu \"{{name}}\"? Việc này sẽ loại bỏ hoàn toàn hiển thị của phân khu khỏi hệ thống.",
+        "confirm": "Xóa phân khu"
+      }
+    },
+    "toast": {
+      "created": "Đã thêm phân khu \"{{name}}\". Phân khu đang ẩn cho tới khi bạn bấm \"Hiển thị\".",
+      "updated": "Đã lưu thay đổi của phân khu \"{{name}}\".",
+      "hide": "Đã ẩn phân khu khỏi trang chủ.",
+      "show": "Phân khu đã hiển thị trên trang chủ.",
+      "delete": "Đã xóa phân khu."
+    },
+    "form": {
+      "createTitle": "Thêm Phân khu mới",
+      "editTitle": "Chỉnh sửa Phân khu",
+      "title": "Tên phân khu",
+      "titlePlaceholder": "VD: Gợi ý cho bạn...",
+      "displayType": "Kiểu hiển thị",
+      "maxItems": "Số lượng SP tối đa",
+      "maxItemsPlaceholder": "VD: 15",
+      "maxItemsHint": "Từ 1 đến {{max}}. Trang chủ hiện tối đa chừng này mục.",
+      "selectionMode": "Tiêu chí chọn sản phẩm",
+      "selectionModeHint": "Hiện chỉ có chọn thủ công.",
+      "sourceHint": {
+        "CAROUSEL": "Chọn sản phẩm cho phân khu ở bên dưới.",
+        "FLASH_SALE": "Phân khu này hiện sản phẩm của chương trình Flash Sale đang chạy, không cần chọn sản phẩm. Khi không có Flash Sale nào đang chạy, trang chủ không hiện phân khu.",
+        "BRAND_LIST": "Phân khu này hiện các HTX ở tab Thương hiệu / HTX, theo thứ tự ở đó. Không cần chọn sản phẩm."
+      },
+      "errors": {
+        "titleRequired": "Nhập tên phân khu.",
+        "titleTooLong": "Tên phân khu tối đa 120 ký tự.",
+        "maxItemsInvalid": "Số lượng tối đa là số nguyên từ 1 đến {{max}}.",
+        "saveFailed": "Chưa lưu được phân khu. Kiểm tra kết nối rồi thử lại."
+      }
+    },
+    "picker": {
+      "legend": "Sản phẩm của phân khu",
+      "search": "Tìm sản phẩm",
+      "searchPlaceholder": "Nhập tên sản phẩm...",
+      "searchHint": "Chỉ hiện sản phẩm đang bán trên sàn.",
+      "startTyping": "Nhập tên để tìm sản phẩm.",
+      "noResults": "Không tìm thấy sản phẩm nào khớp \"{{term}}\".",
+      "searchFailed": "Không tìm được sản phẩm. Kiểm tra kết nối rồi thử lại.",
+      "results": "Kết quả tìm sản phẩm",
+      "add": "Thêm",
+      "added": "Đã thêm",
+      "addNamed": "Thêm {{name}} vào phân khu",
+      "picked_one": "Đã chọn {{count}} sản phẩm, theo thứ tự hiển thị",
+      "picked_other": "Đã chọn {{count}} sản phẩm, theo thứ tự hiển thị",
+      "pickedList": "Sản phẩm đã chọn",
+      "none": "Chưa chọn sản phẩm nào. Phân khu không có sản phẩm sẽ không hiện trên trang chủ.",
+      "notPublic": "Không còn hiển thị trên sàn",
+      "spare": "Dự phòng",
+      "removeNamed": "Bỏ {{name}} khỏi phân khu"
+    }
+  },
+  "brands": {
+    "title": "Thương hiệu & HTX nổi bật",
+    "description": "Quản lý danh sách hợp tác xã hiển thị nổi bật trên trang chủ",
+    "add": "Thêm Thương hiệu / HTX",
+    "loadFailed": "Không tải được danh sách HTX nổi bật. Kiểm tra kết nối rồi thử lại.",
+    "logoAlt": "Logo {{name}}",
+    "viewStore": "Xem gian hàng",
+    "remove": "Gỡ",
+    "status": {
+      "shown": "Đang hiển thị",
+      "notShown": "Chưa hiển thị trên trang chủ",
+      "notShownHint": "Gian hàng chưa sẵn sàng bán nên trang chủ chưa hiện."
+    },
+    "empty": {
+      "title": "Chưa có HTX nổi bật",
+      "description": "Bấm \"Thêm Thương hiệu / HTX\" để chọn HTX hiển thị trên trang chủ."
+    },
+    "confirmRemove": {
+      "title": "Gỡ HTX nổi bật",
+      "message": "Gỡ \"{{name}}\" khỏi danh sách nổi bật? Gian hàng vẫn bán bình thường, chỉ không còn ở khối nổi bật trên trang chủ.",
+      "confirm": "Gỡ khỏi nổi bật"
+    },
+    "toast": {
+      "added": "Đã thêm \"{{name}}\" vào danh sách nổi bật.",
+      "removed": "Đã gỡ \"{{name}}\" khỏi danh sách nổi bật."
+    },
+    "dialog": {
+      "title": "Thêm Thương hiệu / HTX",
+      "search": "Tìm HTX",
+      "searchPlaceholder": "Nhập tên HTX...",
+      "searchHint": "Chỉ hiện HTX chưa nằm trong danh sách nổi bật.",
+      "startTyping": "Nhập tên để tìm HTX.",
+      "noResults": "Không tìm thấy HTX nào khớp \"{{term}}\".",
+      "searchFailed": "Không tìm được HTX. Kiểm tra kết nối rồi thử lại.",
+      "select": "Chọn",
+      "selected": "Đã chọn",
+      "selectNamed": "Chọn {{name}}",
+      "selectionRequired": "Chọn một HTX để thêm."
+    }
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "title": "Dispute officer",
+  "common": {
+    "retry": "Retry",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "overview": {
+    "subtitle": "Complaints, frozen escrow and returned parcels waiting for the dispute desk",
+    "loadFailed": "Could not load the overview figures.",
+    "kpi": {
+      "openCases": "Open complaints",
+      "frozenEscrow": "Frozen escrow",
+      "pendingRto": "Returns awaiting assessment",
+      "casesDelta": "{{formatted}} cases",
+      "comparedToYesterday": "vs. yesterday",
+      "frozenHint_one": "Across {{formatted}} frozen sub-order",
+      "frozenHint_other": "Across {{formatted}} frozen sub-orders"
+    },
+    "queue": {
+      "title": "Needs attention",
+      "subtitle": "Complaints closest to their deadline",
+      "empty": "No case is close to its deadline.",
+      "smallClaims": {
+        "title_one": "{{formatted}} refund case of {{threshold}} VND or less awaiting a decision",
+        "title_other": "{{formatted}} refund cases of {{threshold}} VND or less awaiting a decision",
+        "detail": "Small claims should be decided first.",
+        "action": "Decide",
+        "autoResolve_one": "The system refunds {{formatted}} no-return case automatically if no verdict comes first; the earliest at {{at}}.",
+        "autoResolve_other": "The system refunds {{formatted}} no-return cases automatically if no verdict comes first; the earliest at {{at}}."
+      },
+      "overdue": {
+        "title_one": "{{formatted}} return pick-up is late",
+        "title_other": "{{formatted}} return pick-ups are late",
+        "detail": "The return waybill is over 48 hours old and the courier has not collected the goods.",
+        "action": "Check"
+      }
+    }
+  },
+  "cases": {
+    "subtitle": "Review the evidence and rule on quality complaints",
+    "title": "Complaint tickets",
+    "search": {
+      "label": "Search by sub-order code",
+      "placeholder": "Search sub-order code...",
+      "clear": "Clear search"
+    },
+    "reload": "Reload",
+    "loadFailed": "Could not load the complaints.",
+    "pageSummary": "{{total}} cases",
+    "empty": {
+      "title": "No complaint is waiting",
+      "description": "New cases appear here when a customer files a quality complaint.",
+      "noResults": "No case matches this sub-order code.",
+      "otherStatus": "No case has this status."
+    },
+    "columns": {
+      "subOrder": "Sub-order",
+      "customer": "Customer",
+      "vendor": "Cooperative",
+      "amount": "Amount (VND)",
+      "reason": "Complaint reason",
+      "status": "Status"
+    },
+    "reason": {
+      "QUALITY_ISSUE": "Quality issue",
+      "DAMAGED": "Damaged goods",
+      "WRONG_ITEM": "Wrong item",
+      "MISSING_ITEM": "Missing item",
+      "NEAR_EXPIRY": "Near expiry",
+      "OTHER": "Other"
+    },
+    "status": {
+      "PENDING": "Awaiting ruling",
+      "RETRIEVING": "Retrieving",
+      "APPROVED_WITH_RETURN": "Approved with return",
+      "APPROVED_NO_RETURN": "Refunded",
+      "REJECTED": "Rejected"
+    },
+    "evidence": {
+      "title": "Evidence",
+      "emptyTitle": "No evidence yet",
+      "emptyDescription": "The customer attached no photo or video to the complaint or to a support ticket for this order.",
+      "photoAlt": "Evidence photo {{index}}",
+      "video": "Video {{index}}",
+      "customerNote": "Customer note:",
+      "noNote": "The customer left no note.",
+      "fromTicket": "From a support ticket",
+      "kind": {
+        "PRODUCT_PHOTO": "Product photo",
+        "PACKAGING_PHOTO": "Packaging photo",
+        "EXPIRY_LABEL": "Expiry label",
+        "UNBOXING_VIDEO": "Unboxing video",
+        "CHAT_SCREENSHOT": "Chat screenshot",
+        "OTHER": "Customer photo"
+      }
+    },
+    "verdict": {
+      "title": "Verdict & tools",
+      "assessment": "System assessment",
+      "smallClaim": {
+        "title": "Small order (≤ {{threshold}} VND)",
+        "detail": "The amount is within the fast-refund ceiling. Decide it first."
+      },
+      "largeClaim": {
+        "title": "Order above {{threshold}} VND",
+        "detail": "Check the evidence carefully before approving a refund."
+      },
+      "rejectReason": "Rejection reason (if any)",
+      "rejectPlaceholder": "Enter a reason if you intend to reject the complaint...",
+      "rejectReasonRequired": "Enter a rejection reason of at least {{min}} characters.",
+      "approveDispose": "Approve refund, customer disposes of the goods",
+      "approveReturn": "Approve & collect the goods",
+      "reject": "Reject complaint",
+      "returnRequiredHint": "The customer chose to return the goods when filing.",
+      "noReturnHint": "The customer chose not to return the goods when filing.",
+      "quota": {
+        "within": "{{used}}/{{limit}} fast refunds used in {{months}} months",
+        "withinDetail": "The customer is within the no-return fast refund quota.",
+        "exceeded": "{{used}}/{{limit}} fast refunds used in {{months}} months",
+        "exceededDetail": "Quota used up: this case is not refunded automatically; review it before approving.",
+        "nearExpiry": "Near-expiry goods: an exception, outside the fast refund quota."
+      },
+      "autoResolveAt": "The system refunds automatically at {{at}} if no verdict comes first.",
+      "decided": {
+        "status": "Status",
+        "at": "Decided at",
+        "by": "Decided by",
+        "actor": {
+          "USER": "Dispute officer",
+          "SYSTEM_CRON": "Automatic (Q51)"
+        },
+        "approvedAmount": "Refunded amount",
+        "returnShipment": "Return waybill",
+        "returnShipmentValue": "{{code}} ({{status}})",
+        "note": "Ruling note",
+        "none": "None"
+      }
+    },
+    "toast": {
+      "APPROVE_CUSTOMER_DISPOSES": "Refund approved for order {{code}}.",
+      "APPROVE_WITH_RETURN": "Refund approved and return waybill created for {{code}}.",
+      "REJECT": "Complaint rejected for order {{code}}."
+    },
+    "filter": {
+      "label": "Filter by status"
+    }
+  },
+  "returns": {
+    "subtitle": "Rule who pays the round trip of returned parcels",
+    "title": "Returned parcels",
+    "search": {
+      "label": "Search by tracking code",
+      "placeholder": "Tracking code..."
+    },
+    "filter": {
+      "label": "Filter by status"
+    },
+    "loadFailed": "Could not load returned parcels.",
+    "pageSummary": "{{total}} parcels",
+    "empty": {
+      "title": "No parcel awaiting assessment",
+      "description": "Failed deliveries that come back show up here within 10 minutes.",
+      "noResults": "No parcel matches this tracking code."
+    },
+    "columns": {
+      "tracking": "Tracking code",
+      "carrier": "Carrier",
+      "vendor": "Cooperative",
+      "reason": "Declared RTO reason",
+      "status": "Status"
+    },
+    "reasonWithCalls_one": "{{reason}} ({{count}} attempt)",
+    "reasonWithCalls_other": "{{reason}} ({{count}} attempts)",
+    "status": {
+      "PENDING": "Awaiting assessment",
+      "CUSTOMER_FAULT": "Customer at fault",
+      "CARRIER_FAULT": "Courier at fault",
+      "CLOSED": "Closed"
+    },
+    "outcome": {
+      "ANSWERED": "Answered",
+      "NO_ANSWER": "Busy / no answer",
+      "CUSTOMER_REFUSED": "Customer refused",
+      "WRONG_ADDRESS": "Wrong address",
+      "RESCHEDULED": "Rescheduled",
+      "UNREACHABLE": "Unreachable",
+      "OTHER": "Not delivered"
+    },
+    "evidence": {
+      "title": "Evidence",
+      "callsTitle": "Courier call log ({{carrier}})",
+      "callsSource": "As recorded by the carrier simulator",
+      "callCount_one": "{{count}} call",
+      "callCount_other": "{{count}} calls",
+      "noCalls": "No call recorded.",
+      "callLine": "Call {{index}}: {{outcome}}",
+      "callMeta": "{{at}} • Duration: {{seconds}}s",
+      "carrierNote": "Courier note: {{note}}",
+      "customerReports": "Customer report (via support):",
+      "noCustomerReports": "The customer has not reported anything about this order."
+    },
+    "verdict": {
+      "title": "RTO fee ruling",
+      "outbound": "Outbound shipping:",
+      "return": "Return shipping:",
+      "total": "Disputed total:",
+      "decide": "Rule",
+      "customerFault": "Customer at fault",
+      "customerFaultHint": "Deduct {{fee}} round-trip shipping from the customer's refund. The cooperative is not liable.",
+      "carrierFault": "Fake RTO (courier at fault)",
+      "carrierFaultHint": "Refund the customer in full. The carrier compensates the RTO cost.",
+      "chargedCustomer": "The customer pays {{fee}} round-trip shipping.",
+      "chargedCarrier": "The carrier compensates {{fee}}.",
+      "closed": "Closed with no fee."
+    },
+    "toast": {
+      "CUSTOMER_FAULT": "Customer fault recorded for {{code}}.",
+      "CARRIER_FAULT": "Courier fault recorded for {{code}}."
+    }
+  }
+}

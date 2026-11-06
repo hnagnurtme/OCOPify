@@ -31,6 +31,8 @@ export { CanAction } from './can-action';
 export type { CanActionProps } from './can-action';
 export { Card } from './card';
 export type { CardProps } from './card';
+export { CheckboxGroup } from './checkbox-group';
+export type { CheckboxGroupOption, CheckboxGroupProps } from './checkbox-group';
 export { CheckboxField } from './checkbox-field';
 export type { CheckboxFieldProps } from './checkbox-field';
 export { ConfirmDialog } from './confirm-dialog';
@@ -85,6 +87,15 @@ export { PageShell } from './page-shell';
 export type { PageShellProps } from './page-shell';
 export { Pagination } from './pagination';
 export type { PaginationProps } from './pagination';
+export { SeriesChart } from './series-chart';
+export type {
+  SeriesChartBucket,
+  SeriesChartProps,
+  SeriesChartSeries,
+  SeriesTone,
+} from './series-chart';
+export { StatTile } from './stat-tile';
+export type { StatTileDelta, StatTileProps } from './stat-tile';
 export { ProgressBar } from './progress-bar';
 export type { ProgressBarProps } from './progress-bar';
 export { SegmentedControl } from './segmented-control';

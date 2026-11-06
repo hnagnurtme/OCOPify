@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
+import type { PlatformDesk } from '@repo/shared-types';
+
 import { vendors } from './vendors.js';
 
 /**
@@ -22,6 +24,11 @@ export const users = pgTable(
     dateOfBirth: text('date_of_birth'),
     avatarUrl: text('avatar_url'),
     role: text('role').notNull().default('CUSTOMER'),
+    /**
+     * The desk a `PLATFORM_ADMIN` works at (DR-0043). NULL is the full
+     * platform admin, who keeps `manage all`; any other role must leave it NULL.
+     */
+    platformDesk: text('platform_desk').$type<PlatformDesk>(),
     vendorId: uuid('vendor_id').references(() => vendors.id, { onDelete: 'restrict' }),
     isActive: boolean('is_active').notNull().default(true),
     isEmailVerified: boolean('is_email_verified').notNull().default(false),
@@ -43,6 +50,14 @@ export const users = pgTable(
     check(
       'ck_users_vendor_role',
       sql`(${table.role} IN ('VENDOR_ADMIN', 'VENDOR_STAFF')) = (${table.vendorId} IS NOT NULL)`,
+    ),
+    check(
+      'ck_users_platform_desk',
+      sql`${table.platformDesk} IS NULL OR ${table.platformDesk} IN ('COMPLIANCE', 'FINANCE', 'DISPUTE')`,
+    ),
+    check(
+      'ck_users_platform_desk_role',
+      sql`${table.platformDesk} IS NULL OR ${table.role} = 'PLATFORM_ADMIN'`,
     ),
     index('idx_users_vendor_id').on(table.vendorId),
   ],

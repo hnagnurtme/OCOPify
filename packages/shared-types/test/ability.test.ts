@@ -154,3 +154,68 @@ describe('CASL Ability Definition (A1-A6)', () => {
     expect(abilityWithoutVendor.can('manage', v1Product)).toBe(false);
   });
 });
+
+describe('Platform desks (DR-0043)', () => {
+  const DESK_SUBJECTS = ['ComplianceDesk', 'FinanceDesk', 'DisputeDesk'] as const;
+
+  const deskUser = (platformDesk: UserContext['platformDesk']): UserContext => ({
+    id: 'staff-1',
+    role: 'PLATFORM_ADMIN',
+    platformDesk,
+  });
+
+  it('D1: a PLATFORM_ADMIN with no desk keeps manage all and every desk', () => {
+    const ability = defineAbilityFor(deskUser(undefined));
+    expect(ability.can('manage', 'all')).toBe(true);
+    for (const desk of DESK_SUBJECTS) expect(ability.can('manage', desk)).toBe(true);
+  });
+
+  it.each([
+    ['COMPLIANCE', 'ComplianceDesk'],
+    ['FINANCE', 'FinanceDesk'],
+    ['DISPUTE', 'DisputeDesk'],
+  ] as const)('D2: desk %s holds only %s, never manage all', (desk, own) => {
+    const ability = defineAbilityFor(deskUser(desk));
+    expect(ability.can('manage', 'all')).toBe(false);
+    for (const subjectName of DESK_SUBJECTS) {
+      expect(ability.can('manage', subjectName)).toBe(subjectName === own);
+    }
+  });
+
+  it('D3: desk staff get no customer defaults', () => {
+    const ability = defineAbilityFor(deskUser('FINANCE'));
+    expect(ability.can('create', 'Order')).toBe(false);
+    expect(ability.can('create', 'VendorApplication')).toBe(false);
+    expect(ability.can('update', 'Product')).toBe(false);
+  });
+
+  it('D4: compliance reviews through its desk, not as an applicant; finance and dispute only read orders', () => {
+    const compliance = defineAbilityFor(deskUser('COMPLIANCE'));
+    // Not `VendorApplication`: that subject is the applicant's own wizard.
+    expect(compliance.can('create', 'VendorApplication')).toBe(false);
+    expect(compliance.can('read', 'Order')).toBe(false);
+
+    const finance = defineAbilityFor(deskUser('FINANCE'));
+    expect(finance.can('read', 'Payout')).toBe(true);
+    expect(finance.can('update', 'Payout')).toBe(false);
+
+    const dispute = defineAbilityFor(deskUser('DISPUTE'));
+    expect(dispute.can('read', 'Order')).toBe(true);
+    expect(dispute.can('update', 'Order')).toBe(false);
+  });
+
+  it('D5: a gian hàng OWNER holds no desk subject', () => {
+    const owner = defineAbilityFor({
+      id: 'owner-1',
+      role: 'VENDOR_ADMIN',
+      activeVendorId: 'v1',
+      activeVendorRole: 'OWNER',
+    });
+    for (const desk of DESK_SUBJECTS) expect(owner.can('manage', desk)).toBe(false);
+  });
+
+  it('D6: platformDesk on a non-platform role is ignored', () => {
+    const customer = defineAbilityFor({ id: 'c1', role: 'CUSTOMER', platformDesk: 'FINANCE' });
+    expect(customer.can('manage', 'FinanceDesk')).toBe(false);
+  });
+});

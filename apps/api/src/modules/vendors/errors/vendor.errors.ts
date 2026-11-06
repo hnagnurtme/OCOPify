@@ -28,3 +28,15 @@ export class VendorCollectionNotFoundError extends AppError {
     super(`Không tìm thấy bộ sưu tập "${collectionSlug}" của gian hàng`, { collectionSlug });
   }
 }
+
+export class VendorSuspendedError extends AppError {
+  readonly code = ERROR_CODES.VENDOR_SUSPENDED;
+  readonly status = HttpStatus.CONFLICT;
+
+  constructor(vendorId: string, minLiftedAt: Date) {
+    super('Gian hàng đang bị tạm khoá, chỉ mở bán lại được sau khi gỡ khoá', {
+      vendorId,
+      minLiftedAt: minLiftedAt.toISOString(),
+    });
+  }
+}

@@ -217,3 +217,143 @@ Mục tiêu: 5 kịch bản E2E của plan §13 bước 10 — xem docs/ai/01-ag
 Chỉ ghi test/** và e2e/**. Test đỏ vì code sai: escalate, không nới test.
 Pattern Playwright và Page Object: skill e2e-testing.
 ```
+
+---
+
+## Đợt bảy — bàn nhân sự sàn (`plan/10`, DR-0043)
+
+Ba lane chạy song song, mỗi lane một phiên, một worktree tách từ `feat/platform-staff-roles`. Dán **Phần A** ở trên, rồi **Phần A7**, rồi **Phần B7 của lane đó**.
+
+### Phần A7 — chung cho ba lane bàn
+
+```
+Bối cảnh đợt bảy:
+- Đọc plan/10-platform-staff-roles.md toàn bộ, và DR-0043. Pha 0 đã xong: cột
+  users.platform_desk, ba subject CASL ComplianceDesk / FinanceDesk / DisputeDesk, ba nhóm
+  sidebar, route stub, đăng nhập theo bàn. Mọi câu Q44–Q56 đã chốt (plan/10 §6): không mở lại.
+- Tài khoản thử (sau `pnpm db:seed-master`): compliance@, finance@, dispute@example.com;
+  admin@example.com là quản trị tổng, thấy mọi bàn.
+- Figma: file sLdzayGzNkNAJdylyXy7o6, đọc node bằng MCP figma (get_figma_data). Bảng node của
+  từng màn ở plan/10 §2. Số đo lấy từ node, quy về primitive shared/ui và token globals.css
+  (rule 12 §B). Không nhân bản sidebar Figma: sidebar dùng chung đã có.
+- Không viết E2E Playwright (người dùng chốt 2026-11-06). Gate: typecheck, lint, lint-ui
+  không thêm vi phạm, unit + component test, integration test cho endpoint mới.
+
+Quyền:
+- Controller mới: @CheckPolicies((a) => a.can('manage', '<Desk của lane>')) ở mức class.
+  Không dùng 'manage all', không dùng subject miền (Payout, Order...) — bẫy CASL mức type
+  (DR-0018, DR-0043 mục Vì sao 1).
+- Nav entry mới (nếu có trang con): cùng subject bàn, group của lane.
+- Service đọc chéo vendor: runAsAdmin('<desk>:<việc>', ...), giống vendor-application-review.
+
+Phạm vi được làm: chỉ bước Pha 1 và 2a của lane trong plan/10 §3. Endpoint mới chỉ đọc hoặc
+gọi service ghi đã có; KHÔNG migration, KHÔNG sửa schema/** (đó là Pha 3, lane contract).
+Thiếu cột/bảng thì: dựng UI phần có dữ liệu, phần thiếu để EmptyState hoặc ẩn, ghi
+TODO(<mã Q hoặc bước plan>) và ghi vào LANES.md cột "Chặn bởi".
+Endpoint mới đã được người dùng duyệt về phạm vi qua plan/10 §2; hình response do lane chọn
+và ghi trong DR của lane.
+
+File hội tụ — luật:
+- apps/web/src/app/router.tsx: chỉ đổi element của route thuộc lane (thay <UnderConstruction />
+  bằng page). Không thêm/xoá/sắp lại route khác.
+- apps/web/src/app/navigation/nav.ts: chỉ thêm entry trong group của lane, cuối group.
+- apps/api/src/app.module.ts: KHÔNG sửa — module của lane đã đăng ký sẵn.
+- lib/i18n/index.ts: KHÔNG sửa — namespace của lane đã đăng ký sẵn.
+- openapi.json + generated.ts: không bao giờ merge tay. Conflict khi rebase: lấy bản nhánh
+  đích, chạy lại `pnpm contract:generate`, commit kết quả (plan/09 §2.5).
+- docs/ai/decisions/README.md: thêm đúng một dòng cho DR của lane; conflict chỉ là thứ tự dòng.
+- docs/ai/LANES.md: chỉ sửa dòng lane của mình trong bảng "Đợt bảy".
+
+Thứ tự trong phiên: (1) /lane báo cáo; (2) đọc node Figma của lane, viết DR số đã giữ chỗ
+(bản đồ nhãn + lệch Figma, trạng thái Đã chốt nếu chỉ hình thức); (3) code từng màn, mỗi màn
+một commit; (4) gate; (5) cập nhật LANES.md + plan/10 §3.1 dòng của lane; (6) rebase lên
+feat/platform-staff-roles trước khi báo xong. Không push, không mở PR khi tôi chưa bảo.
+```
+
+### `compliance` — Ban Kiểm duyệt
+
+```
+Lane: compliance. Nhánh: feat/lane-compliance. DR giữ chỗ: DR-0044.
+Sở hữu: apps/api/src/modules/vendor-applications/**, file mới compliance-* trong
+apps/api/src/modules/vendors/, apps/web/src/features/compliance-review/**, locale compliance.json.
+Figma: section 222:11156. Sidebar 181:1395 (đã có).
+
+Việc:
+1a. Hàng đợi /compliance/applications (225:12208) và chi tiết /compliance/applications/:id
+    (225:12949): dựng lại theo Figma trên page đã có. Hai modal RejectModal 226:13721,
+    RevisionModal 226:15400; toast 226:15453 sau phê duyệt.
+    - Dropdown "Lý do từ chối" chưa có cột lưu mã (Pha 3a): gửi mã + chi tiết ghép vào chuỗi
+      `reason` hiện có, TODO(plan10-3a). Không đổi DTO reject.
+    - Checkbox "lỗi cần khắc phục" map vào requestedChanges hiện có của request-info.
+    - Xác minh API có gửi email khi phê duyệt (Mailpit :8025) trước khi giữ câu toast.
+1a'. /compliance/certifications (226:15709): bảng chứng nhận OCOP từ GET
+    admin/certification-expiries (đã chuyển sang ComplianceDesk). Nút "Thêm thủ công" nối
+    POST admin/products/:id/certifications. Cột thiếu dữ liệu: ghi lệch trong DR-0044.
+2a. Tổng quan /compliance (224:11157): endpoint mới GET compliance/summary trong
+    modules/vendor-applications (controller mới, ComplianceDesk): hồ sơ chờ duyệt, gian hàng
+    hoạt động, OCOP sắp hết hạn, OCOP còn hiệu lực; feed "Hoạt động gần đây" từ
+    vendor_application_events; khối "Hồ sơ cần xử lý gấp" từ review_due_at.
+Ngoài phạm vi: màn SLA 24h (504:50363) và gia hạn (504:50694) — cần migration 3a/3b.
+
+Ràng buộc: CCCD là PII — không log, không vào URL/query key. Một trạng thái một tên ở bảng,
+trang ứng viên và email. Link cũ /admin/vendor-applications* đã redirect, đừng gỡ.
+```
+
+### `finance` — Kế toán Sàn
+
+```
+Lane: finance. Nhánh: feat/lane-finance. DR giữ chỗ: DR-0045.
+Sở hữu: apps/api/src/modules/admin-finance/** (module rỗng đã đăng ký),
+apps/web/src/features/finance/** (mới), locale finance.json.
+Đọc, không sửa: modules/payments/**, modules/logistics/**, modules/vendor-finance/**,
+FinancialLedgerService. Cần đổi chúng: ghi LANES.md và dừng phần đó.
+Figma: section 282:9561. Sidebar 181:1396 (đã có).
+
+Việc:
+1b. /finance/escrow (287:10604): GET finance/escrow — danh sách đơn con theo
+    escrow_status/payout_status, delivered_at, escrow_release_at; tìm theo mã đơn con / gian
+    hàng, lọc trạng thái, phân trang server. Chỉ đọc: chưa có nút phong tỏa (Q50 cần cột/audit).
+1b'. /finance/refunds (287:11328): GET finance/refunds — danh sách refunds có phân trang,
+    lọc reason/status. Card "Hạch toán Đơn Chuyển Hoàn" và hai dialog cần cột Pha 3d: để
+    EmptyState, TODO(plan10-3d).
+2a. Tổng quan /finance (282:9562): GET finance/summary (tổng giao dịch, số dư ký quỹ
+    HOLDING/FROZEN, dự chi giải ngân ELIGIBLE, doanh thu dịch vụ PLATFORM_REVENUE) và
+    GET finance/escrow-flow (7 ngày, tiền vào / tiền giải ngân) từ financial_ledger_entries.
+    Biểu đồ dùng primitive SeriesChart đã có (DR-0042).
+Ngoài phạm vi: /finance/payouts, /finance/tax và màn 504:* — cần migration 3c/3e; để stub.
+
+Ràng buộc: tiền là số nguyên minor unit, format ở UI. Tỷ lệ phí hiển thị từ dữ liệu
+sub_orders.commission_*, không ghi cứng 5%/6% (Q56). Kỳ tính theo giờ Asia/Ho_Chi_Minh.
+```
+
+### `dispute` — Cán bộ Phân xử
+
+```
+Lane: dispute. Nhánh: feat/lane-dispute. DR giữ chỗ: DR-0046.
+Sở hữu: apps/api/src/modules/disputes/** (module rỗng đã đăng ký),
+apps/web/src/features/disputes/** (mới), locale disputes.json.
+Đọc, không sửa: modules/payments/refunds/** (RefundService), modules/logistics/**.
+Gọi RefundService qua module export; cần sửa nó là bước 4f, không phải đợt này.
+Figma: section 314:19043. Sidebar 181:1397 (đã có). Badge 400:20175–78, khung 400:20148–51.
+
+Việc:
+1c. /disputes/cases (395:16902): GET disputes/cases — refunds reason QUALITY_DISPUTE /
+    DISPUTE_WON đang PENDING, kèm đơn con, khách, HTX, giá trị; tìm theo mã đơn con, phân
+    trang. Panel minh chứng: ảnh từ support_tickets.media nếu nối được qua order_ref, không
+    thì EmptyState (evidenceImages chưa được lưu — TODO(plan10-3f)).
+    Quyết định: POST disputes/cases/:id/decision gọi RefundService.resolveDispute hiện có.
+    Ba nút Figma map về {approved, notes}: "Duyệt & Khách tự hủy" và "Duyệt & Thu hồi" đều
+    approved=true (khác nhau chỉ ở isReturnRequired đã lưu sẵn — nút không khớp thì tắt kèm
+    giải thích); "Từ chối" cần lý do. Ghi lệch trong DR-0046.
+    Khung "Đánh giá hệ thống": chỉ hiện khung ngưỡng 150k (tính được từ giá trị). Khung hạn
+    mức 2 lần/năm và cận date cần dữ liệu Pha 3f: ẩn, TODO(Q52).
+2a. Tổng quan /disputes (314:19044): GET disputes/summary — khiếu nại chờ, tổng ký quỹ
+    FROZEN, số đơn RTO chờ (shipments RETURNING/RETURNED), chênh lệch so với hôm qua. Khối
+    "sắp chạm hạn": chỉ đếm được ca ≤150k đang chờ; câu "tự hoàn sau 2 giờ" chưa có job
+    (Q51, Pha 4f) nên không in.
+Ngoài phạm vi: /disputes/returns (395:17071) — cần rto_assessments, call logs (Pha 3f); stub.
+
+Ràng buộc: endpoint resolve cũ (logistics/refunds/:id/resolve) giữ nguyên cho simulator;
+lane không xoá nó. Quyết định phân xử phải ghi audit_logs nếu RefundService chưa ghi —
+nếu chưa, ghi vào LANES.md, không tự sửa RefundService.
+```
