@@ -129,6 +129,7 @@ describe('Dynamic In-App Notifications - Order Lifecycle Triggers & UserProfileS
       select: ReturnType<typeof vi.fn>;
       insert: ReturnType<typeof vi.fn>;
       update: ReturnType<typeof vi.fn>;
+      delete: ReturnType<typeof vi.fn>;
     };
     let mockTxManager: Partial<TransactionManager>;
 
@@ -148,6 +149,9 @@ describe('Dynamic In-App Notifications - Order Lifecycle Triggers & UserProfileS
           values: vi.fn().mockResolvedValue(undefined),
         }),
         update: vi.fn(),
+        delete: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue(undefined),
+        }),
       };
 
       mockTxManager = {
@@ -182,6 +186,7 @@ describe('Dynamic In-App Notifications - Order Lifecycle Triggers & UserProfileS
 
       mockTx.select
         .mockReturnValueOnce(createSelectChain([{ id: dbNotif.id }]))
+        .mockReturnValueOnce(createSelectChain([]))
         .mockReturnValueOnce(createSelectChain([dbNotif]));
 
       const result = await service.getNotifications(userId, 'ORDER');
@@ -200,6 +205,7 @@ describe('Dynamic In-App Notifications - Order Lifecycle Triggers & UserProfileS
     it('getUnreadNotificationCount trả về số lượng thông báo chưa đọc chính xác', async () => {
       mockTx.select
         .mockReturnValueOnce(createSelectChain([{ id: 'existing-id' }]))
+        .mockReturnValueOnce(createSelectChain([]))
         .mockReturnValueOnce(createSelectChain([{ total: 4 }]));
 
       const res = await service.getUnreadNotificationCount(userId);
@@ -242,6 +248,71 @@ describe('Dynamic In-App Notifications - Order Lifecycle Triggers & UserProfileS
 
       const res = await service.markAllNotificationsRead(userId);
       expect(res).toEqual({ updatedCount: 3 });
+    });
+
+    it('không gửi thông báo khuyến mãi chào mừng nếu Admin chưa tạo hoặc đã tắt WELCOME_PROMO_VOUCHER', async () => {
+      // 1. Check existing notifs -> [] (chưa có)
+      // 2. Check recent sub_orders -> []
+      // 3. Check active WELCOME_PROMO_VOUCHER -> [] (không có)
+      // 4. Check active WELCOME_PROMO_VOUCHER in syncWelcomePromoNotification -> []
+      // 5. Query userNotifications -> []
+      const valuesMock = vi.fn().mockResolvedValue(undefined);
+      mockTx.insert.mockReturnValue({ values: valuesMock });
+
+      mockTx.select
+        .mockReturnValueOnce(createSelectChain([]))
+        .mockReturnValueOnce(createSelectChain([]))
+        .mockReturnValueOnce(createSelectChain([]))
+        .mockReturnValueOnce(createSelectChain([]))
+        .mockReturnValueOnce(createSelectChain([]));
+
+      await service.getNotifications(userId);
+
+      // Verify that tx.insert was called with only SYSTEM welcome notification, NO PROMOTION
+      const insertedRows = valuesMock.mock.calls[0]?.[0] as
+        | {
+            category: string;
+          }[]
+        | undefined;
+      expect(insertedRows?.some((r) => r.category === 'PROMOTION')).toBe(false);
+      expect(insertedRows?.some((r) => r.category === 'SYSTEM')).toBe(true);
+    });
+
+    it('gửi thông báo khuyến mãi chào mừng nếu Admin đã tạo và bật WELCOME_PROMO_VOUCHER', async () => {
+      const welcomeVoucher = {
+        code: 'WELCOME_PROMO_VOUCHER',
+        title: 'Voucher ưu đãi chào mừng thành viên mới',
+        description: 'Giảm 50.000đ cho đơn hàng đầu tiên trên OCOPify',
+      };
+
+      const valuesMock = vi.fn().mockResolvedValue(undefined);
+      mockTx.insert.mockReturnValue({ values: valuesMock });
+
+      // 1. Check existing notifs -> []
+      // 2. Check recent sub_orders -> []
+      // 3. Check active WELCOME_PROMO_VOUCHER -> [welcomeVoucher]
+      // 4. Check active WELCOME_PROMO_VOUCHER in sync -> [welcomeVoucher]
+      // 5. Query userNotifications
+      mockTx.select
+        .mockReturnValueOnce(createSelectChain([]))
+        .mockReturnValueOnce(createSelectChain([]))
+        .mockReturnValueOnce(createSelectChain([welcomeVoucher]))
+        .mockReturnValueOnce(createSelectChain([welcomeVoucher]))
+        .mockReturnValueOnce(createSelectChain([]));
+
+      await service.getNotifications(userId);
+
+      const insertedRows = valuesMock.mock.calls[0]?.[0] as
+        | {
+            category: string;
+            title: string;
+            referenceId: string;
+          }[]
+        | undefined;
+      const promoNotif = insertedRows?.find((r) => r.category === 'PROMOTION');
+      expect(promoNotif).toBeDefined();
+      expect(promoNotif?.title).toBe(welcomeVoucher.title);
+      expect(promoNotif?.referenceId).toBe('WELCOME_PROMO_VOUCHER');
     });
   });
 });

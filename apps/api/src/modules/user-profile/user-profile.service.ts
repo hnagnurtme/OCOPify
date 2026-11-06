@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import type { PaginationMeta } from '@repo/shared-types';
 
@@ -945,35 +945,91 @@ export class UserProfileService {
       }
     }
 
-    seedRows.push(
-      {
+    // Chỉ tạo thông báo khuyến mãi chào mừng nếu Admin đã tạo loại voucher WELCOME_PROMO_VOUCHER đang hoạt động
+    const now = new Date();
+    const [welcomeVoucher] = await tx
+      .select({
+        code: schema.platformVouchers.code,
+        title: schema.platformVouchers.title,
+        description: schema.platformVouchers.description,
+      })
+      .from(schema.platformVouchers)
+      .where(
+        and(
+          eq(schema.platformVouchers.code, 'WELCOME_PROMO_VOUCHER'),
+          eq(schema.platformVouchers.isActive, true),
+          isNull(schema.platformVouchers.deletedAt),
+          sql`${schema.platformVouchers.startsAt} <= ${now}`,
+          sql`${schema.platformVouchers.expiresAt} > ${now}`,
+        ),
+      )
+      .limit(1);
+
+    if (welcomeVoucher) {
+      seedRows.push({
         userId,
         category: 'PROMOTION',
-        title: 'Voucher ưu đãi phí vận chuyển dành cho bạn',
+        title: welcomeVoucher.title,
         content:
-          'Sàn OCOPify tặng bạn mã hỗ trợ phí vận chuyển và voucher ưu đãi đặc sản vùng miền. Kiểm tra kho voucher ngay!',
+          welcomeVoucher.description ??
+          `Sàn OCOPify tặng bạn mã ưu đãi ${welcomeVoucher.code}. Kiểm tra kho voucher ngay!`,
         actionType: 'USE_VOUCHER',
         actionLink: '/profile/vouchers',
         referenceId: 'WELCOME_PROMO_VOUCHER',
         isRead: false,
         createdAt: new Date(Date.now() - 3600_000),
-      },
-      {
-        userId,
-        category: 'SYSTEM',
-        title: 'Chào mừng bạn đến với nông sản chuẩn OCOPify',
-        content:
-          'Mọi đơn hàng trên OCOPify đều được đảm bảo thanh toán an toàn trong 72 giờ kể từ khi giao hàng thành công.',
-        actionType: 'EXPLORE_VENDOR',
-        actionLink: '/catalog',
-        referenceId: 'WELCOME_SYSTEM_ESCROW',
-        isRead: true,
-        readAt: new Date(Date.now() - 7200_000),
-        createdAt: new Date(Date.now() - 7200_000),
-      },
-    );
+      });
+    }
 
-    await tx.insert(schema.userNotifications).values(seedRows);
+    seedRows.push({
+      userId,
+      category: 'SYSTEM',
+      title: 'Chào mừng bạn đến với nông sản chuẩn OCOPify',
+      content:
+        'Mọi đơn hàng trên OCOPify đều được đảm bảo thanh toán an toàn trong 72 giờ kể từ khi giao hàng thành công.',
+      actionType: 'EXPLORE_VENDOR',
+      actionLink: '/catalog',
+      referenceId: 'WELCOME_SYSTEM_ESCROW',
+      isRead: true,
+      readAt: new Date(Date.now() - 7200_000),
+      createdAt: new Date(Date.now() - 7200_000),
+    });
+
+    if (seedRows.length > 0) {
+      await tx.insert(schema.userNotifications).values(seedRows);
+    }
+  }
+
+  /**
+   * Đồng bộ thông báo ưu đãi chào mừng: Nếu Admin tắt hoặc chưa tạo WELCOME_PROMO_VOUCHER,
+   * tự động xóa thông báo ảo tương ứng để người dùng không gặp tình trạng kho voucher trống.
+   */
+  private async syncWelcomePromoNotification(tx: Tx, userId: string): Promise<void> {
+    const now = new Date();
+    const [activeWelcomeVoucher] = await tx
+      .select({ id: schema.platformVouchers.id })
+      .from(schema.platformVouchers)
+      .where(
+        and(
+          eq(schema.platformVouchers.code, 'WELCOME_PROMO_VOUCHER'),
+          eq(schema.platformVouchers.isActive, true),
+          isNull(schema.platformVouchers.deletedAt),
+          sql`${schema.platformVouchers.startsAt} <= ${now}`,
+          sql`${schema.platformVouchers.expiresAt} > ${now}`,
+        ),
+      )
+      .limit(1);
+
+    if (!activeWelcomeVoucher) {
+      await tx
+        .delete(schema.userNotifications)
+        .where(
+          and(
+            eq(schema.userNotifications.userId, userId),
+            eq(schema.userNotifications.referenceId, 'WELCOME_PROMO_VOUCHER'),
+          ),
+        );
+    }
   }
 
   /** Lấy danh sách thông báo của người dùng từ bảng user_notifications */
@@ -983,6 +1039,7 @@ export class UserProfileService {
   ): Promise<UserNotificationItemDto[]> {
     return this.txManager.runAsCustomer(userId, async (tx) => {
       await this.ensureInitialNotificationsForUser(tx, userId);
+      await this.syncWelcomePromoNotification(tx, userId);
 
       const conditions = [eq(schema.userNotifications.userId, userId)];
       if (category && category !== 'ALL') {
@@ -1013,6 +1070,7 @@ export class UserProfileService {
   async getUnreadNotificationCount(userId: string): Promise<UnreadNotificationCountResponseDto> {
     return this.txManager.runAsCustomer(userId, async (tx) => {
       await this.ensureInitialNotificationsForUser(tx, userId);
+      await this.syncWelcomePromoNotification(tx, userId);
 
       const [row] = await tx
         .select({ total: count() })
