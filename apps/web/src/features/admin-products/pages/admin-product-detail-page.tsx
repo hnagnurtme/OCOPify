@@ -15,9 +15,8 @@ export function AdminProductDetailPage() {
   const { productId } = useParams<{ productId: string }>();
 
   return (
-    <>
-      <VendorProductFormPage isReadOnly audience="admin" />
+    <VendorProductFormPage isReadOnly audience="admin">
       {productId === undefined ? null : <ProductImageReviewSection productId={productId} />}
-    </>
+    </VendorProductFormPage>
   );
 }

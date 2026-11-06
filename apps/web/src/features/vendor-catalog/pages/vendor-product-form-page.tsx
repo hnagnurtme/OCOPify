@@ -1,6 +1,6 @@
 import { subject } from '@casl/ability';
 import { ArrowLeft, Check, Circle, Eye, Lightbulb, Pencil, Save, Send } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -79,6 +79,8 @@ export interface VendorProductFormPageProps {
    * the shop's own transitions (DR-0050).
    */
   audience?: 'vendor' | 'admin';
+  /** Extra blocks drawn after the two columns and before the action card, so the card stays the last section. */
+  children?: ReactNode;
 }
 
 /**
@@ -93,6 +95,7 @@ export interface VendorProductFormPageProps {
 export function VendorProductFormPage({
   isReadOnly = false,
   audience = 'vendor',
+  children,
 }: VendorProductFormPageProps = {}) {
   const isAdmin = audience === 'admin';
   const backTo = isAdmin ? '/admin/products?tab=pending' : '/vendor/products';
@@ -392,6 +395,8 @@ export function VendorProductFormPage({
               </Card>
             </Stack>
           </div>
+
+          {children}
 
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
