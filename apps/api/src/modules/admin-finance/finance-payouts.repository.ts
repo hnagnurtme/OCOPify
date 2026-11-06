@@ -97,14 +97,21 @@ export interface StatementDbRow {
   netAmountMinor: number;
 }
 
+/*
+ * Correlated on the outer `payout_batches` row. Drizzle prints a column
+ * without its table name when the outer select has no join, so
+ * `${payoutBatches.id}` would bind to `i.id` here; name the table explicitly.
+ */
+const BATCH_ID = sql.raw('"payout_batches"."id"');
+
 const PAID_NET = sql<string>`(
   SELECT COALESCE(SUM(i.net_amount_minor), 0) FROM payout_items i
-  WHERE i.batch_id = ${payoutBatches.id} AND i.status = 'PAID'
+  WHERE i.batch_id = ${BATCH_ID} AND i.status = 'PAID'
 )`;
 
 const PENDING_ITEMS = sql<number>`(
   SELECT COUNT(*)::int FROM payout_items i
-  WHERE i.batch_id = ${payoutBatches.id} AND i.status IN ('PENDING', 'ON_HOLD')
+  WHERE i.batch_id = ${BATCH_ID} AND i.status IN ('PENDING', 'ON_HOLD')
 )`;
 
 const ITEM_SELECT = {
