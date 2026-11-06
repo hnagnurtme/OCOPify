@@ -202,7 +202,18 @@ export function ApplicationsListPage() {
 
   return (
     <div className="p-6">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+      <PageHeader
+        title={t('title')}
+        subtitle={t('subtitle')}
+        actions={
+          <Link
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            to="/compliance/applications/sla"
+          >
+            {t('slaBacklog.openLink')}
+          </Link>
+        }
+      />
 
       <div className="mb-4">
         <QueueStatsBar

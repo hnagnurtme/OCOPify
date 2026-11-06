@@ -3613,6 +3613,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/compliance/sla-backlog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bàn Kiểm duyệt đọc hồ sơ quá hạn SLA 24 giờ */
+        get: operations["ComplianceSlaController_getBacklog_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/sla-backlog/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bàn Kiểm duyệt đọc bốn con số của màn SLA */
+        get: operations["ComplianceSlaController_getStats_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách chuyên viên nhận được hồ sơ */
+        get: operations["ComplianceSlaController_listReviewers_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/applications/escalation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leo thang nhiều hồ sơ lên Quản trị tổng (Q48) */
+        post: operations["ComplianceSlaController_escalate_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/applications/{id}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Phân công chuyên viên, mức độ, tạm giữ của một hồ sơ */
+        patch: operations["ComplianceSlaController_triage_v1"];
+        trace?: never;
+    };
+    "/api/v1/compliance/renewals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bàn Kiểm duyệt đọc hồ sơ gia hạn chứng nhận OCOP đang chờ */
+        get: operations["ComplianceRenewalsController_list_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/renewals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chứng nhận cũ, bản gia hạn và sản phẩm bị ảnh hưởng */
+        get: operations["ComplianceRenewalsController_get_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/renewals/{id}/info-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yêu cầu gian hàng bổ sung hồ sơ gia hạn (NEED_INFO) */
+        post: operations["ComplianceRenewalsController_requestInfo_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/renewals/{id}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Từ chối hồ sơ gia hạn chứng nhận */
+        post: operations["ComplianceRenewalsController_reject_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendor/finance/summary": {
         parameters: {
             query?: never;
@@ -7416,6 +7569,20 @@ export interface components {
         };
         RejectVendorApplicationDto: {
             reason: string;
+        };
+        EscalateApplicationsDto: {
+            applicationIds: string[];
+        };
+        TriageApplicationDto: {
+            /** Format: uuid */
+            assignedReviewerId?: string | null;
+            /** @enum {string} */
+            severity?: "NORMAL" | "HIGH" | "CRITICAL";
+            /** @enum {string|null} */
+            reviewHoldStatus?: "ON_HOLD" | "AWAITING_CROSSCHECK" | null;
+        };
+        RenewalDecisionDto: {
+            note: string;
         };
         VendorFinanceSummaryResponseDto: {
             data: {
@@ -39428,6 +39595,538 @@ export interface operations {
                                 reviewDueAt: string;
                                 overdueHours: number;
                             }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceSlaController_getBacklog_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                severity?: string;
+                overdue?: string;
+                reviewerId?: string | "UNASSIGNED";
+                escalation?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ quá hạn SLA, quá lâu nhất trước, phân trang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            legalName: string;
+                            /** @enum {string} */
+                            status: "SUBMITTED" | "RESUBMITTED";
+                            /** Format: date-time */
+                            submittedAt: string | null;
+                            /** Format: date-time */
+                            reviewDueAt: string;
+                            overdueMinutes: number;
+                            /** @enum {string} */
+                            severity: "NORMAL" | "HIGH" | "CRITICAL";
+                            /** @enum {string|null} */
+                            reviewHoldStatus: "ON_HOLD" | "AWAITING_CROSSCHECK" | null;
+                            assignedReviewer: {
+                                /** Format: uuid */
+                                id: string;
+                                fullName: string;
+                            } | null;
+                            /** Format: date-time */
+                            escalatedAt: string | null;
+                            escalatedToName: string | null;
+                        }[];
+                        meta: {
+                            page: number;
+                            limit: number;
+                            total: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceSlaController_getStats_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bốn con số của màn SLA và lần leo thang 17:00 kế tiếp */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            backlog: number;
+                            awaitingEscalation: number;
+                            escalated: number;
+                            dueSoon: number;
+                            /** Format: date-time */
+                            nextEscalationAt: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceSlaController_listReviewers_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nhân sự bàn Kiểm duyệt và Quản trị tổng nhận được hồ sơ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            fullName: string;
+                            isHead: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ComplianceSlaController_escalate_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscalateApplicationsDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ đã leo thang và hồ sơ bỏ qua */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            escalatedIds: string[];
+                            skippedIds: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceSlaController_triage_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageApplicationDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ sau khi phân loại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            legalName: string;
+                            /** @enum {string} */
+                            status: "SUBMITTED" | "RESUBMITTED";
+                            /** Format: date-time */
+                            submittedAt: string | null;
+                            /** Format: date-time */
+                            reviewDueAt: string;
+                            overdueMinutes: number;
+                            /** @enum {string} */
+                            severity: "NORMAL" | "HIGH" | "CRITICAL";
+                            /** @enum {string|null} */
+                            reviewHoldStatus: "ON_HOLD" | "AWAITING_CROSSCHECK" | null;
+                            assignedReviewer: {
+                                /** Format: uuid */
+                                id: string;
+                                fullName: string;
+                            } | null;
+                            /** Format: date-time */
+                            escalatedAt: string | null;
+                            escalatedToName: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceRenewalsController_list_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hồ sơ gia hạn chứng nhận OCOP đang chờ, sắp hết hạn trước */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "PENDING" | "NEED_INFO";
+                            certificateNumber: string;
+                            starRating: number;
+                            /** Format: date-time */
+                            submittedAt: string;
+                            reviewNote: string | null;
+                            product: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            vendor: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            previous: {
+                                /** Format: uuid */
+                                id: string;
+                                certificateNumber: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                            } | null;
+                            daysUntilPreviousExpiry: number | null;
+                        }[];
+                        meta: {
+                            page: number;
+                            limit: number;
+                            total: number;
+                            totalPages: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceRenewalsController_get_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Đối chiếu bản cũ và bản gia hạn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            renewal: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "NEED_INFO" | "VERIFIED" | "REVOKED";
+                                isCurrent: boolean;
+                                certificateNumber: string;
+                                starRating: number;
+                                issuingAuthority: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: date-time */
+                                submittedAt: string;
+                                /** Format: date-time */
+                                verifiedAt: string | null;
+                                reviewNote: string | null;
+                                document: {
+                                    fileName: string;
+                                    url: string | null;
+                                } | null;
+                            };
+                            previous: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "NEED_INFO" | "VERIFIED" | "REVOKED";
+                                isCurrent: boolean;
+                                certificateNumber: string;
+                                starRating: number;
+                                issuingAuthority: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: date-time */
+                                submittedAt: string;
+                                /** Format: date-time */
+                                verifiedAt: string | null;
+                                reviewNote: string | null;
+                                document: {
+                                    fileName: string;
+                                    url: string | null;
+                                } | null;
+                            };
+                            product: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            vendor: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            affectedProducts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                slug: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "ARCHIVED";
+                            }[];
+                            daysUntilPreviousExpiry: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceRenewalsController_requestInfo_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalDecisionDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ gia hạn sau khi chuyển NEED_INFO */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            renewal: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "NEED_INFO" | "VERIFIED" | "REVOKED";
+                                isCurrent: boolean;
+                                certificateNumber: string;
+                                starRating: number;
+                                issuingAuthority: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: date-time */
+                                submittedAt: string;
+                                /** Format: date-time */
+                                verifiedAt: string | null;
+                                reviewNote: string | null;
+                                document: {
+                                    fileName: string;
+                                    url: string | null;
+                                } | null;
+                            };
+                            previous: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "NEED_INFO" | "VERIFIED" | "REVOKED";
+                                isCurrent: boolean;
+                                certificateNumber: string;
+                                starRating: number;
+                                issuingAuthority: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: date-time */
+                                submittedAt: string;
+                                /** Format: date-time */
+                                verifiedAt: string | null;
+                                reviewNote: string | null;
+                                document: {
+                                    fileName: string;
+                                    url: string | null;
+                                } | null;
+                            };
+                            product: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            vendor: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            affectedProducts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                slug: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "ARCHIVED";
+                            }[];
+                            daysUntilPreviousExpiry: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    ComplianceRenewalsController_reject_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalDecisionDto"];
+            };
+        };
+        responses: {
+            /** @description Hồ sơ gia hạn sau khi bị từ chối */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            renewal: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "NEED_INFO" | "VERIFIED" | "REVOKED";
+                                isCurrent: boolean;
+                                certificateNumber: string;
+                                starRating: number;
+                                issuingAuthority: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: date-time */
+                                submittedAt: string;
+                                /** Format: date-time */
+                                verifiedAt: string | null;
+                                reviewNote: string | null;
+                                document: {
+                                    fileName: string;
+                                    url: string | null;
+                                } | null;
+                            };
+                            previous: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "NEED_INFO" | "VERIFIED" | "REVOKED";
+                                isCurrent: boolean;
+                                certificateNumber: string;
+                                starRating: number;
+                                issuingAuthority: string;
+                                /** Format: date-time */
+                                issuedAt: string;
+                                /** Format: date-time */
+                                expiresAt: string;
+                                /** Format: date-time */
+                                submittedAt: string;
+                                /** Format: date-time */
+                                verifiedAt: string | null;
+                                reviewNote: string | null;
+                                document: {
+                                    fileName: string;
+                                    url: string | null;
+                                } | null;
+                            };
+                            product: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            vendor: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            };
+                            affectedProducts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                slug: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "ARCHIVED";
+                            }[];
+                            daysUntilPreviousExpiry: number;
                         };
                     };
                 };

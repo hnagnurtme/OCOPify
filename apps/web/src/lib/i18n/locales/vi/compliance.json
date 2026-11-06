@@ -135,7 +135,9 @@
     "APPLICATION_RESUBMITTED": "Nộp lại hồ sơ",
     "APPLICATION_ACCEPTED": "Phê duyệt hồ sơ",
     "APPLICATION_REJECTED": "Từ chối hồ sơ",
-    "APPLICATION_WITHDRAWN": "Rút hồ sơ"
+    "APPLICATION_WITHDRAWN": "Rút hồ sơ",
+    "APPLICATION_ESCALATED": "Leo thang lên Trưởng phòng",
+    "APPLICATION_TRIAGED": "Cập nhật phân loại hồ sơ"
   },
   "documentTypes": {
     "BUSINESS_LICENSE": "Giấy phép ĐKKD",
@@ -230,5 +232,184 @@
   },
   "detailMeta": "Loại hình: {{type}} • Đã gửi: {{at}}",
   "issuedOn": "Ngày cấp: {{date}}",
-  "expiresOn": "Hết hạn: {{date}}"
+  "expiresOn": "Hết hạn: {{date}}",
+  "slaBacklog": {
+    "title": "Hồ sơ quá hạn SLA 24 giờ",
+    "subtitle": "Theo dõi backlog thẩm định vượt cam kết, phân công xử lý và leo thang kịp thời tới Trưởng phòng Tuân thủ.",
+    "openLink": "Hồ sơ quá hạn SLA",
+    "back": "Danh sách hồ sơ",
+    "rulesButton": "Quy tắc SLA",
+    "rulesTitle": "Quy tắc SLA",
+    "rules": {
+      "deadline": "Mỗi hồ sơ được thẩm định trong 24 giờ kể từ lúc nộp; quá thời hạn đó hồ sơ vào backlog.",
+      "escalation": "17:00 mỗi ngày, hồ sơ quá hạn trên 48 giờ và chưa leo thang được tự động chuyển Quản trị tổng (Trưởng phòng).",
+      "manual": "Chuyên viên có thể leo thang sớm nhiều hồ sơ cùng lúc bằng nút \"Leo thang đã chọn\".",
+      "triage": "Phân công chuyên viên, mức độ và trạng thái tạm giữ không làm dừng đồng hồ SLA."
+    },
+    "kpi": {
+      "backlog": "Tổng backlog",
+      "backlogHint": "Hồ sơ đã quá hạn xử lý",
+      "awaitingEscalation": "Quá hạn trên 48 giờ",
+      "awaitingEscalationHint": "Cần leo thang ngay",
+      "escalated": "Đã leo thang",
+      "escalatedHint": "Trưởng phòng đã nhận",
+      "dueSoon": "Sắp đến hạn SLA",
+      "dueSoonHint": "Trong 6 giờ tới"
+    },
+    "alertTitle": "{{count}} hồ sơ quá hạn trên 48 giờ chưa leo thang",
+    "alertToday": "Các hồ sơ quá hạn trên 48 giờ sẽ được tự động chuyển Trưởng phòng lúc 17:00 hôm nay.",
+    "alertTomorrow": "Các hồ sơ quá hạn trên 48 giờ sẽ được tự động chuyển Trưởng phòng lúc 17:00 ngày mai.",
+    "filters": {
+      "severity": "Mức độ",
+      "allSeverities": "Tất cả mức độ",
+      "overdue": "Thời lượng quá hạn",
+      "allOverdue": "Mọi thời lượng quá hạn",
+      "reviewer": "Chuyên viên",
+      "allReviewers": "Tất cả chuyên viên",
+      "unassigned": "Chưa phân công",
+      "escalation": "Trạng thái leo thang",
+      "allEscalation": "Trạng thái leo thang"
+    },
+    "overdueBands": {
+      "UNDER_24H": "Quá hạn: dưới 24 giờ",
+      "FROM_24H_TO_72H": "Quá hạn: 24–72 giờ",
+      "OVER_72H": "Quá hạn: trên 72 giờ"
+    },
+    "tableTitle": "Danh sách backlog quá hạn",
+    "tableSummary": "{{count}} hồ sơ · sắp xếp theo thời lượng quá hạn giảm dần",
+    "columns": {
+      "select": "Chọn",
+      "application": "Hồ sơ",
+      "submittedAt": "Gửi lúc",
+      "overdue": "Quá hạn",
+      "severity": "Mức độ",
+      "state": "Trạng thái",
+      "reviewer": "Chuyên viên",
+      "escalation": "Leo thang",
+      "action": "Thao tác"
+    },
+    "overdueDuration": "{{hours}} giờ {{minutes}} phút",
+    "severities": {
+      "NORMAL": "Bình thường",
+      "HIGH": "Cao",
+      "CRITICAL": "Nghiêm trọng"
+    },
+    "states": {
+      "NEW": "Mới tiếp nhận",
+      "IN_REVIEW": "Đang thẩm định",
+      "AWAITING_CROSSCHECK": "Chờ đối chiếu",
+      "ON_HOLD": "Tạm giữ"
+    },
+    "escalationStates": {
+      "ESCALATED": "Đã gửi TP",
+      "NOT_ESCALATED": "Chưa gửi"
+    },
+    "escalatedTo": "Đã gửi {{name}}",
+    "selectRow": "Chọn hồ sơ {{name}}",
+    "selectPage": "Chọn cả trang",
+    "escalateSelected": "Leo thang đã chọn",
+    "escalateSelectedCount": "Leo thang đã chọn ({{count}})",
+    "detail": "Chi tiết",
+    "triage": "Phân loại",
+    "noReviewer": "Chưa phân công",
+    "empty": "Không có hồ sơ nào quá hạn SLA",
+    "loadFailed": "Không tải được backlog quá hạn",
+    "triageDialog": {
+      "title": "Phân loại hồ sơ {{name}}",
+      "reviewer": "Chuyên viên phụ trách",
+      "head": "{{name}} (Quản trị tổng)",
+      "severity": "Mức độ",
+      "hold": "Trạng thái phụ",
+      "holdNone": "Không tạm giữ",
+      "save": "Lưu phân loại"
+    },
+    "toasts": {
+      "escalated": "Đã leo thang {{count}} hồ sơ lên Trưởng phòng",
+      "skipped": "{{count}} hồ sơ đã leo thang trước đó hoặc không còn chờ thẩm định",
+      "triaged": "Đã cập nhật phân loại hồ sơ"
+    }
+  },
+  "renewals": {
+    "title": "Thẩm định gia hạn chứng nhận OCOP",
+    "subtitle": "Hồ sơ gia hạn đang chờ, chứng nhận sắp hết hạn trước.",
+    "openLink": "Thẩm định gia hạn",
+    "back": "Danh sách gia hạn",
+    "allStatuses": "Mọi trạng thái",
+    "empty": "Không có hồ sơ gia hạn nào đang chờ",
+    "loadFailed": "Không tải được hồ sơ gia hạn",
+    "notFound": "Không tìm thấy hồ sơ gia hạn này",
+    "columns": {
+      "product": "Sản phẩm",
+      "vendor": "Gian hàng",
+      "certificateNumber": "Số chứng nhận mới",
+      "stars": "Hạng sao",
+      "previousExpiresAt": "Chứng nhận cũ hết hạn",
+      "status": "Trạng thái",
+      "action": "Thao tác"
+    },
+    "statuses": {
+      "PENDING": "Đề nghị gia hạn",
+      "NEED_INFO": "Chờ bổ sung"
+    },
+    "daysLeft_one": "Còn {{count}} ngày",
+    "daysLeft_other": "Còn {{count}} ngày",
+    "expiresToday": "Hết hạn hôm nay",
+    "expiredDays_one": "Đã hết hạn {{count}} ngày",
+    "expiredDays_other": "Đã hết hạn {{count}} ngày",
+    "review": "Thẩm định",
+    "detailSubtitle": "{{vendor}} · {{product}} · Nộp ngày {{date}}",
+    "alertTitle": "Chứng nhận hiện tại hết hạn ngày {{date}}",
+    "alertBody_one": "{{count}} sản phẩm sẽ tự động ẩn nếu hồ sơ chưa được phê duyệt trước khi chứng nhận hết hạn.",
+    "alertBody_other": "{{count}} sản phẩm sẽ tự động ẩn nếu hồ sơ chưa được phê duyệt trước khi chứng nhận hết hạn.",
+    "alertLapsedTitle": "Chứng nhận hiện tại đã hết hạn ngày {{date}}",
+    "alertLapsedBody": "Sản phẩm đang bán dùng chứng nhận này đã được tự động ẩn; phê duyệt gia hạn để gian hàng đăng bán lại.",
+    "compareTitle": "Đối chiếu dữ liệu chứng nhận",
+    "compareHint": "Các trường thay đổi được đánh dấu bằng nền xanh",
+    "current": "Chứng nhận hiện tại",
+    "proposed": "Dữ liệu gia hạn mới",
+    "currentBadge": "Đang hiệu lực",
+    "lapsedBadge": "Đã hết hạn",
+    "changed": "Đã thay đổi",
+    "fields": {
+      "certificateNumber": "Số chứng nhận",
+      "stars": "Hạng sao",
+      "issuedAt": "Ngày cấp",
+      "expiresAt": "Ngày hết hạn",
+      "authority": "Cơ quan cấp",
+      "document": "Tài liệu"
+    },
+    "view": "Xem",
+    "viewDocument": "Xem {{name}}",
+    "noDocument": "Không có tài liệu",
+    "documentUnavailable": "Chưa tạo được link xem",
+    "timelineTitle": "Mốc hiệu lực",
+    "timelineHint": "Theo thời gian chứng nhận",
+    "milestones": {
+      "submitted": "Nộp hồ sơ gia hạn",
+      "previousExpires": "Chứng nhận cũ hết hạn",
+      "newEffective": "Hiệu lực mới dự kiến"
+    },
+    "affectedTitle": "Sản phẩm bị ảnh hưởng",
+    "affectedHint_one": "{{count}} sản phẩm · cùng chứng nhận OCOP {{stars}} sao",
+    "affectedHint_other": "{{count}} sản phẩm · cùng chứng nhận OCOP {{stars}} sao",
+    "productStatuses": {
+      "PUBLISHED": "Đang bán",
+      "HIDDEN": "Tạm ẩn"
+    },
+    "decisionTitle": "Quyết định thẩm định",
+    "decisionHint": "Lý do là bắt buộc khi yêu cầu bổ sung hoặc từ chối",
+    "noteLabel": "Lý do / ghi chú thẩm định",
+    "notePlaceholder": "Nhập căn cứ, nội dung cần bổ sung hoặc lý do từ chối...",
+    "noteRequired": "Vui lòng nhập lý do trước khi tiếp tục.",
+    "previousNote": "Ghi chú lần trước: {{note}}",
+    "approve": "Phê duyệt gia hạn",
+    "requestInfo": "Yêu cầu bổ sung",
+    "reject": "Từ chối",
+    "awaitingVendor": "Đang chờ gian hàng bổ sung; chỉ phê duyệt được khi hồ sơ trở lại trạng thái chờ thẩm định.",
+    "toasts": {
+      "approved": "Đã phê duyệt gia hạn chứng nhận",
+      "needInfo": "Đã gửi yêu cầu bổ sung cho gian hàng",
+      "rejected": "Đã từ chối hồ sơ gia hạn"
+    }
+  }
 }
