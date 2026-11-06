@@ -12,6 +12,7 @@ import {
 } from '@/modules/products/index.js';
 
 import { VendorApplicationIncompleteError } from './errors/index.js';
+import { findProductCertificateGaps } from './product-certificate-gaps.js';
 import { VendorApplicationsRepository } from './vendor-applications.repository.js';
 
 export const APPLICATION_PRODUCTS_SEEDED_EVENT = 'APPLICATION_PRODUCTS_SEEDED';
@@ -141,12 +142,9 @@ export class ApplicationProductSeedingService {
     const productOnlyRows: ApplicationProductOnlySeedRow[] = [];
     const problems: SeedingProblem[] = [];
     for (const product of products) {
-      const missing: string[] = [];
-      if (product.certificateNumber.trim() === '') missing.push('thiếu số quyết định');
-      if (product.issuingAuthority.trim() === '') missing.push('thiếu cơ quan cấp');
+      const missing = findProductCertificateGaps(product, new Set(documentById.keys()));
       const document =
         product.documentFileId === null ? undefined : documentById.get(product.documentFileId);
-      if (document === undefined) missing.push('thiếu tệp quyết định');
 
       if (missing.length > 0 || document === undefined) {
         const productCreated = product.productName.trim() !== '';

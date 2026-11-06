@@ -29,6 +29,7 @@ import {
   VendorApplicationIncompleteError,
   VendorApplicationNotFoundError,
 } from './errors/index.js';
+import { findProductCertificateGaps } from './product-certificate-gaps.js';
 import { calculateReviewDueAt, canTransitionApplicationState } from './vendor-application-state.js';
 import { VendorApplicationMapper, type MappedApplication } from './vendor-application.mapper.js';
 import { VendorApplicationsRepository } from './vendor-applications.repository.js';
@@ -386,6 +387,15 @@ export class VendorApplicationsService {
 
       if (!products.some((product) => product.expiresAt.getTime() > now.getTime())) {
         missing.push('Ít nhất 1 chứng nhận OCOP còn hiệu lực');
+      }
+
+      // DR-0055 Q63: the acceptance blocks on these, so block the submit instead.
+      const documentIds = new Set(docs.map((d) => d.id));
+      for (const product of products) {
+        const gaps = findProductCertificateGaps(product, documentIds);
+        if (gaps.length > 0) {
+          missing.push(`Sản phẩm "${product.productName}": ${gaps.join(', ')}`);
+        }
       }
 
       if (missing.length > 0) {
