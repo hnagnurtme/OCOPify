@@ -62,5 +62,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0041](0041-be-mat-quan-tri-san-bay-trang.md) | Bề mặt quản trị sàn bảy trang; năm mục Figma đứng đầu nhóm admin, "Quản lý danh mục" là `/admin/products` | `ui-foundation` | Đã chốt | 2026-11-01 |
 | [DR-0042](0042-ban-do-nhan-figma-be-mat-quan-tri-san.md) | Bảy trang quản trị sàn dựng theo bản đồ nhãn Figma; thiếu `StatTile`, `SeriesChart`, `CheckboxGroup`, biến thể `Alert`/`ProgressBar` (+ hai primitive pha 4); 44 lệch Figma chuyển về Q32–Q42 | `ui-foundation` | Đã chốt | 2026-11-01 |
 | [DR-0043](0043-vai-tro-nhan-su-san-theo-ban.md) | Nhân sự sàn giữ role `PLATFORM_ADMIN` và cột `users.platform_desk` chọn bàn (Kiểm duyệt, Kế toán, Phân xử); `NULL` là quản trị tổng giữ `manage all` | `contract` | Đã chốt | 2026-11-06 |
+| [DR-0044](0044-ban-kiem-duyet-ban-do-nhan-va-tong-quan.md) | Bàn Kiểm duyệt dựng theo bản đồ nhãn Figma trên primitive sẵn có; `GET compliance/summary` trả bốn con số, năm hoạt động gần nhất, năm hồ sơ quá hạn | `compliance` | Đã chốt | 2026-11-06 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
