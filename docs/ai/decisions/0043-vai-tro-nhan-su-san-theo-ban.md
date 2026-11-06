@@ -38,9 +38,8 @@ Vì vậy phải chọn cách tách quyền theo bàn. Người dùng chốt ph�
 
 **2. Phiên đăng nhập**
 
-- `AccessTokenPayload` và `UserContext` thêm `platformDesk?`.
-- `AuthorizationContextService.resolveUserContext` chỉ đọc cột này khi role là `PLATFORM_ADMIN`.
-- Khi đổi desk của một người, thu hồi refresh token của người đó (Q55).
+- `UserContext` và `SessionContext` thêm `platformDesk`. Access token **không** mang desk.
+- `AuthorizationContextService.resolveUserContext` đọc `users.platform_desk` mỗi request, và chỉ đọc khi role là `PLATFORM_ADMIN` (một truy vấn qua `runAsAdmin`). Nhờ vậy đổi desk có hiệu lực ngay từ request kế tiếp, không cần thu hồi token (Q55). SPA nhận desk mới ở lần gọi `/auth/me` kế tiếp.
 
 **3. Quyền (`defineAbilityFor`)**
 
@@ -84,6 +83,7 @@ Vì vậy phải chọn cách tách quyền theo bàn. Người dùng chốt ph�
 | Phương án                                                                          | Vì sao loại                                                                                                                                                                                                                    |
 | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A. Một `PLATFORM_ADMIN` thấy mọi màn, không tách bàn                               | Không tách nhiệm vụ: cùng một người vừa duyệt chi trả (`287:10966`), vừa phân xử hoàn tiền (`395:16902`), vừa duyệt gian hàng. Sidebar gộp 15 mục. Ba sidebar và ba nhãn vai trò của Figma không còn chỗ dùng                  |
+| Mang desk trong access token                                                       | Đổi desk chỉ có hiệu lực khi token hết hạn, hoặc phải thu hồi mọi token của người đó. Đọc từ DB mỗi request chỉ tốn một truy vấn cho riêng `PLATFORM_ADMIN`                                                                    |
 | B. Bốn giá trị trong `users.role` (`PLATFORM_COMPLIANCE`...)                       | Phải sửa CHECK, `USER_ROLES`, `accessContextFor` và `resolveUserContext`. Mọi test đang dựng `role: 'PLATFORM_ADMIN'` phải xét lại. Nhánh RLS `admin` phải liệt kê thêm ba role. Kết quả quyền không khác C mà chi phí lớn hơn |
 | Bảng `platform_staff_roles` (một người nhiều bàn)                                  | Figma không có ca một người nhiều bàn. Bảng này thêm một join vào mỗi lần resolve phiên. Cần thì đổi ở đợt sau mà không phá dữ liệu: cột chuyển thành dòng đầu của bảng                                                        |
 | Dùng lại subject miền (`Payout`, `Order`, `VendorApplication`) làm câu hỏi của bàn | Bẫy CASL mức type ở mục "Vì sao" 1: OWNER và thành viên ACTIVE trả lời "có"                                                                                                                                                    |
@@ -94,7 +94,7 @@ Vì vậy phải chọn cách tách quyền theo bàn. Người dùng chốt ph�
 - File chạm ở bước 0c–0e của `plan/10`:
   - Migration mới và `schema/users.ts`.
   - `packages/shared-types/src/auth/ability.ts`.
-  - `apps/api/src/core/auth/access-token.service.ts` và `authorization-context.service.ts`.
+  - `apps/api/src/core/auth/authorization-context.service.ts`, `apps/api/src/modules/auth/{auth.service,auth.openapi}.ts`, `packages/shared-types/src/auth/session-context.ts`, `packages/api-contract/**` (sinh lại).
   - `apps/api/src/core/guards/jwt-auth.guard.ts` (chỉ phần `reason`).
   - Seed.
   - `apps/web/src/app/navigation/{nav.ts,workspace-badge.tsx}`, `use-login-form.ts`, `router.tsx`.
@@ -108,7 +108,7 @@ Vì vậy phải chọn cách tách quyền theo bàn. Người dùng chốt ph�
   - `admin-vendor-applications.controller.ts`, `admin-certification-expiries.controller.ts`, `admin-vendor-certifications.controller.ts`: sang `ComplianceDesk`.
   - Các handler `product-certifications` trong `admin-products.controller.ts`: sang `ComplianceDesk` ở mức handler. Phần còn lại của controller này giữ `manage all`.
   - `logistics.controller.ts`: `reconciliations*` và `escrow/run-payout-cycle` sang `FinanceDesk`; `refunds/:id/resolve` sang `DisputeDesk`. Các handler còn lại giữ `manage all`.
-- Có đổi hợp đồng API / schema không: **có**. Thêm một cột `users`, thêm trường trong access token và `UserContext`, thêm ba subject CASL. Quyết định này do người dùng chốt ngày 2026-11-06 trong phiên làm việc (phương án C, "theo đề xuất"), theo rule 12 §D2.
+- Có đổi hợp đồng API / schema không: **có**. Thêm một cột `users`, thêm trường `platformDesk` trong `UserContext` và `SessionContext` (response `/auth/*`), thêm ba subject CASL. Quyết định này do người dùng chốt ngày 2026-11-06 trong phiên làm việc (phương án C, "theo đề xuất"), theo rule 12 §D2.
 
 ## Lệch Figma (nếu có)
 
