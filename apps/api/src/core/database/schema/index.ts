@@ -305,3 +305,15 @@ export type {
   UserNotificationActionType,
   UserNotificationCategory,
 } from './user-notifications.js';
+
+export { payoutBatches, payoutItemSubOrders, payoutItems } from './payout-batches.js';
+export type {
+  NewPayoutBatch,
+  NewPayoutItem,
+  NewPayoutItemSubOrder,
+  PayoutBatch,
+  PayoutBatchStatus,
+  PayoutItem,
+  PayoutItemStatus,
+  PayoutItemSubOrder,
+} from './payout-batches.js';

@@ -312,3 +312,184 @@ describe('0039 product_certifications renewal', () => {
     });
   });
 });
+
+/** Switches the access mode inside the current transaction, as a nested request would. */
+async function setMode(client: PoolClient, context: AccessContext): Promise<void> {
+  await client.query(
+    'SELECT set_config($1, $2, true), set_config($3, $4, true), set_config($5, $6, true)',
+    [
+      ACCESS_MODE_SETTING,
+      context.accessMode,
+      VENDOR_SETTING,
+      context.accessMode === 'vendor' ? context.vendorId : '',
+      USER_SETTING,
+      context.accessMode === 'customer' ? context.userId : '',
+    ],
+  );
+}
+
+async function countRows(
+  client: PoolClient,
+  statement: string,
+  params: unknown[],
+): Promise<number> {
+  const result = await client.query<{ n: string }>(statement, params);
+  return Number(result.rows[0]?.n ?? '0');
+}
+
+/** An order with one delivered sub-order of `vendorId`, bought by `applicant`. Admin mode. */
+async function seedSubOrder(
+  client: PoolClient,
+  vendorId: string,
+): Promise<{ orderId: string; subOrderId: string }> {
+  const orderId = randomUUID();
+  const subOrderId = randomUUID();
+  const code = randomUUID().slice(0, 8);
+  await client.query(
+    `INSERT INTO orders (id, order_code, numeric_order_code, buyer_id, idempotency_key, status,
+                         selected_payment_method, grand_total_minor, delivery_address_snapshot, expires_at)
+     VALUES ($1, $2, $3, $4, $5, 'CANCELLED', 'COD', 100000, '{}'::jsonb, now())`,
+    [orderId, `PS-${code}`, Math.floor(Math.random() * 1_000_000_000), applicant.id, `ps-${code}`],
+  );
+  await client.query(
+    `INSERT INTO sub_orders (id, sub_order_code, order_id, vendor_id, buyer_id, status,
+                             raw_subtotal_minor, sub_order_value_minor, payable_minor)
+     VALUES ($1, $2, $3, $4, $5, 'DELIVERED', 100000, 100000, 100000)`,
+    [subOrderId, `PS-${code}-S1`, orderId, vendorId, applicant.id],
+  );
+  return { orderId, subOrderId };
+}
+
+describe('0040 payout_batches, payout_items, payout_item_sub_orders', () => {
+  async function seedBatch(
+    client: PoolClient,
+  ): Promise<{ batchId: string; itemId: string; subOrderId: string }> {
+    const batchId = randomUUID();
+    const itemId = randomUUID();
+    const { subOrderId } = await seedSubOrder(client, vendorA.id);
+    await client.query(
+      `INSERT INTO payout_batches (id, batch_code, period_start, period_end, created_by_user_id)
+       VALUES ($1, $1::uuid::text, '2026-10-01', '2026-10-15', $2)`,
+      [batchId, admin.id],
+    );
+    await client.query(
+      `INSERT INTO payout_items (id, batch_id, vendor_id, order_count, gross_amount_minor,
+                                 commission_amount_minor, net_amount_minor)
+       VALUES ($1, $2, $3, 1, 100000, 8000, 92000)`,
+      [itemId, batchId, vendorA.id],
+    );
+    await client.query(
+      `INSERT INTO payout_item_sub_orders (payout_item_id, sub_order_id, vendor_id, net_amount_minor)
+       VALUES ($1, $2, $3, 92000)`,
+      [itemId, subOrderId, vendorA.id],
+    );
+    return { batchId, itemId, subOrderId };
+  }
+
+  it('shows a vendor its own lines read-only, and nothing of the batch or another vendor', async () => {
+    await withContext(ADMIN, async (client) => {
+      const { itemId } = await seedBatch(client);
+
+      await setMode(client, { accessMode: 'vendor', vendorId: vendorA.id });
+      expect(
+        await countRows(client, 'SELECT count(*) AS n FROM payout_items WHERE id = $1', [itemId]),
+      ).toBe(1);
+      expect(
+        await countRows(
+          client,
+          'SELECT count(*) AS n FROM payout_item_sub_orders WHERE payout_item_id = $1',
+          [itemId],
+        ),
+      ).toBe(1);
+      expect(await countRows(client, 'SELECT count(*) AS n FROM payout_batches', [])).toBe(0);
+      expect(
+        await failureCode(client, `UPDATE payout_items SET note = 'x' WHERE id = $1`, [itemId]),
+      ).toBe(RLS_VIOLATION);
+      expect(
+        await failureCode(client, 'DELETE FROM payout_item_sub_orders WHERE payout_item_id = $1', [
+          itemId,
+        ]),
+      ).toBe(RLS_VIOLATION);
+      expect(await failureCode(client, 'DELETE FROM payout_items WHERE id = $1', [itemId])).toBe(
+        RLS_VIOLATION,
+      );
+
+      await setMode(client, { accessMode: 'vendor', vendorId: vendorB.id });
+      expect(
+        await countRows(client, 'SELECT count(*) AS n FROM payout_items WHERE id = $1', [itemId]),
+      ).toBe(0);
+
+      await setMode(client, { accessMode: 'customer', userId: applicant.id });
+      expect(
+        await countRows(client, 'SELECT count(*) AS n FROM payout_items WHERE id = $1', [itemId]),
+      ).toBe(0);
+    });
+  });
+
+  it('refuses a wrong net, an approval without a beneficiary, a foreign sub-order and a second payout', async () => {
+    await withContext(ADMIN, async (client) => {
+      const { batchId, itemId, subOrderId } = await seedBatch(client);
+      expect(
+        await failureCode(
+          client,
+          `UPDATE payout_items SET net_amount_minor = 99999 WHERE id = $1`,
+          [itemId],
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(
+          client,
+          `UPDATE payout_items SET status = 'APPROVED', approved_at = now(), approved_by_user_id = $2 WHERE id = $1`,
+          [itemId, admin.id],
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(
+          client,
+          `UPDATE payout_items SET status = 'APPROVED', approved_at = now(), approved_by_user_id = $2,
+                  beneficiary_bank_code = 'VCB', beneficiary_account_number = '0011', beneficiary_account_holder = 'HTX'
+            WHERE id = $1`,
+          [itemId, admin.id],
+        ),
+      ).toBe('NO_ERROR');
+      expect(
+        await failureCode(
+          client,
+          `UPDATE payout_batches SET status = 'APPROVED', approved_at = now(), approved_by_user_id = $2 WHERE id = $1`,
+          [batchId, admin.id],
+        ),
+      ).toBe(CHECK_VIOLATION);
+
+      const foreign = await seedSubOrder(client, vendorB.id);
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO payout_item_sub_orders (payout_item_id, sub_order_id, vendor_id, net_amount_minor)
+           VALUES ($1, $2, $3, 1)`,
+          [itemId, foreign.subOrderId, vendorA.id],
+        ),
+      ).toBe('23503');
+
+      const otherBatch = randomUUID();
+      const otherItem = randomUUID();
+      await client.query(
+        `INSERT INTO payout_batches (id, batch_code, period_start, period_end, created_by_user_id)
+         VALUES ($1, $1::uuid::text, '2026-10-16', '2026-10-31', $2)`,
+        [otherBatch, admin.id],
+      );
+      await client.query(
+        `INSERT INTO payout_items (id, batch_id, vendor_id, gross_amount_minor, net_amount_minor)
+         VALUES ($1, $2, $3, 0, 0)`,
+        [otherItem, otherBatch, vendorA.id],
+      );
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO payout_item_sub_orders (payout_item_id, sub_order_id, vendor_id, net_amount_minor)
+           VALUES ($1, $2, $3, 1)`,
+          [otherItem, subOrderId, vendorA.id],
+        ),
+      ).toBe('23505');
+    });
+  });
+});
