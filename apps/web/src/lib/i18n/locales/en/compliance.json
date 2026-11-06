@@ -135,7 +135,9 @@
     "APPLICATION_RESUBMITTED": "Application resubmitted",
     "APPLICATION_ACCEPTED": "Application approved",
     "APPLICATION_REJECTED": "Application rejected",
-    "APPLICATION_WITHDRAWN": "Application withdrawn"
+    "APPLICATION_WITHDRAWN": "Application withdrawn",
+    "APPLICATION_ESCALATED": "Escalated to the head",
+    "APPLICATION_TRIAGED": "Triage updated"
   },
   "documentTypes": {
     "BUSINESS_LICENSE": "Business licence",
@@ -230,5 +232,184 @@
   },
   "detailMeta": "Entity: {{type}} • Submitted: {{at}}",
   "issuedOn": "Issued: {{date}}",
-  "expiresOn": "Expires: {{date}}"
+  "expiresOn": "Expires: {{date}}",
+  "slaBacklog": {
+    "title": "Applications past the 24-hour SLA",
+    "subtitle": "Track the review backlog past its commitment, assign reviewers and escalate to the Head of Compliance in time.",
+    "openLink": "SLA backlog",
+    "back": "Application queue",
+    "rulesButton": "SLA rules",
+    "rulesTitle": "SLA rules",
+    "rules": {
+      "deadline": "Each application is reviewed within 24 hours of submission; past that it joins the backlog.",
+      "escalation": "Every day at 17:00, applications more than 48 hours late and not yet escalated go to a full platform admin (the head).",
+      "manual": "Reviewers can escalate several applications early with \"Escalate selected\".",
+      "triage": "Assigning a reviewer, a severity or a hold does not stop the SLA clock."
+    },
+    "kpi": {
+      "backlog": "Total backlog",
+      "backlogHint": "Applications past their deadline",
+      "awaitingEscalation": "More than 48 hours late",
+      "awaitingEscalationHint": "Escalate now",
+      "escalated": "Escalated",
+      "escalatedHint": "Received by the head",
+      "dueSoon": "Due soon",
+      "dueSoonHint": "Within the next 6 hours"
+    },
+    "alertTitle": "{{count}} applications more than 48 hours late are not escalated",
+    "alertToday": "Applications more than 48 hours late go to the head automatically at 17:00 today.",
+    "alertTomorrow": "Applications more than 48 hours late go to the head automatically at 17:00 tomorrow.",
+    "filters": {
+      "severity": "Severity",
+      "allSeverities": "All severities",
+      "overdue": "Time overdue",
+      "allOverdue": "Any time overdue",
+      "reviewer": "Reviewer",
+      "allReviewers": "All reviewers",
+      "unassigned": "Unassigned",
+      "escalation": "Escalation",
+      "allEscalation": "Escalation status"
+    },
+    "overdueBands": {
+      "UNDER_24H": "Overdue: under 24 hours",
+      "FROM_24H_TO_72H": "Overdue: 24–72 hours",
+      "OVER_72H": "Overdue: over 72 hours"
+    },
+    "tableTitle": "Overdue backlog",
+    "tableSummary": "{{count}} applications · longest overdue first",
+    "columns": {
+      "select": "Select",
+      "application": "Application",
+      "submittedAt": "Submitted",
+      "overdue": "Overdue",
+      "severity": "Severity",
+      "state": "State",
+      "reviewer": "Reviewer",
+      "escalation": "Escalation",
+      "action": "Action"
+    },
+    "overdueDuration": "{{hours}} h {{minutes}} min",
+    "severities": {
+      "NORMAL": "Normal",
+      "HIGH": "High",
+      "CRITICAL": "Critical"
+    },
+    "states": {
+      "NEW": "New",
+      "IN_REVIEW": "In review",
+      "AWAITING_CROSSCHECK": "Awaiting cross-check",
+      "ON_HOLD": "On hold"
+    },
+    "escalationStates": {
+      "ESCALATED": "Sent to head",
+      "NOT_ESCALATED": "Not sent"
+    },
+    "escalatedTo": "Sent to {{name}}",
+    "selectRow": "Select application {{name}}",
+    "selectPage": "Select the whole page",
+    "escalateSelected": "Escalate selected",
+    "escalateSelectedCount": "Escalate selected ({{count}})",
+    "detail": "Details",
+    "triage": "Triage",
+    "noReviewer": "Unassigned",
+    "empty": "No application is past its SLA",
+    "loadFailed": "Could not load the overdue backlog",
+    "triageDialog": {
+      "title": "Triage {{name}}",
+      "reviewer": "Assigned reviewer",
+      "head": "{{name}} (full admin)",
+      "severity": "Severity",
+      "hold": "Hold",
+      "holdNone": "Not on hold",
+      "save": "Save triage"
+    },
+    "toasts": {
+      "escalated": "Escalated {{count}} applications to the head",
+      "skipped": "{{count}} applications were already escalated or no longer await review",
+      "triaged": "Triage updated"
+    }
+  },
+  "renewals": {
+    "title": "OCOP certificate renewal review",
+    "subtitle": "Pending renewals, the soonest-lapsing certificate first.",
+    "openLink": "Renewal review",
+    "back": "Renewal list",
+    "allStatuses": "All statuses",
+    "empty": "No renewal is waiting",
+    "loadFailed": "Could not load renewals",
+    "notFound": "This renewal could not be found",
+    "columns": {
+      "product": "Product",
+      "vendor": "Shop",
+      "certificateNumber": "New certificate number",
+      "stars": "Stars",
+      "previousExpiresAt": "Current certificate expires",
+      "status": "Status",
+      "action": "Action"
+    },
+    "statuses": {
+      "PENDING": "Renewal requested",
+      "NEED_INFO": "Awaiting documents"
+    },
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "expiresToday": "Expires today",
+    "expiredDays_one": "Expired {{count}} day ago",
+    "expiredDays_other": "Expired {{count}} days ago",
+    "review": "Review",
+    "detailSubtitle": "{{vendor}} · {{product}} · Submitted {{date}}",
+    "alertTitle": "The current certificate expires on {{date}}",
+    "alertBody_one": "{{count}} product will be hidden automatically if the renewal is not approved before the certificate expires.",
+    "alertBody_other": "{{count}} products will be hidden automatically if the renewal is not approved before the certificate expires.",
+    "alertLapsedTitle": "The current certificate expired on {{date}}",
+    "alertLapsedBody": "Products on sale under this certificate were hidden automatically; approve the renewal so the shop can list them again.",
+    "compareTitle": "Certificate comparison",
+    "compareHint": "Changed fields are highlighted in green",
+    "current": "Current certificate",
+    "proposed": "Proposed renewal",
+    "currentBadge": "In force",
+    "lapsedBadge": "Expired",
+    "changed": "Changed",
+    "fields": {
+      "certificateNumber": "Certificate number",
+      "stars": "Stars",
+      "issuedAt": "Issued",
+      "expiresAt": "Expires",
+      "authority": "Issued by",
+      "document": "Document"
+    },
+    "view": "View",
+    "viewDocument": "View {{name}}",
+    "noDocument": "No document",
+    "documentUnavailable": "Link not available yet",
+    "timelineTitle": "Validity timeline",
+    "timelineHint": "By certificate dates",
+    "milestones": {
+      "submitted": "Renewal submitted",
+      "previousExpires": "Current certificate expires",
+      "newEffective": "New certificate takes effect"
+    },
+    "affectedTitle": "Affected products",
+    "affectedHint_one": "{{count}} product · same OCOP {{stars}}-star certificate",
+    "affectedHint_other": "{{count}} products · same OCOP {{stars}}-star certificate",
+    "productStatuses": {
+      "PUBLISHED": "On sale",
+      "HIDDEN": "Hidden"
+    },
+    "decisionTitle": "Review decision",
+    "decisionHint": "A reason is required to request documents or reject",
+    "noteLabel": "Reason / review note",
+    "notePlaceholder": "Enter the basis, the documents needed or the reason for rejection...",
+    "noteRequired": "Please enter a reason before continuing.",
+    "previousNote": "Previous note: {{note}}",
+    "approve": "Approve renewal",
+    "requestInfo": "Request documents",
+    "reject": "Reject",
+    "awaitingVendor": "Waiting for the shop to send documents; approval opens once the renewal is pending again.",
+    "toasts": {
+      "approved": "Renewal approved",
+      "needInfo": "Document request sent to the shop",
+      "rejected": "Renewal rejected"
+    }
+  }
 }

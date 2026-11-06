@@ -3,3 +3,4 @@ export { ApplicationDetailPage } from './pages/application-detail-page';
 export { isOverdue, slaState, type SlaState } from './sla';
 export { ComplianceOverviewPage } from './pages/compliance-overview-page';
 export { OcopCertificationsPage } from './pages/ocop-certifications-page';
+export { SlaBacklogPage } from './pages/sla-backlog-page';

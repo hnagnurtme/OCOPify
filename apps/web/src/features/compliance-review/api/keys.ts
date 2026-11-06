@@ -1,5 +1,7 @@
 import type { AdminApplicationQuery } from './use-applications';
 import type { OcopCertificationQuery } from './use-ocop-certifications';
+import type { RenewalQuery } from './use-renewals';
+import type { SlaBacklogQuery } from './use-sla-backlog';
 
 /**
  * Query keys as a factory (rule 04 §D3). The list key carries the filters, so
@@ -17,4 +19,12 @@ export const complianceKeys = {
   summary: () => [...complianceKeys.all, 'summary'] as const,
   certifications: (query: OcopCertificationQuery) =>
     ['compliance-ocop-certifications', query] as const,
+  /* Under `all`: a review decision or an escalation refreshes the backlog. */
+  slaBacklog: (query: SlaBacklogQuery) => [...complianceKeys.all, 'sla-backlog', query] as const,
+  slaStats: () => [...complianceKeys.all, 'sla-stats'] as const,
+  reviewers: () => ['compliance-reviewers'] as const,
+  /* Renewals live apart from the hồ sơ queue: their decisions touch certificates. */
+  renewalsAll: ['compliance-renewals'] as const,
+  renewals: (query: RenewalQuery) => [...complianceKeys.renewalsAll, 'list', query] as const,
+  renewal: (id: string) => [...complianceKeys.renewalsAll, 'detail', id] as const,
 } as const;

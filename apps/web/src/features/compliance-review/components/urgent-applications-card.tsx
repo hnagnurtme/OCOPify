@@ -53,7 +53,7 @@ export function UrgentApplicationsCard({ items, isLoading }: UrgentApplicationsC
             ))}
           </ul>
           <Link
-            to="/compliance/applications?overdue=true"
+            to="/compliance/applications/sla"
             className="text-label text-primary self-start hover:underline"
           >
             {t('overview.urgent.viewAll')}

@@ -213,6 +213,12 @@ const ComplianceOverviewPage = lazy(() =>
   })),
 );
 
+const SlaBacklogPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.SlaBacklogPage,
+  })),
+);
+
 const OcopCertificationsPage = lazy(() =>
   import('@/features/compliance-review').then((module) => ({
     default: module.OcopCertificationsPage,
@@ -438,6 +444,8 @@ export function AppRouter() {
                 stub for its page. */}
             <Route path="/compliance" element={<ComplianceOverviewPage />} />
             <Route path="/compliance/applications" element={<ApplicationsListPage />} />
+            {/* Static segment, ranked above `:id` (plan/10 4a, DR-0044 §6). */}
+            <Route path="/compliance/applications/sla" element={<SlaBacklogPage />} />
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/compliance/certifications" element={<OcopCertificationsPage />} />
             <Route path="/finance" element={<FinanceOverviewPage />} />
