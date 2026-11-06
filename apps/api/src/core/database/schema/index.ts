@@ -8,8 +8,17 @@ export { vendors } from './vendors.js';
 export type { NewVendor, Vendor } from './vendors.js';
 export { vendorMemberships } from './vendor-memberships.js';
 export type { VendorMembership, NewVendorMembership } from './vendor-memberships.js';
-export { vendorApplications } from './vendor-applications.js';
-export type { VendorApplication, NewVendorApplication } from './vendor-applications.js';
+export {
+  VENDOR_APPLICATION_REJECTION_REASON_CODES,
+  vendorApplications,
+} from './vendor-applications.js';
+export type {
+  NewVendorApplication,
+  VendorApplication,
+  VendorApplicationRejectionReasonCode,
+  VendorApplicationReviewHoldStatus,
+  VendorApplicationSeverity,
+} from './vendor-applications.js';
 export { vendorApplicationDocuments } from './vendor-application-documents.js';
 export type {
   VendorApplicationDocument,

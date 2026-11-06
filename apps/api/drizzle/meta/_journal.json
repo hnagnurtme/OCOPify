@@ -260,6 +260,13 @@
       "when": 1793540000000,
       "tag": "0037_users_platform_desk",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793550000000,
+      "tag": "0038_vendor_applications_review_queue",
+      "breakpoints": true
     }
   ]
 }
