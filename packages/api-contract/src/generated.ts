@@ -78,6 +78,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kế toán sàn xem tổng quan dòng tiền của một kỳ và kỳ liền trước
+         * @description Tổng giá trị giao dịch là tổng bút toán CREDIT vào `PLATFORM_ESCROW` trong kỳ; doanh thu dịch vụ là CREDIT trừ DEBIT của `PLATFORM_REVENUE` trong kỳ. Số dư ký quỹ, dự chi giải ngân, hàng việc và hoạt động gần nhất là số "hiện tại", không theo kỳ. Số dư ký quỹ cộng `payable_minor` của đơn con `HOLDING`/`FROZEN` đã có tiền về sàn (trả trước có `paid_at`, COD đã giao). Dự chi cộng `vendor_net_earning_minor` của đơn con `ELIGIBLE`. Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu (DR-0045).
+         */
+        get: operations["FinanceDeskController_getSummary_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/escrow-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tiền vào ký quỹ và tiền giải ngân theo ngày
+         * @description Mỗi ngày `Asia/Ho_Chi_Minh` một điểm, đủ `days` ngày tính cả hôm nay, ngày không có bút toán là 0. `inflowMinor` là CREDIT vào `PLATFORM_ESCROW`; `releasedMinor` là DEBIT `ESCROW_RELEASE_TO_VENDOR` khỏi `PLATFORM_ESCROW`. Hoàn tiền không tính là giải ngân.
+         */
+        get: operations["FinanceDeskController_getEscrowFlow_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/escrow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách đơn con theo trạng thái ký quỹ và chi trả
+         * @description Mọi đơn con đã qua `PENDING_PAYMENT`, trừ đơn huỷ mà ký quỹ vẫn `HOLDING` (huỷ trước khi có tiền). Tìm theo mã đơn con, mã đơn hoặc tên gian hàng; lọc `escrowStatus`, `payoutStatus`. Sắp mới nhất trước. Chỉ đọc: phong tỏa ký quỹ cần migration (Q50).
+         */
+        get: operations["FinanceDeskController_listEscrow_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/finance/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách hồ sơ hoàn tiền của toàn sàn
+         * @description Tìm theo mã hoàn tiền, mã đơn, mã đơn con hoặc tên gian hàng; lọc `reason`, `status`. Sắp mới nhất trước. Chỉ đọc: quyết định hoàn tiền là `logistics/refunds/:id/resolve` của bàn phân xử.
+         */
+        get: operations["FinanceDeskController_listRefunds_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/dashboard/summary": {
         parameters: {
             query?: never;
@@ -3692,6 +3772,123 @@ export interface components {
                  * @description Thời điểm hết hạn của phiên (ISO 8601 UTC)
                  */
                 expiresAt: string;
+            };
+        };
+        FinanceSummaryResponseDto: {
+            data: {
+                currencyCode: string;
+                period: {
+                    from: string;
+                    to: string;
+                };
+                previousPeriod: {
+                    from: string;
+                    to: string;
+                };
+                current: {
+                    transactionVolumeMinor: number;
+                    serviceRevenueMinor: number;
+                };
+                previous: {
+                    transactionVolumeMinor: number;
+                    serviceRevenueMinor: number;
+                };
+                escrow: {
+                    heldMinor: number;
+                    heldCount: number;
+                    frozenMinor: number;
+                    frozenCount: number;
+                };
+                payoutForecast: {
+                    amountMinor: number;
+                    subOrderCount: number;
+                    vendorCount: number;
+                };
+                queue: {
+                    openRefundCount: number;
+                    vendorsMissingTaxIdCount: number;
+                };
+                recentActivity: {
+                    id: string;
+                    /** @enum {string} */
+                    entryType: "PAYMENT_IN_ESCROW" | "ESCROW_RELEASE_TO_VENDOR" | "REFUND_OUT" | "COD_ESCROW_ALLOCATED";
+                    /** @enum {string} */
+                    direction: "CREDIT" | "DEBIT";
+                    amountMinor: number;
+                    occurredAt: string;
+                    subOrderCode: string | unknown;
+                    vendor: {
+                        id: string;
+                        name: string;
+                    } | unknown;
+                }[];
+            };
+        };
+        EscrowFlowResponseDto: {
+            data: {
+                currencyCode: string;
+                timeZone: string;
+                days: number;
+                points: {
+                    day: string;
+                    inflowMinor: number;
+                    releasedMinor: number;
+                }[];
+            };
+        };
+        EscrowPageResponseDto: {
+            data: {
+                subOrderId: string;
+                subOrderCode: string;
+                orderCode: string;
+                vendor: {
+                    id: string;
+                    name: string;
+                };
+                payableMinor: number;
+                /** @enum {string} */
+                status: "PENDING_PAYMENT" | "AWAITING_CONFIRMATION" | "CONFIRMED" | "PACKING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "DISPUTED" | "RETURNED";
+                /** @enum {string} */
+                escrowStatus: "HOLDING" | "FROZEN" | "RELEASED" | "REFUNDED";
+                /** @enum {string} */
+                payoutStatus: "HOLDING" | "ELIGIBLE" | "PROCESSING" | "PAID" | "ON_HOLD";
+                deliveredAt: string | unknown;
+                escrowReleaseAt: string | unknown;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
+            };
+        };
+        FinanceRefundPageResponseDto: {
+            data: {
+                id: string;
+                refundCode: string;
+                orderCode: string;
+                subOrderCode: string | unknown;
+                vendor: {
+                    id: string;
+                    name: string;
+                } | unknown;
+                amountMinor: number;
+                /** @enum {string} */
+                reason: "USER_CANCEL" | "VENDOR_REJECT" | "SLA_TIMEOUT" | "LATE_IPN_NO_STOCK" | "DISPUTE_WON" | "PERISHABLE_DAMAGED" | "GOODS_RETURNED" | "QUALITY_DISPUTE";
+                /** @enum {string} */
+                status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
+                isReturnRequired: boolean;
+                /** @enum {string} */
+                destinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
+                notes: string | unknown;
+                createdAt: string;
+                processedAt: string | unknown;
+            }[];
+            meta: {
+                page: number;
+                limit: number;
+                total: number;
+                totalPages: number;
             };
         };
         DashboardSummaryResponseDto: {
@@ -7429,6 +7626,523 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    FinanceDeskController_getSummary_v1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tổng quan kế toán */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceSummaryResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    FinanceDeskController_getEscrowFlow_v1: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chuỗi dòng tiền ký quỹ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscrowFlowResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    FinanceDeskController_listEscrow_v1: {
+        parameters: {
+            query?: {
+                q?: string;
+                escrowStatus?: string;
+                payoutStatus?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách ký quỹ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscrowPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    FinanceDeskController_listRefunds_v1: {
+        parameters: {
+            query?: {
+                q?: string;
+                reason?: string;
+                status?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách hoàn tiền */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceRefundPageResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
             };
         };
     };
