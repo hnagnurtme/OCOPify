@@ -1,15 +1,31 @@
-import { Building2, CreditCard, ShieldAlert, X } from 'lucide-react';
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
+import { Building2, CreditCard, ImagePlus, X } from 'lucide-react';
+import React, { useRef, useState, type ReactNode } from 'react';
 
 import {
   useRequestRefund,
   type RefundDestinationType,
   type RefundReason,
 } from '@/features/checkout/api/use-request-refund';
+import { useSavedBankAccounts } from '@/features/checkout/api/use-saved-bank-accounts';
+import {
+  EVIDENCE_MAX_BYTES,
+  EVIDENCE_MIME_TYPES,
+  useUploadRefundEvidence,
+} from '@/features/checkout/api/use-upload-refund-evidence';
 import { formatVnd } from '@/features/home';
 import { cn } from '@/lib/utils';
-import { Button, useToast } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  CheckboxField,
+  Dialog,
+  FileInput,
+  IconButton,
+  Input,
+  Select,
+  Textarea,
+  useToast,
+} from '@/shared/ui';
 
 export interface RefundRequestModalProps {
   isOpen: boolean;
@@ -32,6 +48,57 @@ const COMMON_BANKS = [
   { code: 'TPB', name: 'TPBank' },
 ];
 
+const REASON_OPTIONS = [
+  { value: 'PERISHABLE_DAMAGED', label: 'Hàng tươi sống bị dập nát / hư hỏng do vận chuyển' },
+  { value: 'QUALITY_DISPUTE', label: 'Hàng kém chất lượng / ôi thiu / sai mô tả OCOP' },
+  { value: 'GOODS_RETURNED', label: 'Giao sai hoặc thiếu sản phẩm, muốn trả hàng về kho' },
+];
+
+const MAX_EVIDENCE = 5;
+const NEW_ACCOUNT = 'NEW';
+
+interface Evidence {
+  url: string;
+  name: string;
+}
+
+/** One selectable card: a radio with its label, the whole card being the target. */
+function ChoiceCard({
+  name,
+  checked,
+  onSelect,
+  children,
+}: {
+  name: string;
+  checked: boolean;
+  onSelect: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      className={cn(
+        'rounded-surface flex cursor-pointer items-start gap-3 border p-3 transition-colors',
+        checked
+          ? 'border-primary bg-selected text-foreground'
+          : 'border-border bg-card text-foreground-secondary hover:border-border-strong hover:bg-muted',
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onSelect}
+        className="accent-primary mt-0.5 size-4 shrink-0"
+      />
+      <span className="min-w-0 flex-1">{children}</span>
+    </label>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <p className="text-label text-foreground mb-2 font-bold">{children}</p>;
+}
+
 export const RefundRequestModal: React.FC<RefundRequestModalProps> = ({
   isOpen,
   onClose,
@@ -43,40 +110,114 @@ export const RefundRequestModal: React.FC<RefundRequestModalProps> = ({
 }) => {
   const { showToast } = useToast();
   const requestRefundMutation = useRequestRefund();
+  const uploadEvidence = useUploadRefundEvidence();
+  const banks = useSavedBankAccounts();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [reason, setReason] = useState<RefundReason>('PERISHABLE_DAMAGED');
   const [isReturnRequired, setIsReturnRequired] = useState<boolean>(false);
   const [destinationType, setDestinationType] = useState<RefundDestinationType>('BANK_ACCOUNT');
 
-  // Bank fields
+  // The account the buyer already saved: the default one is picked until they choose otherwise.
+  const savedAccounts = banks.data?.bankAccounts ?? [];
+  const defaultAccount = savedAccounts.find((account) => account.isDefault) ?? savedAccounts[0];
+  const [accountChoice, setAccountChoice] = useState<string | null>(null);
+  const choice = accountChoice ?? defaultAccount?.id ?? NEW_ACCOUNT;
+  const savedAccount = savedAccounts.find((account) => account.id === choice);
+
   const [bankCode, setBankCode] = useState<string>('VCB');
-  const [bankName, setBankName] = useState<string>('Vietcombank');
   const [accountNumber, setAccountNumber] = useState<string>('');
   const [accountHolderName, setAccountHolderName] = useState<string>('');
+  const [saveForFuture, setSaveForFuture] = useState<boolean>(true);
   const [description, setDescription] = useState<string>('');
+  const [evidence, setEvidence] = useState<Evidence[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.SyntheticEvent) => {
-    e.preventDefault();
+  const isBusy = requestRefundMutation.isPending || isUploading;
 
-    if (description.trim().length < 5) {
-      showToast({
-        type: 'error',
-        message: 'Vui lòng nhập mô tả chi tiết lý do khiếu nại (ít nhất 5 ký tự).',
-      });
+  const handleFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+    if (files.length === 0) return;
+
+    if (evidence.length + files.length > MAX_EVIDENCE) {
+      showToast({ type: 'error', message: `Chỉ đính kèm tối đa ${String(MAX_EVIDENCE)} ảnh.` });
       return;
     }
-
-    if (destinationType === 'BANK_ACCOUNT') {
-      if (!accountNumber.trim() || !accountHolderName.trim()) {
-        showToast({
-          type: 'error',
-          message: 'Vui lòng điền đầy đủ số tài khoản và tên chủ tài khoản ngân hàng.',
-        });
+    for (const file of files) {
+      if (!(EVIDENCE_MIME_TYPES as readonly string[]).includes(file.type)) {
+        showToast({ type: 'error', message: 'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.' });
+        return;
+      }
+      if (file.size > EVIDENCE_MAX_BYTES) {
+        showToast({ type: 'error', message: `Ảnh "${file.name}" vượt quá 5MB.` });
         return;
       }
     }
+
+    setIsUploading(true);
+    try {
+      const uploaded: Evidence[] = [];
+      for (const file of files) {
+        uploaded.push({ url: await uploadEvidence.mutateAsync(file), name: file.name });
+      }
+      setEvidence((previous) => [...previous, ...uploaded]);
+    } catch {
+      showToast({ type: 'error', message: 'Không tải được ảnh minh chứng, vui lòng thử lại.' });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (isBusy) return;
+    const next: Record<string, string> = {};
+
+    if (description.trim().length < 5) {
+      next['description'] = 'Vui lòng mô tả chi tiết tình trạng sản phẩm (ít nhất 5 ký tự).';
+    }
+
+    const digits = accountNumber.replace(/\s+/g, '');
+    if (destinationType === 'BANK_ACCOUNT') {
+      if (!/^\d{6,30}$/.test(digits)) {
+        next['accountNumber'] = 'Số tài khoản gồm 6–30 chữ số.';
+      } else if (savedAccount !== undefined && !digits.endsWith(savedAccount.last4)) {
+        next['accountNumber'] = `Số tài khoản phải kết thúc bằng ${savedAccount.last4}.`;
+      }
+      if (savedAccount === undefined && accountHolderName.trim().length < 2) {
+        next['accountHolder'] = 'Vui lòng nhập tên chủ tài khoản.';
+      }
+    }
+
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    const bank = COMMON_BANKS.find((item) => item.code === bankCode);
+    const bankAccount =
+      savedAccount === undefined
+        ? {
+            bankCode,
+            bankName: bank?.name ?? bankCode,
+            accountNumber: digits,
+            accountHolderName: accountHolderName.trim().toUpperCase(),
+            // A number the buyer already saved is not saved twice.
+            saveForFuture:
+              saveForFuture &&
+              !savedAccounts.some(
+                (account) => account.bankCode === bankCode && digits.endsWith(account.last4),
+              ),
+          }
+        : {
+            bankCode: savedAccount.bankCode,
+            bankName: savedAccount.bankName,
+            accountNumber: digits,
+            accountHolderName: savedAccount.accountHolderName.toUpperCase(),
+            saveForFuture: false,
+          };
 
     const payload = {
       subOrderId,
@@ -84,17 +225,8 @@ export const RefundRequestModal: React.FC<RefundRequestModalProps> = ({
       isReturnRequired,
       refundDestinationType: destinationType,
       description: description.trim(),
-      ...(destinationType === 'BANK_ACCOUNT'
-        ? {
-            bankAccount: {
-              bankCode,
-              bankName,
-              accountNumber: accountNumber.trim(),
-              accountHolderName: accountHolderName.trim().toUpperCase(),
-              saveForFuture: true,
-            },
-          }
-        : {}),
+      ...(evidence.length > 0 ? { evidenceImages: evidence.map((item) => item.url) } : {}),
+      ...(destinationType === 'BANK_ACCOUNT' ? { bankAccount } : {}),
     };
 
     requestRefundMutation.mutate(payload, {
@@ -116,297 +248,290 @@ export const RefundRequestModal: React.FC<RefundRequestModalProps> = ({
     });
   };
 
-  const modalContent = (
-    <div
-      data-testid="refund-request-modal-overlay"
-      className="bg-overlay backdrop-blur-xs animate-in fade-in fixed inset-0 z-50 flex items-center justify-center p-4 duration-200"
-    >
-      <div className="rounded-overlay border-border bg-card relative z-10 max-h-[92vh] w-full max-w-lg overflow-y-auto border p-6 shadow-2xl">
-        {/* Header */}
-        <div className="border-border flex items-center justify-between border-b pb-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-surface bg-warning-light text-warning flex size-9 items-center justify-center">
-              <ShieldAlert className="size-5" />
-            </div>
-            <div>
-              <h3 className="text-body text-foreground font-bold">Yêu cầu Trả hàng / Hoàn tiền</h3>
-              <p className="text-caption text-muted-foreground">
-                Kiện hàng #{subOrderCode} • {vendorName} • Hoàn tối đa:{' '}
-                <strong className="text-foreground font-semibold">{formatVnd(payableMinor)}</strong>
-              </p>
-            </div>
-          </div>
-          <button
+  return (
+    <Dialog
+      title="Yêu cầu Trả hàng / Hoàn tiền"
+      closeLabel="Đóng popup hoàn tiền"
+      width="md"
+      closeOnOverlayClick={false}
+      onClose={onClose}
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={onClose} disabled={isBusy}>
+            Hủy bỏ
+          </Button>
+          <Button
             type="button"
-            aria-label="Đóng popup hoàn tiền"
-            onClick={onClose}
-            className="rounded-surface text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer p-1 transition-colors"
+            variant="destructive"
+            data-testid="submit-refund-btn"
+            isLoading={requestRefundMutation.isPending}
+            disabled={isUploading}
+            onClick={handleSubmit}
           >
-            <X className="size-5" />
-          </button>
-        </div>
+            Gửi yêu cầu
+          </Button>
+        </>
+      }
+    >
+      <div data-testid="refund-request-modal-overlay" className="flex flex-col gap-5">
+        <p className="text-caption text-muted-foreground -mt-2">
+          Kiện hàng #{subOrderCode} • {vendorName} • Hoàn tối đa:{' '}
+          <strong className="text-foreground font-semibold">{formatVnd(payableMinor)}</strong>
+        </p>
 
-        {/* Banner bảo đảm an toàn */}
-        <div className="rounded-surface border-primary-light bg-primary-subtle text-primary text-caption mt-3.5 flex items-start gap-2.5 border p-3">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-          <div className="text-caption leading-relaxed">
-            <span className="font-bold">Đảm bảo an toàn thanh toán:</span> Số tiền thanh toán của
-            kiện hàng này sẽ được tạm giữ an toàn trên hệ thống OCOPify cho đến khi khiếu nại được
-            giải quyết.
-          </div>
-        </div>
+        <Alert tone="info">
+          <span className="font-bold">Đảm bảo an toàn thanh toán:</span> Số tiền thanh toán của kiện
+          hàng này sẽ được tạm giữ an toàn trên hệ thống OCOPify cho đến khi khiếu nại được giải
+          quyết.
+        </Alert>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {/* Lý do khiếu nại */}
-          <div>
-            <label htmlFor="refund-reason-select" className="text-label text-foreground font-bold">
-              Lý do khiếu nại *
-            </label>
-            <select
-              id="refund-reason-select"
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value as RefundReason);
-              }}
-              className="rounded-surface border-input bg-card text-label text-foreground focus:border-input-focus focus:ring-ring mt-1.5 w-full border p-2.5 outline-none focus:ring-1"
-            >
-              <option value="PERISHABLE_DAMAGED">
-                Hàng tươi sống bị dập nát / hư hỏng do vận chuyển
-              </option>
-              <option value="QUALITY_DISPUTE">
-                Hàng kém chất lượng / ôi thiu / sai mô tả OCOP
-              </option>
-              <option value="GOODS_RETURNED">
-                Giao sai hoặc thiếu sản phẩm, muốn trả hàng về kho
-              </option>
-            </select>
-          </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+          className="flex flex-col gap-5"
+        >
+          <Select
+            label="Lý do khiếu nại"
+            isRequired
+            value={reason}
+            options={REASON_OPTIONS}
+            onChange={(event) => {
+              setReason(event.target.value as RefundReason);
+            }}
+          />
 
-          {/* Phân nhánh: Chỉ hoàn tiền vs Trả hàng & Hoàn tiền */}
-          <div>
-            <span className="text-label text-foreground font-bold">Hình thức xử lý hàng *</span>
-            <div className="mt-1.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label
-                className={cn(
-                  'rounded-surface flex cursor-pointer items-start gap-2.5 border p-3 transition-colors',
-                  !isReturnRequired
-                    ? 'border-primary bg-selected text-foreground shadow-2xs font-semibold'
-                    : 'border-border bg-card text-foreground-secondary hover:border-border-strong hover:bg-muted/50',
-                )}
+          <fieldset>
+            <legend className="sr-only">Hình thức xử lý hàng</legend>
+            <SectionLabel>Hình thức xử lý hàng *</SectionLabel>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <ChoiceCard
+                name="returnRequired"
+                checked={!isReturnRequired}
+                onSelect={() => {
+                  setIsReturnRequired(false);
+                }}
               >
-                <input
-                  type="radio"
-                  name="returnRequired"
-                  checked={!isReturnRequired}
-                  onChange={() => {
-                    setIsReturnRequired(false);
-                  }}
-                  className="accent-primary mt-0.5 size-4"
-                />
-                <span className="text-label font-bold">
-                  Chỉ Hoàn Tiền (Nông sản tươi sống, không gửi trả)
+                <span className="text-label block font-semibold">Chỉ hoàn tiền</span>
+                <span className="text-caption text-muted-foreground block">
+                  Nông sản tươi sống, không gửi trả
                 </span>
-              </label>
-
-              <label
-                className={cn(
-                  'rounded-surface flex cursor-pointer items-start gap-2.5 border p-3 transition-colors',
-                  isReturnRequired
-                    ? 'border-primary bg-selected text-foreground shadow-2xs font-semibold'
-                    : 'border-border bg-card text-foreground-secondary hover:border-border-strong hover:bg-muted/50',
-                )}
+              </ChoiceCard>
+              <ChoiceCard
+                name="returnRequired"
+                checked={isReturnRequired}
+                onSelect={() => {
+                  setIsReturnRequired(true);
+                }}
               >
-                <input
-                  type="radio"
-                  name="returnRequired"
-                  checked={isReturnRequired}
-                  onChange={() => {
-                    setIsReturnRequired(true);
-                  }}
-                  className="accent-primary mt-0.5 size-4"
-                />
-                <span className="text-label font-bold">
-                  Trả Hàng & Hoàn Tiền (Đồ khô, thủ công... gửi trả lại)
+                <span className="text-label block font-semibold">Trả hàng và hoàn tiền</span>
+                <span className="text-caption text-muted-foreground block">
+                  Đồ khô, thủ công… gửi trả lại
                 </span>
-              </label>
+              </ChoiceCard>
             </div>
-          </div>
+          </fieldset>
 
-          {/* Phương thức nhận tiền hoàn */}
-          <div>
-            <span className="text-label text-foreground font-bold">
-              Phương thức nhận hoàn tiền *
-            </span>
-            <div className="mt-1.5 space-y-2">
-              <label
-                className={cn(
-                  'rounded-surface flex cursor-pointer items-center justify-between border p-3 transition-colors',
-                  destinationType === 'BANK_ACCOUNT'
-                    ? 'border-primary bg-selected text-foreground shadow-2xs font-semibold'
-                    : 'border-border bg-card text-foreground-secondary hover:border-border-strong hover:bg-muted/50',
-                )}
+          <fieldset>
+            <legend className="sr-only">Phương thức nhận hoàn tiền</legend>
+            <SectionLabel>Phương thức nhận hoàn tiền *</SectionLabel>
+            <div className="flex flex-col gap-2.5">
+              <ChoiceCard
+                name="destinationType"
+                checked={destinationType === 'BANK_ACCOUNT'}
+                onSelect={() => {
+                  setDestinationType('BANK_ACCOUNT');
+                }}
               >
-                <span className="flex items-center gap-2.5">
-                  <Building2 className="text-primary size-4" />
-                  <span className="text-label font-semibold">Chuyển khoản qua Ngân hàng</span>
+                <span className="flex items-center gap-2">
+                  <Building2 className="text-primary size-4" aria-hidden="true" />
+                  <span className="text-label font-semibold">Chuyển khoản qua ngân hàng</span>
                 </span>
-                <input
-                  type="radio"
-                  name="destinationType"
-                  checked={destinationType === 'BANK_ACCOUNT'}
-                  onChange={() => {
-                    setDestinationType('BANK_ACCOUNT');
-                  }}
-                  className="accent-primary size-4"
-                />
-              </label>
-
-              <label
-                className={cn(
-                  'rounded-surface flex cursor-pointer items-center justify-between border p-3 transition-colors',
-                  destinationType === 'PLATFORM_VOUCHER'
-                    ? 'border-primary bg-selected text-foreground shadow-2xs font-semibold'
-                    : 'border-border bg-card text-foreground-secondary hover:border-border-strong hover:bg-muted/50',
-                )}
+              </ChoiceCard>
+              <ChoiceCard
+                name="destinationType"
+                checked={destinationType === 'PLATFORM_VOUCHER'}
+                onSelect={() => {
+                  setDestinationType('PLATFORM_VOUCHER');
+                }}
               >
-                <span className="flex items-center gap-2.5">
-                  <CreditCard className="text-warning size-4" />
-                  <span className="text-label">
-                    <span className="block font-semibold">Voucher Sàn OCOPify 100%</span>
-                    <span className="text-caption text-muted-foreground block">
-                      Hoàn ngay tức thì, mua sắm sản phẩm khác không cần chờ ngân hàng
-                    </span>
-                  </span>
+                <span className="flex items-center gap-2">
+                  <CreditCard className="text-warning size-4" aria-hidden="true" />
+                  <span className="text-label font-semibold">Voucher Sàn OCOPify 100%</span>
                 </span>
-                <input
-                  type="radio"
-                  name="destinationType"
-                  checked={destinationType === 'PLATFORM_VOUCHER'}
-                  onChange={() => {
-                    setDestinationType('PLATFORM_VOUCHER');
-                  }}
-                  className="accent-primary size-4"
-                />
-              </label>
+                <span className="text-caption text-muted-foreground block">
+                  Hoàn ngay tức thì, mua sắm sản phẩm khác không cần chờ ngân hàng
+                </span>
+              </ChoiceCard>
             </div>
-          </div>
+          </fieldset>
 
-          {/* Form điền STK ngân hàng nếu chọn BANK_ACCOUNT */}
-          {destinationType === 'BANK_ACCOUNT' && (
-            <div className="rounded-surface border-border bg-muted/40 space-y-2.5 border p-3.5">
-              <span className="text-label text-foreground font-bold">
-                Thông tin tài khoản nhận tiền:
-              </span>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="refund-bank-code" className="text-caption text-muted-foreground">
-                    Ngân hàng
-                  </label>
-                  <select
-                    id="refund-bank-code"
-                    value={bankCode}
-                    onChange={(e) => {
-                      const sel = COMMON_BANKS.find((b) => b.code === e.target.value);
-                      setBankCode(e.target.value);
-                      if (sel) setBankName(sel.name);
+          {destinationType === 'BANK_ACCOUNT' ? (
+            <div className="rounded-surface border-border bg-muted flex flex-col gap-3 border p-4">
+              <SectionLabel>Thông tin tài khoản nhận tiền</SectionLabel>
+
+              {savedAccounts.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  {savedAccounts.map((account) => (
+                    <ChoiceCard
+                      key={account.id}
+                      name="savedAccount"
+                      checked={choice === account.id}
+                      onSelect={() => {
+                        setAccountChoice(account.id);
+                        setAccountNumber('');
+                        setErrors({});
+                      }}
+                    >
+                      <span className="text-label block font-semibold">
+                        {account.bankName} · {account.accountNumberMasked}
+                      </span>
+                      <span className="text-caption text-muted-foreground block">
+                        {account.accountHolderName}
+                        {account.isDefault ? ' · Mặc định' : ''}
+                      </span>
+                    </ChoiceCard>
+                  ))}
+                  <ChoiceCard
+                    name="savedAccount"
+                    checked={choice === NEW_ACCOUNT}
+                    onSelect={() => {
+                      setAccountChoice(NEW_ACCOUNT);
+                      setAccountNumber('');
+                      setErrors({});
                     }}
-                    className="rounded-control border-input bg-card text-label text-foreground mt-1 w-full border p-2"
                   >
-                    {COMMON_BANKS.map((b) => (
-                      <option key={b.code} value={b.code}>
-                        {b.name} ({b.code})
-                      </option>
-                    ))}
-                  </select>
+                    <span className="text-label font-semibold">Dùng tài khoản khác</span>
+                  </ChoiceCard>
                 </div>
+              ) : null}
 
-                <div>
-                  <label
-                    htmlFor="refund-account-number"
-                    className="text-caption text-muted-foreground"
-                  >
-                    Số tài khoản
-                  </label>
-                  <input
-                    id="refund-account-number"
-                    type="text"
-                    required
-                    value={accountNumber}
-                    onChange={(e) => {
-                      setAccountNumber(e.target.value);
+              {savedAccount === undefined ? (
+                <Select
+                  label="Ngân hàng"
+                  value={bankCode}
+                  options={COMMON_BANKS.map((bank) => ({
+                    value: bank.code,
+                    label: `${bank.name} (${bank.code})`,
+                  }))}
+                  onChange={(event) => {
+                    setBankCode(event.target.value);
+                  }}
+                />
+              ) : null}
+
+              <Input
+                label="Số tài khoản"
+                isRequired
+                inputMode="numeric"
+                value={accountNumber}
+                error={errors['accountNumber']}
+                hint={
+                  savedAccount === undefined
+                    ? undefined
+                    : `Nhập lại đầy đủ số tài khoản (kết thúc bằng ${savedAccount.last4}) để xác nhận — hệ thống chỉ lưu dạng che.`
+                }
+                placeholder="VD: 1029384756"
+                onChange={(event) => {
+                  setAccountNumber(event.target.value);
+                }}
+              />
+
+              {savedAccount === undefined ? (
+                <>
+                  <Input
+                    label="Tên chủ tài khoản (in hoa không dấu)"
+                    isRequired
+                    value={accountHolderName}
+                    error={errors['accountHolder']}
+                    placeholder="VD: NGUYEN VAN A"
+                    className="font-semibold uppercase"
+                    onChange={(event) => {
+                      setAccountHolderName(event.target.value.toUpperCase());
                     }}
-                    placeholder="VD: 1029384756"
-                    className="rounded-control border-input bg-card text-label text-foreground placeholder:text-muted-foreground mt-1 w-full border p-2"
+                  />
+                  <CheckboxField
+                    id="refund-save-account"
+                    label="Lưu tài khoản này cho lần sau"
+                    checked={saveForFuture}
+                    onChange={(event) => {
+                      setSaveForFuture(event.target.checked);
+                    }}
+                  />
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
+          <Textarea
+            label="Mô tả chi tiết tình trạng sản phẩm"
+            isRequired
+            rows={3}
+            value={description}
+            error={errors['description']}
+            placeholder="VD: Quả bưởi bị dập nát nửa quả do va chạm khi vận chuyển, bao bì rách..."
+            onChange={(event) => {
+              setDescription(event.target.value);
+            }}
+          />
+
+          <div>
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <p className="text-label text-foreground font-bold">Ảnh minh chứng</p>
+              <span className="text-caption text-muted-foreground">
+                {evidence.length}/{MAX_EVIDENCE} ảnh
+              </span>
+            </div>
+            <p className="text-caption text-muted-foreground mb-2">
+              Chụp rõ sản phẩm, bao bì và tem nhãn để việc xét duyệt nhanh hơn. JPEG, PNG hoặc WebP,
+              tối đa 5MB mỗi ảnh.
+            </p>
+            <div className="flex flex-wrap gap-2.5">
+              {evidence.map((item, index) => (
+                <div
+                  key={item.url}
+                  className="rounded-inner border-border relative size-20 overflow-hidden border"
+                >
+                  <img src={item.url} alt={item.name} className="size-full object-cover" />
+                  <IconButton
+                    size="sm"
+                    label={`Xóa ảnh ${item.name}`}
+                    className="absolute right-0.5 top-0.5"
+                    icon={<X className="size-3.5" aria-hidden="true" />}
+                    onClick={() => {
+                      setEvidence((previous) => previous.filter((_, i) => i !== index));
+                    }}
                   />
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="refund-account-holder"
-                  className="text-caption text-muted-foreground"
+              ))}
+              {evidence.length < MAX_EVIDENCE ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="size-20 flex-col gap-1"
+                  data-testid="upload-refund-evidence-trigger"
+                  isLoading={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  Tên chủ tài khoản (In hoa không dấu)
-                </label>
-                <input
-                  id="refund-account-holder"
-                  type="text"
-                  required
-                  value={accountHolderName}
-                  onChange={(e) => {
-                    setAccountHolderName(e.target.value.toUpperCase());
-                  }}
-                  placeholder="VD: NGUYEN VAN A"
-                  className="rounded-control border-input bg-card text-label text-foreground placeholder:text-muted-foreground mt-1 w-full border p-2 font-semibold uppercase"
-                />
-              </div>
+                  <ImagePlus className="size-5" aria-hidden="true" />
+                  <span className="text-caption">Thêm ảnh</span>
+                </Button>
+              ) : null}
             </div>
-          )}
-
-          {/* Chi tiết phản hồi */}
-          <div>
-            <label htmlFor="refund-description" className="text-label text-foreground font-bold">
-              Mô tả chi tiết tình trạng sản phẩm *
-            </label>
-            <textarea
-              id="refund-description"
-              required
-              rows={3}
-              value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
+            <FileInput
+              ref={fileInputRef}
+              accept={EVIDENCE_MIME_TYPES.join(',')}
+              multiple
+              data-testid="refund-evidence-file-input"
+              aria-label="Chọn ảnh minh chứng"
+              onChange={(event) => {
+                void handleFiles(event);
               }}
-              placeholder="VD: Quả bưởi bị dập nát nửa quả do va chạm khi vận chuyển, bao bì rách..."
-              className="rounded-surface border-input bg-card text-label text-foreground placeholder:text-muted-foreground focus:border-input-focus focus:ring-ring mt-1.5 w-full border p-2.5 outline-none focus:ring-1"
             />
-          </div>
-
-          {/* Action buttons */}
-          <div className="border-border flex items-center justify-end gap-3 border-t pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-              disabled={requestRefundMutation.isPending}
-            >
-              Hủy bỏ
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              size="sm"
-              data-testid="submit-refund-btn"
-              disabled={requestRefundMutation.isPending}
-              isLoading={requestRefundMutation.isPending}
-            >
-              Gửi yêu cầu
-            </Button>
           </div>
         </form>
       </div>
-    </div>
+    </Dialog>
   );
-
-  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null;
 };

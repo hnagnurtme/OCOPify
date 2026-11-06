@@ -133851,6 +133851,10 @@
           "rejectionReason": {
             "type": "string",
             "maxLength": 300
+          },
+          "cancelReason": {
+            "type": "string",
+            "maxLength": 300
           }
         },
         "required": [
@@ -136657,6 +136661,10 @@
             "type": "boolean"
           },
           "rejectionReason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "cancelReason": {
             "type": "string",
             "maxLength": 300
           }

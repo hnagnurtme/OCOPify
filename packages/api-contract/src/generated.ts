@@ -9286,6 +9286,7 @@ export interface components {
         ReviewCancelRequestDto: {
             approved: boolean;
             rejectionReason?: string;
+            cancelReason?: string;
         };
         RequestRefundDto: {
             /** Format: uuid */
@@ -9904,6 +9905,7 @@ export interface components {
         ReviewVendorCancelDto: {
             approved: boolean;
             rejectionReason?: string;
+            cancelReason?: string;
         };
         AdminUserPageResponseDto: {
             data: {

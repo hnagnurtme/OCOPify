@@ -92,6 +92,18 @@ export class UserProfileController {
     return this.profileService.getAvatarPresignedUrl(userId, dto);
   }
 
+  @Post('refund-evidence/presigned-url')
+  @ApiOperation({ summary: 'Lấy Presigned URL để upload ảnh minh chứng cho yêu cầu hoàn tiền' })
+  @ApiBody({ type: GetAvatarUploadUrlDto })
+  @ApiResponse({ status: 201, type: AvatarPresignedUploadResponseDto })
+  async getRefundEvidencePresignedUrl(
+    @Body() dto: GetAvatarUploadUrlDto,
+    @CurrentUser() user?: AuthContext,
+  ): Promise<AvatarPresignedUploadResponseDto> {
+    const userId = this.checkAuth(user);
+    return this.profileService.getRefundEvidencePresignedUrl(userId, dto);
+  }
+
   @Get('banks')
   @ApiOperation({ summary: 'Lấy danh sách ngân hàng và thẻ đã liên kết' })
   @ApiResponse({ status: 200, type: UserBanksResponseDto })

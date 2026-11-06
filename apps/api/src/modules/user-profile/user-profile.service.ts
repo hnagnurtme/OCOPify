@@ -138,13 +138,29 @@ export class UserProfileService {
     userId: string,
     dto: GetAvatarUploadUrlDto,
   ): Promise<AvatarPresignedUploadResponseDto> {
+    return this.presignImageUpload('avatars', userId, dto);
+  }
+
+  /** Presigned URL để khách upload ảnh minh chứng cho yêu cầu hoàn tiền / khiếu nại */
+  async getRefundEvidencePresignedUrl(
+    userId: string,
+    dto: GetAvatarUploadUrlDto,
+  ): Promise<AvatarPresignedUploadResponseDto> {
+    return this.presignImageUpload('refund-evidence', userId, dto);
+  }
+
+  private async presignImageUpload(
+    folder: 'avatars' | 'refund-evidence',
+    userId: string,
+    dto: GetAvatarUploadUrlDto,
+  ): Promise<AvatarPresignedUploadResponseDto> {
     const extensionByMimeType: Record<string, string> = {
       'image/jpeg': 'jpg',
       'image/png': 'png',
       'image/webp': 'webp',
     };
     const ext = extensionByMimeType[dto.mimeType] ?? 'jpg';
-    const storageKey = `avatars/${userId}/${randomUUID()}.${ext}`;
+    const storageKey = `${folder}/${userId}/${randomUUID()}.${ext}`;
 
     const presigned = await this.storage.generatePresignedUploadUrl({
       path: storageKey,
