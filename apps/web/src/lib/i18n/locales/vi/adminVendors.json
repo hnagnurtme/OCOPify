@@ -1,0 +1,213 @@
+{
+  "title": "Gian hàng",
+  "description": "Bật hoặc tắt gian hàng, chọn gian hàng tiêu biểu và chỉnh hồ sơ hiển thị. Gian hàng được tạo khi một hồ sơ HTX được phê duyệt.",
+  "actions": {
+    "view": "Chi tiết",
+    "changeOperation": "Đổi trạng thái",
+    "changeFeatured": "Gian hàng tiêu biểu",
+    "close": "Đóng",
+    "cancel": "Hủy",
+    "back": "Quay lại",
+    "retry": "Thử lại",
+    "reload": "Tải lại"
+  },
+  "counts": {
+    "heading": "Số gian hàng theo trạng thái",
+    "ONBOARDING": "Đang hoàn thiện",
+    "READY_FOR_SALE": "Đang bán",
+    "OFFLINE": "Đang tắt",
+    "unknown": "—",
+    "filter": "Lọc danh sách",
+    "filterLabel": "Lọc danh sách theo trạng thái: {{status}}"
+  },
+  "columns": {
+    "vendor": "Gian hàng",
+    "operationalStatus": "Trạng thái",
+    "isActive": "Đang hoạt động",
+    "isFeatured": "Tiêu biểu",
+    "featuredSortOrder": "Thứ tự nổi bật",
+    "location": "Địa phương",
+    "taxId": "Mã số thuế",
+    "hotline": "Hotline",
+    "createdAt": "Ngày tạo",
+    "actions": "Thao tác"
+  },
+  "status": {
+    "READY_FOR_SALE": "Đang bán",
+    "ONBOARDING": "Đang hoàn thiện",
+    "OFFLINE": "Đang tắt"
+  },
+  "entityType": {
+    "COOPERATIVE": "Hợp tác xã",
+    "SME": "Doanh nghiệp vừa và nhỏ",
+    "COOPERATIVE_GROUP": "Tổ hợp tác",
+    "HOUSEHOLD_BUSINESS": "Hộ kinh doanh cá thể"
+  },
+  "filters": {
+    "search": "Tìm gian hàng",
+    "searchPlaceholder": "Tên hoặc tên hiển thị",
+    "clearSearch": "Xoá từ khoá",
+    "status": "Lọc theo trạng thái",
+    "active": "Lọc theo hoạt động",
+    "featured": "Lọc theo tiêu biểu",
+    "allStatuses": "Mọi trạng thái",
+    "allActive": "Hoạt động: tất cả",
+    "allFeatured": "Tiêu biểu: tất cả",
+    "yes": "Có",
+    "no": "Không",
+    "remove": "Bỏ lọc {{filter}}",
+    "clearAll": "Xoá bộ lọc"
+  },
+  "chips": {
+    "q": "Từ khoá: {{value}}",
+    "status": "Trạng thái: {{value}}",
+    "active": "Hoạt động: {{value}}",
+    "featured": "Tiêu biểu: {{value}}"
+  },
+  "table": {
+    "caption": "Danh sách gian hàng, mới tạo xếp trước",
+    "columns": "Cột hiển thị",
+    "columnsReset": "Hiện tất cả cột",
+    "pageSummary": "{{total}} gian hàng",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "empty": {
+    "title": "Chưa có gian hàng nào",
+    "description": "Gian hàng được tạo khi một hồ sơ HTX được phê duyệt.",
+    "link": "Đến hồ sơ chờ thẩm định"
+  },
+  "noResults": {
+    "title": "Không có gian hàng khớp bộ lọc",
+    "description": "Thử bỏ bớt bộ lọc hoặc đổi từ khoá."
+  },
+  "error": {
+    "title": "Không tải được danh sách gian hàng",
+    "description": "Kiểm tra kết nối rồi thử lại."
+  },
+  "panel": {
+    "title": "Chi tiết gian hàng",
+    "loading": "Đang tải chi tiết gian hàng",
+    "notFound": "Không tìm thấy gian hàng",
+    "loadFailed": "Không tải được chi tiết gian hàng",
+    "clearSelection": "Đóng và bỏ chọn",
+    "logo": "Logo",
+    "cover": "Ảnh bìa",
+    "noPublicImage": "Chưa có ảnh hiển thị được",
+    "storefront": "Xem trang gian hàng",
+    "suspensionLink": "Tạm khoá tại Vận hành sàn",
+    "fromApplication": "Các thông tin pháp nhân và địa chỉ dưới đây lấy từ hồ sơ đã được phê duyệt và không sửa được ở màn này. Logo và ảnh bìa do gian hàng tự cập nhật.",
+    "sections": {
+      "identity": "Nhận diện",
+      "legal": "Pháp nhân",
+      "address": "Địa chỉ",
+      "operation": "Vận hành",
+      "time": "Thời gian"
+    },
+    "name": "Tên đăng ký",
+    "displayName": "Tên hiển thị",
+    "slug": "Đường dẫn (slug)",
+    "entityType": "Loại hình",
+    "taxId": "Mã số thuế",
+    "legalRepresentative": "Người đại diện",
+    "hotline": "Hotline",
+    "addressProvince": "Tỉnh/thành (theo hồ sơ)",
+    "addressWard": "Phường/xã",
+    "addressDetail": "Địa chỉ chi tiết",
+    "addressDistrict": "Quận/huyện (dữ liệu cũ)",
+    "location": "Địa phương theo danh mục",
+    "locationUnknown": "Không xác định được địa phương theo danh mục",
+    "locationMismatch": "Tỉnh theo danh mục hành chính khác với tỉnh ghi trong hồ sơ. Kiểm tra lại địa phương đã gán cho gian hàng.",
+    "operationalStatus": "Trạng thái",
+    "isActive": "Đang hoạt động",
+    "isFeatured": "Tiêu biểu",
+    "featuredSortOrder": "Thứ tự nổi bật",
+    "createdAt": "Ngày tạo",
+    "updatedAt": "Cập nhật lần cuối",
+    "yes": "Có",
+    "no": "Không"
+  },
+  "operation": {
+    "title": "Đổi trạng thái gian hàng",
+    "subtitle": "Gian hàng: {{name}}",
+    "status": "Trạng thái vận hành",
+    "isActive": "Gian hàng đang hoạt động",
+    "isActiveHint": "Khác với trạng thái ở trên: bỏ chọn mục này làm cả trang gian hàng không còn truy cập được công khai, còn trạng thái \"Đang tắt\" chỉ ẩn sản phẩm.",
+    "deactivateWarning": "Bỏ chọn \"đang hoạt động\" sẽ làm cả trang gian hàng không còn truy cập được công khai.",
+    "missingTitle": "Gian hàng chưa đủ điều kiện để mở bán",
+    "missing": {
+      "isActive": "Gian hàng chưa được đánh dấu đang hoạt động",
+      "displayName": "Chưa có tên hiển thị",
+      "description": "Chưa có mô tả",
+      "location": "Không xác định được địa phương theo danh mục",
+      "logo": "Chưa có logo hiển thị được",
+      "cover": "Chưa có ảnh bìa hiển thị được"
+    },
+    "serverChecks": "Máy chủ còn kiểm tra hồ sơ đăng ký đã được phê duyệt và địa phương đang hoạt động; hai điều kiện này không xem trước được.",
+    "onboardingWarning": "Chuyển về \"Đang hoàn thiện\" cũng làm toàn bộ sản phẩm của gian hàng biến mất khỏi sàn mua sắm.",
+    "offlineTitle": "Tắt gian hàng này?",
+    "offlineHidden": "Toàn bộ sản phẩm của gian hàng biến mất khỏi sàn mua sắm ngay lập tức.",
+    "offlineKept": "Trạng thái từng sản phẩm không đổi, nên bật lại gian hàng là hàng hiển thị lại, không cần xuất bản lại từng sản phẩm.",
+    "submit": "Lưu thay đổi",
+    "next": "Chuyển sang {{status}}",
+    "confirmOffline": "Xác nhận tắt gian hàng",
+    "suspendedLink": "Gỡ khoá tại Vận hành sàn"
+  },
+  "featured": {
+    "title": "Gian hàng tiêu biểu",
+    "subtitle": "Gian hàng: {{name}}",
+    "isFeatured": "Hiển thị là gian hàng tiêu biểu trên trang chủ",
+    "sortOrder": "Thứ tự nổi bật",
+    "sortOrderHint": "Số nguyên từ 0 trở lên. Giá trị hiện tại được giữ nguyên khi bạn tắt tiêu biểu.",
+    "orderInvalid": "Nhập một số nguyên từ 0 trở lên",
+    "publicProductNote": "Trang chủ chỉ hiện gian hàng tiêu biểu đang có ít nhất một sản phẩm công khai. Gian hàng chưa có hàng sẽ không xuất hiện, và đó không phải lỗi.",
+    "submit": "Lưu"
+  },
+  "profile": {
+    "title": "Hồ sơ hiển thị",
+    "images": "Logo và ảnh bìa chỉ xem được ở đây.",
+    "liveRule": "Gian hàng đang bán không được để trống mô tả hoặc tỉnh/thành. Chuyển sang trạng thái khác trước nếu cần bỏ thông tin này.",
+    "displayName": "Tên hiển thị",
+    "description": "Mô tả",
+    "hotline": "Hotline",
+    "province": "Tỉnh/thành theo danh mục",
+    "provinceNone": "Bỏ trống",
+    "provincesLoading": "Đang tải danh mục tỉnh/thành…",
+    "errors": {
+      "displayName": {
+        "required": "Nhập tên hiển thị",
+        "tooLong": "Tên hiển thị tối đa 255 ký tự"
+      },
+      "description": {
+        "required": "Gian hàng đang bán cần có mô tả",
+        "tooLong": "Mô tả tối đa 2000 ký tự"
+      },
+      "hotline": {
+        "required": "Nhập hotline",
+        "tooLong": "Hotline tối đa 20 ký tự"
+      },
+      "provinceId": {
+        "required": "Gian hàng đang bán cần có tỉnh/thành",
+        "tooLong": "Giá trị không hợp lệ"
+      }
+    },
+    "unsaved": "Có thay đổi chưa lưu",
+    "noChanges": "Chưa có thay đổi",
+    "undo": "Hoàn tác",
+    "save": "Lưu hồ sơ"
+  },
+  "errors": {
+    "generic": "Không thực hiện được. Thử lại sau.",
+    "suspended": "Gian hàng đang bị tạm khoá, chỉ mở bán lại được sau khi gỡ khoá.",
+    "notFound": "Không tìm thấy gian hàng.",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này.",
+    "invalid": "Dữ liệu gửi lên không hợp lệ. Kiểm tra lại rồi thử lại.",
+    "operationConflict": "Gian hàng chưa đủ điều kiện mở bán: cần hồ sơ đăng ký đã được phê duyệt, đang hoạt động, có tên hiển thị, mô tả, logo, ảnh bìa và địa phương đang hoạt động.",
+    "profileConflict": "Không lưu được hồ sơ: gian hàng đang bán không được bỏ thông tin bắt buộc, và địa phương phải đang hoạt động."
+  },
+  "toasts": {
+    "operation": "Đã cập nhật trạng thái gian hàng",
+    "featured": "Đã cập nhật gian hàng tiêu biểu",
+    "profile": "Đã lưu hồ sơ gian hàng"
+  }
+}

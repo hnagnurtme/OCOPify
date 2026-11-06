@@ -4,7 +4,6 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
 import { RouteGuard } from './components/route-guard';
-import { UnderConstruction } from './components/under-construction';
 import { AppLayout } from './layouts/app-layout';
 import { WizardLayout } from './layouts/wizard-layout';
 
@@ -214,6 +213,18 @@ const AdminPromotionsPage = lazy(() =>
 const AdminReviewsPage = lazy(() =>
   import('@/features/admin-reviews').then((module) => ({
     default: module.AdminReviewsPage,
+  })),
+);
+
+const AdminUsersPage = lazy(() =>
+  import('@/features/admin-users').then((module) => ({
+    default: module.AdminUsersPage,
+  })),
+);
+
+const AdminVendorsPage = lazy(() =>
+  import('@/features/admin-vendors').then((module) => ({
+    default: module.AdminVendorsPage,
   })),
 );
 
@@ -487,8 +498,8 @@ export function AppRouter() {
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
             <Route path="/admin/storefront" element={<AdminStorefrontPage />} />
             <Route path="/admin/reviews" element={<AdminReviewsPage />} />
-            <Route path="/admin/vendors" element={<UnderConstruction />} />
-            <Route path="/admin/users" element={<UnderConstruction />} />
+            <Route path="/admin/vendors" element={<AdminVendorsPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
 
             {/* Wave seven: one surface per platform desk (plan/10, DR-0043).
                 Registered with their sidebar rows; each desk lane swaps the

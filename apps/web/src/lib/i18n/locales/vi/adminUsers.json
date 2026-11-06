@@ -1,0 +1,155 @@
+{
+  "subtitle": "Tra cứu tài khoản trên sàn, xem chi tiết và xử lý các việc có thể hoàn tác: vô hiệu hoá, đổi vai trò, gửi mail đặt lại mật khẩu.",
+  "role": {
+    "PLATFORM_ADMIN": "Quản trị sàn",
+    "VENDOR_ADMIN": "Quản trị gian hàng",
+    "VENDOR_STAFF": "Nhân viên gian hàng",
+    "CUSTOMER": "Khách hàng",
+    "action": "Đổi vai trò",
+    "dialogTitle": "Đổi vai trò người dùng",
+    "confirm": "Đổi vai trò",
+    "current": "{{name}} hiện là {{role}}. Màn này chỉ đổi giữa Khách hàng và Quản trị sàn.",
+    "newRole": "Vai trò mới",
+    "promoteEffect": "Người này sẽ trở thành quản trị tổng, có toàn quyền trên sàn. Mọi phiên đăng nhập hiện tại bị thu hồi và họ phải đăng nhập lại.",
+    "demoteEffect": "Người này mất quyền quản trị sàn, kể cả bàn nghiệp vụ nếu đang giữ. Mọi phiên đăng nhập hiện tại bị thu hồi và họ phải đăng nhập lại.",
+    "vendorRoleBlocked": "Vai trò gian hàng không đổi được ở màn này. Thành viên gian hàng được quản lý ở màn thành viên của gian hàng.",
+    "toast": {
+      "changed": "Đã đổi vai trò của {{name}} thành {{role}}."
+    }
+  },
+  "desk": {
+    "FULL": "Quản trị tổng",
+    "COMPLIANCE": "Bàn kiểm duyệt",
+    "FINANCE": "Bàn kế toán",
+    "DISPUTE": "Bàn phân xử"
+  },
+  "status": {
+    "active": "Đang hoạt động",
+    "inactive": "Đã vô hiệu",
+    "deleted": "Đã xoá",
+    "deactivateAction": "Vô hiệu hoá",
+    "activateAction": "Mở lại tài khoản",
+    "deactivateTitle": "Vô hiệu hoá tài khoản",
+    "activateTitle": "Mở lại tài khoản",
+    "deactivateConfirm": "Vô hiệu hoá",
+    "activateConfirm": "Mở lại",
+    "deactivateEffect": "{{name}} sẽ không đăng nhập được nữa và mọi phiên đang mở bị thu hồi ngay. Có thể mở lại bất cứ lúc nào.",
+    "activateEffect": "{{name}} sẽ đăng nhập lại được.",
+    "toast": {
+      "deactivated": "Đã vô hiệu hoá tài khoản của {{name}}.",
+      "activated": "Đã mở lại tài khoản của {{name}}."
+    }
+  },
+  "columns": {
+    "user": "Người dùng",
+    "role": "Vai trò",
+    "vendor": "Gian hàng",
+    "phone": "Số điện thoại",
+    "emailVerified": "Đã xác thực email",
+    "status": "Trạng thái",
+    "createdAt": "Ngày tạo",
+    "actions": "Hành động"
+  },
+  "actions": {
+    "open": "Chi tiết",
+    "openFor": "Mở chi tiết của {{name}}",
+    "close": "Đóng",
+    "cancel": "Huỷ",
+    "retry": "Thử lại",
+    "reload": "Tải lại",
+    "clearSearch": "Xoá nội dung tìm kiếm",
+    "clearFilters": "Xoá bộ lọc",
+    "selfBlocked": "Bạn không thể tự vô hiệu hoá hoặc đổi vai trò của chính mình.",
+    "forbidden": "Bạn không có quyền thực hiện thao tác này."
+  },
+  "filters": {
+    "role": "Vai trò",
+    "allRoles": "Mọi vai trò",
+    "status": "Trạng thái",
+    "allStatuses": "Mọi trạng thái",
+    "verified": "Xác thực email",
+    "allVerified": "Xác thực: tất cả",
+    "verifiedYes": "Đã xác thực",
+    "verifiedNo": "Chưa xác thực"
+  },
+  "chips": {
+    "role": "Vai trò: {{value}}",
+    "status": "Trạng thái: {{value}}",
+    "verified": "Email: {{value}}",
+    "vendor": "Một gian hàng",
+    "remove": "Bỏ bộ lọc {{name}}"
+  },
+  "search": {
+    "label": "Tìm người dùng",
+    "placeholder": "Tên hoặc email"
+  },
+  "table": {
+    "caption": "Danh sách người dùng, mới tạo nhất trước",
+    "pageSummary": "{{total}} người dùng",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "empty": {
+    "title": "Chưa có người dùng nào",
+    "description": "Tài khoản xuất hiện ở đây sau khi người dùng đăng ký."
+  },
+  "noResults": {
+    "title": "Không có người dùng khớp",
+    "description": "Thử đổi từ khoá hoặc bỏ bớt bộ lọc."
+  },
+  "error": {
+    "title": "Không tải được danh sách người dùng",
+    "description": "Kiểm tra kết nối rồi thử lại."
+  },
+  "detail": {
+    "email": "Email",
+    "phone": "Số điện thoại",
+    "role": "Vai trò",
+    "desk": "Bàn nghiệp vụ",
+    "vendor": "Gian hàng",
+    "emailVerified": "Đã xác thực email",
+    "yes": "Rồi",
+    "no": "Chưa",
+    "status": "Trạng thái",
+    "createdAt": "Ngày tạo",
+    "updatedAt": "Cập nhật lần cuối",
+    "loadingTitle": "Đang tải…",
+    "description": "Thông tin tài khoản và các thao tác quản trị",
+    "errorTitle": "Không tải được người dùng",
+    "errorDescription": "Người dùng không tồn tại hoặc kết nối bị gián đoạn.",
+    "deletedNotice": "Tài khoản này đã bị xoá, không thể thao tác.",
+    "memberships": "Thành viên gian hàng",
+    "noMemberships": "Chưa thuộc gian hàng nào.",
+    "none": "Không có"
+  },
+  "membership": {
+    "role": {
+      "OWNER": "Chủ nhiệm",
+      "ADMIN": "Quản trị",
+      "STAFF": "Nhân viên"
+    },
+    "status": {
+      "ACTIVE": "Đang hoạt động",
+      "SUSPENDED": "Tạm ngưng",
+      "REVOKED": "Đã thu hồi"
+    }
+  },
+  "phone": {
+    "reveal": "Hiện số",
+    "hide": "Ẩn số",
+    "failed": "Không lấy được số điện thoại."
+  },
+  "reason": {
+    "label": "Lý do",
+    "hint": "Ghi vào nhật ký kiểm toán. Không nhập thông tin cá nhân.",
+    "placeholder": "Ví dụ: Tài khoản bị báo cáo gian lận",
+    "tooShort": "Lý do cần ít nhất 5 ký tự."
+  },
+  "passwordReset": {
+    "action": "Gửi mail đặt lại mật khẩu",
+    "title": "Gửi mail đặt lại mật khẩu",
+    "message": "Hệ thống gửi mã đặt lại mật khẩu tới email của {{name}}. Bạn không thấy và không đặt được mật khẩu thay họ.",
+    "confirm": "Gửi mail",
+    "toast": "Đã ghi nhận yêu cầu đặt lại mật khẩu cho {{name}}. Nếu tài khoản đủ điều kiện, mail sẽ được gửi."
+  }
+}
