@@ -25,6 +25,7 @@ import {
   CreateProductDto,
   CreateProductVariantDto,
   QueryAdminProductsDto,
+  RejectProductDto,
   UpdateProductCertificationDto,
   UpdateProductImagesDto,
   UpdateProductVariantDto,
@@ -41,6 +42,7 @@ import {
   ApiGetAdminProductById,
   ApiGetAdminProducts,
   ApiPublishProduct,
+  ApiRejectProduct,
   ApiRevokeProductCertification,
   ApiUnpublishProduct,
   ApiUpdateProduct,
@@ -171,6 +173,8 @@ export class AdminProductsController {
   }
 
   @Post('admin/products/:id/certifications')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.CREATED)
   @ResourceLocation({ path: '/api/v1/admin/products' })
   @ApiCreateProductCertification()
@@ -186,6 +190,8 @@ export class AdminProductsController {
   }
 
   @Patch('admin/product-certifications/:id')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiUpdateProductCertification()
   @ApiBody({ type: UpdateProductCertificationDto })
@@ -199,6 +205,8 @@ export class AdminProductsController {
   }
 
   @Post('admin/product-certifications/:id/verification')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiVerifyProductCertification()
   @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
@@ -210,6 +218,8 @@ export class AdminProductsController {
   }
 
   @Delete('admin/product-certifications/:id/verification')
+  // Certificate review belongs to the compliance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiRevokeProductCertification()
   @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
@@ -229,6 +239,20 @@ export class AdminProductsController {
     @CurrentUser() user: AuthContext,
   ): Promise<AdminProductDetail> {
     const data = await this.service.publishProduct(id, user.id);
+    return data;
+  }
+
+  @Post('admin/products/:id/rejection')
+  @HttpCode(HttpStatus.OK)
+  @ApiRejectProduct()
+  @ApiBody({ type: RejectProductDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async rejectProduct(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthContext,
+    @Body() dto: RejectProductDto,
+  ): Promise<AdminProductDetail> {
+    const data = await this.service.rejectProduct(id, dto, user.id);
     return data;
   }
 

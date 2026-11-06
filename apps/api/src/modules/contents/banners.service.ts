@@ -86,7 +86,12 @@ export class BannersService {
   ): Promise<PaginatedResult<AdminBannerSummary>> {
     return this.txManager.runAsAdmin(userId, async (tx) => {
       const { items: rows, total } = await this.repo.findAdminBanners(query, tx);
-      const items = rows.map(toAdminBannerSummary);
+      const items = rows.map((row) =>
+        toAdminBannerSummary(
+          row.banner,
+          toPublicImage(row.desktopAsset, this.storage.getPublicUrl(row.desktopAsset.storageKey)),
+        ),
+      );
 
       return {
         items,

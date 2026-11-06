@@ -4,11 +4,20 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import type { PlatformDesk } from '@repo/shared-types';
+
 import { useLogin } from '@/features/auth/api/use-login';
 import { createLoginSchema } from '@/features/auth/schemas/login.schema';
 import type { LoginFormValues } from '@/features/auth/types';
 import { ApiError } from '@/lib/http/client';
 import { useToast } from '@/shared/ui';
+
+/** Where each platform desk starts (plan/10 Q46). */
+const DESK_HOME: Record<PlatformDesk, string> = {
+  COMPLIANCE: '/compliance',
+  FINANCE: '/finance',
+  DISPUTE: '/disputes',
+};
 
 export interface UseLoginFormReturn {
   form: UseFormReturn<LoginFormValues>;
@@ -65,9 +74,10 @@ export function useLoginForm(): UseLoginFormReturn {
 
           const role = (user as typeof user | undefined)?.role;
           if (role === 'PLATFORM_ADMIN') {
-            // The queue, not `/admin`: there is no page at `/admin`, so the
-            // wildcard sent every platform admin back to the storefront.
-            void navigate('/admin/vendor-applications', { replace: true });
+            // Desk staff land on their desk (DR-0043); the full admin on the
+            // platform overview (DR-0041).
+            const desk = (context as typeof context | undefined)?.platformDesk ?? null;
+            void navigate(desk === null ? '/admin' : DESK_HOME[desk], { replace: true });
             return;
           }
 

@@ -14,6 +14,10 @@ import {
 } from '@/features/vendor-catalog/api/use-product-mutations';
 import { certificationExpiry } from '@/features/vendor-catalog/certification';
 import { buildProductFormSections } from '@/features/vendor-catalog/components/product-form-sections';
+import {
+  RejectionAlert,
+  isShownRejection,
+} from '@/features/vendor-catalog/components/rejection-alert';
 import { useProductForm } from '@/features/vendor-catalog/hooks/use-product-form';
 import {
   Alert,
@@ -199,6 +203,12 @@ export function VendorProductFormPage({ isReadOnly = false }: VendorProductFormP
           </a>
         ) : null}
       </div>
+
+      {/* Q37: the platform's reasons, on the page where the shop fixes them.
+          Read and edit mode alike — editing is what the reasons are for. */}
+      {product !== undefined && isShownRejection(product.status, product.rejection) ? (
+        <RejectionAlert rejection={product.rejection} />
+      ) : null}
 
       {/* The asterisk notice belongs to a form being filled in; in read mode
           there is nothing to fill in and the line would be instructions for a

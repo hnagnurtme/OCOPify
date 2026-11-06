@@ -90,12 +90,16 @@ export class LogisticsController {
   }
 
   @Get('reconciliations')
+  // Finance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'FinanceDesk'))
   @ApiOperation({ summary: 'Danh sách các đợt đối soát COD của hãng vận chuyển' })
   async listReconciliations(): Promise<schema.CarrierReconciliation[]> {
     return this.reconciliationService.listReconciliations();
   }
 
   @Get('reconciliations/:id')
+  // Finance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'FinanceDesk'))
   @ApiOperation({ summary: 'Chi tiết đợt đối soát kèm danh sách vận đơn' })
   async getReconciliationDetail(
     @Param('id', ParseUUIDPipe) id: string,
@@ -104,6 +108,8 @@ export class LogisticsController {
   }
 
   @Post('reconciliations/generate')
+  // Finance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'FinanceDesk'))
   @ApiOperation({ summary: 'Tạo bảng kê đối soát COD tự động cho hãng vận chuyển' })
   async generateReconciliation(
     @Body() dto: GenerateReconciliationDto,
@@ -112,6 +118,8 @@ export class LogisticsController {
   }
 
   @Post('reconciliations/:id/settle')
+  // Finance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'FinanceDesk'))
   @ApiOperation({ summary: 'Xác nhận hãng vận chuyển tất toán chuyển khoản tiền COD về Sàn' })
   async settleReconciliation(
     @Param('id', ParseUUIDPipe) id: string,
@@ -121,6 +129,8 @@ export class LogisticsController {
   }
 
   @Post('escrow/run-payout-cycle')
+  // Finance desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'FinanceDesk'))
   @ApiOperation({
     summary:
       'Chạy chu kỳ 4-Gate Escrow Payout: kiểm tra DELIVERED, Đối soát COD, hết 72h và giải ngân HTX',
@@ -155,6 +165,8 @@ export class LogisticsController {
   }
 
   @Post('refunds/:id/resolve')
+  // Dispute desk (DR-0043); overrides the class policy.
+  @CheckPolicies((ability) => ability.can('manage', 'DisputeDesk'))
   @ApiOperation({ summary: 'Admin phân xử tranh chấp hoàn tiền (Chấp thuận / Từ chối)' })
   async resolveDispute(
     @Param('id', ParseUUIDPipe) id: string,

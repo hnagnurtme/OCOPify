@@ -21,6 +21,10 @@ export type AlertTone = keyof typeof TONE_STYLES;
 
 export interface AlertProps {
   tone?: AlertTone;
+  /** A bold first line above the body. */
+  title?: string | undefined;
+  /** Placed at the end of the row; wraps below the text under `sm`. */
+  action?: ReactNode;
   children: ReactNode;
   className?: string | undefined;
 }
@@ -33,7 +37,7 @@ export interface AlertProps {
  * `role="alert"` for the tones that report a problem; a success note does not
  * interrupt a screen reader mid-sentence.
  */
-export function Alert({ tone = 'danger', children, className }: AlertProps) {
+export function Alert({ tone = 'danger', title, action, children, className }: AlertProps) {
   const ToneIcon = TONE_ICONS[tone];
   const isProblem = tone === 'danger' || tone === 'warning';
 
@@ -41,13 +45,19 @@ export function Alert({ tone = 'danger', children, className }: AlertProps) {
     <div
       role={isProblem ? 'alert' : 'status'}
       className={cn(
-        'text-body rounded-inner flex items-start gap-2 border p-3',
+        'text-body rounded-inner flex flex-col gap-2 border p-3 sm:flex-row sm:items-start',
         TONE_STYLES[tone],
         className,
       )}
     >
-      <ToneIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <div className="flex-1">{children}</div>
+      <div className="flex flex-1 items-start gap-2">
+        <ToneIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <div className="flex-1">
+          {title ? <p className="font-semibold">{title}</p> : null}
+          {children}
+        </div>
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }

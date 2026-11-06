@@ -53,6 +53,33 @@ export interface VendorProductThumbnail {
   height: number | null;
 }
 
+/**
+ * The six refusal codes of Q37, in the order Figma `419:20796` draws them.
+ * Typed against the contract, so a code the API drops or renames is a compile
+ * error here; the labels live in `vendorCatalog.json` under `rejection.reasons`.
+ */
+export type ProductRejectionReasonCode =
+  components['schemas']['RejectProductDto']['reasonCodes'][number];
+
+export const PRODUCT_REJECTION_REASON_CODES = [
+  'PERISHABLE_NOT_MVP',
+  'PACKAGING_NOT_FIXED',
+  'MISSING_DIMENSIONS',
+  'CERTIFICATION_INVALID',
+  'IMAGES_UNCLEAR',
+  'DESCRIPTION_VIOLATION',
+] as const satisfies readonly ProductRejectionReasonCode[];
+
+/**
+ * Why the platform sent a draft back (Q37). `null` when the product was never
+ * refused, or the shop has resubmitted it since — the API clears it then.
+ */
+export interface ProductRejection {
+  reasonCodes: ProductRejectionReasonCode[];
+  note: string | null;
+  rejectedAt: string;
+}
+
 export interface VendorProductSummary extends Omit<
   RawSummary,
   | 'summary'
@@ -62,6 +89,7 @@ export interface VendorProductSummary extends Omit<
   | 'defaultVariant'
   | 'primaryImage'
   | 'publishedAt'
+  | 'rejection'
 > {
   summary: string | null;
   ocopStarRating: number | null;
@@ -70,11 +98,12 @@ export interface VendorProductSummary extends Omit<
   defaultVariant: VendorProductVariant | null;
   primaryImage: VendorProductThumbnail | null;
   publishedAt: string | null;
+  rejection: ProductRejection | null;
 }
 
 export interface VendorProductDetail extends Omit<
   RawDetail,
-  'summary' | 'description' | 'publishedAt' | 'variants' | 'images' | 'certifications'
+  'summary' | 'description' | 'publishedAt' | 'variants' | 'images' | 'certifications' | 'rejection'
 > {
   summary: string | null;
   description: string | null;
@@ -82,6 +111,7 @@ export interface VendorProductDetail extends Omit<
   variants: VendorProductVariant[];
   images: VendorProductImage[];
   certifications: VendorProductCertification[];
+  rejection: ProductRejection | null;
 }
 
 export interface VendorProductList {

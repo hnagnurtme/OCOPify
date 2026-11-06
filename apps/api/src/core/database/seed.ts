@@ -87,6 +87,28 @@ function seedUsers(
       role: 'PLATFORM_ADMIN',
       passwordHash,
     },
+    // One account per platform desk (DR-0043). Same role, narrower ability.
+    {
+      email: 'compliance@example.com',
+      fullName: 'Ban Kiểm duyệt',
+      role: 'PLATFORM_ADMIN',
+      platformDesk: 'COMPLIANCE',
+      passwordHash,
+    },
+    {
+      email: 'finance@example.com',
+      fullName: 'Kế toán Sàn',
+      role: 'PLATFORM_ADMIN',
+      platformDesk: 'FINANCE',
+      passwordHash,
+    },
+    {
+      email: 'dispute@example.com',
+      fullName: 'Cán bộ Phân xử',
+      role: 'PLATFORM_ADMIN',
+      platformDesk: 'DISPUTE',
+      passwordHash,
+    },
     {
       email: 'vendor-a@example.com',
       fullName: 'Vendor A Admin',

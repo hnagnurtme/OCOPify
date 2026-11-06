@@ -21,7 +21,11 @@ import {
   type UpdateVendorOperationDto,
   type UpdateVendorProfileDto,
 } from './dto/index.js';
-import { VendorCollectionNotFoundError, VendorNotFoundError } from './errors/vendor.errors.js';
+import {
+  VendorCollectionNotFoundError,
+  VendorNotFoundError,
+  VendorSuspendedError,
+} from './errors/vendor.errors.js';
 import {
   toAdminVendorDetail,
   toVendorCard,
@@ -236,6 +240,12 @@ export class VendorsService {
         throw new VendorNotFoundError(id);
       }
       if (dto.operationalStatus === 'READY_FOR_SALE') {
+        // A suspension (Q32) outlives the OFFLINE status it set: only lifting it,
+        // not this endpoint, may put the vendor back on sale.
+        const suspension = await this.repo.findOpenSuspension(id, tx);
+        if (suspension) {
+          throw new VendorSuspendedError(id, suspension.minLiftedAt);
+        }
         const vendor = current.vendor;
         if (
           !(dto.isActive ?? vendor.isActive) ||

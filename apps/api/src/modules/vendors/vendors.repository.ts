@@ -33,6 +33,7 @@ import {
   vendorCollectionProducts,
   vendorCollections,
 } from '@/core/database/schema/vendor-collections.js';
+import { vendorSuspensions } from '@/core/database/schema/vendor-suspensions.js';
 import { vendorVouchers } from '@/core/database/schema/vendor-vouchers.js';
 import { vendors } from '@/core/database/schema/vendors.js';
 
@@ -52,6 +53,15 @@ const COLLECTION_PREVIEW_THUMBNAILS = 4;
 export class VendorsRepository {
   async lock(id: string, tx: Tx): Promise<void> {
     await tx.select({ id: vendors.id }).from(vendors).where(eq(vendors.id, id)).for('update');
+  }
+  /** The vendor's open (not yet lifted) suspension, if any. At most one exists. */
+  async findOpenSuspension(id: string, tx: Tx): Promise<{ minLiftedAt: Date } | undefined> {
+    const rows = await tx
+      .select({ minLiftedAt: vendorSuspensions.minLiftedAt })
+      .from(vendorSuspensions)
+      .where(and(eq(vendorSuspensions.vendorId, id), isNull(vendorSuspensions.liftedAt)))
+      .limit(1);
+    return rows[0];
   }
   async hasAcceptedApplication(id: string, tx: Tx): Promise<boolean> {
     const rows = await tx

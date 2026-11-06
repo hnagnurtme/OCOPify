@@ -202,6 +202,7 @@ describe('Phase 2: RouteGuard with checkAbility (G1-G4)', () => {
         activeVendorId: 'v1',
         activeVendorRole: 'OWNER',
         memberships: [{ vendorId: 'v1', role: 'OWNER', status: 'ACTIVE' }],
+        platformDesk: null,
       },
     });
 

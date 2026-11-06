@@ -15,6 +15,9 @@ import { productVariants } from './product-variants.js';
 import { products } from './products.js';
 import { users } from './users.js';
 
+/** Post-moderation (Q38): published at once, hidden later by a platform admin. */
+export type ProductReviewStatus = 'APPROVED' | 'HIDDEN';
+
 export interface ReviewMediaItem {
   type: 'IMAGE' | 'VIDEO';
   url: string;
@@ -52,7 +55,15 @@ export const productReviews = pgTable(
 
     vendorReplyAt: timestamp('vendor_reply_at', { withTimezone: true }),
 
-    status: text('status').notNull().default('APPROVED'),
+    status: text('status').$type<ProductReviewStatus>().notNull().default('APPROVED'),
+
+    moderatedByUserId: uuid('moderated_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+
+    moderatedAt: timestamp('moderated_at', { withTimezone: true }),
+
+    moderationReason: text('moderation_reason'),
 
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -61,9 +72,18 @@ export const productReviews = pgTable(
   (table) => [
     check('ck_product_reviews_rating', sql`${table.rating} >= 1 AND ${table.rating} <= 5`),
     check('ck_product_reviews_content', sql`length(btrim(${table.content})) > 0`),
+    check('ck_product_reviews_status', sql`${table.status} IN ('APPROVED', 'HIDDEN')`),
+    check(
+      'ck_product_reviews_hidden_reason',
+      sql`${table.status} <> 'HIDDEN' OR (${table.moderationReason} IS NOT NULL AND length(btrim(${table.moderationReason})) > 0 AND ${table.moderatedAt} IS NOT NULL)`,
+    ),
     index('idx_product_reviews_product_id').on(table.productId),
     index('idx_product_reviews_rating').on(table.productId, table.rating),
     index('idx_product_reviews_status_created').on(table.productId, table.status, table.createdAt),
+    index('idx_product_reviews_status_created_at').on(table.status, table.createdAt),
+    index('idx_product_reviews_moderated_by')
+      .on(table.moderatedByUserId)
+      .where(sql`${table.moderatedByUserId} IS NOT NULL`),
   ],
 );
 

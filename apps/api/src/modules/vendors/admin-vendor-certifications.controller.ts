@@ -57,14 +57,15 @@ const PROBLEMS = [
  * A new file rather than three more handlers on `AdminVendorsController`: that
  * controller belongs to the `contract` lane (`docs/ai/00-orchestration.md` §2).
  *
- * `manage all`, the one ability only `PLATFORM_ADMIN` holds — asking about
- * `Vendor` instead would admit every chairperson, because CASL drops the
- * `{ id }` condition when a check names only a type (DR-0018).
+ * `manage ComplianceDesk`, held only by the compliance desk and the full
+ * platform admin (DR-0043) — asking about `Vendor` instead would admit every
+ * chairperson, because CASL drops the `{ id }` condition when a check names
+ * only a type (DR-0018).
  */
 @ApiTags('Admin Vendor Certifications')
 @ApiBearerAuth('access-token')
 @UseGuards(PoliciesGuard)
-@CheckPolicies((ability) => ability.can('manage', 'all'))
+@CheckPolicies((ability) => ability.can('manage', 'ComplianceDesk'))
 @Controller({ path: 'admin/vendor-certifications', version: '1' })
 export class AdminVendorCertificationsController {
   constructor(

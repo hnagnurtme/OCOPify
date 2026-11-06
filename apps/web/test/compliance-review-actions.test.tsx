@@ -62,19 +62,29 @@ describe('RevisionModal', () => {
     expect(checkboxes).toHaveLength(expected.length);
   });
 
-  it('refuses a message shorter than the backend accepts', () => {
+  it('needs at least one tick and a message the backend accepts', () => {
     wrap(<RevisionModal applicationId="app-1" onClose={() => undefined} />);
 
     const submit = screen.getByRole('button', { name: 'Gửi yêu cầu' });
     expect(submit).toBeDisabled();
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Thiếu ảnh ĐKKD' } });
+    // Figma marks the list "(Bắt buộc)": a message alone is not enough.
+    expect(submit).toBeDisabled();
+
+    const [firstBox] = screen.getAllByRole('checkbox');
+    if (firstBox === undefined) throw new Error('no checkbox rendered');
+    fireEvent.click(firstBox);
     expect(submit).toBeEnabled();
   });
 
-  it('sends the ticked fields with the message, and omits them when none are ticked', () => {
+  it('sends the ticked fields with the message', () => {
     wrap(<RevisionModal applicationId="app-1" onClose={() => undefined} />);
 
+    const firstField = VENDOR_APPLICATION_STEPS.flatMap((step) => step.fields)[0];
+    const [firstBox] = screen.getAllByRole('checkbox');
+    if (firstBox === undefined) throw new Error('no checkbox rendered');
+    fireEvent.click(firstBox);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Thiếu ảnh ĐKKD' } });
     fireEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
 
@@ -82,9 +92,7 @@ describe('RevisionModal', () => {
       { message: string; requestedChanges?: { fields?: string[] } } | undefined,
     ];
     expect(body?.message).toBe('Thiếu ảnh ĐKKD');
-    // Nothing ticked: the key is absent rather than an empty array, which would
-    // make the wizard claim something was flagged and highlight nothing.
-    expect(body?.requestedChanges).toBeUndefined();
+    expect(body?.requestedChanges?.fields).toEqual([firstField]);
   });
 });
 
@@ -98,22 +106,37 @@ describe('RejectModal', () => {
     cleanup();
   });
 
-  it('asks a second time before ending the application', () => {
+  it('keeps the final-action warning on screen and waits for a reason', () => {
     wrap(<RejectModal applicationId="app-1" onClose={() => undefined} />);
 
+    expect(screen.getByText(/từ chối vĩnh viễn hồ sơ/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Xác nhận Từ chối' })).toBeDisabled();
+  });
+
+  it('folds the chosen reason and the detail into the existing reason string', () => {
+    wrap(<RejectModal applicationId="app-1" onClose={() => undefined} />);
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'INFORMATION_MISMATCH' } });
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: 'Mã số thuế không khớp ĐKKD' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Từ chối hồ sơ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận Từ chối' }));
 
-    // The first click only arms the confirm step; nothing has been sent.
-    expect(mockReject).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận từ chối' }));
     expect(mockReject).toHaveBeenCalledTimes(1);
     expect((mockReject.mock.calls[0]?.[0] as { reason: string }).reason).toBe(
-      'Mã số thuế không khớp ĐKKD',
+      'Thông tin kê khai không khớp giấy tờ: Mã số thuế không khớp ĐKKD',
     );
+  });
+
+  it('asks for details when the reason is "Khác"', () => {
+    wrap(<RejectModal applicationId="app-1" onClose={() => undefined} />);
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'OTHER' } });
+    const confirm = screen.getByRole('button', { name: 'Xác nhận Từ chối' });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hồ sơ trùng lặp' } });
+    expect(confirm).toBeEnabled();
   });
 });
 

@@ -19,6 +19,7 @@ export function makeSessionContext(overrides?: Partial<SessionContext>): Session
     activeVendorRole: null,
     memberships: [],
     ...overrides,
+    platformDesk: overrides?.platformDesk ?? null,
   };
 }
 
@@ -28,6 +29,7 @@ export function makeVendorContext(vendorId = 'vendor-a'): SessionContext {
     activeVendorId: vendorId,
     activeVendorRole: 'OWNER',
     memberships: [{ vendorId, role: 'OWNER', status: 'ACTIVE' }],
+    platformDesk: null,
   };
 }
 

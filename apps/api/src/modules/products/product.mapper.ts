@@ -26,6 +26,7 @@ import type {
   AdminProductSummarySchema,
   VendorProductCertificationSchema,
   VendorProductSummarySchema,
+  ProductRejectionSchema,
 } from './products.response.js';
 
 export type ProductEntity = typeof products.$inferSelect;
@@ -61,6 +62,22 @@ export type AdminProductImage = z.infer<typeof AdminProductImageSchema>;
 export type AdminProductCertification = z.infer<typeof AdminProductCertificationSchema>;
 
 export type AdminProductDetail = z.infer<typeof AdminProductDetailSchema>;
+
+export type ProductRejection = z.infer<typeof ProductRejectionSchema>;
+
+/**
+ * The refusal as the wire carries it. `ck_products_rejection_consistency`
+ * keeps the codes and the date set together, so either both are present or
+ * the product carries no refusal.
+ */
+export function toProductRejection(product: ProductEntity): ProductRejection {
+  if (product.rejectionReasonCodes === null || product.rejectedAt === null) return null;
+  return {
+    reasonCodes: product.rejectionReasonCodes,
+    note: product.rejectionNote,
+    rejectedAt: product.rejectedAt.toISOString(),
+  };
+}
 
 export interface PublicProductRow {
   product: ProductEntity;
@@ -103,6 +120,13 @@ export interface AdminProductRow {
   availableStock: string;
   minPriceMinor: string | null;
   currentStarRating: number | null;
+  /** The default variant's packaging (Figma "Quy cách" / "Kích thước"). */
+  packagingSpec: string | null;
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  /** Newest `VENDOR_PRODUCT_SUBMITTED` audit entry; DR-0042 §2 "Ngày đăng". */
+  submittedAt: Date | null;
 }
 
 /** The three counters above the table (plan/02-vendor-catalog.md §5.1). */
@@ -337,6 +361,7 @@ export function toAdminProductDetail(
       verifiedAt: c.verifiedAt?.toISOString() ?? null,
       createdAt: c.createdAt.toISOString(),
     })),
+    rejection: toProductRejection(product),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   };
@@ -364,6 +389,12 @@ export function toAdminProductSummary(row: AdminProductRow): AdminProductSummary
     starRating: starRating === null ? null : (starRating as 3 | 4 | 5),
     status: row.product.status,
     isFeatured: row.product.isFeatured,
+    packagingSpec: row.packagingSpec,
+    lengthCm: row.lengthCm,
+    widthCm: row.widthCm,
+    heightCm: row.heightCm,
+    submittedAt: row.submittedAt === null ? null : row.submittedAt.toISOString(),
+    createdAt: row.product.createdAt.toISOString(),
     updatedAt: row.product.updatedAt.toISOString(),
   };
 }
@@ -406,6 +437,7 @@ export function toVendorProductSummary(
     defaultVariant: variant ? toAdminProductVariant(variant) : null,
     primaryImage,
     publishedAt: row.product.publishedAt?.toISOString() ?? null,
+    rejection: toProductRejection(row.product),
     createdAt: row.product.createdAt.toISOString(),
     updatedAt: row.product.updatedAt.toISOString(),
   };

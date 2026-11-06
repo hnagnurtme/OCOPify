@@ -16,7 +16,11 @@ import { mediaAssets } from './media-assets.js';
 import { products } from './products.js';
 import { users } from './users.js';
 
-export type ProductCertificationStatus = 'PENDING' | 'VERIFIED' | 'REVOKED';
+/**
+ * `NEED_INFO` (migration 0039, Q49): the reviewer sent a renewal back for more
+ * documents. Like `PENDING`, it is not a verification.
+ */
+export type ProductCertificationStatus = 'PENDING' | 'NEED_INFO' | 'VERIFIED' | 'REVOKED';
 
 export const productCertifications = pgTable(
   'product_certifications',
@@ -56,6 +60,12 @@ export const productCertifications = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
+
+    /** The certificate this row renews, same product only (Q49, migration 0039). */
+    renewsCertificationId: uuid('renews_certification_id'),
+
+    /** The reviewer's note; required while the status is `NEED_INFO`. */
+    reviewNote: text('review_note'),
   },
   (table) => [
     foreignKey({
@@ -64,9 +74,25 @@ export const productCertifications = pgTable(
       foreignColumns: [products.id, products.vendorId],
     }).onDelete('restrict'),
 
+    foreignKey({
+      name: 'fk_product_certifications_renews',
+      columns: [table.renewsCertificationId, table.productId],
+      foreignColumns: [table.id, table.productId],
+    }).onDelete('restrict'),
+
     check(
       'ck_product_certifications_status',
-      sql`${table.status} IN ('PENDING', 'VERIFIED', 'REVOKED')`,
+      sql`${table.status} IN ('PENDING', 'NEED_INFO', 'VERIFIED', 'REVOKED')`,
+    ),
+
+    check(
+      'ck_product_certifications_renews_self',
+      sql`${table.renewsCertificationId} IS NULL OR ${table.renewsCertificationId} <> ${table.id}`,
+    ),
+
+    check(
+      'ck_product_certifications_need_info_note',
+      sql`${table.status} <> 'NEED_INFO' OR length(btrim(coalesce(${table.reviewNote}, ''))) > 0`,
     ),
 
     check('ck_product_certifications_star_rating', sql`${table.starRating} IN (3, 4, 5)`),
@@ -81,7 +107,7 @@ export const productCertifications = pgTable(
       'ck_product_certifications_verification',
       sql`
         (
-          ${table.status} = 'PENDING'
+          ${table.status} IN ('PENDING', 'NEED_INFO')
           AND ${table.verifiedByUserId} IS NULL
           AND ${table.verifiedAt} IS NULL
         )
@@ -106,6 +132,14 @@ export const productCertifications = pgTable(
 
     uniqueIndex('uq_product_certifications_current').on(table.productId).where(sql`
         ${table.isCurrent} = true
+        AND ${table.deletedAt} IS NULL
+      `),
+
+    uniqueIndex('uq_product_certifications_id_product').on(table.id, table.productId),
+
+    uniqueIndex('uq_product_certifications_open_renewal').on(table.renewsCertificationId).where(sql`
+        ${table.renewsCertificationId} IS NOT NULL
+        AND ${table.status} IN ('PENDING', 'NEED_INFO')
         AND ${table.deletedAt} IS NULL
       `),
 

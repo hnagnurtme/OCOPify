@@ -7,6 +7,7 @@ import { ApplicationStatusBadge } from '@/entities/vendor-application';
 import { useApplications } from '@/features/compliance-review/api/use-applications';
 import { useQueueStats } from '@/features/compliance-review/api/use-queue-stats';
 import { QueueStatsBar } from '@/features/compliance-review/components/queue-stats-bar';
+import { applicationCode } from '@/features/compliance-review/format';
 import { isOverdue, slaState } from '@/features/compliance-review/sla';
 import type { VendorApplication } from '@/features/vendor-onboarding';
 import {
@@ -130,11 +131,21 @@ export function ApplicationsListPage() {
 
   const columns: readonly DataTableColumn<VendorApplication>[] = [
     {
+      /* "Mã HS" of Figma `225:12208`: hồ sơ have no sequential number, so the
+         UUID prefix stands in (DR-0044 Lệch). */
+      id: 'code',
+      header: t('columns.code'),
+      priority: 3,
+      cell: (row) => (
+        <span className="text-muted-foreground tabular-nums">{applicationCode(row.id)}</span>
+      ),
+    },
+    {
       id: 'legalName',
       header: t('columns.legalName'),
       width: 'fill',
       cell: (row) => (
-        <Link className="text-primary hover:underline" to={`/admin/vendor-applications/${row.id}`}>
+        <Link className="text-primary hover:underline" to={`/compliance/applications/${row.id}`}>
           {row.legalName}
         </Link>
       ),
@@ -181,7 +192,7 @@ export function ApplicationsListPage() {
       cell: (row) => (
         <Link
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          to={`/admin/vendor-applications/${row.id}`}
+          to={`/compliance/applications/${row.id}`}
         >
           {t(`actionLabels.${actionKeyFor(row.status)}`)}
         </Link>
@@ -191,7 +202,18 @@ export function ApplicationsListPage() {
 
   return (
     <div className="p-6">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+      <PageHeader
+        title={t('title')}
+        subtitle={t('subtitle')}
+        actions={
+          <Link
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            to="/compliance/applications/sla"
+          >
+            {t('slaBacklog.openLink')}
+          </Link>
+        }
+      />
 
       <div className="mb-4">
         <QueueStatsBar

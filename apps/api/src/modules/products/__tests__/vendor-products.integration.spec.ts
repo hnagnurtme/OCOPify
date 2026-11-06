@@ -51,6 +51,9 @@ const publishedA = { id: randomUUID(), slug: `vp-live-a-${suffix}` };
 // (docs/rules/08-testing.md B4).
 const withdrawA = { id: randomUUID(), slug: `vp-withdraw-a-${suffix}` };
 const productB = { id: randomUUID(), slug: `vp-b-prod-${suffix}` };
+// A draft the platform refused (Q37): the reasons must reach the vendor, and
+// resubmitting must wipe them under the vendor-mode trigger.
+const rejectedA = { id: randomUUID(), slug: `vp-rejected-a-${suffix}` };
 const variantA = { id: randomUUID(), sku: `vp-sku-a-${suffix}` };
 const certDocument = { id: randomUUID() };
 const certificationA = { id: randomUUID(), expiresAt: new Date('2030-03-04T05:06:07.000Z') };
@@ -128,6 +131,15 @@ beforeAll(async () => {
       withdrawA.id,
       withdrawA.slug,
     ],
+  );
+  await ownerPool.query(
+    `INSERT INTO products
+       (id, vendor_id, category_id, origin_province_id, name, slug, status,
+        rejection_reason_codes, rejection_note, rejected_at, rejected_by_user_id)
+     VALUES ($1, $2, $3, $4, 'VP Rejected A', $5, 'DRAFT',
+             ARRAY['MISSING_DIMENSIONS', 'IMAGES_UNCLEAR'], 'Bổ sung kích thước hộp.',
+             '2026-10-30T02:00:00.000Z', $6)`,
+    [rejectedA.id, vendorA.id, category.id, province.id, rejectedA.slug, staffUser.id],
   );
   await ownerPool.query(
     `INSERT INTO product_variants
@@ -374,5 +386,53 @@ describe('VendorProductsService — gửi duyệt', () => {
       [draftA.id, staffUser.id],
     );
     expect(audit.rows).toEqual([{ action: 'VENDOR_PRODUCT_SUBMITTED', vendor_id: vendorA.id }]);
+  });
+});
+
+describe('VendorProductsService — lý do từ chối (Q37)', () => {
+  const expected = {
+    reasonCodes: ['MISSING_DIMENSIONS', 'IMAGES_UNCLEAR'],
+    note: 'Bổ sung kích thước hộp.',
+    rejectedAt: '2026-10-30T02:00:00.000Z',
+  };
+
+  it('trả lý do từ chối trên danh sách và chi tiết, null cho sản phẩm chưa bị từ chối', async () => {
+    const list = await asVendor(vendorA.id, () =>
+      service.listProducts(
+        { page: 1, limit: 50, sortBy: 'createdAt', sortOrder: 'desc' },
+        authFor(vendorA.id),
+      ),
+    );
+    const rejected = list.items.find((item) => item.id === rejectedA.id);
+    const live = list.items.find((item) => item.id === publishedA.id);
+    expect(rejected?.rejection).toEqual(expected);
+    expect(live?.rejection).toBeNull();
+
+    const detail = await asVendor(vendorA.id, () =>
+      service.getProduct(rejectedA.id, authFor(vendorA.id)),
+    );
+    expect(detail.rejection).toEqual(expected);
+  });
+
+  it('gửi duyệt lại xoá cả bốn cột từ chối trong chế độ vendor, trigger không chặn', async () => {
+    const detail = await asVendor(vendorA.id, () =>
+      service.submitForReview(rejectedA.id, authFor(vendorA.id)),
+    );
+
+    expect(detail.status).toBe('PENDING_REVIEW');
+    expect(detail.rejection).toBeNull();
+    const row = await ownerPool.query(
+      `SELECT rejection_reason_codes, rejection_note, rejected_at, rejected_by_user_id
+         FROM products WHERE id = $1`,
+      [rejectedA.id],
+    );
+    expect(row.rows).toEqual([
+      {
+        rejection_reason_codes: null,
+        rejection_note: null,
+        rejected_at: null,
+        rejected_by_user_id: null,
+      },
+    ]);
   });
 });

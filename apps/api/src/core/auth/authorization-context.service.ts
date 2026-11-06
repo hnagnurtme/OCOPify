@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 
-import type { UserContext, VendorMembershipSummary } from '@repo/shared-types';
+import type { PlatformDesk, UserContext, VendorMembershipSummary } from '@repo/shared-types';
 
+import { users } from '@/core/database/schema/users.js';
 import { vendorMemberships } from '@/core/database/schema/vendor-memberships.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 
@@ -24,10 +25,13 @@ export class AuthorizationContextService {
     requestedVendorId?: string,
   ): Promise<UserContext> {
     if (role === 'PLATFORM_ADMIN') {
+      const platformDesk = await this.readPlatformDesk(userId);
       return {
         id: userId,
         role: 'PLATFORM_ADMIN',
-        isCustomer: true,
+        // Desk staff do not shop and do not apply for a gian hàng (DR-0043).
+        isCustomer: platformDesk === undefined,
+        ...(platformDesk === undefined ? {} : { platformDesk }),
       };
     }
 
@@ -72,5 +76,25 @@ export class AuthorizationContextService {
       activeVendorRole,
       memberships: summaries,
     };
+  }
+
+  /**
+   * Read on every request rather than carried in the access token, so moving
+   * someone to another desk (or off one) takes effect on their next call
+   * instead of when the token expires (plan/10 Q55).
+   *
+   * `users` is visible only in admin mode, and the signed token has already
+   * proven this caller is a `PLATFORM_ADMIN`, so reading their own row there
+   * opens nothing they could not already see.
+   */
+  private async readPlatformDesk(userId: string): Promise<PlatformDesk | undefined> {
+    const [row] = await this.tx.runAsAdmin(`platform-admin:${userId}:resolve-desk`, (tx) =>
+      tx
+        .select({ platformDesk: users.platformDesk })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1),
+    );
+    return row?.platformDesk ?? undefined;
   }
 }

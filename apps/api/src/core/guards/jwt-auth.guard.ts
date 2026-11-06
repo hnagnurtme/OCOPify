@@ -28,7 +28,16 @@ export function accessContextFor(
   userContext?: UserContext,
 ): AccessContext {
   if (payload.role === 'PLATFORM_ADMIN') {
-    return { accessMode: 'admin', reason: `platform-admin:${payload.sub}` };
+    // The desk goes into the audit reason so a read can be traced to the desk
+    // that made it; RLS itself stays `admin` for every desk (DR-0043, Q44).
+    const desk = userContext?.platformDesk;
+    return {
+      accessMode: 'admin',
+      reason:
+        desk === undefined
+          ? `platform-admin:${payload.sub}`
+          : `platform-admin:${desk}:${payload.sub}`,
+    };
   }
 
   if (userContext?.activeVendorId) {

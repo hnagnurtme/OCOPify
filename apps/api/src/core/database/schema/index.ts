@@ -8,8 +8,17 @@ export { vendors } from './vendors.js';
 export type { NewVendor, Vendor } from './vendors.js';
 export { vendorMemberships } from './vendor-memberships.js';
 export type { VendorMembership, NewVendorMembership } from './vendor-memberships.js';
-export { vendorApplications } from './vendor-applications.js';
-export type { VendorApplication, NewVendorApplication } from './vendor-applications.js';
+export {
+  VENDOR_APPLICATION_REJECTION_REASON_CODES,
+  vendorApplications,
+} from './vendor-applications.js';
+export type {
+  NewVendorApplication,
+  VendorApplication,
+  VendorApplicationRejectionReasonCode,
+  VendorApplicationReviewHoldStatus,
+  VendorApplicationSeverity,
+} from './vendor-applications.js';
 export { vendorApplicationDocuments } from './vendor-application-documents.js';
 export type {
   VendorApplicationDocument,
@@ -50,7 +59,14 @@ export type {
 } from './media-assets.js';
 
 export { products } from './products.js';
-export type { NewProduct, Product, ProductSpecificationItem, ProductStatus } from './products.js';
+export { PRODUCT_REJECTION_REASON_CODES } from './products.js';
+export type {
+  NewProduct,
+  Product,
+  ProductRejectionReasonCode,
+  ProductSpecificationItem,
+  ProductStatus,
+} from './products.js';
 
 export { productVariants } from './product-variants.js';
 export type {
@@ -101,7 +117,12 @@ export type {
 } from './product-interactions.js';
 
 export { productReviews } from './product-reviews.js';
-export type { ProductReview, NewProductReview, ReviewMediaItem } from './product-reviews.js';
+export type {
+  ProductReview,
+  NewProductReview,
+  ProductReviewStatus,
+  ReviewMediaItem,
+} from './product-reviews.js';
 
 export { vendorVouchers } from './vendor-vouchers.js';
 export type { NewVendorVoucher, VendorVoucher, VoucherDiscountType } from './vendor-vouchers.js';
@@ -227,6 +248,7 @@ export type {
   RefundBankDestinationSnapshot,
   RefundDestinationType,
   RefundReasonCode,
+  RefundScope,
   RefundStatus,
 } from './refunds.js';
 
@@ -254,6 +276,29 @@ export type {
   OutboxEventType,
 } from './outbox-events.js';
 
+export { homeSectionProducts, homeSections } from './home-sections.js';
+export type {
+  HomeSection,
+  HomeSectionDisplayType,
+  HomeSectionProduct,
+  HomeSectionSelectionMode,
+  NewHomeSection,
+  NewHomeSectionProduct,
+} from './home-sections.js';
+
+export { platformPromotionBudgets } from './platform-promotion-budgets.js';
+export type {
+  NewPlatformPromotionBudget,
+  PlatformPromotionBudget,
+} from './platform-promotion-budgets.js';
+
+export { vendorSuspensions } from './vendor-suspensions.js';
+export type {
+  NewVendorSuspension,
+  VendorSuspension,
+  VendorSuspensionSource,
+} from './vendor-suspensions.js';
+
 export { userNotifications } from './user-notifications.js';
 export type {
   NewUserNotification,
@@ -261,6 +306,58 @@ export type {
   UserNotificationActionType,
   UserNotificationCategory,
 } from './user-notifications.js';
+
+export { payoutBatches, payoutItemSubOrders, payoutItems } from './payout-batches.js';
+export type {
+  NewPayoutBatch,
+  NewPayoutItem,
+  NewPayoutItemSubOrder,
+  PayoutBatch,
+  PayoutBatchStatus,
+  PayoutItem,
+  PayoutItemStatus,
+  PayoutItemSubOrder,
+} from './payout-batches.js';
+
+export { shippingAdjustments } from './shipping-adjustments.js';
+export type {
+  NewShippingAdjustment,
+  ShippingAdjustment,
+  ShippingAdjustmentStatus,
+} from './shipping-adjustments.js';
+
+export { taxExports, taxValidationIssues } from './tax-exports.js';
+export type {
+  NewTaxExport,
+  NewTaxValidationIssue,
+  TaxExport,
+  TaxExportFormat,
+  TaxExportStatus,
+  TaxValidationField,
+  TaxValidationIssue,
+  TaxValidationIssueStatus,
+  TaxValidationSeverity,
+} from './tax-exports.js';
+
+export { carrierCallLogs, disputeEvidence, disputes, rtoAssessments } from './disputes.js';
+export type {
+  CarrierCallLog,
+  CarrierCallOutcome,
+  CarrierCallSource,
+  Dispute,
+  DisputeDecisionActor,
+  DisputeEvidence,
+  DisputeEvidenceKind,
+  DisputeEvidenceSide,
+  DisputeReasonCode,
+  DisputeStatus,
+  NewCarrierCallLog,
+  NewDispute,
+  NewDisputeEvidence,
+  NewRtoAssessment,
+  RtoAssessment,
+  RtoAssessmentStatus,
+} from './disputes.js';
 
 export { chatConversations, chatMessages } from './chat.js';
 export type {

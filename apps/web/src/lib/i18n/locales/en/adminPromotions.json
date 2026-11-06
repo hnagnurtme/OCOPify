@@ -1,0 +1,178 @@
+{
+  "subtitle": "Create and track vouchers that apply to every shop on the platform.",
+  "common": {
+    "retry": "Try again",
+    "close": "Close",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "period": {
+    "label": "Reporting period",
+    "thisMonth": "This month",
+    "month": "{{month}}/{{year}}"
+  },
+  "actions": {
+    "create": "Create platform voucher",
+    "edit": "Edit",
+    "pause": "Pause",
+    "resume": "Resume",
+    "extend": "Extend",
+    "delete": "Delete",
+    "deleteBlocked": "This voucher has been redeemed, so it cannot be deleted. Pause it instead."
+  },
+  "stats": {
+    "running": "Active vouchers",
+    "usageThisMonth": "Redemptions this month",
+    "usageInMonth": "Redemptions in {{month}}/{{year}}",
+    "deltaUp": "Up {{percent}}% on the previous month",
+    "deltaDown": "Down {{percent}}% on the previous month",
+    "deltaFlat": "Unchanged from the previous month",
+    "budget": "Subsidy budget used",
+    "budgetValue": "{{spent}} / {{allocated}}",
+    "budgetUsed": "{{percent}}% of the budget used",
+    "budgetUnset": "No budget set",
+    "budgetBar": "Share of the subsidy budget used",
+    "loadFailed": "Could not load the voucher figures",
+    "loadFailedHint": "The voucher table below still works. Try loading the figures again."
+  },
+  "budget": {
+    "set": "Set budget",
+    "edit": "Edit budget",
+    "setTitle": "Set the monthly budget",
+    "editTitle": "Edit the monthly budget",
+    "description": "The platform-wide subsidy budget for {{month}}/{{year}}. Going over it only shows a warning; vouchers keep running.",
+    "amount": "Monthly budget",
+    "amountPlaceholder": "e.g. 100000000",
+    "amountHint": "A whole amount in VND",
+    "save": "Save budget",
+    "saved": "Budget for {{month}}/{{year}} set to {{amount}}.",
+    "overTitle": "The subsidy budget for {{month}}/{{year}} is exceeded",
+    "overBody": "Spending is {{over}} over budget. Vouchers are still running; pause a voucher or raise the budget if needed.",
+    "errors": {
+      "required": "Enter the monthly budget",
+      "wholeNumber": "The budget must be a whole number, zero or more"
+    }
+  },
+  "table": {
+    "title": "Platform vouchers",
+    "caption": "Platform vouchers",
+    "filterLabel": "Filter vouchers by status",
+    "runningSummary_one": "{{formatted}} active voucher",
+    "runningSummary_other": "{{formatted}} active vouchers",
+    "pageSummary": "{{total}} vouchers in total",
+    "loadFailed": "Could not load the vouchers",
+    "empty": {
+      "title": "No platform vouchers yet",
+      "description": "Select \"Create platform voucher\" to create the first one.",
+      "noResults": "No vouchers have this status"
+    }
+  },
+  "tabs": {
+    "all": "All",
+    "RUNNING": "Active",
+    "SCHEDULED": "Not yet active",
+    "PAUSED": "Paused",
+    "EXPIRED": "Expired or used up"
+  },
+  "columns": {
+    "code": "Voucher code",
+    "type": "Discount type",
+    "value": "Value",
+    "minOrder": "Minimum order",
+    "usage": "Used / Total",
+    "validity": "Valid",
+    "status": "Status",
+    "actions": "Actions"
+  },
+  "discountType": {
+    "FIXED_AMOUNT": "Fixed amount",
+    "PERCENTAGE": "% off",
+    "SHIPPING": "Free shipping"
+  },
+  "value": {
+    "percentage": "{{value}}%",
+    "percentageCapped": "{{value}}% (up to {{cap}})"
+  },
+  "usage": "{{used}}/{{limit}}",
+  "usageUnlimited": "{{used}}/Unlimited",
+  "validity": "{{start}} - {{end}}",
+  "status": {
+    "RUNNING": "Active",
+    "SCHEDULED": "Not yet active",
+    "PAUSED": "Paused",
+    "EXHAUSTED": "Used up",
+    "EXPIRED": "Expired"
+  },
+  "form": {
+    "createTitle": "Create voucher",
+    "editTitle": "Edit voucher",
+    "lockedTitle": "Some fields are locked",
+    "lockedBody": "This voucher has been redeemed {{used}} times, so only the name, the description, the total quantity and the end date can change. To stop it, pause the voucher.",
+    "lockedField": "Already redeemed, cannot change",
+    "code": "Voucher code",
+    "codePlaceholder": "e.g. OCOP50K",
+    "codeHint": "Capital letters, digits, hyphens or underscores",
+    "title": "Voucher name",
+    "titlePlaceholder": "e.g. 50,000 VND off orders from 300,000 VND",
+    "description": "Description",
+    "descriptionPlaceholder": "e.g. Applies to every OCOP product on the platform",
+    "discountType": "Discount type",
+    "discountValue": "Discount value",
+    "amountPlaceholder": "e.g. 50000",
+    "percentPlaceholder": "e.g. 20",
+    "unitCurrency": "VND",
+    "unitPercent": "%",
+    "maxDiscount": "Maximum discount",
+    "maxDiscountPlaceholder": "e.g. 100000",
+    "maxDiscountHint": "Leave empty for no cap on the amount",
+    "minOrder": "Minimum order",
+    "minOrderPlaceholder": "e.g. 300000",
+    "usageLimit": "Total quantity",
+    "usageLimitPlaceholder": "e.g. 500",
+    "usageLimitHint": "Leave empty for unlimited redemptions",
+    "startsAt": "Starts",
+    "expiresAt": "Ends",
+    "cancel": "Cancel",
+    "create": "Create voucher",
+    "save": "Save changes",
+    "errors": {
+      "codeRequired": "Enter a voucher code",
+      "codeFormat": "Use only capital letters, digits, hyphens and underscores",
+      "titleRequired": "Enter a voucher name",
+      "descriptionLength": "The description can be at most {{max}} characters",
+      "valueRequired": "Enter a discount value",
+      "valuePositive": "The discount must be greater than 0",
+      "percentageRange": "A percentage discount must be between 1 and 100",
+      "usageLimitMin": "The total quantity must be at least {{min}}",
+      "datesRequired": "Choose a start and an end date",
+      "dateOrder": "The end date must be after the start date"
+    }
+  },
+  "extend": {
+    "title": "Extend voucher",
+    "description": "Only the total quantity and the end date can change. A used-up voucher needs a higher total quantity before it can be redeemed again.",
+    "used": "Redeemed",
+    "usageLimitHint": "Redeemed {{used}} times. Set a higher number so the voucher can be used again.",
+    "errors": {
+      "laterEnd": "The new end date must be after the current one"
+    }
+  },
+  "pause": {
+    "title": "Pause voucher",
+    "message": "Pause voucher {{code}}? It cannot be redeemed until it is resumed.",
+    "confirm": "Pause"
+  },
+  "delete": {
+    "title": "Delete voucher",
+    "message": "Delete voucher {{code}}? This cannot be undone.",
+    "confirm": "Delete voucher"
+  },
+  "toast": {
+    "created": "Voucher {{code}} created.",
+    "updated": "Changes to voucher {{code}} saved.",
+    "extended": "Voucher {{code}} extended.",
+    "paused": "Voucher {{code}} paused.",
+    "resumed": "Voucher {{code}} is active again.",
+    "deleted": "Voucher {{code}} deleted."
+  }
+}

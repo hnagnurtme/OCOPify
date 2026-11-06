@@ -126,5 +126,8 @@
     "certificationsHeading": "CHỨNG NHẬN & THANH TOÁN",
     "certificationsAlt": "Chứng nhận Bộ Công Thương và Đối tác thanh toán ZaloPay, MoMo, VNPay, Visa, Mastercard, JCB",
     "copyright": "© 2026 OCOPify. Tự hào kết nối và nâng tầm nông sản Việt Nam."
+  },
+  "homeSections": {
+    "carouselLabel": "Sản phẩm của {{title}}"
   }
 }

@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 
 import {
+  PLATFORM_DESKS,
   USER_ROLES,
   VENDOR_MEMBERSHIP_ROLES,
   VENDOR_MEMBERSHIP_STATUSES,
@@ -42,11 +43,13 @@ const VENDOR_MEMBERSHIP_SCHEMA = {
  */
 const SESSION_CONTEXT_SCHEMA = {
   type: 'object',
-  required: ['activeVendorId', 'activeVendorRole', 'memberships'],
+  required: ['activeVendorId', 'activeVendorRole', 'memberships', 'platformDesk'],
   properties: {
     activeVendorId: { type: 'string', format: 'uuid', nullable: true },
     activeVendorRole: { type: 'string', enum: VENDOR_MEMBERSHIP_ROLES, nullable: true },
     memberships: { type: 'array', items: VENDOR_MEMBERSHIP_SCHEMA },
+    /** DR-0043: the platform desk; null for the full platform admin and for everyone else. */
+    platformDesk: { type: 'string', enum: PLATFORM_DESKS, nullable: true },
   },
 } as const satisfies OpenApiSchema;
 

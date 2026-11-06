@@ -10,12 +10,23 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 
+import type { Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
 import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.js';
 
+import { isDisputeIntakeReason, openDisputeForRefund } from './dispute-intake.js';
 import type { RequestRefundDto, ResolveDisputeDto } from './dto/refund.dto.js';
+
+/**
+ * A decision applied inside the caller's transaction (the dispute desk,
+ * DR-0046 §6). `returnGoods` is the officer's call on whether the goods come
+ * back; omitted, the customer's choice stored on the refund stands.
+ */
+export interface ResolveDisputeInTxInput extends ResolveDisputeDto {
+  returnGoods?: boolean | undefined;
+}
 
 function maskAccountNumber(acc: string): { masked: string; last4: string } {
   const clean = acc.replace(/\s+/g, '');
@@ -194,6 +205,18 @@ export class RefundService {
         throw new Error('Không thể tạo bản ghi hoàn tiền.');
       }
 
+      // Một khiếu nại chất lượng chờ phân xử mở luôn hồ sơ `disputes` (plan/10 bước 4f).
+      // Hoàn voucher đã xong ngay nên không có gì để phân xử.
+      if (!isVoucher && isDisputeIntakeReason(dto.reason)) {
+        await openDisputeForRefund(tx, {
+          refund: createdRefund,
+          subOrder,
+          reasonCode: dto.disputeReasonCode ?? 'QUALITY_ISSUE',
+          evidenceUrls: dto.evidenceImages ?? [],
+          now,
+        });
+      }
+
       // Nếu khách chọn hoàn bằng Voucher sàn -> Hoàn tức thì & Ghi nhận sổ cái
       if (isVoucher) {
         await this.ledgerService.recordCustomerRefundOut(tx, {
@@ -232,162 +255,187 @@ export class RefundService {
    */
   async resolveDispute(refundId: string, dto: ResolveDisputeDto): Promise<schema.Refund> {
     return this.txManager.runAsAdmin('refund-resolve-dispute', async (tx) => {
-      const [refund] = await tx
-        .select()
-        .from(schema.refunds)
-        .where(eq(schema.refunds.id, refundId))
+      // Ca đã có hồ sơ `disputes` đang chờ thì chỉ bàn Phân xử quyết định, để hồ sơ,
+      // sổ cái và nhật ký kiểm toán không lệch nhau (DR-0046 §6).
+      const [openDispute] = await tx
+        .select({ id: schema.disputes.id })
+        .from(schema.disputes)
+        .where(and(eq(schema.disputes.refundId, refundId), eq(schema.disputes.status, 'PENDING')))
         .limit(1);
-
-      if (!refund) {
-        throw new NotFoundException(`Không tìm thấy yêu cầu hoàn tiền ${refundId}`);
-      }
-
-      if (refund.status === 'SUCCEEDED' || refund.status === 'FAILED') {
-        throw new BadRequestException('Yêu cầu khiếu nại này đã được xử lý xong.');
-      }
-
-      if (!refund.subOrderId) {
-        throw new BadRequestException('Yêu cầu hoàn tiền không liên kết với đơn hàng con.');
-      }
-
-      const [subOrder] = await tx
-        .select()
-        .from(schema.subOrders)
-        .where(eq(schema.subOrders.id, refund.subOrderId))
-        .limit(1);
-
-      const [order] = await tx
-        .select()
-        .from(schema.orders)
-        .where(eq(schema.orders.id, refund.orderId))
-        .limit(1);
-
-      if (!subOrder || !order) {
-        throw new NotFoundException('Không tìm thấy thông tin đơn hàng liên quan đến khiếu nại.');
-      }
-
-      const now = new Date();
-
-      if (dto.approved) {
-        let resolvedVoucherCode: string | null = null;
-        let resolvedVoucherId = refund.voucherId;
-
-        if (refund.refundDestinationType === 'PLATFORM_VOUCHER' && !resolvedVoucherId) {
-          const randSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-          resolvedVoucherCode =
-            `RFD-${randSuffix}-${subOrder.subOrderCode.slice(-6)}`.toUpperCase();
-
-          const [createdVoucher] = await tx
-            .insert(schema.platformVouchers)
-            .values({
-              code: resolvedVoucherCode,
-              title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(refund.amountMinor)}₫`,
-              description: `Voucher bồi hoàn cho đơn hàng #${subOrder.subOrderCode}. Áp dụng cho mọi đơn hàng trên OCOPify.`,
-              voucherScope: 'ORDER_DISCOUNT',
-              discountType: 'FIXED_AMOUNT',
-              discountValue: refund.amountMinor,
-              minOrderValueMinor: 0n,
-              maxDiscountMinor: BigInt(refund.amountMinor),
-              usageLimit: 1,
-              usedCount: 0,
-              startsAt: now,
-              expiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
-              isActive: true,
-            })
-            .returning();
-
-          resolvedVoucherId = createdVoucher?.id ?? null;
-        }
-
-        // Chấp thuận hoàn tiền cho người mua
-        const [updatedRefund] = await tx
-          .update(schema.refunds)
-          .set({
-            status: 'SUCCEEDED',
-            voucherId: resolvedVoucherId,
-            notes: dto.notes ?? refund.notes,
-            processedAt: now,
-            updatedAt: now,
-          })
-          .where(eq(schema.refunds.id, refundId))
-          .returning();
-
-        if (!updatedRefund) {
-          throw new Error('Không thể cập nhật trạng thái hoàn tiền.');
-        }
-
-        await this.ledgerService.recordCustomerRefundOut(tx, {
-          order,
-          subOrder,
-          refund: updatedRefund,
-        });
-
-        await tx
-          .update(schema.subOrders)
-          .set({
-            status: refund.isReturnRequired ? 'RETURNED' : 'COMPLETED',
-            escrowStatus: 'REFUNDED',
-            updatedAt: now,
-          })
-          .where(eq(schema.subOrders.id, subOrder.id));
-
-        const siblingSubOrders = await tx
-          .select({ id: schema.subOrders.id, status: schema.subOrders.status })
-          .from(schema.subOrders)
-          .where(eq(schema.subOrders.orderId, order.id));
-
-        const allFinished = siblingSubOrders.every(
-          (s) => s.id === subOrder.id || s.status === 'RETURNED' || s.status === 'CANCELLED',
+      if (openDispute) {
+        throw new BadRequestException(
+          'Yêu cầu này đang chờ bàn Phân xử; hãy quyết định tại /disputes/cases.',
         );
+      }
+      return this.resolveDisputeInTx(tx, refundId, dto);
+    });
+  }
 
-        if (allFinished) {
-          await tx
-            .update(schema.orders)
-            .set({
-              status: 'REFUNDED',
-              updatedAt: now,
-            })
-            .where(eq(schema.orders.id, order.id));
-        }
+  /**
+   * The body of `resolveDispute`, in the caller's transaction, so the dispute
+   * desk can move the refund, the dispute row and its audit row together.
+   */
+  async resolveDisputeInTx(
+    tx: Tx,
+    refundId: string,
+    dto: ResolveDisputeInTxInput,
+  ): Promise<schema.Refund> {
+    const [refund] = await tx
+      .select()
+      .from(schema.refunds)
+      .where(eq(schema.refunds.id, refundId))
+      .limit(1);
 
-        await insertOrderLifecycleNotification(tx, {
-          userId: refund.buyerId,
-          orderCode: order.orderCode,
-          subOrderCode: subOrder.subOrderCode,
-          event: 'ORDER_REFUNDED',
-          refundAmountMinor: updatedRefund.amountMinor,
-          voucherCode: resolvedVoucherCode,
-        });
+    if (!refund) {
+      throw new NotFoundException(`Không tìm thấy yêu cầu hoàn tiền ${refundId}`);
+    }
 
-        return updatedRefund;
-      } else {
-        // Từ chối khiếu nại -> Mở lại quỹ Escrow cho HTX
-        const [updatedRefund] = await tx
-          .update(schema.refunds)
-          .set({
-            status: 'FAILED',
-            notes: dto.notes ?? refund.notes,
-            updatedAt: now,
+    if (refund.status === 'SUCCEEDED' || refund.status === 'FAILED') {
+      throw new BadRequestException('Yêu cầu khiếu nại này đã được xử lý xong.');
+    }
+
+    if (!refund.subOrderId) {
+      throw new BadRequestException('Yêu cầu hoàn tiền không liên kết với đơn hàng con.');
+    }
+
+    const [subOrder] = await tx
+      .select()
+      .from(schema.subOrders)
+      .where(eq(schema.subOrders.id, refund.subOrderId))
+      .limit(1);
+
+    const [order] = await tx
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, refund.orderId))
+      .limit(1);
+
+    if (!subOrder || !order) {
+      throw new NotFoundException('Không tìm thấy thông tin đơn hàng liên quan đến khiếu nại.');
+    }
+
+    const now = new Date();
+    const returnGoods = dto.returnGoods ?? refund.isReturnRequired;
+
+    if (dto.approved) {
+      let resolvedVoucherCode: string | null = null;
+      let resolvedVoucherId = refund.voucherId;
+
+      if (refund.refundDestinationType === 'PLATFORM_VOUCHER' && !resolvedVoucherId) {
+        const randSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+        resolvedVoucherCode = `RFD-${randSuffix}-${subOrder.subOrderCode.slice(-6)}`.toUpperCase();
+
+        const [createdVoucher] = await tx
+          .insert(schema.platformVouchers)
+          .values({
+            code: resolvedVoucherCode,
+            title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(refund.amountMinor)}₫`,
+            description: `Voucher bồi hoàn cho đơn hàng #${subOrder.subOrderCode}. Áp dụng cho mọi đơn hàng trên OCOPify.`,
+            voucherScope: 'ORDER_DISCOUNT',
+            discountType: 'FIXED_AMOUNT',
+            discountValue: refund.amountMinor,
+            minOrderValueMinor: 0n,
+            maxDiscountMinor: BigInt(refund.amountMinor),
+            usageLimit: 1,
+            usedCount: 0,
+            startsAt: now,
+            expiresAt: new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000),
+            isActive: true,
           })
-          .where(eq(schema.refunds.id, refundId))
           .returning();
 
-        if (!updatedRefund) {
-          throw new Error('Không thể cập nhật trạng thái hoàn tiền.');
-        }
+        resolvedVoucherId = createdVoucher?.id ?? null;
+      }
 
+      // Chấp thuận hoàn tiền cho người mua
+      const [updatedRefund] = await tx
+        .update(schema.refunds)
+        .set({
+          status: 'SUCCEEDED',
+          isReturnRequired: returnGoods,
+          voucherId: resolvedVoucherId,
+          notes: dto.notes ?? refund.notes,
+          processedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(schema.refunds.id, refundId))
+        .returning();
+
+      if (!updatedRefund) {
+        throw new Error('Không thể cập nhật trạng thái hoàn tiền.');
+      }
+
+      await this.ledgerService.recordCustomerRefundOut(tx, {
+        order,
+        subOrder,
+        refund: updatedRefund,
+      });
+
+      await tx
+        .update(schema.subOrders)
+        .set({
+          status: returnGoods ? 'RETURNED' : 'COMPLETED',
+          escrowStatus: 'REFUNDED',
+          updatedAt: now,
+        })
+        .where(eq(schema.subOrders.id, subOrder.id));
+
+      const siblingSubOrders = await tx
+        .select({ id: schema.subOrders.id, status: schema.subOrders.status })
+        .from(schema.subOrders)
+        .where(eq(schema.subOrders.orderId, order.id));
+
+      const allFinished = siblingSubOrders.every(
+        (s) => s.id === subOrder.id || s.status === 'RETURNED' || s.status === 'CANCELLED',
+      );
+
+      if (allFinished) {
         await tx
-          .update(schema.subOrders)
+          .update(schema.orders)
           .set({
-            status: 'DELIVERED',
-            escrowStatus: 'HOLDING',
+            status: 'REFUNDED',
             updatedAt: now,
           })
-          .where(eq(schema.subOrders.id, subOrder.id));
-
-        return updatedRefund;
+          .where(eq(schema.orders.id, order.id));
       }
-    });
+
+      await insertOrderLifecycleNotification(tx, {
+        userId: refund.buyerId,
+        orderCode: order.orderCode,
+        subOrderCode: subOrder.subOrderCode,
+        event: 'ORDER_REFUNDED',
+        refundAmountMinor: updatedRefund.amountMinor,
+        voucherCode: resolvedVoucherCode,
+      });
+
+      return updatedRefund;
+    } else {
+      // Từ chối khiếu nại -> Mở lại quỹ Escrow cho HTX
+      const [updatedRefund] = await tx
+        .update(schema.refunds)
+        .set({
+          status: 'FAILED',
+          notes: dto.notes ?? refund.notes,
+          updatedAt: now,
+        })
+        .where(eq(schema.refunds.id, refundId))
+        .returning();
+
+      if (!updatedRefund) {
+        throw new Error('Không thể cập nhật trạng thái hoàn tiền.');
+      }
+
+      await tx
+        .update(schema.subOrders)
+        .set({
+          status: 'DELIVERED',
+          escrowStatus: 'HOLDING',
+          updatedAt: now,
+        })
+        .where(eq(schema.subOrders.id, subOrder.id));
+
+      return updatedRefund;
+    }
   }
 
   /**

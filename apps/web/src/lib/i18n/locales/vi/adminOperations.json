@@ -1,0 +1,206 @@
+{
+  "tabs": {
+    "label": "Kiểm soát vận hành",
+    "cancellation": "Tỷ lệ huỷ đơn",
+    "certifications": "Chứng nhận hết hạn"
+  },
+  "actions": {
+    "retry": "Thử lại",
+    "reload": "Tải lại",
+    "clearFilters": "Xoá bộ lọc",
+    "clearSearch": "Xoá từ khoá",
+    "cancel": "Hủy",
+    "close": "Đóng"
+  },
+  "table": {
+    "pageSummary": "{{total}} dòng",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "operations": {
+    "title": "Giám sát Tỷ lệ Hủy đơn do lỗi Người bán",
+    "subtitle": "Chu kỳ {{days}} ngày gần nhất • Ngưỡng cảnh báo: {{warning}} • Ngưỡng phạt: {{violation}}",
+    "attribution": {
+      "title": "Chỉ tính đơn huỷ do HTX",
+      "body": "Cột Đơn hủy chỉ đếm đơn con đã thanh toán bị huỷ do HTX từ chối hoặc huỷ, hoặc do HTX quá hạn xác nhận. Đơn khách tự huỷ hay khách yêu cầu huỷ, đơn quá hạn thanh toán và đơn do sàn huỷ không tính vào tỷ lệ.",
+      "bodyWithSample": "Cột Đơn hủy chỉ đếm đơn con đã thanh toán bị huỷ do HTX từ chối hoặc huỷ, hoặc do HTX quá hạn xác nhận. Đơn khách tự huỷ hay khách yêu cầu huỷ, đơn quá hạn thanh toán và đơn do sàn huỷ không tính vào tỷ lệ. HTX có dưới {{count}} đơn con đã thanh toán trong chu kỳ chưa được xếp mức."
+    },
+    "tableCaption": "Tỷ lệ huỷ đơn theo HTX",
+    "columns": {
+      "vendor": "Tên HTX",
+      "total": "Tổng đơn con",
+      "cancelled": "Đơn hủy",
+      "rate": "Tỷ lệ hủy (%)",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "rateLabel": "Tỷ lệ hủy của {{name}}: {{rate}}",
+    "status": {
+      "NORMAL": "Bình thường",
+      "WARNING": "Cảnh báo",
+      "VIOLATION": "Vi phạm",
+      "INSUFFICIENT_DATA": "Chưa đủ dữ liệu",
+      "SUSPENDED": "Đã khóa"
+    },
+    "lock": "Khóa gian hàng",
+    "lockLabel": "Khóa gian hàng {{name}}",
+    "lift": "Gỡ khoá",
+    "liftLabel": "Gỡ khoá gian hàng {{name}}",
+    "liftNotYet": "Gỡ được từ {{date}}",
+    "filter": {
+      "label": "Mức kỷ luật",
+      "all": "Mọi mức",
+      "withCount": "{{label}} ({{count}})"
+    },
+    "search": {
+      "label": "Tìm HTX",
+      "placeholder": "Tìm theo tên HTX"
+    },
+    "empty": {
+      "title": "Chưa có HTX nào đang bán",
+      "description": "HTX đã mở bán sẽ xuất hiện ở đây cùng tỷ lệ huỷ đơn trong chu kỳ."
+    },
+    "noResults": {
+      "title": "Không có HTX khớp bộ lọc",
+      "description": "Thử bỏ mức kỷ luật hoặc từ khoá đang chọn."
+    },
+    "error": {
+      "title": "Không tải được bảng vận hành",
+      "description": "Kiểm tra kết nối rồi bấm Thử lại."
+    }
+  },
+  "suspend": {
+    "title": "Xác nhận Khóa gian hàng",
+    "vendor": "Tên HTX:",
+    "rate": "Tỷ lệ hủy đơn:",
+    "rateOverLimit": "{{rate}} (vượt ngưỡng {{limit}})",
+    "cancelled": "Số đơn hủy:",
+    "cancelledValue": "{{cancelled}} / {{total}} đơn",
+    "cancelledValueWindow": "{{cancelled}} / {{total}} đơn trong {{days}} ngày",
+    "body": "Toàn bộ sản phẩm của HTX sẽ bị ẩn khỏi sàn tối thiểu 07 ngày. Sau mốc này, gian hàng chỉ mở bán lại khi Quản trị viên Sàn gỡ khoá.",
+    "notify": "Gửi thông báo cho Chủ nhiệm HTX",
+    "reasonLabel": "Lý do khóa",
+    "reasonPlaceholder": "Nêu vi phạm cụ thể; Chủ nhiệm HTX sẽ đọc được lý do này",
+    "reasonRequired": "Nhập lý do khóa gian hàng",
+    "confirm": "Xác nhận khoá",
+    "done": "Đã khóa gian hàng {{name}}"
+  },
+  "lift": {
+    "title": "Gỡ khoá gian hàng",
+    "vendor": "Tên HTX",
+    "startsAt": "Khóa từ",
+    "minLiftedAt": "Gỡ được từ",
+    "body": "Gỡ khoá xong, hệ thống thử mở bán lại gian hàng. Nếu hồ sơ chưa đủ điều kiện mở bán, gian hàng ở trạng thái tạm ngừng và bạn sẽ thấy lý do.",
+    "noteLabel": "Ghi chú gỡ khoá",
+    "notePlaceholder": "Không bắt buộc, ví dụ HTX đã khắc phục vi phạm",
+    "confirm": "Xác nhận gỡ khoá",
+    "reopened": "Đã gỡ khoá và mở bán lại {{name}}",
+    "notReopenedTitle": "Đã gỡ khoá {{name}} nhưng chưa mở bán lại",
+    "notReopenedFallback": "Gian hàng chưa đủ điều kiện mở bán."
+  },
+  "certifications": {
+    "title": "Giám sát chứng nhận hết hạn",
+    "subtitle": "Theo dõi chứng nhận hết hạn/sắp hết hạn và sản phẩm bị ẩn tự động theo từng chủ thể OCOP.",
+    "export": {
+      "action": "Xuất danh sách",
+      "done": "Đã xuất {{count}} chứng nhận ra tệp CSV.",
+      "failed": "Không xuất được danh sách. Thử lại sau ít phút."
+    },
+    "stats": {
+      "heading": "Chỉ số chứng nhận",
+      "expired": "Hết hạn",
+      "within30": "Hết hạn trong 30 ngày",
+      "within30Hint": "{{within60}} trong 60 ngày · {{within90}} trong 90 ngày",
+      "hidden": "Sản phẩm đã tự động ẩn",
+      "hiddenHint": "Đúng quy tắc tuân thủ",
+      "error": "Không tải được chỉ số chứng nhận",
+      "errorHint": "Bảng bên dưới vẫn dùng được. Bấm Thử lại để tải lại chỉ số."
+    },
+    "alert": {
+      "title": "{{count}} chứng nhận đã hết hạn",
+      "body": "{{hidden}} sản phẩm đang bị ẩn khỏi sàn cho tới khi chứng nhận được gia hạn. Sản phẩm gắn chứng nhận OCOP sắp hết hạn sẽ tự ẩn khi chứng nhận hết hạn."
+    },
+    "list": {
+      "title": "Danh sách chứng nhận cần theo dõi",
+      "subtitle": "Chứng nhận đã hết hạn đứng đầu, tiếp theo là chứng nhận sắp hết hạn sớm nhất"
+    },
+    "filters": {
+      "window": "Khoảng thời gian",
+      "windowOption": "{{days}} ngày tới",
+      "kind": "Loại chứng nhận",
+      "kindAll": "Mọi loại",
+      "state": "Tình trạng",
+      "stateAll": "Mọi tình trạng",
+      "stateOption": {
+        "EXPIRED": "Đã hết hạn",
+        "EXPIRING": "Sắp hết hạn"
+      }
+    },
+    "search": {
+      "label": "Tìm chứng nhận",
+      "placeholder": "Số chứng nhận, HTX hoặc sản phẩm"
+    },
+    "columns": {
+      "certificate": "Chứng nhận",
+      "subject": "Nhà bán / SP",
+      "expiresAt": "Hết hạn",
+      "validity": "Tình trạng",
+      "hidden": "SP tự động ẩn",
+      "actions": "Thao tác"
+    },
+    "kind": {
+      "PRODUCT_OCOP": "OCOP sản phẩm",
+      "VENDOR_FACILITY": "Chứng nhận cơ sở"
+    },
+    "facility": "Cơ sở sản xuất",
+    "validity": {
+      "EXPIRED": "Đã hết hạn",
+      "EXPIRING_SOON": "Sắp hết hạn",
+      "VALID": "Còn hiệu lực"
+    },
+    "remaining": {
+      "future": "Còn {{count}} ngày",
+      "today": "Hết hạn hôm nay",
+      "past": "Quá {{count}} ngày"
+    },
+    "details": "Chi tiết",
+    "detailsLabel": "Chi tiết chứng nhận {{number}}",
+    "detail": {
+      "heading": "Chi tiết chứng nhận",
+      "close": "Đóng chi tiết chứng nhận",
+      "kind": "Loại chứng nhận",
+      "issuingAuthority": "Cơ quan cấp",
+      "starRating": "Hạng sao",
+      "starValue": "OCOP {{count}} sao",
+      "expiresAt": "Ngày hết hạn",
+      "product": "Sản phẩm liên quan",
+      "hidden": "Đã tự động ẩn",
+      "hiddenValue": "{{count}} sản phẩm",
+      "owner": "Nhà bán"
+    },
+    "empty": {
+      "title": "Không có chứng nhận nào cần theo dõi",
+      "description": "Chưa có chứng nhận nào đã hết hạn hoặc hết hạn trong 90 ngày tới."
+    },
+    "noResults": {
+      "title": "Không có chứng nhận khớp bộ lọc",
+      "description": "Thử mở rộng khoảng thời gian hoặc bỏ bộ lọc đang chọn."
+    },
+    "error": {
+      "title": "Không tải được danh sách chứng nhận",
+      "description": "Kiểm tra kết nối rồi bấm Thử lại."
+    },
+    "csv": {
+      "certificateNumber": "Số chứng nhận",
+      "kind": "Loại",
+      "issuingAuthority": "Cơ quan cấp",
+      "vendor": "Nhà bán",
+      "product": "Sản phẩm",
+      "starRating": "Hạng sao",
+      "expiresAt": "Ngày hết hạn",
+      "daysRemaining": "Số ngày còn lại",
+      "validityState": "Tình trạng",
+      "hiddenProducts": "Sản phẩm tự động ẩn"
+    }
+  }
+}
