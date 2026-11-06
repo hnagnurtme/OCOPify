@@ -10,6 +10,7 @@ import {
   ProductDetailResponseDto,
   ProductReviewsResponseDto,
   VendorProductCertificationPageResponseDto,
+  VendorProductCertificationResponseDto,
   VendorProductSummaryPageResponseDto,
   VendorProductVariantResponseDto,
 } from './products.response.js';
@@ -613,6 +614,38 @@ export function ApiWithdrawVendorProduct(): MethodDecorator {
       type: AdminProductDetailResponseDto,
       status: 200,
       description: 'Đã tạm ẩn sản phẩm',
+    }),
+  );
+}
+
+export function ApiRenewVendorProductCertification(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng nộp hồ sơ gia hạn một chứng nhận OCOP',
+      description:
+        'Tạo bản gia hạn ở trạng thái PENDING trỏ về chứng nhận cũ. Bản cũ vẫn là bản hiện hành đến khi sàn duyệt bản mới.',
+    }),
+    ApiResponse({
+      type: VendorProductCertificationResponseDto,
+      status: 201,
+      description: 'Hồ sơ gia hạn vừa tạo',
+    }),
+  );
+}
+
+export function ApiResubmitVendorProductCertificationRenewal(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_PROBLEM_STATUSES),
+    ApiOperation({
+      summary: 'Gian hàng bổ sung hồ sơ gia hạn sàn đã trả về',
+      description:
+        'Chỉ áp dụng cho bản gia hạn đang ở trạng thái NEED_INFO; sau khi bổ sung, hồ sơ về PENDING.',
+    }),
+    ApiResponse({
+      type: VendorProductCertificationResponseDto,
+      status: 200,
+      description: 'Hồ sơ gia hạn sau khi bổ sung',
     }),
   );
 }

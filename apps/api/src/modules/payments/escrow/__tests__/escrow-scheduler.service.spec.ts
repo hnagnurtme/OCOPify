@@ -148,7 +148,7 @@ describe('EscrowSchedulerService - 4-Gate Payout Engine (TDD)', () => {
     expect(mockLedgerService.recordSubOrderEscrowRelease).not.toHaveBeenCalled();
   });
 
-  it('Khi cả 4 Gate thỏa mãn: Giải phóng Escrow và Quyết toán Payout cho HTX', async () => {
+  it('Khi cả 4 Gate thỏa mãn: đặt ELIGIBLE, không giải ngân và không ghi sổ cái', async () => {
     const deliveredAt = new Date(Date.now() - 75 * 3600 * 1000); // 75h trước (> 72h)
 
     const mockRow = {
@@ -201,11 +201,58 @@ describe('EscrowSchedulerService - 4-Gate Payout Engine (TDD)', () => {
 
     // Cả 4 Gate ĐẠT!
     expect(result.settledSubOrderCodes).toContain('OCOP-SUB-03');
-    expect(updatedSubOrderSet.payoutStatus).toBe('PAID');
-    expect(updatedSubOrderSet.escrowStatus).toBe('RELEASED');
+    expect(updatedSubOrderSet.payoutStatus).toBe('ELIGIBLE');
+    expect(updatedSubOrderSet.escrowStatus).toBeUndefined();
 
-    // Kiểm tra gọi bút toán Sổ cái Escrow & Payout HTX
-    expect(mockLedgerService.recordSubOrderEscrowRelease).toHaveBeenCalled();
-    expect(mockLedgerService.recordVendorPayout).toHaveBeenCalled();
+    // Tiền chỉ rời escrow qua kỳ chi trả của kế toán (DR-0052)
+    expect(mockLedgerService.recordSubOrderEscrowRelease).not.toHaveBeenCalled();
+    expect(mockLedgerService.recordVendorPayout).not.toHaveBeenCalled();
+  });
+
+  const completedRow = (overrides: { escrowStatus?: string } = {}) => ({
+    subOrder: {
+      id: subOrderId,
+      orderId,
+      vendorId,
+      subOrderCode: 'OCOP-SUB-04',
+      status: 'COMPLETED', // Khách đã bấm "Đã nhận & Hài lòng"
+      escrowStatus: overrides.escrowStatus ?? 'HOLDING',
+      payoutStatus: 'HOLDING',
+      deliveredAt: new Date(Date.now() - 1 * 3600 * 1000), // Mới giao 1h trước (< 72h)
+      payableMinor: 120000,
+      vendorNetEarningMinor: 69000,
+    },
+    order: {
+      id: orderId,
+      orderCode: 'OCOP-MASTER-04',
+      buyerId: 'buyer-1',
+      selectedPaymentMethod: 'VNPAY',
+    },
+    shipment: null,
+    reconciliation: null,
+  });
+
+  it('Khách đã xác nhận (COMPLETED): bỏ qua cổng 72h, đặt ELIGIBLE', async () => {
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([completedRow()]));
+    mockTx.update.mockImplementation(() => ({
+      set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue([]) }),
+    }));
+
+    const result = await service.processEligiblePayouts({ bypassTimeLock: false });
+
+    expect(result.settledSubOrderCodes).toContain('OCOP-SUB-04');
+    expect(mockLedgerService.recordSubOrderEscrowRelease).not.toHaveBeenCalled();
+    expect(mockLedgerService.recordVendorPayout).not.toHaveBeenCalled();
+  });
+
+  it('Khách đã xác nhận nhưng escrow FROZEN (tranh chấp): vẫn chặn giải ngân', async () => {
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([completedRow({ escrowStatus: 'FROZEN' })]),
+    );
+
+    const result = await service.processEligiblePayouts({ bypassTimeLock: false });
+
+    expect(result.settledSubOrderCodes).toHaveLength(0);
+    expect(mockLedgerService.recordSubOrderEscrowRelease).not.toHaveBeenCalled();
   });
 });

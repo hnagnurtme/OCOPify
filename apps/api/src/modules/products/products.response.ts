@@ -298,6 +298,22 @@ export const VendorProductCertificationSchema = z.object({
   status: z.string(),
   isCurrent: z.boolean(),
   createdAt: z.string(),
+  /** Variants of the certified product, what Figma calls "sản phẩm liên kết" (DR-0054 Q1). */
+  variantCount: z.number().int(),
+  /** Set on a renewal: the certificate it replaces. */
+  renewsCertificationId: z.string().nullable(),
+  /** The reviewer's note while the renewal is `NEED_INFO`. */
+  reviewNote: z.string().nullable(),
+});
+
+export const VendorProductCertificationStatsSchema = z.object({
+  /** Current certificates that have not lapsed, the expiring ones included. */
+  validCount: z.number().int(),
+  /** The part of `validCount` inside the 30-day warning window. */
+  expiringSoonCount: z.number().int(),
+  expiredCount: z.number().int(),
+  /** Products off sale because their current certificate lapsed. */
+  hiddenProductCount: z.number().int(),
 });
 
 export class VendorProductSummaryPageResponseDto extends createZodDto(
@@ -313,6 +329,10 @@ export class VendorProductSummaryPageResponseDto extends createZodDto(
   }),
 ) {}
 
+export class VendorProductCertificationResponseDto extends createZodDto(
+  z.object({ data: VendorProductCertificationSchema }),
+) {}
+
 export class VendorProductCertificationPageResponseDto extends createZodDto(
   z.object({
     data: z.array(VendorProductCertificationSchema),
@@ -321,6 +341,7 @@ export class VendorProductCertificationPageResponseDto extends createZodDto(
       limit: z.number().int(),
       total: z.number().int(),
       totalPages: z.number().int(),
+      stats: VendorProductCertificationStatsSchema,
     }),
   }),
 ) {}

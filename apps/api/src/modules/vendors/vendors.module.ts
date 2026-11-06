@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { OtpModule } from '@/core/otp/index.js';
 import { MediaModule } from '@/modules/media/index.js';
 
 import { AdminVendorCertificationsController } from './admin-vendor-certifications.controller.js';
@@ -11,6 +12,9 @@ import {
 } from './support-tickets.controller.js';
 import { SupportTicketsRepository } from './support-tickets.repository.js';
 import { SupportTicketsService } from './support-tickets.service.js';
+import { VendorBankAccountController } from './vendor-bank-account.controller.js';
+import { VendorBankAccountRepository } from './vendor-bank-account.repository.js';
+import { VendorBankAccountService } from './vendor-bank-account.service.js';
 import { VendorCertificationsController } from './vendor-certifications.controller.js';
 import { VendorCertificationsRepository } from './vendor-certifications.repository.js';
 import { VendorCertificationsService } from './vendor-certifications.service.js';
@@ -33,12 +37,13 @@ import { VendorsService } from './vendors.service.js';
  * suspension (plan/09 §5) as files of its own.
  */
 @Module({
-  imports: [MediaModule],
+  imports: [MediaModule, OtpModule],
   controllers: [
     VendorsController,
     AdminVendorsController,
     VendorVouchersController,
     VendorProfileController,
+    VendorBankAccountController,
     VendorCertificationsController,
     AdminVendorCertificationsController,
     AdminVendorSuspensionsController,
@@ -52,6 +57,8 @@ import { VendorsService } from './vendors.service.js';
     VendorVouchersService,
     VendorProfileRepository,
     VendorProfileService,
+    VendorBankAccountRepository,
+    VendorBankAccountService,
     VendorCertificationsRepository,
     VendorCertificationsService,
     SupportTicketsRepository,

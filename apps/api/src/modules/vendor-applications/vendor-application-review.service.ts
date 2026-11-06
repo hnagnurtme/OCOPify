@@ -3,7 +3,12 @@ import { eq } from 'drizzle-orm';
 
 import { AppConfig } from '@/config/index.js';
 import type { Vendor, VendorApplicationEvent } from '@/core/database/schema/index.js';
-import { vendorMemberships, vendors } from '@/core/database/schema/index.js';
+import {
+  banks,
+  vendorMemberships,
+  vendorPayoutAccounts,
+  vendors,
+} from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { MailService } from '@/core/mail/mail.service.js';
 
@@ -310,6 +315,35 @@ export class VendorApplicationReviewService {
           role: 'OWNER',
           status: 'ACTIVE',
         });
+
+        // 4b. Tài khoản nhận tiền khai trong hồ sơ trở thành dòng ACTIVE đầu tiên (DR-0053).
+        // Gian hàng vừa tạo nên chưa có dòng ACTIVE cũ để chuyển sang SUPERSEDED.
+        const accountNumber = (app.bankAccountNumber ?? '').replaceAll(/\s+/g, '');
+        const accountHolder = (app.bankAccountHolder ?? '').trim();
+        if (
+          app.bankCode !== null &&
+          /^\d{6,19}$/.test(accountNumber) &&
+          accountHolder.length >= 2 &&
+          accountHolder.length <= 100
+        ) {
+          const [bank] = await tx
+            .select({ code: banks.code, name: banks.name })
+            .from(banks)
+            .where(eq(banks.code, app.bankCode))
+            .limit(1);
+          if (bank) {
+            await tx.insert(vendorPayoutAccounts).values({
+              vendorId: newVendor.id,
+              bankCode: bank.code,
+              bankName: app.bankName ?? bank.name,
+              accountNumber,
+              accountHolder,
+              status: 'ACTIVE',
+              sourceApplicationId: id,
+              activatedAt: new Date(),
+            });
+          }
+        }
 
         // 5. Cập nhật hồ sơ thành ACCEPTED
         const updated = await this.repo.update(

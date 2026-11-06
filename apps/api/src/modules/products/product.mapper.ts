@@ -25,6 +25,7 @@ import type {
   AdminProductDetailSchema,
   AdminProductSummarySchema,
   VendorProductCertificationSchema,
+  VendorProductCertificationStatsSchema,
   VendorProductSummarySchema,
   ProductRejectionSchema,
 } from './products.response.js';
@@ -140,6 +141,7 @@ export interface VendorCertificationRow {
   certification: ProductCertificationEntity;
   productName: string;
   productSlug: string;
+  variantCount: number;
 }
 
 export function buildPublicImage(
@@ -402,6 +404,7 @@ export function toAdminProductSummary(row: AdminProductRow): AdminProductSummary
 export type VendorProductSummary = z.infer<typeof VendorProductSummarySchema>;
 
 export type VendorProductCertification = z.infer<typeof VendorProductCertificationSchema>;
+export type VendorProductCertificationStats = z.infer<typeof VendorProductCertificationStatsSchema>;
 
 /**
  * The representative variant of a catalogue row: the default one when there is
@@ -460,5 +463,8 @@ export function toVendorProductCertification(
     status: certification.status,
     isCurrent: certification.isCurrent,
     createdAt: certification.createdAt.toISOString(),
+    variantCount: row.variantCount,
+    renewsCertificationId: certification.renewsCertificationId,
+    reviewNote: certification.reviewNote,
   };
 }

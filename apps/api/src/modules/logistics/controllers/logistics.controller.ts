@@ -133,7 +133,7 @@ export class LogisticsController {
   @CheckPolicies((ability) => ability.can('manage', 'FinanceDesk'))
   @ApiOperation({
     summary:
-      'Chạy chu kỳ 4-Gate Escrow Payout: kiểm tra DELIVERED, Đối soát COD, hết 72h và giải ngân HTX',
+      'Chạy chu kỳ 4-Gate: kiểm tra đã giao, đối soát COD, hết 72h hoặc khách xác nhận, rồi đặt đơn ELIGIBLE để vào kỳ chi trả (không giải ngân)',
   })
   async runPayoutCycle(
     @Query('bypassTimeLock') bypassTimeLock?: string,

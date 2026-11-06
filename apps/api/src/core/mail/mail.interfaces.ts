@@ -22,6 +22,12 @@ export interface OtpEmailPayload {
   ttlMinutes?: number;
 }
 
+export interface BankChangeOtpMailPayload extends OtpEmailPayload {
+  bankName: string;
+  /** The last four digits of the account being nominated, never more. */
+  accountLast4: string;
+}
+
 /**
  * One transactional notice: vendor application accepted, rejected, or sent back
  * for more information.

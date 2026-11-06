@@ -211,6 +211,15 @@ const CLEARED_REJECTION = {
   rejectedByUserId: null,
 } as const;
 
+export interface CreateRenewalValues {
+  starRating?: 3 | 4 | 5 | undefined;
+  certificateNumber: string;
+  issuingAuthority: string;
+  issuedAt: Date;
+  expiresAt: Date;
+  documentAssetId: string;
+}
+
 @Injectable()
 export class ProductsRepository {
   async auditMutation(actorId: string, resourceId: string, action: string, tx: Tx): Promise<void> {
@@ -1044,6 +1053,10 @@ export class ProductsRepository {
         certification: productCertifications,
         productName: products.name,
         productSlug: products.slug,
+        variantCount: sql<number>`(
+          SELECT count(*)::int FROM product_variants pv
+          WHERE pv.product_id = ${productCertifications.productId} AND pv.deleted_at IS NULL
+        )`,
       })
       .from(productCertifications)
       .innerJoin(products, eq(products.id, productCertifications.productId))
@@ -1053,6 +1066,172 @@ export class ProductsRepository {
       .offset((dto.page - 1) * dto.limit);
 
     return { items, total: totalResult?.val ?? 0 };
+  }
+
+  /**
+   * The four counters above the certificate table, over the whole shop and not
+   * the page (DR-0054). Only the current certificate of each product counts:
+   * an old paper that a renewal replaced is history, not a state of the shop.
+   * `hiddenProductCount` is what the expiry worker leaves behind: a product
+   * whose current certificate lapsed and that is no longer on sale.
+   */
+  async certificationStatsForVendor(
+    vendorId: string,
+    tx: Tx,
+  ): Promise<{
+    validCount: number;
+    expiringSoonCount: number;
+    expiredCount: number;
+    hiddenProductCount: number;
+  }> {
+    const rows = await tx.execute<{
+      valid: number;
+      expiring: number;
+      expired: number;
+      hidden: number;
+    }>(sql`
+      SELECT
+        count(*) FILTER (WHERE pc.expires_at > statement_timestamp())::int AS valid,
+        count(*) FILTER (
+          WHERE pc.expires_at > statement_timestamp()
+            AND pc.expires_at <= statement_timestamp()
+              + make_interval(days => ${CERTIFICATION_EXPIRY_WARNING_DAYS}::int)
+        )::int AS expiring,
+        count(*) FILTER (WHERE pc.expires_at <= statement_timestamp())::int AS expired,
+        count(*) FILTER (
+          WHERE pc.expires_at <= statement_timestamp() AND p.status <> 'PUBLISHED'
+        )::int AS hidden
+      FROM product_certifications pc
+      JOIN products p ON p.id = pc.product_id AND p.deleted_at IS NULL
+      WHERE pc.vendor_id = ${vendorId}
+        AND pc.is_current = true
+        AND pc.deleted_at IS NULL
+    `);
+    const row = rows.rows[0];
+    return {
+      validCount: row?.valid ?? 0,
+      expiringSoonCount: row?.expiring ?? 0,
+      expiredCount: row?.expired ?? 0,
+      hiddenProductCount: row?.hidden ?? 0,
+    };
+  }
+
+  /** The certificate a renewal would replace, only when it is this shop's. */
+  async findCertificationForRenewal(
+    id: string,
+    vendorId: string,
+    tx: Tx,
+  ): Promise<ProductCertificationEntity | null> {
+    const [row] = await tx
+      .select()
+      .from(productCertifications)
+      .where(
+        and(
+          eq(productCertifications.id, id),
+          eq(productCertifications.vendorId, vendorId),
+          isNull(productCertifications.deletedAt),
+        ),
+      )
+      .limit(1)
+      .for('update');
+    return row ?? null;
+  }
+
+  async createRenewal(
+    renewed: ProductCertificationEntity,
+    dto: CreateRenewalValues,
+    tx: Tx,
+  ): Promise<ProductCertificationEntity> {
+    const [created] = await tx
+      .insert(productCertifications)
+      .values({
+        productId: renewed.productId,
+        vendorId: renewed.vendorId,
+        starRating: dto.starRating ?? renewed.starRating,
+        certificateNumber: dto.certificateNumber,
+        issuingAuthority: dto.issuingAuthority,
+        issuedAt: dto.issuedAt,
+        expiresAt: dto.expiresAt,
+        documentAssetId: dto.documentAssetId,
+        renewsCertificationId: renewed.id,
+        isCurrent: false,
+        status: 'PENDING',
+      })
+      .returning();
+    if (!created) throw new Error('Không thể tạo hồ sơ gia hạn');
+    return created;
+  }
+
+  /**
+   * `NEED_INFO → PENDING` with the corrected papers. The reviewer's note is
+   * cleared in the same statement: `ck_product_certifications_need_info_note`
+   * only demands it while the status is `NEED_INFO`.
+   */
+  async resubmitRenewal(
+    id: string,
+    vendorId: string,
+    dto: CreateRenewalValues,
+    tx: Tx,
+  ): Promise<ProductCertificationEntity | null> {
+    const [updated] = await tx
+      .update(productCertifications)
+      .set({
+        ...(dto.starRating === undefined ? {} : { starRating: dto.starRating }),
+        certificateNumber: dto.certificateNumber,
+        issuingAuthority: dto.issuingAuthority,
+        issuedAt: dto.issuedAt,
+        expiresAt: dto.expiresAt,
+        documentAssetId: dto.documentAssetId,
+        status: 'PENDING',
+        reviewNote: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(productCertifications.id, id),
+          eq(productCertifications.vendorId, vendorId),
+          eq(productCertifications.status, 'NEED_INFO'),
+          isNull(productCertifications.deletedAt),
+        ),
+      )
+      .returning();
+    return updated ?? null;
+  }
+
+  /**
+   * A private document that belongs to this shop. Not `VERIFIED`: a scan
+   * stays `PENDING` until the platform reviews the certificate it is attached to.
+   */
+  async findOwnDocumentAsset(
+    assetId: string,
+    vendorId: string,
+    tx: Tx,
+  ): Promise<{ id: string } | null> {
+    const [row] = await tx
+      .select({ id: mediaAssets.id })
+      .from(mediaAssets)
+      .where(
+        and(
+          eq(mediaAssets.id, assetId),
+          eq(mediaAssets.vendorId, vendorId),
+          eq(mediaAssets.visibility, 'PRIVATE'),
+          isNull(mediaAssets.deletedAt),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  }
+
+  async findProductNameAndSlug(
+    productId: string,
+    tx: Tx,
+  ): Promise<{ name: string; slug: string } | null> {
+    const [row] = await tx
+      .select({ name: products.name, slug: products.slug })
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+    return row ?? null;
   }
 
   /**

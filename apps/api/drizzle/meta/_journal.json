@@ -316,6 +316,20 @@
       "when": 1793650000000,
       "tag": "0045_chat_message_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1793660000000,
+      "tag": "0046_vendor_payout_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1793670000000,
+      "tag": "0047_banks_vendor_read",
+      "breakpoints": true
     }
   ]
 }

@@ -22,13 +22,18 @@ import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 import {
   CreateProductDto,
   CreateProductVariantDto,
+  RenewProductCertificationDto,
   QueryVendorCertificationsDto,
   QueryVendorProductsDto,
   UpdateProductVariantDto,
   UpdateVariantStockDto,
   UpdateVendorProductDto,
 } from './dto/index.js';
-import { type AdminProductDetail, type AdminProductVariant } from './product.mapper.js';
+import {
+  type AdminProductDetail,
+  type AdminProductVariant,
+  type VendorProductCertification,
+} from './product.mapper.js';
 import {
   ApiArchiveVendorProductVariant,
   ApiCreateVendorProduct,
@@ -36,6 +41,8 @@ import {
   ApiGetVendorProductById,
   ApiGetVendorProductCertifications,
   ApiGetVendorProducts,
+  ApiRenewVendorProductCertification,
+  ApiResubmitVendorProductCertificationRenewal,
   ApiSubmitVendorProduct,
   ApiUpdateVendorProduct,
   ApiUpdateVendorProductVariant,
@@ -189,6 +196,32 @@ export class VendorProductsController {
     @CurrentUser() user: AuthContext,
   ): Promise<AdminProductDetail> {
     return this.service.withdrawFromSale(id, user);
+  }
+
+  @Post('vendor/product-certifications/:id/renewal')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiRenewVendorProductCertification()
+  @ApiBody({ type: RenewProductCertificationDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async renewCertification(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RenewProductCertificationDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    return this.service.renewCertification(id, dto, user);
+  }
+
+  @Post('vendor/product-certifications/:id/resubmission')
+  @HttpCode(HttpStatus.OK)
+  @ApiResubmitVendorProductCertificationRenewal()
+  @ApiBody({ type: RenewProductCertificationDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async resubmitRenewal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RenewProductCertificationDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    return this.service.resubmitRenewal(id, dto, user);
   }
 
   @Get('vendor/product-certifications')

@@ -6,6 +6,8 @@ import { type Tx } from '@/core/database/drizzle.module.js';
 import { type TransactionManager } from '@/core/database/transaction.manager.js';
 import { type StorageProvider } from '@/integrations/storage/storage.interface.js';
 import {
+  ProductCertificationNotFoundError,
+  ProductCertificationStateError,
   ProductNotFoundError,
   ProductPublishedFieldsLockedError,
   ProductStatusTransitionError,
@@ -13,7 +15,11 @@ import {
   ProductVariantNotFoundError,
   VendorContextRequiredError,
 } from '@/modules/products/errors/product.errors.js';
-import type { ProductEntity, ProductVariantEntity } from '@/modules/products/product.mapper.js';
+import type {
+  ProductCertificationEntity,
+  ProductEntity,
+  ProductVariantEntity,
+} from '@/modules/products/product.mapper.js';
 import { type ProductsRepository } from '@/modules/products/products.repository.js';
 import { VendorProductsService } from '@/modules/products/vendor-products.service.js';
 
@@ -380,6 +386,123 @@ describe('VendorProductsService', () => {
         ProductVariantDefaultLockedError,
       );
       expect(repo.archiveVariant).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('gia hạn chứng nhận OCOP', () => {
+    const CERT_ID = '88888888-8888-8888-8888-888888888888';
+    const ASSET_ID = '99999999-9999-9999-9999-999999999999';
+    const body = {
+      certificateNumber: 'HG-OCOP-2026-0001',
+      issuingAuthority: 'UBND tỉnh Yên Bái',
+      issuedAt: new Date('2026-01-01'),
+      expiresAt: new Date('2029-01-01'),
+      documentAssetId: ASSET_ID,
+    };
+
+    function makeCertification(
+      overrides: Partial<ProductCertificationEntity> = {},
+    ): ProductCertificationEntity {
+      return {
+        id: CERT_ID,
+        productId: PRODUCT_ID,
+        vendorId: VENDOR_A,
+        starRating: 4,
+        certificateNumber: 'HG-OCOP-2023-0142',
+        issuingAuthority: 'UBND tỉnh Yên Bái',
+        issuedAt: new Date('2023-01-01'),
+        expiresAt: new Date('2026-12-30'),
+        documentAssetId: ASSET_ID,
+        status: 'VERIFIED',
+        isCurrent: true,
+        verifiedByUserId: USER_ID,
+        verifiedAt: new Date('2023-02-01'),
+        createdAt: new Date('2023-01-01'),
+        updatedAt: new Date('2023-02-01'),
+        deletedAt: null,
+        renewsCertificationId: null,
+        reviewNote: null,
+        ...overrides,
+      };
+    }
+
+    beforeEach(() => {
+      Object.assign(repo, {
+        findCertificationForRenewal: vi.fn().mockResolvedValue(makeCertification()),
+        findOwnDocumentAsset: vi.fn().mockResolvedValue({ id: ASSET_ID }),
+        findProductNameAndSlug: vi.fn().mockResolvedValue({ name: 'Chè', slug: 'che' }),
+        createRenewal: vi
+          .fn()
+          .mockResolvedValue(makeCertification({ id: 'new', status: 'PENDING', isCurrent: false })),
+      });
+    });
+
+    it('tạo bản gia hạn PENDING trỏ về chứng nhận cũ', async () => {
+      const result = await service.renewCertification(CERT_ID, body, staffOf(VENDOR_A));
+
+      expect(repo.createRenewal).toHaveBeenCalledWith(
+        expect.objectContaining({ id: CERT_ID }),
+        body,
+        dummyTx,
+      );
+      expect(result.status).toBe('PENDING');
+      expect(result.isCurrent).toBe(false);
+    });
+
+    it('không gia hạn chứng nhận của gian hàng khác', async () => {
+      (repo.findCertificationForRenewal as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+
+      await expect(service.renewCertification(CERT_ID, body, staffOf(VENDOR_B))).rejects.toThrow(
+        ProductCertificationNotFoundError,
+      );
+      expect(repo.createRenewal).not.toHaveBeenCalled();
+    });
+
+    it('chỉ gia hạn bản hiện hành đã duyệt', async () => {
+      (repo.findCertificationForRenewal as ReturnType<typeof vi.fn>).mockResolvedValue(
+        makeCertification({ status: 'PENDING', isCurrent: false }),
+      );
+
+      await expect(service.renewCertification(CERT_ID, body, staffOf(VENDOR_A))).rejects.toThrow(
+        ProductCertificationStateError,
+      );
+    });
+
+    it('từ chối tài liệu không thuộc gian hàng', async () => {
+      (repo.findOwnDocumentAsset as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+
+      await expect(service.renewCertification(CERT_ID, body, staffOf(VENDOR_A))).rejects.toThrow(
+        ProductCertificationStateError,
+      );
+      expect(repo.createRenewal).not.toHaveBeenCalled();
+    });
+
+    describe('bổ sung hồ sơ', () => {
+      it('đưa bản NEED_INFO về PENDING', async () => {
+        (repo.findCertificationForRenewal as ReturnType<typeof vi.fn>).mockResolvedValue(
+          makeCertification({
+            status: 'NEED_INFO',
+            isCurrent: false,
+            renewsCertificationId: 'old',
+          }),
+        );
+        Object.assign(repo, {
+          resubmitRenewal: vi
+            .fn()
+            .mockResolvedValue(makeCertification({ status: 'PENDING', isCurrent: false })),
+        });
+
+        const result = await service.resubmitRenewal(CERT_ID, body, staffOf(VENDOR_A));
+
+        expect(repo.resubmitRenewal).toHaveBeenCalledWith(CERT_ID, VENDOR_A, body, dummyTx);
+        expect(result.status).toBe('PENDING');
+      });
+
+      it('từ chối bản không ở trạng thái NEED_INFO', async () => {
+        await expect(service.resubmitRenewal(CERT_ID, body, staffOf(VENDOR_A))).rejects.toThrow(
+          ProductCertificationStateError,
+        );
+      });
     });
   });
 });

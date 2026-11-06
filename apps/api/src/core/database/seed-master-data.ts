@@ -698,6 +698,9 @@ async function main() {
           slug: vendorSlug,
           taxId: s.tax_id ?? `0100000${String(s.id)}`,
           hotline: s.contact_phone ?? '1900 6868',
+          // The seeded stores are cooperatives (`HTX`); without it the legal
+          // profile card reads "Loại hình: Chưa có".
+          entityType: 'COOPERATIVE',
           legalRepresentativeName: 'Ban Quản Trị HTX',
           addressProvince: s.address_province,
           addressDetail: s.address_detail ?? s.address_province,
@@ -716,6 +719,8 @@ async function main() {
           target: schema.vendors.slug,
           set: {
             displayName: s.store_name,
+            entityType: 'COOPERATIVE',
+            legalRepresentativeName: 'Ban Quản Trị HTX',
             operationalStatus: 'READY_FOR_SALE',
             isActive: true,
             isFeatured,

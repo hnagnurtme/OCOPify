@@ -17,11 +17,14 @@ import {
   type CreateProductVariantDto,
   type QueryVendorCertificationsDto,
   type QueryVendorProductsDto,
+  type RenewProductCertificationDto,
   type UpdateProductVariantDto,
   type UpdateVariantStockDto,
   type UpdateVendorProductDto,
 } from './dto/index.js';
 import {
+  ProductCertificationNotFoundError,
+  ProductCertificationStateError,
   ProductNotFoundError,
   ProductPublishedFieldsLockedError,
   ProductSlugConflictError,
@@ -43,6 +46,7 @@ import {
   type PublicImage,
   type VendorCatalogStats,
   type VendorProductCertification,
+  type VendorProductCertificationStats,
   type VendorProductSummary,
 } from './product.mapper.js';
 import { ProductsRepository } from './products.repository.js';
@@ -58,7 +62,7 @@ export interface VendorProductListResult {
 
 export interface VendorCertificationListResult {
   items: VendorProductCertification[];
-  meta: PaginationMeta;
+  meta: PaginationMeta & { stats: VendorProductCertificationStats };
 }
 
 /**
@@ -453,6 +457,7 @@ export class VendorProductsService {
 
     return this.txManager.runInRequestContext(async (tx) => {
       const { items, total } = await this.repo.findCertificationsForVendor(vendorId, dto, tx);
+      const stats = await this.repo.certificationStatsForVendor(vendorId, tx);
 
       return {
         items: items.map(toVendorProductCertification),
@@ -461,8 +466,106 @@ export class VendorProductsService {
           limit: dto.limit,
           total,
           totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+          stats,
         },
       };
+    });
+  }
+
+  /**
+   * "Nộp hồ sơ gia hạn": a new `PENDING` certificate that points at the one it
+   * replaces. One open renewal per certificate is the database's rule
+   * (`uq_product_certifications_open_renewal`); a second attempt surfaces as a
+   * conflict, never as a duplicate row. The old certificate keeps `is_current`
+   * until the platform verifies the new one (DR-0054 Q5).
+   */
+  async renewCertification(
+    id: string,
+    dto: RenewProductCertificationDto,
+    user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const renewed = await this.repo.findCertificationForRenewal(id, vendorId, tx);
+      if (renewed === null) throw new ProductCertificationNotFoundError(id);
+      if (renewed.status !== 'VERIFIED' || !renewed.isCurrent) {
+        throw new ProductCertificationStateError(
+          'Chỉ gia hạn được chứng nhận đang là bản hiện hành đã được duyệt',
+        );
+      }
+
+      const asset = await this.repo.findOwnDocumentAsset(dto.documentAssetId, vendorId, tx);
+      if (asset === null) {
+        throw new ProductCertificationStateError(
+          'Tài liệu gia hạn không tồn tại hoặc không thuộc gian hàng',
+        );
+      }
+
+      const created = await this.repo.createRenewal(renewed, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        renewed.productId,
+        'VENDOR_PRODUCT_CERTIFICATION_RENEWAL_SUBMITTED',
+        tx,
+      );
+
+      const product = await this.repo.findProductNameAndSlug(created.productId, tx);
+      return toVendorProductCertification({
+        certification: created,
+        productName: product?.name ?? '',
+        productSlug: product?.slug ?? '',
+        variantCount: 0,
+      });
+    });
+  }
+
+  /**
+   * "Bổ sung hồ sơ": the one way a renewal the platform sent back as
+   * `NEED_INFO` returns to the desk. The shop corrects the papers and the
+   * status goes back to `PENDING`; nothing else about the renewal changes.
+   */
+  async resubmitRenewal(
+    id: string,
+    dto: RenewProductCertificationDto,
+    user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const current = await this.repo.findCertificationForRenewal(id, vendorId, tx);
+      if (current === null) throw new ProductCertificationNotFoundError(id);
+      if (current.status !== 'NEED_INFO' || current.renewsCertificationId === null) {
+        throw new ProductCertificationStateError(
+          'Chỉ bổ sung được hồ sơ gia hạn mà sàn đã yêu cầu bổ sung thông tin',
+        );
+      }
+
+      const asset = await this.repo.findOwnDocumentAsset(dto.documentAssetId, vendorId, tx);
+      if (asset === null) {
+        throw new ProductCertificationStateError(
+          'Tài liệu gia hạn không tồn tại hoặc không thuộc gian hàng',
+        );
+      }
+
+      const updated = await this.repo.resubmitRenewal(id, vendorId, dto, tx);
+      if (updated === null) throw new ProductCertificationNotFoundError(id);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        current.productId,
+        'VENDOR_PRODUCT_CERTIFICATION_RENEWAL_RESUBMITTED',
+        tx,
+      );
+
+      const product = await this.repo.findProductNameAndSlug(updated.productId, tx);
+      return toVendorProductCertification({
+        certification: updated,
+        productName: product?.name ?? '',
+        productSlug: product?.slug ?? '',
+        variantCount: 0,
+      });
     });
   }
 

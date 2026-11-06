@@ -43,6 +43,12 @@ export class ProductCertificationNotFoundError extends AppError {
     super(`Không tìm thấy chứng nhận OCOP "${id}"`, { id });
   }
 }
+/** A renewal asked of a certificate that is not the shop's verified, current one. */
+export class ProductCertificationStateError extends AppError {
+  readonly code = ERROR_CODES.RESOURCE_CONFLICT;
+  readonly status = HttpStatus.CONFLICT;
+}
+
 export class ProductPublicationEligibilityError extends AppError {
   readonly code = ERROR_CODES.PRODUCT_PUBLICATION_ELIGIBILITY_FAILED;
   readonly status = HttpStatus.UNPROCESSABLE_ENTITY;
