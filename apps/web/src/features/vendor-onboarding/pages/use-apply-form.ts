@@ -413,6 +413,8 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     setCertificateDraft({
       productName: '',
       starRating: String(OCOP_MIN_STARS),
+      certificateNumber: '',
+      issuingAuthority: '',
       issuedDate: '',
       expiresAt: '',
       documentFileId: '',
@@ -425,6 +427,13 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     const errors: Partial<Record<keyof CertificateDraft, string>> = {};
     if (certificateDraft.productName.trim().length < 2) {
       errors.productName = t('certification.productNameRequired');
+    }
+    // DR-0055 Q63: the server refuses a submit without all three.
+    if (certificateDraft.certificateNumber.trim() === '') {
+      errors.certificateNumber = t('certification.certificateNumberRequired');
+    }
+    if (certificateDraft.issuingAuthority.trim() === '') {
+      errors.issuingAuthority = t('certification.issuingAuthorityRequired');
     }
     if (certificateDraft.issuedDate === '') errors.issuedDate = t('certification.dateRequired');
     if (certificateDraft.expiresAt === '') errors.expiresAt = t('certification.dateRequired');
@@ -449,6 +458,8 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       {
         productName: certificateDraft.productName,
         starRating: Number(certificateDraft.starRating),
+        certificateNumber: certificateDraft.certificateNumber.trim(),
+        issuingAuthority: certificateDraft.issuingAuthority.trim(),
         issuedDate: certificateDraft.issuedDate,
         expiresAt: certificateDraft.expiresAt,
         documentFileId: certificateDraft.documentFileId,
@@ -475,7 +486,16 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     if (!legalStepSchema.safeParse(legal).success) {
       missing.push({ id: 'legalName', label: t('legal.title') });
     }
-    if ((application?.products.length ?? 0) === 0) {
+    const products = application?.products ?? [];
+    if (
+      products.length === 0 ||
+      products.some(
+        (product) =>
+          (product.certificateNumber ?? '').trim() === '' ||
+          (product.issuingAuthority ?? '').trim() === '' ||
+          product.documentFileId === null,
+      )
+    ) {
       missing.push({ id: 'certification', label: t('certification.title') });
     }
     if (storefront.hotline === '') {
@@ -486,7 +506,7 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
     }
 
     return missing;
-  }, [application?.products.length, legal, storefront, t]);
+  }, [application?.products, legal, storefront, t]);
 
   /** Scroll **and** focus: scrolling alone abandons the keyboard user. */
   const focusMissing = useCallback((id: string) => {

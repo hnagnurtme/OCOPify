@@ -11,6 +11,9 @@ import { DocumentSlot, type LocalFile } from './document-slot';
 export interface CertificateDraft {
   productName: string;
   starRating: string;
+  /** Số quyết định; the reviewer checks it against the scan (DR-0055 Q63). */
+  certificateNumber: string;
+  issuingAuthority: string;
   issuedDate: string;
   expiresAt: string;
   /** The uploaded OCOP decision this certificate links to; `''` until one is. */
@@ -121,6 +124,30 @@ export function CertificationStep({
                 {t('certification.stars', { count: product.starRating })}
               </dd>
             </div>
+            <div>
+              <dt className="text-label text-muted-foreground">
+                {t('certification.certificateNumber')}
+              </dt>
+              <dd className="text-body text-foreground">
+                {(product.certificateNumber ?? '') === '' ? (
+                  <span className="text-destructive">{t('certification.missingValue')}</span>
+                ) : (
+                  product.certificateNumber
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-label text-muted-foreground">
+                {t('certification.issuingAuthority')}
+              </dt>
+              <dd className="text-body text-foreground">
+                {(product.issuingAuthority ?? '') === '' ? (
+                  <span className="text-destructive">{t('certification.missingValue')}</span>
+                ) : (
+                  product.issuingAuthority
+                )}
+              </dd>
+            </div>
           </dl>
 
           {/* The decision this product was certified by, shown as filed. */}
@@ -177,6 +204,27 @@ export function CertificationStep({
                 onDraftChange('productName', event.target.value);
               }}
             />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t('certification.certificateNumber')}
+                placeholder={t('certification.certificateNumberPlaceholder')}
+                value={draft.certificateNumber}
+                error={draftErrors.certificateNumber}
+                onChange={(event) => {
+                  onDraftChange('certificateNumber', event.target.value);
+                }}
+              />
+              <Input
+                label={t('certification.issuingAuthority')}
+                placeholder={t('certification.issuingAuthorityPlaceholder')}
+                value={draft.issuingAuthority}
+                error={draftErrors.issuingAuthority}
+                onChange={(event) => {
+                  onDraftChange('issuingAuthority', event.target.value);
+                }}
+              />
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
