@@ -338,3 +338,23 @@ export type {
   TaxValidationIssueStatus,
   TaxValidationSeverity,
 } from './tax-exports.js';
+
+export { carrierCallLogs, disputeEvidence, disputes, rtoAssessments } from './disputes.js';
+export type {
+  CarrierCallLog,
+  CarrierCallOutcome,
+  CarrierCallSource,
+  Dispute,
+  DisputeDecisionActor,
+  DisputeEvidence,
+  DisputeEvidenceKind,
+  DisputeEvidenceSide,
+  DisputeReasonCode,
+  DisputeStatus,
+  NewCarrierCallLog,
+  NewDispute,
+  NewDisputeEvidence,
+  NewRtoAssessment,
+  RtoAssessment,
+  RtoAssessmentStatus,
+} from './disputes.js';

@@ -149,6 +149,8 @@ export const subOrders = pgTable(
     uniqueIndex('uq_sub_orders_code').on(table.subOrderCode),
     // Targets of composite FKs that pin a row to the sub-order's vendor (0040).
     uniqueIndex('uq_sub_orders_id_vendor').on(table.id, table.vendorId),
+    // Same, for the buyer (0043).
+    uniqueIndex('uq_sub_orders_id_buyer').on(table.id, table.buyerId),
     index('idx_sub_orders_order_id').on(table.orderId),
     index('idx_sub_orders_vendor_status').on(table.vendorId, table.status),
     index('idx_sub_orders_vendor_payout').on(table.vendorId, table.payoutStatus),

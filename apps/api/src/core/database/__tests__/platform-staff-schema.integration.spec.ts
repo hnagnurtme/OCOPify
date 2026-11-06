@@ -727,3 +727,196 @@ describe('0042 tax_exports and tax_validation_issues', () => {
     });
   });
 });
+
+describe('0043 disputes, dispute_evidence, rto_assessments, carrier_call_logs', () => {
+  const insertDispute = `INSERT INTO disputes (id, dispute_code, sub_order_id, vendor_id, buyer_id, reason_code, claimed_amount_minor)
+                         VALUES ($1, $1::uuid::text, $2, $3, $4, 'DAMAGED', 120000)`;
+
+  async function seedDispute(
+    client: PoolClient,
+  ): Promise<{ disputeId: string; subOrderId: string }> {
+    const { subOrderId } = await seedSubOrder(client, vendorA.id);
+    const disputeId = randomUUID();
+    await client.query(insertDispute, [disputeId, subOrderId, vendorA.id, applicant.id]);
+    await client.query(
+      `INSERT INTO dispute_evidence (dispute_id, kind, submitted_by_side, external_url)
+       VALUES ($1, 'PRODUCT_PHOTO', 'BUYER', 'https://example.test/a.jpg')`,
+      [disputeId],
+    );
+    return { disputeId, subOrderId };
+  }
+
+  it('lets the vendor and the buyer read their dispute and its evidence, never write or delete', async () => {
+    await withContext(ADMIN, async (client) => {
+      const { disputeId } = await seedDispute(client);
+
+      for (const context of [
+        { accessMode: 'vendor', vendorId: vendorA.id },
+        { accessMode: 'customer', userId: applicant.id },
+      ] satisfies AccessContext[]) {
+        await setMode(client, context);
+        expect(
+          await countRows(client, 'SELECT count(*) AS n FROM disputes WHERE id = $1', [disputeId]),
+        ).toBe(1);
+        expect(
+          await countRows(
+            client,
+            'SELECT count(*) AS n FROM dispute_evidence WHERE dispute_id = $1',
+            [disputeId],
+          ),
+        ).toBe(1);
+        expect(
+          await failureCode(client, `UPDATE disputes SET description = 'x' WHERE id = $1`, [
+            disputeId,
+          ]),
+        ).toBe(RLS_VIOLATION);
+        expect(
+          await failureCode(client, 'DELETE FROM dispute_evidence WHERE dispute_id = $1', [
+            disputeId,
+          ]),
+        ).toBe(RLS_VIOLATION);
+        expect(await failureCode(client, 'DELETE FROM disputes WHERE id = $1', [disputeId])).toBe(
+          RLS_VIOLATION,
+        );
+      }
+
+      for (const context of [
+        { accessMode: 'vendor', vendorId: vendorB.id },
+        { accessMode: 'customer', userId: admin.id },
+        { accessMode: 'public' },
+      ] satisfies AccessContext[]) {
+        await setMode(client, context);
+        expect(
+          await countRows(client, 'SELECT count(*) AS n FROM disputes WHERE id = $1', [disputeId]),
+        ).toBe(0);
+        expect(
+          await countRows(
+            client,
+            'SELECT count(*) AS n FROM dispute_evidence WHERE dispute_id = $1',
+            [disputeId],
+          ),
+        ).toBe(0);
+      }
+    });
+  });
+
+  it('pins vendor and buyer to the sub-order and enforces the decision rules', async () => {
+    await withContext(ADMIN, async (client) => {
+      const { subOrderId } = await seedSubOrder(client, vendorA.id);
+      expect(
+        await failureCode(client, insertDispute, [
+          randomUUID(),
+          subOrderId,
+          vendorB.id,
+          applicant.id,
+        ]),
+      ).toBe('23503');
+      expect(
+        await failureCode(client, insertDispute, [randomUUID(), subOrderId, vendorA.id, admin.id]),
+      ).toBe('23503');
+
+      const disputeId = randomUUID();
+      await client.query(insertDispute, [disputeId, subOrderId, vendorA.id, applicant.id]);
+      expect(
+        await failureCode(client, insertDispute, [
+          randomUUID(),
+          subOrderId,
+          vendorA.id,
+          applicant.id,
+        ]),
+      ).toBe('23505');
+
+      const decide = (assignments: string): Promise<string> =>
+        failureCode(client, `UPDATE disputes SET ${assignments} WHERE id = $1`, [disputeId]);
+      expect(
+        await decide(
+          `status = 'REJECTED', decided_at = now(), decided_by_actor = 'USER', decided_by_user_id = '${admin.id}'`,
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await decide(
+          `status = 'APPROVED_NO_RETURN', decided_at = now(), decided_by_actor = 'USER', decided_by_user_id = '${admin.id}'`,
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await decide(
+          `status = 'APPROVED_NO_RETURN', approved_amount_minor = 200000, decided_at = now(), decided_by_actor = 'SYSTEM_CRON'`,
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await decide(
+          `status = 'APPROVED_NO_RETURN', approved_amount_minor = 120000, decided_at = now(), decided_by_actor = 'SYSTEM_CRON', decided_by_user_id = '${admin.id}'`,
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await decide(
+          `status = 'RETRIEVING', approved_amount_minor = 120000, decided_at = now(), decided_by_actor = 'USER', decided_by_user_id = '${admin.id}'`,
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await decide(
+          `status = 'APPROVED_NO_RETURN', approved_amount_minor = 120000, decided_at = now(), decided_by_actor = 'SYSTEM_CRON'`,
+        ),
+      ).toBe('NO_ERROR');
+
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO dispute_evidence (dispute_id, kind, submitted_by_side, external_url)
+           VALUES ($1, 'SELFIE', 'BUYER', 'https://example.test/a.jpg')`,
+          [disputeId],
+        ),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO dispute_evidence (dispute_id, kind, submitted_by_side, external_url)
+           VALUES ($1, 'OTHER', 'BUYER', 'http://example.test/a.jpg')`,
+          [disputeId],
+        ),
+      ).toBe(CHECK_VIOLATION);
+    });
+  });
+
+  it('keeps RTO assessments readable by their vendor only and call logs staff-only', async () => {
+    await withContext(ADMIN, async (client) => {
+      const shipment = await seedShipment(client, vendorA.id);
+      const assessmentId = randomUUID();
+      await client.query(
+        `INSERT INTO rto_assessments (id, shipment_id, sub_order_id, vendor_id, delivery_attempts, outbound_fee_minor, return_fee_minor)
+         VALUES ($1, $2, $3, $4, 3, 30000, 30000)`,
+        [assessmentId, shipment.shipmentId, shipment.subOrderId, vendorA.id],
+      );
+      await client.query(
+        `INSERT INTO carrier_call_logs (shipment_id, rto_assessment_id, carrier_code, called_at, outcome)
+         VALUES ($1, $2, 'MOCK', now(), 'NO_ANSWER')`,
+        [shipment.shipmentId, assessmentId],
+      );
+      expect(
+        await failureCode(
+          client,
+          `UPDATE rto_assessments SET status = 'CUSTOMER_FAULT', assessed_at = now(), assessed_by_user_id = $2 WHERE id = $1`,
+          [assessmentId, admin.id],
+        ),
+      ).toBe(CHECK_VIOLATION);
+
+      await setMode(client, { accessMode: 'vendor', vendorId: vendorA.id });
+      expect(
+        await countRows(client, 'SELECT count(*) AS n FROM rto_assessments WHERE id = $1', [
+          assessmentId,
+        ]),
+      ).toBe(1);
+      expect(await countRows(client, 'SELECT count(*) AS n FROM carrier_call_logs', [])).toBe(0);
+      expect(
+        await failureCode(client, 'DELETE FROM rto_assessments WHERE id = $1', [assessmentId]),
+      ).toBe(RLS_VIOLATION);
+
+      await setMode(client, { accessMode: 'vendor', vendorId: vendorB.id });
+      expect(
+        await countRows(client, 'SELECT count(*) AS n FROM rto_assessments WHERE id = $1', [
+          assessmentId,
+        ]),
+      ).toBe(0);
+    });
+  });
+});
