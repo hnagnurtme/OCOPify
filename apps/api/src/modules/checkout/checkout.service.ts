@@ -16,6 +16,7 @@ import { AppConfig } from '@/config/index.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { CartFinancialCalculator, CartRepository } from '@/modules/cart/index.js';
+import { BUYER_CANCEL_REQUEST_PREFIX } from '@/modules/logistics/index.js';
 import {
   FinancialLedgerService,
   PaymentGatewayRegistry,
@@ -1370,7 +1371,7 @@ export class CheckoutService {
         subOrdersList.every((s) => s.status === 'AWAITING_CONFIRMATION');
 
       if (!canInstantCancel) {
-        const cancelRequestReason = `[YÊU CẦU HỦY] ${cancelReason}`;
+        const cancelRequestReason = `${BUYER_CANCEL_REQUEST_PREFIX} ${cancelReason}`;
         for (const sub of subOrdersList) {
           if (sub.status === 'CONFIRMED' || sub.status === 'PACKING') {
             await tx

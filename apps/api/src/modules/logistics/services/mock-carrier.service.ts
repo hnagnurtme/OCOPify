@@ -22,6 +22,13 @@ export type EnrichedShipment = schema.Shipment & {
   vendorName: string;
 };
 
+/**
+ * Prefix `CheckoutService.cancelOrder` writes into `sub_orders.cancel_reason`
+ * while a buyer's cancellation request waits for the shop. It is the only
+ * marker of a pending request, so nothing else may write it.
+ */
+export const BUYER_CANCEL_REQUEST_PREFIX = '[YÊU CẦU HỦY]';
+
 export interface ReviewCancelResult {
   subOrderId: string;
   status: schema.SubOrderStatus;
@@ -410,6 +417,25 @@ export class MockCarrierService {
 
       const now = new Date();
 
+      // A buyer's request is pending only while the prefix is on the row. With
+      // none, an approval is the shop cancelling the order on its own: it is
+      // the shop's cancellation (Q33), not the buyer's, and a rejection has
+      // nothing to answer.
+      const hasBuyerRequest = (subOrder.cancelReason ?? '').startsWith(BUYER_CANCEL_REQUEST_PREFIX);
+
+      if (!hasBuyerRequest) {
+        if (!dto.approved) {
+          throw new BadRequestException(
+            'Đơn hàng này chưa có yêu cầu hủy nào từ khách để từ chối.',
+          );
+        }
+        if (subOrder.status === 'SHIPPING') {
+          throw new BadRequestException(
+            'Đơn hàng đã bàn giao cho đơn vị vận chuyển, người bán không thể tự hủy.',
+          );
+        }
+      }
+
       if (!dto.approved) {
         const rejectionNote = `[TỪ CHỐI HỦY] ${dto.rejectionReason ?? 'Người bán từ chối yêu cầu hủy đơn'}`;
         await tx
@@ -495,7 +521,9 @@ export class MockCarrierService {
         })
         .where(eq(schema.shipments.subOrderId, subOrder.id));
 
-      const cancelReason = 'Người bán đã đồng ý yêu cầu hủy đơn hàng';
+      const cancelReason = hasBuyerRequest
+        ? 'Người bán đã đồng ý yêu cầu hủy đơn hàng'
+        : `Người bán chủ động hủy đơn hàng${dto.cancelReason ? `: ${dto.cancelReason}` : ''}`;
       await tx
         .update(schema.subOrders)
         .set({
@@ -504,7 +532,8 @@ export class MockCarrierService {
           cancelReason,
           // The buyer asked and the vendor agreed: the vendor did not cause this
           // cancellation, so it must not count against the shop's rate (Q33).
-          cancelInitiator: 'BUYER',
+          // A cancellation the shop starts itself does count.
+          cancelInitiator: hasBuyerRequest ? 'BUYER' : 'VENDOR',
           updatedAt: now,
         })
         .where(eq(schema.subOrders.id, subOrder.id));
@@ -554,11 +583,13 @@ export class MockCarrierService {
           buyerId: subOrder.buyerId,
           vendorId: subOrder.vendorId,
           amountMinor: subOrder.payableMinor,
-          reason: 'USER_CANCEL',
+          reason: hasBuyerRequest ? 'USER_CANCEL' : 'VENDOR_REJECT',
           status: 'PENDING',
           isReturnRequired: false,
           refundDestinationType: 'ORIGINAL_PAYMENT',
-          notes: 'Hoàn tiền cho kiện hàng được Người bán đồng ý hủy',
+          notes: hasBuyerRequest
+            ? 'Hoàn tiền cho kiện hàng được Người bán đồng ý hủy'
+            : 'Hoàn tiền cho kiện hàng do Người bán chủ động hủy',
         });
 
         await insertOrderLifecycleNotification(tx, {

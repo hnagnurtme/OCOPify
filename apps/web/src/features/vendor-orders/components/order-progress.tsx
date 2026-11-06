@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { formatDateTime } from '@/features/vendor-orders/format';
@@ -87,15 +87,23 @@ export interface OrderProgressProps {
 export function OrderProgress({ status, history, language }: OrderProgressProps) {
   const { t } = useTranslation('vendorOrders');
 
-  const reached = STATUS_PROGRESS[status];
+  const isCancelled = status === 'CANCELLED';
+  /* A cancelled run stops where it stopped: the steps the history dates stay
+     done, and a closing row says why nothing after them moved. */
+  const reached = isCancelled
+    ? STEPS.filter((step) => history.some((entry) => entry.toStatus === step.reachedBy)).length
+    : STATUS_PROGRESS[status];
   const isLive = LIVE_STATUSES.includes(status);
+  const cancelledAt = isCancelled
+    ? [...history].reverse().find((entry) => entry.toStatus === 'CANCELLED')
+    : undefined;
 
   return (
     <ol className="flex flex-col">
       {STEPS.map((step, index) => {
         const state: StepState =
           index < reached ? 'done' : index === reached && isLive ? 'current' : 'pending';
-        const isLast = index === STEPS.length - 1;
+        const isLast = index === STEPS.length - 1 && !isCancelled;
 
         const reachedAt = history.find((entry) => entry.toStatus === step.reachedBy);
         const stamp =
@@ -140,6 +148,32 @@ export function OrderProgress({ status, history, language }: OrderProgressProps)
           </li>
         );
       })}
+      {isCancelled ? (
+        <li className="flex gap-3">
+          <div className="flex flex-col items-center">
+            <span
+              aria-hidden="true"
+              className="border-destructive bg-destructive-light text-destructive text-caption rounded-pill flex size-7 shrink-0 items-center justify-center border-2 font-semibold"
+            >
+              <X className="size-4" />
+            </span>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-foreground text-body font-semibold">
+                {t('progress.cancelled.title')}
+              </p>
+              <p className="text-muted-foreground text-caption">
+                {(cancelledAt === undefined
+                  ? null
+                  : formatDateTime(language, cancelledAt.createdAt)) ??
+                  t('progress.cancelled.hint')}
+              </p>
+            </div>
+            <Badge tone="danger">{t('status.CANCELLED')}</Badge>
+          </div>
+        </li>
+      ) : null}
     </ol>
   );
 }

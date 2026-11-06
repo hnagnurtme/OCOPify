@@ -90,15 +90,23 @@ export function useVendorOrderDetail(
  * the tab badge that counts it is on the counters. Refreshing one and not the
  * other is how a queue ends up showing "Chờ xác nhận · 4" over three rows.
  */
-function useInvalidateOrders(): () => Promise<void> {
+function useInvalidateOrders(): (detail?: VendorOrderDetail) => Promise<void> {
   const queryClient = useQueryClient();
 
-  return useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: vendorOrdersKeys.all }),
-      queryClient.invalidateQueries({ queryKey: vendorOrdersKeys.stats }),
-    ]);
-  }, [queryClient]);
+  return useCallback(
+    async (detail?: VendorOrderDetail) => {
+      /* The step answered with the order as it now stands. Seat it first so
+         the page changes at once, then let the refetch confirm it. */
+      if (detail !== undefined) {
+        queryClient.setQueryData(vendorOrdersKeys.detail(detail.subOrderCode), detail);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: vendorOrdersKeys.all }),
+        queryClient.invalidateQueries({ queryKey: vendorOrdersKeys.stats }),
+      ]);
+    },
+    [queryClient],
+  );
 }
 
 export function useConfirmVendorOrder(): UseMutationResult<VendorOrderDetail, ApiError, string> {
@@ -111,7 +119,9 @@ export function useConfirmVendorOrder(): UseMutationResult<VendorOrderDetail, Ap
           params: { subOrderCode },
         }),
       ),
-    onSuccess: invalidate,
+    onSuccess: async (detail) => {
+      await invalidate(detail);
+    },
   });
 }
 
@@ -125,7 +135,9 @@ export function usePackVendorOrder(): UseMutationResult<VendorOrderDetail, ApiEr
           params: { subOrderCode },
         }),
       ),
-    onSuccess: invalidate,
+    onSuccess: async (detail) => {
+      await invalidate(detail);
+    },
   });
 }
 
@@ -150,7 +162,9 @@ export function useHandOverVendorOrder(): UseMutationResult<
           { params: { subOrderCode } },
         ),
       ),
-    onSuccess: invalidate,
+    onSuccess: async (detail) => {
+      await invalidate(detail);
+    },
   });
 }
 
@@ -158,6 +172,8 @@ export interface CancelReviewInput {
   subOrderCode: string;
   approved: boolean;
   rejectionReason?: string | undefined;
+  /** With `approved` and no buyer request pending: the shop's own reason. */
+  cancelReason?: string | undefined;
 }
 
 export function useReviewVendorOrderCancellation(): UseMutationResult<
@@ -168,17 +184,20 @@ export function useReviewVendorOrderCancellation(): UseMutationResult<
   const invalidate = useInvalidateOrders();
 
   return useMutation<VendorOrderDetail, ApiError, CancelReviewInput>({
-    mutationFn: async ({ subOrderCode, approved, rejectionReason }) =>
+    mutationFn: async ({ subOrderCode, approved, rejectionReason, cancelReason }) =>
       toOrderDetail(
         await apiClient.post(
           VENDOR_ORDERS_ENDPOINTS.ORDER_CANCEL_REVIEW,
           {
             approved,
             ...(rejectionReason === undefined || rejectionReason === '' ? {} : { rejectionReason }),
+            ...(cancelReason === undefined || cancelReason === '' ? {} : { cancelReason }),
           },
           { params: { subOrderCode } },
         ),
       ),
-    onSuccess: invalidate,
+    onSuccess: async (detail) => {
+      await invalidate(detail);
+    },
   });
 }

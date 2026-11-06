@@ -53,6 +53,8 @@ export class ListShipmentsQueryDto extends createZodDto(ListShipmentsQuerySchema
 export const ReviewCancelRequestSchema = z.object({
   approved: z.boolean(),
   rejectionReason: z.string().trim().max(300).optional(),
+  /** Only read when `approved` and no buyer request is pending: the shop's own reason. */
+  cancelReason: z.string().trim().max(300).optional(),
 });
 
 export class ReviewCancelRequestDto extends createZodDto(ReviewCancelRequestSchema) {}
