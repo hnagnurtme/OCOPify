@@ -13,9 +13,10 @@ export interface FilterParams {
 }
 
 /**
- * Filters, search and page live in the URL on both pages (rule 04 §C3).
- * `dropOnChange` names keys that stop making sense once the filter moves —
- * the selected certificate, which may not be on the new page.
+ * Filters, search and page live in the URL on the desk's list pages (rule 04
+ * §C3). Restated from `admin-operations`: features do not import each other
+ * (plan/10 §4). `dropOnChange` names keys that stop making sense once the
+ * filter moves.
  */
 export function useFilterParams(
   options: { defaults?: Record<string, string>; dropOnChange?: readonly string[] } = {},

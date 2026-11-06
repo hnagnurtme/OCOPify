@@ -64,5 +64,67 @@
         "action": "Check now"
       }
     }
+  },
+  "table": {
+    "noResults": "No rows match the filters",
+    "clearFilters": "Clear filters",
+    "clearSearch": "Clear search",
+    "reload": "Reload",
+    "pageSummary": "{{total}} rows",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "escrow": {
+    "subtitle": "Keep track of online payments while they are held in escrow.",
+    "caption": "Sub-orders by escrow status",
+    "orderCode": "Order {{code}}",
+    "loadFailed": "Could not load the escrow list",
+    "empty": {
+      "title": "Nothing in escrow yet",
+      "description": "Paid sub-orders show here until they are paid out."
+    },
+    "search": {
+      "label": "Search escrow",
+      "placeholder": "Sub-order code, order code, partner..."
+    },
+    "filter": {
+      "label": "Filter by escrow status",
+      "all": "All statuses",
+      "options": {
+        "HOLDING": "On hold",
+        "FROZEN": "Frozen",
+        "RELEASED": "Released",
+        "REFUNDED": "Refunded to buyer"
+      }
+    },
+    "columns": {
+      "code": "Document",
+      "vendor": "Partner",
+      "amount": "Amount (VND)",
+      "deliveredAt": "Delivered at (POD)",
+      "hold": "Hold ends",
+      "status": "Cash status"
+    },
+    "hold": {
+      "frozen": "Frozen",
+      "awaitingDelivery": "Awaiting delivery",
+      "due": "Due now",
+      "left": {
+        "day_one": "{{count}} day left",
+        "day_other": "{{count}} days left",
+        "hour_one": "{{count}} hour left",
+        "hour_other": "{{count}} hours left"
+      }
+    },
+    "status": {
+      "HOLDING": "On hold",
+      "FROZEN": "Frozen",
+      "REFUNDED": "Refunded to buyer",
+      "RELEASED": "Released",
+      "ELIGIBLE": "Ready to pay out",
+      "PROCESSING": "Paying out",
+      "PAID": "Paid out",
+      "ON_HOLD": "Payout paused"
+    }
   }
 }

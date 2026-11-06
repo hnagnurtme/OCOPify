@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AbilityProvider, useAuthStore } from '@/entities/session';
-import { FinanceOverviewPage } from '@/features/finance';
+import { FinanceEscrowPage, FinanceOverviewPage } from '@/features/finance';
 import { remainingHold } from '@/features/finance/format';
 import { resolveFinancePeriod } from '@/features/finance/period';
 import { resetHttpClientForTests, setTokenProvider } from '@/lib/http/client';
@@ -75,6 +75,56 @@ interface MockOptions {
   summaryFails?: boolean;
   emptyFlow?: boolean;
   emptyQueue?: boolean;
+  emptyList?: boolean;
+  listFails?: boolean;
+}
+
+const IN_TWO_DAYS = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString();
+
+const ESCROW_ROWS = [
+  {
+    subOrderId: 's1',
+    subOrderCode: 'SO-8892',
+    orderCode: 'OD-8892',
+    vendor: { id: 'v1', name: 'HTX Mộc Châu' },
+    payableMinor: 450_000,
+    status: 'DELIVERED',
+    escrowStatus: 'HOLDING',
+    payoutStatus: 'HOLDING',
+    deliveredAt: '2026-10-12T03:30:00.000Z',
+    escrowReleaseAt: IN_TWO_DAYS,
+  },
+  {
+    subOrderId: 's2',
+    subOrderCode: 'SO-8885',
+    orderCode: 'OD-8885',
+    vendor: { id: 'v2', name: 'HTX Hưng Yên' },
+    payableMinor: 850_000,
+    status: 'DISPUTED',
+    escrowStatus: 'FROZEN',
+    payoutStatus: 'ON_HOLD',
+    deliveredAt: '2026-10-11T02:15:00.000Z',
+    escrowReleaseAt: null,
+  },
+  {
+    subOrderId: 's3',
+    subOrderCode: 'SO-8870',
+    orderCode: 'OD-8870',
+    vendor: { id: 'v3', name: 'HTX Đà Lạt' },
+    payableMinor: 320_000,
+    status: 'COMPLETED',
+    escrowStatus: 'RELEASED',
+    payoutStatus: 'ELIGIBLE',
+    deliveredAt: '2026-10-10T07:20:00.000Z',
+    escrowReleaseAt: '2026-10-13T07:20:00.000Z',
+  },
+];
+
+function pageOf<T>(rows: readonly T[]) {
+  return {
+    data: rows,
+    meta: { page: 1, limit: 20, total: rows.length, totalPages: rows.length === 0 ? 0 : 1 },
+  };
 }
 
 function mockApi(options: MockOptions = {}) {
@@ -106,6 +156,11 @@ function mockApi(options: MockOptions = {}) {
           points: flowPoints(options.emptyFlow === true),
         },
       });
+    }
+
+    if (url.includes('/finance/escrow')) {
+      if (options.listFails === true) return problemJson(500);
+      return json(pageOf(options.emptyList === true ? [] : ESCROW_ROWS));
     }
 
     throw new Error(`Unmocked ${url}`);
@@ -265,5 +320,52 @@ describe('FinanceOverviewPage', () => {
     expect(
       await screen.findByText('Không tải được số liệu tổng quan. Tải lại trang để thử lại.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('FinanceEscrowPage', () => {
+  it('lists sub-orders with the Figma columns and a cash status per row', async () => {
+    mockApi();
+    renderAt(<FinanceEscrowPage />, '/finance/escrow');
+
+    expect(await screen.findByText('SO-8892')).toBeInTheDocument();
+    expect(screen.getByText('Đơn OD-8892')).toBeInTheDocument();
+    expect(screen.getByText('HTX Mộc Châu')).toBeInTheDocument();
+    expect(screen.getByText('450.000')).toBeInTheDocument();
+    expect(screen.getAllByText('Đang tạm giữ').length).toBeGreaterThan(0);
+    expect(screen.getByText('còn 2 ngày')).toBeInTheDocument();
+    // Frozen: the hold column says so, the status chip is danger.
+    expect(screen.getByText('Đang đóng băng')).toBeInTheDocument();
+    expect(screen.getByText('Đủ ĐK giải ngân')).toBeInTheDocument();
+    // Q50: no freeze or early-release action in this wave.
+    expect(screen.queryByRole('button', { name: /Phong tỏa|Nghiệm thu/ })).not.toBeInTheDocument();
+  });
+
+  it('sends search, status and page from the URL', async () => {
+    const { fetchMock } = mockApi();
+    renderAt(<FinanceEscrowPage />, '/finance/escrow?escrowStatus=FROZEN&q=SO-88&page=2');
+
+    await screen.findByText('SO-8892');
+    const call = calledUrls(fetchMock, '/finance/escrow')[0];
+    expect(call?.searchParams.get('escrowStatus')).toBe('FROZEN');
+    expect(call?.searchParams.get('q')).toBe('SO-88');
+    expect(call?.searchParams.get('page')).toBe('2');
+
+    fireEvent.change(screen.getByLabelText('Lọc theo trạng thái ký quỹ'), {
+      target: { value: 'HOLDING' },
+    });
+    expect(screen.getByTestId('search')).toHaveTextContent('escrowStatus=HOLDING');
+    expect(screen.getByTestId('search')).not.toHaveTextContent('page=2');
+  });
+
+  it('has an empty state and an error state', async () => {
+    mockApi({ emptyList: true });
+    renderAt(<FinanceEscrowPage />, '/finance/escrow');
+    expect(await screen.findByText('Chưa có khoản ký quỹ nào')).toBeInTheDocument();
+    cleanup();
+
+    mockApi({ listFails: true });
+    renderAt(<FinanceEscrowPage />, '/finance/escrow');
+    expect(await screen.findByText('Không tải được danh sách ký quỹ')).toBeInTheDocument();
   });
 });

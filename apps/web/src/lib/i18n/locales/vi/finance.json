@@ -64,5 +64,67 @@
         "action": "Kiểm tra ngay"
       }
     }
+  },
+  "table": {
+    "noResults": "Không có dòng nào khớp bộ lọc",
+    "clearFilters": "Xoá bộ lọc",
+    "clearSearch": "Xoá tìm kiếm",
+    "reload": "Tải lại",
+    "pageSummary": "{{total}} dòng",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "escrow": {
+    "subtitle": "Kiểm soát dòng tiền thanh toán trực tuyến trong thời gian tạm giữ an toàn.",
+    "caption": "Danh sách đơn con theo trạng thái ký quỹ",
+    "orderCode": "Đơn {{code}}",
+    "loadFailed": "Không tải được danh sách ký quỹ",
+    "empty": {
+      "title": "Chưa có khoản ký quỹ nào",
+      "description": "Đơn con đã thanh toán sẽ hiện ở đây cho đến khi giải ngân."
+    },
+    "search": {
+      "label": "Tìm khoản ký quỹ",
+      "placeholder": "Tra cứu mã đơn con, mã đơn, đối tác..."
+    },
+    "filter": {
+      "label": "Lọc theo trạng thái ký quỹ",
+      "all": "Mọi trạng thái",
+      "options": {
+        "HOLDING": "Đang tạm giữ",
+        "FROZEN": "Đóng băng",
+        "RELEASED": "Đã mở khóa",
+        "REFUNDED": "Đã hoàn khách"
+      }
+    },
+    "columns": {
+      "code": "Mã chứng từ",
+      "vendor": "Đối tác",
+      "amount": "Giá trị (VND)",
+      "deliveredAt": "Thời gian Giao thành công (POD)",
+      "hold": "Thời hạn Tạm giữ",
+      "status": "Trạng thái Dòng tiền"
+    },
+    "hold": {
+      "frozen": "Đang đóng băng",
+      "awaitingDelivery": "Chờ giao hàng",
+      "due": "Đã đến hạn",
+      "left": {
+        "day_one": "còn {{count}} ngày",
+        "day_other": "còn {{count}} ngày",
+        "hour_one": "còn {{count}} giờ",
+        "hour_other": "còn {{count}} giờ"
+      }
+    },
+    "status": {
+      "HOLDING": "Đang tạm giữ",
+      "FROZEN": "Đóng băng",
+      "REFUNDED": "Đã hoàn khách",
+      "RELEASED": "Đã mở khóa",
+      "ELIGIBLE": "Đủ ĐK giải ngân",
+      "PROCESSING": "Đang chi trả",
+      "PAID": "Đã chi trả",
+      "ON_HOLD": "Tạm dừng chi trả"
+    }
   }
 }

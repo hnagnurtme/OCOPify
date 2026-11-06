@@ -135,6 +135,12 @@ const FinanceOverviewPage = lazy(() =>
   })),
 );
 
+const FinanceEscrowPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceEscrowPage,
+  })),
+);
+
 const AdminVendorCertificationsPage = lazy(() =>
   import('@/features/vendor-ops').then((module) => ({
     default: module.AdminVendorCertificationsPage,
@@ -405,7 +411,7 @@ export function AppRouter() {
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/compliance/certifications" element={<UnderConstruction />} />
             <Route path="/finance" element={<FinanceOverviewPage />} />
-            <Route path="/finance/escrow" element={<UnderConstruction />} />
+            <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
             <Route path="/finance/payouts" element={<UnderConstruction />} />
             <Route path="/finance/refunds" element={<UnderConstruction />} />
             <Route path="/finance/tax" element={<UnderConstruction />} />
