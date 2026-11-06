@@ -70,5 +70,7 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0051](0051-trang-chi-tiet-htx-admin-xem-tong-quan-chi-doc.md) | `/admin/vendors/:vendorId` là trang đầy đủ; tổng quan gian hàng đọc qua bốn endpoint admin chỉ đọc dùng lại service vendor | `admin-vendors` | Đã chốt | 2026-11-06 |
 | [DR-0052](0052-giai-ngan-chi-qua-ky-chi-tra.md) | Tiền chỉ rời escrow qua kỳ chi trả; khách xác nhận và bộ quét 4 cổng chỉ đặt `ELIGIBLE` | `payments` | Đã chốt | 2026-11-06 |
 | [DR-0053](0053-doi-tai-khoan-nhan-tien-qua-otp.md) | Gian hàng đổi tài khoản nhận tiền qua yêu cầu chờ OTP email (năm endpoint `/vendor/bank-account`, chỉ `OWNER` qua `manage Payout`); thụ hưởng chuyển từ hồ sơ đăng ký sang `vendor_payout_accounts` | `vendor-ops` + `contract` | Đã chốt | 2026-11-06 |
+| [DR-0054](0054-man-quan-ly-chung-nhan-ocop-theo-figma-497-42506.md) | Màn `Quản lý chứng nhận OCOP` (`497:42506`) dựng theo bảng chứng nhận sao của sản phẩm, kèm cột gia hạn và nhắc hạn, thay dải hai ô của DR-0030 §5 | `vendor-ops` + `vendor-catalog` + `compliance` | Đã chốt | 2026-11-06 |
+| [DR-0055](0055-chung-nhan-tu-ho-so-anh-va-chung-nhan-cho-duyet.md) | Duyệt hồ sơ HTX chuyển mỗi sản phẩm sơ bộ thành sản phẩm `DRAFT` + chứng nhận `VERIFIED`; gian hàng tự tải ảnh và tự khai chứng nhận, cả hai chờ sàn duyệt; Q63–Q69 còn mở | `contract` + `api-catalog` + `api-onboarding` + `api-compliance` + ba lane web | Đã chốt | 2026-11-06 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
