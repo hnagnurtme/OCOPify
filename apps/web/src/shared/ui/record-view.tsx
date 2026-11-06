@@ -167,18 +167,11 @@ export function RecordField({
 }) {
   const isEmpty = children === null || children === undefined || children === '';
   return (
-    <div
-      className={cn(
-        'border-border/70 bg-muted/30 rounded-control min-w-0 border p-3 transition-colors',
-        className,
-      )}
-    >
-      <dt className="text-muted-foreground text-caption font-semibold uppercase tracking-wider">
-        {label}
-      </dt>
+    <div className={cn('min-w-0', className)}>
+      <dt className="text-muted-foreground text-label">{label}</dt>
       <dd
         className={cn(
-          'text-body mt-1 break-words font-medium',
+          'text-body mt-1 break-words',
           isEmpty ? 'text-muted-foreground font-normal' : 'text-foreground',
         )}
       >
