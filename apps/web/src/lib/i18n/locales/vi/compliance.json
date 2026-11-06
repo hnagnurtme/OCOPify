@@ -1,6 +1,6 @@
 {
-  "title": "Xét duyệt hồ sơ HTX",
-  "subtitle": "Hồ sơ đăng ký mở gian hàng OCOP đang chờ thẩm định.",
+  "title": "Hồ sơ chờ duyệt",
+  "subtitle": "Danh sách nhà cung cấp mới đăng ký cần thẩm định.",
   "empty": "Không có hồ sơ nào",
   "searchLabel": "Tìm theo tên pháp nhân hoặc mã số thuế",
   "searchPlaceholder": "Tên pháp nhân, mã số thuế...",
@@ -18,9 +18,10 @@
   "noEvents": "Chưa có hoạt động nào",
   "stars": "{{count}} sao",
   "columns": {
-    "legalName": "Tên pháp nhân",
+    "code": "Mã HS",
+    "legalName": "Tên Chủ thể / HTX",
     "entityType": "Loại hình",
-    "submittedAt": "Ngày nộp",
+    "submittedAt": "Ngày gửi",
     "sla": "Hạn xử lý",
     "status": "Trạng thái",
     "action": "Hành động"

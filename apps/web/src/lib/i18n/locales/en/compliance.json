@@ -1,6 +1,6 @@
 {
-  "title": "Application review",
-  "subtitle": "Cooperative applications awaiting a compliance decision.",
+  "title": "Applications awaiting review",
+  "subtitle": "Newly registered suppliers waiting for a compliance check.",
   "empty": "No applications",
   "searchLabel": "Search by registered name or tax id",
   "searchPlaceholder": "Registered name, tax id...",
@@ -18,7 +18,8 @@
   "noEvents": "No activity yet",
   "stars": "{{count}} star(s)",
   "columns": {
-    "legalName": "Registered name",
+    "code": "Ref.",
+    "legalName": "Applicant / cooperative",
     "entityType": "Entity type",
     "submittedAt": "Submitted",
     "sla": "SLA",
