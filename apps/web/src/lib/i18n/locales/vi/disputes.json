@@ -1,7 +1,9 @@
 {
   "title": "Cán bộ Phân xử",
   "common": {
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "previous": "Trước",
+    "next": "Sau"
   },
   "overview": {
     "subtitle": "Khiếu nại, ký quỹ đóng băng và đơn hoàn hàng đang chờ bàn Phân xử",
@@ -25,6 +27,72 @@
         "detail": "Ca giá trị nhỏ nên được ưu tiên phân xử trước.",
         "action": "Phân xử"
       }
+    }
+  },
+  "cases": {
+    "subtitle": "Xem minh chứng và ra phán quyết cho các khiếu nại chất lượng đang chờ",
+    "title": "Danh sách Ticket Khiếu nại",
+    "search": {
+      "label": "Tìm theo mã đơn con",
+      "placeholder": "Tìm mã đơn con...",
+      "clear": "Xoá tìm kiếm"
+    },
+    "reload": "Tải lại",
+    "loadFailed": "Không tải được danh sách khiếu nại.",
+    "pageSummary": "{{total}} ca đang chờ",
+    "empty": {
+      "title": "Không có khiếu nại nào đang chờ",
+      "description": "Ca mới sẽ hiện ở đây khi khách gửi khiếu nại chất lượng.",
+      "noResults": "Không có ca nào khớp mã đơn con này."
+    },
+    "columns": {
+      "subOrder": "Mã đơn con",
+      "customer": "Khách hàng",
+      "vendor": "Hợp tác xã",
+      "amount": "Giá trị (VND)",
+      "reason": "Lý do Khiếu nại",
+      "status": "Trạng thái"
+    },
+    "reason": {
+      "QUALITY_DISPUTE": "Khiếu nại chất lượng",
+      "DISPUTE_WON": "Khách thắng tranh chấp"
+    },
+    "status": {
+      "open": "Chờ Phân xử"
+    },
+    "evidence": {
+      "title": "Minh chứng",
+      "emptyTitle": "Chưa có ảnh minh chứng",
+      "emptyDescription": "Khách chưa gửi ảnh hay video trong ticket hỗ trợ của đơn này.",
+      "photoAlt": "Ảnh minh chứng {{index}}",
+      "video": "Video {{index}}",
+      "customerNote": "Ghi chú của Khách:",
+      "noNote": "Khách không để lại ghi chú."
+    },
+    "verdict": {
+      "title": "Phán quyết & Công cụ Hỗ trợ",
+      "assessment": "Đánh giá hệ thống",
+      "smallClaim": {
+        "title": "Đơn hàng giá trị nhỏ (≤ {{threshold}}đ)",
+        "detail": "Giá trị nằm trong ngưỡng hoàn tiền nhanh. Đề xuất ưu tiên phân xử."
+      },
+      "largeClaim": {
+        "title": "Đơn hàng vượt ngưỡng {{threshold}}đ",
+        "detail": "Cần xem kỹ minh chứng trước khi duyệt hoàn tiền."
+      },
+      "rejectReason": "Lý do từ chối (Nếu có)",
+      "rejectPlaceholder": "Nhập lý do nếu bạn định từ chối khiếu nại...",
+      "rejectReasonRequired": "Nhập lý do từ chối, ít nhất {{min}} ký tự.",
+      "approveDispose": "Duyệt Hoàn tiền & Khách tự Hủy hàng",
+      "approveReturn": "Duyệt & Thu hồi hàng",
+      "reject": "Từ chối Khiếu nại",
+      "returnRequiredHint": "Khách đã chọn trả hàng khi gửi yêu cầu, nên chỉ duyệt được kèm thu hồi.",
+      "noReturnHint": "Khách không chọn trả hàng khi gửi yêu cầu, nên chỉ duyệt được theo hướng khách tự huỷ hàng."
+    },
+    "toast": {
+      "APPROVE_CUSTOMER_DISPOSES": "Đã duyệt hoàn tiền cho đơn {{code}}.",
+      "APPROVE_WITH_RETURN": "Đã duyệt hoàn tiền kèm thu hồi cho đơn {{code}}.",
+      "REJECT": "Đã từ chối khiếu nại đơn {{code}}."
     }
   }
 }
