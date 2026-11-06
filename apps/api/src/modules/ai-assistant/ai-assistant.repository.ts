@@ -1174,31 +1174,30 @@ export class AiAssistantRepository {
 export const VENDOR_AI_PACKAGES = [
   {
     planCode: 'AI_PACK_30' as const,
-    name: 'Gói HTX Cơ Bản',
+    name: 'Gói Cơ Bản',
     description: 'Bổ sung 30 lượt phân tích AI cho gian hàng, phù hợp tra cứu báo cáo định kỳ.',
     creditsAdded: 30,
     priceMinor: 49000,
     currencyCode: 'VND' as const,
-    highlight: 'Tiết kiệm chi phí',
   },
   {
     planCode: 'AI_PACK_100' as const,
-    name: 'Gói HTX Tăng Trưởng',
+    name: 'Gói Tiêu Chuẩn',
     description:
       'Bổ sung 100 lượt phân tích AI, lập kế hoạch kinh doanh và phân tích xu hướng tiêu dùng.',
     creditsAdded: 100,
     priceMinor: 129000,
     currencyCode: 'VND' as const,
-    highlight: 'Phổ biến nhất - Tiết kiệm 20%',
+    highlight: 'PHỔ BIẾN NHẤT',
   },
   {
     planCode: 'AI_PACK_300' as const,
-    name: 'Gói HTX Chuyên Nghiệp',
+    name: 'Gói Tăng Trưởng',
     description: 'Bổ sung 300 lượt phân tích AI, thỏa sức tối ưu hóa gian hàng và đón đầu mùa vụ.',
     creditsAdded: 300,
     priceMinor: 299000,
     currencyCode: 'VND' as const,
-    highlight: 'Tiết kiệm 40% - Cao điểm mùa vụ',
+    highlight: 'TIẾT KIỆM NHẤT',
   },
 ] as const;
 

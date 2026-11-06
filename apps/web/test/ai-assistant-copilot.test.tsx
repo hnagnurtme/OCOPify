@@ -377,7 +377,7 @@ describe('AI Copilot Drawer & Entity Cards', () => {
       packages: [
         {
           planCode: 'AI_PACK_30',
-          name: 'Gói Khởi Động',
+          name: 'Gói Cơ Bản',
           description: 'Phù hợp trải nghiệm',
           creditsAdded: 30,
           priceMinor: 49000,
@@ -415,8 +415,8 @@ describe('AI Copilot Drawer & Entity Cards', () => {
       <VendorAiPackageModal isOpen={true} onClose={vi.fn()} quotaDetails={mockQuotaDetails} />,
     );
 
-    expect(screen.getByText('Nâng cấp gói AI Strategist')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Gói Khởi Động' })).toBeInTheDocument();
+    expect(screen.getByText('Mua thêm lượt hỏi AI')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Gói Cơ Bản' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Tiêu Chuẩn' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Tăng Trưởng' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /thanh toán ngay/i })).toHaveLength(3);

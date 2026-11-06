@@ -92,7 +92,7 @@ describe('AiAssistantService - Quota and Monetization', () => {
           vendorId: 'vendor-uuid-1',
           purchasedByUserId: 'user-vendor-1',
           planCode: 'AI_PACK_100',
-          planName: 'Gói HTX Tăng Trưởng',
+          planName: 'Gói Tiêu Chuẩn',
           creditsAdded: 100,
           priceMinor: 129000,
           currencyCode: 'VND',
