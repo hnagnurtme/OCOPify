@@ -16,6 +16,7 @@ import {
 import type { CertificateDraft } from '@/features/vendor-onboarding/components/certification-step';
 import type { LegalStepValues } from '@/features/vendor-onboarding/components/legal-step';
 import type { StorefrontStepValues } from '@/features/vendor-onboarding/components/storefront-step';
+import { useApplicantPrefill } from '@/features/vendor-onboarding/hooks/use-applicant-prefill';
 import { useDraftStorage } from '@/features/vendor-onboarding/hooks/use-draft-storage';
 import {
   legalStepSchema,
@@ -222,6 +223,33 @@ export function useApplyForm(application: VendorApplication | null): ApplyForm {
       bankAccountHolder: application.bankAccountHolder ?? '',
     });
   }, [application]);
+
+  /*
+   * A first-time applicant starts from what the account already holds (name,
+   * phone, default address, default bank). It fills only fields still empty, so
+   * anything typed meanwhile wins, and runs once. It never reaches the draft
+   * store: an untouched suggestion is not something the applicant entered.
+   */
+  const prefill = useApplicantPrefill(application === null);
+  const hasPrefilled = useRef(false);
+  useEffect(() => {
+    if (!prefill.isReady || hasPrefilled.current) return;
+    hasPrefilled.current = true;
+
+    const fillEmpty = <T extends object>(current: T, suggested: Partial<T>): T => {
+      const next = { ...current };
+      for (const key of Object.keys(suggested) as (keyof T)[]) {
+        const value = suggested[key];
+        const existing = current[key];
+        if (value !== undefined && (existing === '' || existing === undefined)) {
+          next[key] = value;
+        }
+      }
+      return next;
+    };
+    setLegal((current) => fillEmpty(current, prefill.legal));
+    setStorefront((current) => fillEmpty(current, prefill.storefront));
+  }, [prefill]);
 
   const setLegalField = useCallback(
     <K extends keyof LegalStepValues>(field: K, value: LegalStepValues[K]) => {
