@@ -8,6 +8,7 @@ import {
   type OcopCertificationRow,
 } from '@/features/compliance-review/api/use-ocop-certifications';
 import {
+  ActionsCell,
   Badge,
   Button,
   DataTable,
@@ -111,6 +112,23 @@ export function OcopCertificationsPage() {
           {t(`certifications.states.${row.validityState}`)}
         </Badge>
       ),
+    },
+    {
+      id: 'actions',
+      header: t('certifications.columns.actions'),
+      kind: 'actions',
+      hideable: false,
+      cell: (row) =>
+        row.product === null ? null : (
+          <ActionsCell>
+            <Link
+              to={`/admin/products/${row.product.id}`}
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              {t('certifications.view')}
+            </Link>
+          </ActionsCell>
+        ),
     },
   ];
 
