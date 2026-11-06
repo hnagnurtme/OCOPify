@@ -865,7 +865,7 @@ async function main() {
 
       // 2. Insert Default Variant
       const basePrice = p.base_price > 0 ? p.base_price : 50_000;
-      const priceMinor = BigInt(Math.max(10_000, basePrice) * 100);
+      const priceMinor = BigInt(Math.max(10_000, basePrice));
       const stockQuantity = 50 + (((p.id || 5) * 13) % 150);
       const [variant] = await db
         .insert(schema.productVariants)
@@ -1090,7 +1090,7 @@ async function main() {
           .values({
             flashSaleId: flashSale.id,
             variantId: vId,
-            priceMinor: 75_000_00n,
+            priceMinor: 75_000n,
             currencyCode: 'VND',
             sortOrder: i + 1,
           })
@@ -1243,31 +1243,31 @@ async function main() {
             code: `${v.slug.slice(0, 4).toUpperCase()}15A`,
             title: 'Giảm 15%',
             discountValue: 15,
-            minOrder: 300_000_000n,
+            minOrder: 300_000n,
           },
           {
             code: `${v.slug.slice(0, 4).toUpperCase()}15B`,
             title: 'Giảm 15%',
             discountValue: 15,
-            minOrder: 300_000_000n,
+            minOrder: 300_000n,
           },
           {
             code: `${v.slug.slice(0, 4).toUpperCase()}15C`,
             title: 'Giảm 15%',
             discountValue: 15,
-            minOrder: 300_000_000n,
+            minOrder: 300_000n,
           },
           {
             code: `${v.slug.slice(0, 4).toUpperCase()}15D`,
             title: 'Giảm 15%',
             discountValue: 15,
-            minOrder: 300_000_000n,
+            minOrder: 300_000n,
           },
           {
             code: `${v.slug.slice(0, 4).toUpperCase()}15E`,
             title: 'Giảm 15%',
             discountValue: 15,
-            minOrder: 300_000_000n,
+            minOrder: 300_000n,
           },
         ];
 
