@@ -1,10 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useEscrowList } from '@/features/finance/api/use-finance';
+import { useEscrowHold } from '@/features/finance/api/use-finance-ops';
+import { messageOf } from '@/features/finance/components/error-message';
 import { buildEscrowColumns } from '@/features/finance/components/escrow-columns';
+import { NoteDialog } from '@/features/finance/components/note-dialog';
 import { tableStateOf, useFilterParams } from '@/features/finance/hooks/use-filter-params';
-import { ESCROW_STATUSES, toEscrowStatus, type EscrowQuery } from '@/features/finance/types';
+import {
+  ESCROW_STATUSES,
+  toEscrowStatus,
+  type EscrowQuery,
+  type EscrowRow,
+} from '@/features/finance/types';
 import {
   Button,
   DataTable,
@@ -15,6 +23,7 @@ import {
   Pagination,
   Select,
   TableToolbar,
+  useToast,
 } from '@/shared/ui';
 
 const PAGE_SIZE = 20;
@@ -23,9 +32,10 @@ const PAGE_SIZE = 20;
  * "Quản lý Ký quỹ" — `/finance/escrow`, Figma `287:10604` (DR-0045).
  *
  * Every sub-order whose money passed through escrow, newest first, with when
- * the hold ends and where the money is now. Read-only: freezing (Q50) needs a
- * reason column and an audit trail that Pha 3 adds, and early release is out
- * of this wave. Search, status and page live in the URL (rule 04 §C3).
+ * the hold ends and where the money is now. "Phong tỏa" (Q50) freezes a held
+ * escrow with a reason in the audit log; the desk lifts only its own freezes.
+ * Early release stays out of this wave (Q50). Search, status and page live in
+ * the URL (rule 04 §C3).
  */
 export function FinanceEscrowPage() {
   const { t, i18n } = useTranslation('finance');
@@ -46,11 +56,25 @@ export function FinanceEscrowPage() {
   const rows = escrow.data?.items ?? [];
   const isFiltered = escrowStatus !== undefined || search !== '';
 
+  const { showToast } = useToast();
+  const hold = useEscrowHold();
+  const [target, setTarget] = useState<{ row: EscrowRow; action: 'freeze' | 'unfreeze' } | null>(
+    null,
+  );
+
   return (
     <PageShell width="full" header={<PageHeader subtitle={t('escrow.subtitle')} />}>
       <DataTable
         caption={t('escrow.caption')}
-        columns={buildEscrowColumns({ t, language: i18n.language, now })}
+        columns={buildEscrowColumns({
+          t,
+          language: i18n.language,
+          now,
+          onHold: (row, action) => {
+            hold.reset();
+            setTarget({ row, action });
+          },
+        })}
         rows={rows}
         rowKey={(row) => row.subOrderId}
         state={tableStateOf(escrow, rows.length, isFiltered)}
@@ -146,6 +170,45 @@ export function FinanceEscrowPage() {
           )
         }
       />
+
+      {target === null ? null : (
+        <NoteDialog
+          title={t(`escrow.holdDialog.${target.action}.title`, { code: target.row.subOrderCode })}
+          description={
+            <>
+              <p>{t(`escrow.holdDialog.${target.action}.description`)}</p>
+              {hold.isError ? (
+                <p className="text-destructive text-label mt-2">
+                  {messageOf(hold.error, t('escrow.holdDialog.failed'))}
+                </p>
+              ) : null}
+            </>
+          }
+          label={t('escrow.holdDialog.reasonLabel')}
+          confirmLabel={t(`escrow.holdDialog.${target.action}.confirm`)}
+          tone={target.action === 'freeze' ? 'destructive' : 'primary'}
+          isPending={hold.isPending}
+          onClose={() => {
+            setTarget(null);
+          }}
+          onConfirm={(reason) => {
+            hold.mutate(
+              { subOrderId: target.row.subOrderId, action: target.action, reason },
+              {
+                onSuccess: () => {
+                  showToast({
+                    type: 'success',
+                    message: t(`escrow.holdDialog.${target.action}.done`, {
+                      code: target.row.subOrderCode,
+                    }),
+                  });
+                  setTarget(null);
+                },
+              },
+            );
+          }}
+        />
+      )}
     </PageShell>
   );
 }

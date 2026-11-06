@@ -11,6 +11,7 @@ import {
 import {
   AdminFinanceService,
   densify,
+  holdOf,
   lastDaysOf,
   previousPeriodOf,
   resolvePeriod,
@@ -186,6 +187,8 @@ describe('AdminFinanceService', () => {
       payoutStatus: 'HOLDING',
       deliveredAt: new Date('2026-11-04T03:30:00.000Z'),
       escrowReleaseAt: null,
+      holdAction: null,
+      holdReason: null,
     };
     repo.findEscrowPage.mockResolvedValue({ rows: [row], total: 41 });
 
@@ -220,6 +223,12 @@ describe('AdminFinanceService', () => {
       notes: null,
       createdAt: new Date('2026-11-05T00:00:00.000Z'),
       processedAt: null,
+      refundScope: 'FULL',
+      prorataBasisMinor: null,
+      vendorBorneMinor: null,
+      platformBorneMinor: null,
+      commissionRateBps: null,
+      subOrderPayableMinor: null,
     };
     repo.findRefundPage.mockResolvedValue({ rows: [row], total: 0 });
 
@@ -227,5 +236,25 @@ describe('AdminFinanceService', () => {
 
     expect(page.meta.totalPages).toBe(0);
     expect(page.items[0]).toMatchObject({ vendor: null, createdAt: '2026-11-05T00:00:00.000Z' });
+  });
+
+  it('tells a desk freeze from a dispute freeze (Q50)', () => {
+    expect(
+      holdOf({
+        escrowStatus: 'FROZEN',
+        holdAction: 'FINANCE_ESCROW_FROZEN',
+        holdReason: 'Nghi gian lận',
+      }),
+    ).toEqual({ holdSource: 'FINANCE', holdReason: 'Nghi gian lận' });
+    expect(
+      holdOf({ escrowStatus: 'FROZEN', holdAction: 'FINANCE_ESCROW_UNFROZEN', holdReason: 'x' }),
+    ).toEqual({ holdSource: 'OTHER', holdReason: null });
+    expect(holdOf({ escrowStatus: 'FROZEN', holdAction: null, holdReason: null })).toEqual({
+      holdSource: 'OTHER',
+      holdReason: null,
+    });
+    expect(
+      holdOf({ escrowStatus: 'HOLDING', holdAction: 'FINANCE_ESCROW_FROZEN', holdReason: 'x' }),
+    ).toEqual({ holdSource: null, holdReason: null });
   });
 });

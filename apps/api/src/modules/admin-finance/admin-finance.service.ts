@@ -7,6 +7,7 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import {
   CURRENCY_CODE,
   DEFAULT_PERIOD_DAYS,
+  FINANCE_AUDIT_ACTIONS,
   FINANCE_TIME_ZONE,
   FINANCE_UTC_OFFSET_MS,
   MAX_PERIOD_DAYS,
@@ -207,7 +208,7 @@ function toActivity(row: ActivityDbRow): FinanceActivity {
   };
 }
 
-function toEscrowRow(row: EscrowDbRow): EscrowRow {
+export function toEscrowRow(row: EscrowDbRow): EscrowRow {
   return {
     subOrderId: row.subOrderId,
     subOrderCode: row.subOrderCode,
@@ -219,10 +220,27 @@ function toEscrowRow(row: EscrowDbRow): EscrowRow {
     payoutStatus: row.payoutStatus,
     deliveredAt: row.deliveredAt?.toISOString() ?? null,
     escrowReleaseAt: row.escrowReleaseAt?.toISOString() ?? null,
+    ...holdOf(row),
   };
 }
 
-function toRefundRow(row: RefundDbRow): FinanceRefundRow {
+/**
+ * Q50: a `FROZEN` escrow is the desk's when the desk's latest hold audit is a
+ * freeze; otherwise a dispute or refund froze it.
+ */
+export function holdOf(row: {
+  escrowStatus: string;
+  holdAction: string | null;
+  holdReason: string | null;
+}): Pick<EscrowRow, 'holdSource' | 'holdReason'> {
+  if (row.escrowStatus !== 'FROZEN') return { holdSource: null, holdReason: null };
+  if (row.holdAction === FINANCE_AUDIT_ACTIONS.ESCROW_FROZEN) {
+    return { holdSource: 'FINANCE', holdReason: row.holdReason };
+  }
+  return { holdSource: 'OTHER', holdReason: null };
+}
+
+export function toRefundRow(row: RefundDbRow): FinanceRefundRow {
   return {
     id: row.id,
     refundCode: row.refundCode,
@@ -240,6 +258,12 @@ function toRefundRow(row: RefundDbRow): FinanceRefundRow {
     notes: row.notes,
     createdAt: row.createdAt.toISOString(),
     processedAt: row.processedAt?.toISOString() ?? null,
+    refundScope: row.refundScope,
+    prorataBasisMinor: row.prorataBasisMinor,
+    vendorBorneMinor: row.vendorBorneMinor,
+    platformBorneMinor: row.platformBorneMinor,
+    commissionRateBps: row.commissionRateBps,
+    subOrderPayableMinor: row.subOrderPayableMinor,
   };
 }
 
@@ -247,6 +271,6 @@ function toPeriodView(period: Period): { from: string; to: string } {
   return { from: period.from.toISOString(), to: period.to.toISOString() };
 }
 
-function toPageMeta(page: number, limit: number, total: number): PaginationMeta {
+export function toPageMeta(page: number, limit: number, total: number): PaginationMeta {
   return { page, limit, total, totalPages: total === 0 ? 0 : Math.ceil(total / limit) };
 }

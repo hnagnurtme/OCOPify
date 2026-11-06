@@ -1,5 +1,5 @@
-import { HttpStatus, applyDecorators } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { HttpStatus, applyDecorators, type Type } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { ApiProblemResponses } from '@/common/decorators/api-problem.decorator.js';
 
@@ -56,7 +56,7 @@ export function ApiListEscrow(): MethodDecorator {
     ApiOperation({
       summary: 'Danh sách đơn con theo trạng thái ký quỹ và chi trả',
       description:
-        'Mọi đơn con đã qua `PENDING_PAYMENT`, trừ đơn huỷ mà ký quỹ vẫn `HOLDING` (huỷ trước khi có tiền). Tìm theo mã đơn con, mã đơn hoặc tên gian hàng; lọc `escrowStatus`, `payoutStatus`. Sắp mới nhất trước. Chỉ đọc: phong tỏa ký quỹ cần migration (Q50).',
+        'Mọi đơn con đã qua `PENDING_PAYMENT`, trừ đơn huỷ mà ký quỹ vẫn `HOLDING` (huỷ trước khi có tiền). Tìm theo mã đơn con, mã đơn hoặc tên gian hàng; lọc `escrowStatus`, `payoutStatus`. Sắp mới nhất trước. `holdSource` cho biết ký quỹ đóng băng do bàn kế toán phong tỏa (Q50) hay do tranh chấp.',
     }),
     ApiResponse({ type: EscrowPageResponseDto, status: 200, description: 'Danh sách ký quỹ' }),
   );
@@ -75,5 +75,44 @@ export function ApiListFinanceRefunds(): MethodDecorator {
       status: 200,
       description: 'Danh sách hoàn tiền',
     }),
+  );
+}
+
+const WRITE_PROBLEMS = [...PROBLEMS, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT] as const;
+
+/**
+ * One write of the finance desk (Pha 4). Every write leaves an `audit_logs`
+ * row in the same transaction; money moves only through
+ * `FinancialLedgerService`.
+ */
+export function ApiFinanceWrite(options: {
+  summary: string;
+  description: string;
+  type: Type<unknown>;
+  body?: Type<unknown>;
+  status?: number;
+}): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...WRITE_PROBLEMS),
+    ApiOperation({ summary: options.summary, description: options.description }),
+    ...(options.body === undefined ? [] : [ApiBody({ type: options.body })]),
+    ApiResponse({
+      type: options.type,
+      status: options.status ?? 200,
+      description: options.summary,
+    }),
+  );
+}
+
+/** One read of the finance desk (Pha 4). */
+export function ApiFinanceRead(options: {
+  summary: string;
+  description: string;
+  type: Type<unknown>;
+}): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS, HttpStatus.NOT_FOUND),
+    ApiOperation({ summary: options.summary, description: options.description }),
+    ApiResponse({ type: options.type, status: 200, description: options.summary }),
   );
 }

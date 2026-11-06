@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { formatAmount, formatDateTime, remainingHold } from '@/features/finance/format';
 import type { EscrowRow } from '@/features/finance/types';
 import {
+  Button,
   DateTimeCell,
   StatusChip,
   TextCell,
@@ -15,6 +16,20 @@ export interface EscrowColumnsOptions {
   language: string;
   /** The moment the remaining hold is measured from; a parameter so a test can pin it. */
   now: Date;
+  /** Q50: opens the freeze / unfreeze dialog. Absent, the column is not drawn. */
+  onHold?: ((row: EscrowRow, action: 'freeze' | 'unfreeze') => void) | undefined;
+}
+
+/**
+ * Q50: the desk may freeze a held escrow, and lift only a freeze it placed.
+ * A dispute freeze shows no button: it is the dispute desk's to lift.
+ */
+export function holdActionOf(row: EscrowRow): 'freeze' | 'unfreeze' | null {
+  if (row.escrowStatus === 'HOLDING' && row.payoutStatus !== 'PAID') {
+    return row.status === 'PENDING_PAYMENT' || row.status === 'CANCELLED' ? null : 'freeze';
+  }
+  if (row.escrowStatus === 'FROZEN' && row.holdSource === 'FINANCE') return 'unfreeze';
+  return null;
 }
 
 type CashState =
@@ -43,7 +58,16 @@ export function cashStateOf(row: EscrowRow): CashState {
 
 function HoldCell({ row, t, language, now }: { row: EscrowRow } & EscrowColumnsOptions) {
   if (row.escrowStatus === 'FROZEN') {
-    return <span className="text-destructive text-body">{t('escrow.hold.frozen')}</span>;
+    return (
+      <TextCell
+        value={t('escrow.hold.frozen')}
+        secondary={
+          row.holdSource === 'FINANCE'
+            ? t('escrow.hold.byFinance', { reason: row.holdReason ?? '' })
+            : t('escrow.hold.byDispute')
+        }
+      />
+    );
   }
   if (row.escrowStatus !== 'HOLDING') return <TextCell value={null} />;
   if (row.escrowReleaseAt === null) {
@@ -70,7 +94,33 @@ function HoldCell({ row, t, language, now }: { row: EscrowRow } & EscrowColumnsO
 export function buildEscrowColumns(
   options: EscrowColumnsOptions,
 ): readonly DataTableColumn<EscrowRow>[] {
-  const { t, language } = options;
+  const { t, language, onHold } = options;
+  const actions: DataTableColumn<EscrowRow>[] =
+    onHold === undefined
+      ? []
+      : [
+          {
+            id: 'actions',
+            header: t('escrow.columns.actions'),
+            kind: 'actions',
+            hideable: false,
+            cell: (row) => {
+              const action = holdActionOf(row);
+              if (action === null) return null;
+              return (
+                <Button
+                  size="xs"
+                  variant={action === 'freeze' ? 'outline' : 'subtle'}
+                  onClick={() => {
+                    onHold(row, action);
+                  }}
+                >
+                  {t(`escrow.hold.actions.${action}`)}
+                </Button>
+              );
+            },
+          },
+        ];
   return [
     {
       id: 'subOrderCode',
@@ -125,5 +175,6 @@ export function buildEscrowColumns(
         return <StatusChip tone={CASH_TONE[state]} label={t(`escrow.status.${state}`)} />;
       },
     },
+    ...actions,
   ];
 }
