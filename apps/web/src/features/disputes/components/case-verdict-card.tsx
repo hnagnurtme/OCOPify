@@ -28,10 +28,7 @@ function AssessmentBox({ dispute }: { dispute: DisputeCase }) {
 
   return (
     <section className="flex flex-col gap-2" aria-labelledby="dispute-assessment-heading">
-      <h3
-        id="dispute-assessment-heading"
-        className="text-muted-foreground text-caption font-semibold uppercase"
-      >
+      <h3 id="dispute-assessment-heading" className="text-foreground text-body font-semibold">
         {t('cases.verdict.assessment')}
       </h3>
       {box.isSmallClaim ? (
@@ -53,7 +50,11 @@ function AssessmentBox({ dispute }: { dispute: DisputeCase }) {
         </Alert>
       ) : (
         <Alert tone="success" title={t('cases.verdict.quota.within', quota)}>
-          <p>{t('cases.verdict.quota.withinDetail')}</p>
+          <p>
+            {box.isSmallClaim
+              ? t('cases.verdict.quota.withinDetail')
+              : t('cases.verdict.quota.withinLargeClaim')}
+          </p>
         </Alert>
       )}
       {box.isFastTrack && box.autoResolveAt !== null && dispute.status === 'PENDING' ? (
@@ -146,9 +147,9 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
 
   return (
     <Card isFlush className="flex flex-col">
-      <div className="border-border bg-info-light flex items-center gap-2 border-b px-5 py-3">
-        <Gavel aria-hidden="true" className="text-info size-4" />
-        <h2 className="text-heading text-info uppercase">{t('cases.verdict.title')}</h2>
+      <div className="border-border flex items-center gap-2 border-b px-5 py-3">
+        <Gavel aria-hidden="true" className="text-muted-foreground size-4" />
+        <h2 className="text-heading text-foreground font-semibold">{t('cases.verdict.title')}</h2>
       </div>
 
       <div className="flex flex-col gap-5 p-5">

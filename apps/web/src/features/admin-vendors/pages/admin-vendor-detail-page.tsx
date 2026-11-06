@@ -85,7 +85,7 @@ export function AdminVendorDetailPage() {
       ) : (
         <>
           <VendorDashboardOverview vendorId={vendor.id} />
-          <Card>
+          <Card className="p-6">
             <VendorDetailBody
               vendor={vendor}
               onChangeOperation={(current) => {

@@ -14,6 +14,7 @@ import { BankAccountCard } from '@/features/vendor-ops/components/bank-account-c
 import { BrandingImageField } from '@/features/vendor-ops/components/branding-image-field';
 import { LegalProfileTab } from '@/features/vendor-ops/components/legal-profile-tab';
 import type { VendorSelfProfile } from '@/features/vendor-ops/types';
+import { SectionCard } from '@/shared/components/section-card';
 import {
   Alert,
   Badge,
@@ -22,10 +23,9 @@ import {
   Divider,
   Input,
   PageHeader,
-  Select,
-  PageShell,
-  RecordSection,
   PageLoader,
+  PageShell,
+  Select,
   Stack,
   StickyFormBar,
   Tabs,
@@ -106,16 +106,25 @@ function ReadOnlyField({
 }: {
   label: string;
   value: string | null;
-  note?: string;
+  note?: string | undefined;
   fallback: string;
 }) {
+  const isEmpty = value === null || value.trim() === '';
   return (
-    <div className="w-full space-y-1.5">
-      <p className="text-foreground text-label font-semibold">{label}</p>
-      <p className="border-border bg-sunken text-muted-foreground rounded-control text-body border px-3 py-2.5">
-        {value === null || value.trim() === '' ? fallback : value}
+    <div className="border-border/70 bg-muted/40 rounded-control w-full space-y-1.5 border p-3.5 transition-colors">
+      <p className="text-muted-foreground text-caption font-semibold uppercase tracking-wider">
+        {label}
       </p>
-      {note === undefined ? null : <p className="text-muted-foreground text-label">{note}</p>}
+      <p className="text-foreground text-body break-all font-mono font-semibold">
+        {isEmpty ? (
+          <span className="text-muted-foreground font-sans font-normal">{fallback}</span>
+        ) : (
+          value
+        )}
+      </p>
+      {note === undefined ? null : (
+        <p className="text-muted-foreground text-caption leading-relaxed">{note}</p>
+      )}
     </div>
   );
 }
@@ -309,31 +318,30 @@ export function VendorSettingsPage() {
             >
               {/* Two columns from `xl`, in a ratio of 2:1 rather than Figma's fill +
             300px: a width fixed at the call site is what rule 11 §B3 forbids. */}
-              <div className="grid gap-5 xl:grid-cols-3">
+              <div className="grid gap-6 xl:grid-cols-3">
                 <Stack gap="loose" className="xl:col-span-2">
-                  <Card className="space-y-8">
-                    {/* The compliance desk reads the same file in this arrangement:
-                        numbered groups, the logo as a round mark on the left, the
-                        name and the cover on the right. Here the fields are live. */}
-                    <RecordSection index={1} heading={tv('storefront.identityHeading')}>
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
-                        <BrandingImageField
-                          label={t('settings.logo.label')}
-                          buttonLabel={t('settings.logo.change')}
-                          purpose="STORE_LOGO"
-                          shape="logo"
-                          current={data.logo}
-                          onUploaded={(assetId) => {
-                            setLogoAssetId(assetId);
-                          }}
-                        />
+                  <SectionCard index={1} title={tv('storefront.identityHeading')}>
+                    <div className="space-y-6">
+                      {/* Media and Name Grid */}
+                      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
+                        <div className="flex flex-col items-center sm:items-start">
+                          <BrandingImageField
+                            label={t('settings.logo.label')}
+                            buttonLabel={t('settings.logo.change')}
+                            purpose="STORE_LOGO"
+                            shape="logo"
+                            current={data.logo}
+                            onUploaded={(assetId) => {
+                              setLogoAssetId(assetId);
+                            }}
+                          />
+                        </div>
+
                         <div className="min-w-0 flex-1 space-y-4">
-                          {data.isOperating ? (
-                            <Badge tone="success">{t('settings.badges.verified')}</Badge>
-                          ) : null}
                           <Input
                             label={t('settings.fields.displayName')}
                             error={errors.displayName?.message}
+                            placeholder="Ví dụ: Gian hàng Nông sản OCOP"
                             {...register('displayName', { required: true, maxLength: 255 })}
                           />
                           <BrandingImageField
@@ -349,13 +357,17 @@ export function VendorSettingsPage() {
                         </div>
                       </div>
 
+                      {/* Description - spanning full width */}
                       <Textarea
                         label={t('settings.fields.description')}
-                        rows={4}
+                        rows={6}
+                        className="text-body min-h-36 w-full leading-relaxed"
+                        placeholder="Chia sẻ câu chuyện thương hiệu, nguồn gốc nguyên liệu và chứng nhận chất lượng của gian hàng..."
                         {...register('description', { maxLength: 2000 })}
                       />
 
-                      <div className="grid gap-3 md:grid-cols-2">
+                      {/* Read-only system facts */}
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <ReadOnlyField
                           label={t('settings.fields.taxId')}
                           value={data.taxId}
@@ -368,34 +380,39 @@ export function VendorSettingsPage() {
                           fallback={t('common.notProvided')}
                         />
                       </div>
-                    </RecordSection>
+                    </div>
+                  </SectionCard>
 
-                    <RecordSection index={2} heading={tv('storefront.opsHeading')}>
-                      {/* Half width: the other half carries the Zalo link, which has
-                          no field behind it. */}
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <Input label={t('settings.fields.hotline')} {...register('hotline')} />
-                      </div>
-                      {/* Figma `497:42368` pins the address on a map; there are no
-                    coordinates in the contract, so the strip states the address
-                    the courier will be given and nothing more (DR-0030). */}
+                  <SectionCard index={2} title={tv('storefront.opsHeading')}>
+                    <div className="space-y-6">
+                      {/* Active Pickup Address Banner */}
                       {pickupAddress === '' ? null : (
-                        <div className="bg-primary-light border-primary rounded-inner flex items-center gap-3 border p-3">
-                          <span className="bg-primary-subtle text-primary rounded-inner flex size-10 shrink-0 items-center justify-center">
-                            <MapPin className="size-5" aria-hidden="true" />
-                          </span>
-                          <div>
+                        <div className="border-border bg-muted/40 rounded-control flex items-start gap-3 border p-3.5">
+                          <MapPin
+                            className="text-primary mt-0.5 size-5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
                             <p className="text-foreground text-label font-semibold">
                               {t('settings.pickup.currentLabel')}
                             </p>
-                            <p className="text-muted-foreground text-label">{pickupAddress}</p>
+                            <p className="text-muted-foreground text-body leading-relaxed">
+                              {pickupAddress}
+                            </p>
                           </div>
                         </div>
                       )}
 
-                      {/* Figma `497:42386` pairs the two short fields in one row and
-                    gives the long one the whole width. */}
-                      <div className="grid gap-3 md:grid-cols-2">
+                      {/* Inputs Grid */}
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="md:col-span-2">
+                          <Input
+                            label={t('settings.fields.hotline')}
+                            type="tel"
+                            placeholder="Số điện thoại liên hệ"
+                            {...register('hotline')}
+                          />
+                        </div>
                         <Select
                           label={t('settings.fields.addressProvince')}
                           value={selectedProvince === '' ? provinceName : selectedProvince}
@@ -441,13 +458,16 @@ export function VendorSettingsPage() {
                             setValue('addressWard', event.target.value, { shouldDirty: true });
                           }}
                         />
+                        <div className="md:col-span-2">
+                          <Input
+                            label={t('settings.fields.addressDetail')}
+                            placeholder="Số nhà, tên đường, thôn/xóm..."
+                            {...register('addressDetail')}
+                          />
+                        </div>
                       </div>
-                      <Input
-                        label={t('settings.fields.addressDetail')}
-                        {...register('addressDetail')}
-                      />
-                    </RecordSection>
-                  </Card>
+                    </div>
+                  </SectionCard>
 
                   <BankAccountCard />
                 </Stack>
@@ -460,10 +480,8 @@ export function VendorSettingsPage() {
                       </h2>
 
                       {/* Figma `497:42474`: a 64px ring carrying the percentage, with
-                    the count and the next step beside it. The sweep is the one
-                    genuinely dynamic length here, so it is a style rather than
-                    a class — the same reason `ProgressBar` gives. */}
-                      <div className="flex items-center gap-3">
+                    the count and the next step beside it. */}
+                      <div className="flex items-center gap-3.5">
                         <div
                           role="progressbar"
                           aria-label={t('settings.completion.title')}
@@ -473,20 +491,20 @@ export function VendorSettingsPage() {
                           style={{
                             background: `conic-gradient(var(--color-primary) ${String(donePercent)}%, var(--color-primary-light) 0)`,
                           }}
-                          className="rounded-pill flex size-16 shrink-0 items-center justify-center"
+                          className="rounded-pill shadow-xs flex size-16 shrink-0 items-center justify-center"
                         >
                           <span className="bg-card rounded-pill text-primary text-heading flex size-12 items-center justify-center font-bold">
                             {t('settings.completion.percent', { percent: donePercent })}
                           </span>
                         </div>
                         <div>
-                          <p className="text-foreground text-label font-semibold">
+                          <p className="text-foreground text-label font-bold">
                             {t('settings.completion.progress', {
                               done: doneCount,
                               total: completion.length,
                             })}
                           </p>
-                          <p className="text-muted-foreground text-label">
+                          <p className="text-muted-foreground text-caption mt-0.5">
                             {t('settings.completion.summaryHint')}
                           </p>
                         </div>
@@ -494,15 +512,15 @@ export function VendorSettingsPage() {
 
                       <Divider />
 
-                      <ul className="space-y-2">
+                      <ul className="space-y-2.5">
                         {completion.map((entry) => (
-                          <li key={entry.id} className="flex items-center gap-2">
+                          <li key={entry.id} className="flex items-center gap-2.5">
                             {entry.isDone ? (
                               <Check className="text-primary size-4 shrink-0" aria-hidden="true" />
                             ) : (
                               <Clock3 className="text-warning size-4 shrink-0" aria-hidden="true" />
                             )}
-                            <span className="text-foreground text-label">
+                            <span className="text-foreground text-label font-medium">
                               {t(`settings.completion.items.${entry.id}`)}
                             </span>
                           </li>
@@ -521,7 +539,7 @@ export function VendorSettingsPage() {
                           className="text-primary mt-0.5 size-5 shrink-0"
                           aria-hidden="true"
                         />
-                        <p className="text-muted-foreground text-label">
+                        <p className="text-muted-foreground text-label leading-relaxed">
                           {t('settings.security.body')}
                         </p>
                       </div>

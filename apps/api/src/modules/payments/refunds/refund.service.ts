@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 
+import { AppConfig } from '@/config/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -42,6 +43,7 @@ export class RefundService {
   constructor(
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(FinancialLedgerService) private readonly ledgerService: FinancialLedgerService,
+    @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
   /**
@@ -213,6 +215,7 @@ export class RefundService {
           subOrder,
           reasonCode: dto.disputeReasonCode ?? 'QUALITY_ISSUE',
           evidenceUrls: dto.evidenceImages ?? [],
+          publicDomain: this.config.storage.publicDomain,
           now,
         });
       }

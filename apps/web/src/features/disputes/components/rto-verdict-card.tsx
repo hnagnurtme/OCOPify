@@ -24,9 +24,9 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
 
   return (
     <Card isFlush className="flex flex-col">
-      <div className="border-border bg-warning-light flex items-center gap-2 border-b px-5 py-3">
-        <Scale aria-hidden="true" className="text-warning size-4" />
-        <h2 className="text-heading text-warning uppercase">{t('returns.verdict.title')}</h2>
+      <div className="border-border flex items-center gap-2 border-b px-5 py-3">
+        <Scale aria-hidden="true" className="text-muted-foreground size-4" />
+        <h2 className="text-heading text-foreground font-semibold">{t('returns.verdict.title')}</h2>
       </div>
 
       <div className="flex flex-col gap-6 p-5">
@@ -55,7 +55,7 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
           <section className="flex flex-col gap-4" aria-labelledby="rto-verdict-heading">
             <h3
               id="rto-verdict-heading"
-              className="text-muted-foreground text-caption text-center font-semibold uppercase"
+              className="text-foreground text-body text-center font-semibold"
             >
               {t('returns.verdict.decide')}
             </h3>

@@ -12,6 +12,17 @@ import { ProductReviewNotFoundError, VendorContextRequiredError } from './errors
 import { type VendorReviewItem, type VendorReviewsResponse } from './products.response.js';
 import { ReviewsRepository, type VendorReviewRow } from './reviews.repository.js';
 
+/**
+ * What the service hands the controller: `{ items, meta }`, the shape
+ * `TransformInterceptor` unwraps into the `{ data, meta }` of
+ * `VendorReviewsResponse`. Returning `{ data, meta }` here would be wrapped a
+ * second time and reach the client as `data.data`.
+ */
+export interface VendorReviewsPage {
+  items: VendorReviewItem[];
+  meta: VendorReviewsResponse['meta'];
+}
+
 function toVendorReviewItem(row: VendorReviewRow): VendorReviewItem {
   const { review } = row;
 
@@ -52,7 +63,7 @@ export class VendorReviewsService {
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
   ) {}
 
-  async listReviews(dto: QueryVendorReviewsDto, user: AuthContext): Promise<VendorReviewsResponse> {
+  async listReviews(dto: QueryVendorReviewsDto, user: AuthContext): Promise<VendorReviewsPage> {
     const vendorId = this.requireVendorId(user);
 
     return this.txManager.runInRequestContext(async (tx) => {
@@ -62,7 +73,7 @@ export class VendorReviewsService {
       ]);
 
       return {
-        data: items.map(toVendorReviewItem),
+        items: items.map(toVendorReviewItem),
         meta: {
           page: dto.page,
           limit: dto.limit,

@@ -289,6 +289,7 @@ export class VendorOrdersService {
     await this.carrierService.reviewCancelRequest(row.subOrder.id, {
       approved: dto.approved,
       ...(dto.rejectionReason === undefined ? {} : { rejectionReason: dto.rejectionReason }),
+      ...(dto.cancelReason === undefined ? {} : { cancelReason: dto.cancelReason }),
     });
 
     return this.txManager.runInVendorContext(vendorId, async (tx) =>

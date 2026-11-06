@@ -1,16 +1,16 @@
 {
-  "title": "Cán bộ Phân xử",
+  "title": "Cán bộ phân xử",
   "common": {
     "retry": "Thử lại",
     "previous": "Trước",
     "next": "Sau"
   },
   "overview": {
-    "subtitle": "Khiếu nại, ký quỹ đóng băng và đơn hoàn hàng đang chờ bàn Phân xử",
+    "subtitle": "Khiếu nại, ký quỹ đóng băng và đơn hoàn hàng đang chờ bàn phân xử",
     "loadFailed": "Không tải được số liệu tổng quan.",
     "kpi": {
       "openCases": "Khiếu nại chờ xử lý",
-      "frozenEscrow": "Ký quỹ đang Đóng băng",
+      "frozenEscrow": "Ký quỹ đang đóng băng",
       "pendingRto": "Đơn RTO chờ thẩm định",
       "casesDelta": "{{formatted}} ca",
       "comparedToYesterday": "so với hôm qua",
@@ -39,7 +39,7 @@
   },
   "cases": {
     "subtitle": "Xem minh chứng và ra phán quyết cho các khiếu nại chất lượng",
-    "title": "Danh sách Ticket Khiếu nại",
+    "title": "Danh sách ticket khiếu nại",
     "search": {
       "label": "Tìm theo mã đơn con",
       "placeholder": "Tìm mã đơn con...",
@@ -59,7 +59,7 @@
       "customer": "Khách hàng",
       "vendor": "Hợp tác xã",
       "amount": "Giá trị (VND)",
-      "reason": "Lý do Khiếu nại",
+      "reason": "Lý do khiếu nại",
       "status": "Trạng thái"
     },
     "reason": {
@@ -71,7 +71,7 @@
       "OTHER": "Lý do khác"
     },
     "status": {
-      "PENDING": "Chờ Phân xử",
+      "PENDING": "Chờ phân xử",
       "RETRIEVING": "Đang thu hồi",
       "APPROVED_WITH_RETURN": "Duyệt kèm thu hồi",
       "APPROVED_NO_RETURN": "Đã hoàn tiền",
@@ -83,7 +83,7 @@
       "emptyDescription": "Khách chưa nộp ảnh hay video kèm khiếu nại hoặc trong ticket hỗ trợ của đơn này.",
       "photoAlt": "Ảnh minh chứng {{index}}",
       "video": "Video {{index}}",
-      "customerNote": "Ghi chú của Khách:",
+      "customerNote": "Ghi chú của khách:",
       "noNote": "Khách không để lại ghi chú.",
       "fromTicket": "Từ ticket hỗ trợ",
       "kind": {
@@ -96,7 +96,7 @@
       }
     },
     "verdict": {
-      "title": "Phán quyết & Công cụ Hỗ trợ",
+      "title": "Phán quyết và công cụ hỗ trợ",
       "assessment": "Đánh giá hệ thống",
       "smallClaim": {
         "title": "Đơn hàng giá trị nhỏ (≤ {{threshold}}đ)",
@@ -109,14 +109,15 @@
       "rejectReason": "Lý do từ chối (Nếu có)",
       "rejectPlaceholder": "Nhập lý do nếu bạn định từ chối khiếu nại...",
       "rejectReasonRequired": "Nhập lý do từ chối, ít nhất {{min}} ký tự.",
-      "approveDispose": "Duyệt Hoàn tiền & Khách tự Hủy hàng",
-      "approveReturn": "Duyệt & Thu hồi hàng",
-      "reject": "Từ chối Khiếu nại",
+      "approveDispose": "Duyệt hoàn tiền và khách tự hủy hàng",
+      "approveReturn": "Duyệt và thu hồi hàng",
+      "reject": "Từ chối khiếu nại",
       "returnRequiredHint": "Khách đã chọn trả hàng khi gửi yêu cầu.",
       "noReturnHint": "Khách không chọn trả hàng khi gửi yêu cầu.",
       "quota": {
         "within": "Đã dùng {{used}}/{{limit}} lượt hoàn tiền nhanh trong {{months}} tháng",
         "withinDetail": "Khách còn trong hạn mức hoàn tiền nhanh không cần trả hàng.",
+        "withinLargeClaim": "Hạn mức chỉ áp dụng cho đơn trong ngưỡng hoàn tiền nhanh. Đơn này cần phán quyết thủ công.",
         "exceeded": "Đã dùng {{used}}/{{limit}} lượt hoàn tiền nhanh trong {{months}} tháng",
         "exceededDetail": "Khách đã hết hạn mức: ca này không được hoàn tự động, cần xem kỹ trước khi duyệt.",
         "nearExpiry": "Hàng cận date: ngoại lệ, không tính hạn mức hoàn tiền nhanh."
@@ -127,7 +128,7 @@
         "at": "Thời điểm",
         "by": "Người quyết định",
         "actor": {
-          "USER": "Cán bộ Phân xử",
+          "USER": "Cán bộ phân xử",
           "SYSTEM_CRON": "Hệ thống tự động (Q51)"
         },
         "approvedAmount": "Số tiền hoàn",
@@ -148,7 +149,7 @@
   },
   "returns": {
     "subtitle": "Phân xử ai chịu cước hai chiều của các bưu kiện chuyển hoàn",
-    "title": "Danh sách Bưu kiện Chuyển hoàn",
+    "title": "Danh sách bưu kiện chuyển hoàn",
     "search": {
       "label": "Tìm theo mã vận đơn",
       "placeholder": "Mã vận đơn..."
@@ -164,7 +165,7 @@
       "noResults": "Không có bưu kiện nào khớp mã vận đơn này."
     },
     "columns": {
-      "tracking": "Mã Vận đơn",
+      "tracking": "Mã vận đơn",
       "carrier": "Đơn vị VC",
       "vendor": "Hợp tác xã",
       "reason": "Lý do RTO khai báo",
@@ -173,9 +174,9 @@
     "reasonWithCalls_one": "{{reason}} (Đã giao {{count}} lần)",
     "reasonWithCalls_other": "{{reason}} (Đã giao {{count}} lần)",
     "status": {
-      "PENDING": "Chờ Thẩm định",
-      "CUSTOMER_FAULT": "Lỗi do Khách hàng",
-      "CARRIER_FAULT": "Lỗi Bưu tá",
+      "PENDING": "Chờ thẩm định",
+      "CUSTOMER_FAULT": "Lỗi do khách hàng",
+      "CARRIER_FAULT": "Lỗi bưu tá",
       "CLOSED": "Đã đóng"
     },
     "outcome": {
@@ -189,7 +190,7 @@
     },
     "evidence": {
       "title": "Minh chứng",
-      "callsTitle": "Lịch sử cuộc gọi từ Bưu tá ({{carrier}})",
+      "callsTitle": "Lịch sử cuộc gọi từ bưu tá ({{carrier}})",
       "callsSource": "Theo ghi nhận của hệ thống mô phỏng ĐVVC",
       "callCount_one": "{{count}} Cuộc gọi",
       "callCount_other": "{{count}} Cuộc gọi",
@@ -197,18 +198,18 @@
       "callLine": "Cuộc gọi {{index}}: {{outcome}}",
       "callMeta": "{{at}} • Thời lượng: {{seconds}}s",
       "carrierNote": "Ghi chú bưu tá: {{note}}",
-      "customerReports": "Phản ánh từ Khách hàng (Qua Tổng đài):",
+      "customerReports": "Phản ánh từ khách hàng (qua tổng đài):",
       "noCustomerReports": "Khách chưa phản ánh về đơn này."
     },
     "verdict": {
-      "title": "Phân xử Cước phí RTO",
+      "title": "Phân xử cước phí RTO",
       "outbound": "Cước vận chuyển chiều đi:",
       "return": "Cước chuyển hoàn chiều về:",
       "total": "Tổng phí tranh chấp:",
-      "decide": "Đưa ra Phán quyết",
-      "customerFault": "Lỗi do Khách hàng",
+      "decide": "Đưa ra phán quyết",
+      "customerFault": "Lỗi do khách hàng",
       "customerFaultHint": "Khấu trừ {{fee}} cước 2 chiều từ tiền hoàn của Khách. HTX vô can.",
-      "carrierFault": "Fake RTO (Lỗi Bưu tá)",
+      "carrierFault": "Fake RTO (Lỗi bưu tá)",
       "carrierFaultHint": "Hoàn 100% tiền cho Khách. ĐVVC phải đền bù chi phí RTO.",
       "chargedCustomer": "Khách chịu {{fee}} cước hai chiều.",
       "chargedCarrier": "ĐVVC đền bù {{fee}} chi phí RTO.",

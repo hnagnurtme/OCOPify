@@ -23,7 +23,7 @@ export function CaseEvidenceCard({ dispute }: CaseEvidenceCardProps) {
     <Card isFlush className="flex flex-col">
       <div className="border-border flex items-center gap-2 border-b px-5 py-3">
         <Images aria-hidden="true" className="text-muted-foreground size-4" />
-        <h2 className="text-heading text-foreground uppercase">{t('cases.evidence.title')}</h2>
+        <h2 className="text-heading text-foreground font-semibold">{t('cases.evidence.title')}</h2>
       </div>
 
       <div className="bg-muted/40 flex flex-1 flex-col gap-4 p-5">

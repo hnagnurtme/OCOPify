@@ -22,7 +22,9 @@ export function RtoCallLogCard({ assessment }: RtoCallLogCardProps) {
   return (
     <Card isFlush className="flex flex-col">
       <div className="border-border border-b px-5 py-3">
-        <h2 className="text-heading text-foreground uppercase">{t('returns.evidence.title')}</h2>
+        <h2 className="text-heading text-foreground font-semibold">
+          {t('returns.evidence.title')}
+        </h2>
       </div>
 
       <div className="bg-muted/40 border-border flex items-center justify-between gap-3 border-b p-4">

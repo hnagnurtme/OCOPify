@@ -239,6 +239,7 @@ describe('MockCarrierService (TDD)', () => {
       vendorId: 'vendor-1',
       buyerId: 'buyer-1',
       status: 'CONFIRMED',
+      cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
     };
     const mockOrder = {
       id: orderId,
@@ -265,6 +266,7 @@ describe('MockCarrierService (TDD)', () => {
       vendorId: 'vendor-1',
       buyerId: 'buyer-1',
       status: 'CONFIRMED',
+      cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
       vendorVoucherId: null,
       payableMinor: 120000,
     };
@@ -309,5 +311,55 @@ describe('MockCarrierService (TDD)', () => {
     const cancelled = writes.filter((w) => w['status'] === 'CANCELLED' && 'cancelInitiator' in w);
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]).toMatchObject({ cancelInitiator: 'BUYER' });
+  });
+  it('HTX tự hủy đơn (không có yêu cầu của khách): ghi nhận người hủy là VENDOR', async () => {
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        {
+          id: subOrderId,
+          orderId,
+          vendorId: 'vendor-1',
+          buyerId: 'buyer-1',
+          status: 'CONFIRMED',
+          cancelReason: null,
+          vendorVoucherId: null,
+          payableMinor: 120000,
+        },
+      ]),
+    );
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        { id: orderId, selectedPaymentMethod: 'COD', appliedPlatformVoucherId: null },
+      ]),
+    );
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([]));
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([{ id: subOrderId, status: 'CANCELLED' }]),
+    );
+
+    await service.reviewCancelRequest(subOrderId, { approved: true, cancelReason: 'Hết hàng' });
+
+    const writes: Record<string, unknown>[] = mockTx.update.mock.results.flatMap(
+      (r: { value: { set: { mock: { calls: Record<string, unknown>[][] } } } }) =>
+        r.value.set.mock.calls.map((c) => c[0] ?? {}),
+    );
+    const cancelled = writes.filter((w) => w['status'] === 'CANCELLED' && 'cancelInitiator' in w);
+    expect(cancelled[0]).toMatchObject({
+      cancelInitiator: 'VENDOR',
+      cancelReason: 'Người bán chủ động hủy đơn hàng: Hết hàng',
+    });
+  });
+
+  it('HTX từ chối khi khách chưa gửi yêu cầu hủy: báo lỗi', async () => {
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        { id: subOrderId, orderId, vendorId: 'vendor-1', buyerId: 'buyer-1', status: 'CONFIRMED' },
+      ]),
+    );
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([{ id: orderId }]));
+
+    await expect(service.reviewCancelRequest(subOrderId, { approved: false })).rejects.toThrow(
+      'chưa có yêu cầu hủy',
+    );
   });
 });

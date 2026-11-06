@@ -114,6 +114,10 @@
       "done": "Đã xong",
       "current": "Đang làm",
       "pending": "Chưa xong"
+    },
+    "cancelled": {
+      "title": "Đơn đã huỷ",
+      "hint": "Đơn dừng tại bước này."
     }
   },
   "actions": {
@@ -130,7 +134,8 @@
     "handover": "Đã bàn giao đơn {{code}} cho đơn vị vận chuyển.",
     "cancelApproved": "Đã đồng ý huỷ đơn {{code}}.",
     "cancelRejected": "Đã từ chối yêu cầu huỷ đơn {{code}}.",
-    "failed": "Không thực hiện được thao tác. Vui lòng thử lại."
+    "failed": "Không thực hiện được thao tác. Vui lòng thử lại.",
+    "cancelledByShop": "Đã huỷ đơn {{code}}."
   },
   "detail": {
     "title": "Chi tiết đơn hàng {{code}}",
@@ -157,7 +162,17 @@
     "cancelRequested": "Khách đã gửi yêu cầu huỷ đơn",
     "cancelReview": "Yêu cầu huỷ đơn",
     "cancelReviewHint": "Đồng ý huỷ sẽ hoàn tồn kho và huỷ vận đơn. Từ chối thì đơn tiếp tục được giao.",
-    "rejectionReason": "Lý do từ chối huỷ"
+    "rejectionReason": "Lý do từ chối huỷ",
+    "cancelRefused": "Bạn đã từ chối yêu cầu huỷ đơn",
+    "cancelledNote": "Đơn đã được huỷ",
+    "cancelOrder": "Huỷ đơn",
+    "cancelOrderHint": "Gian hàng chủ động huỷ sẽ hoàn tồn kho, huỷ vận đơn và tính vào tỷ lệ huỷ đơn của gian hàng.",
+    "cancelOrderReason": "Lý do huỷ đơn",
+    "cancelOrderConfirmTitle": "Huỷ đơn này?",
+    "cancelOrderConfirmMessage": "Đơn sẽ bị huỷ, tồn kho được hoàn lại và khách được hoàn tiền nếu đã thanh toán. Không thể hoàn tác.",
+    "cancelOrderConfirm": "Huỷ đơn",
+    "cancelOrderBack": "Giữ đơn",
+    "close": "Đóng"
   },
   "money": {
     "rawSubtotal": "Tiền hàng ({{quantity}} sản phẩm)",

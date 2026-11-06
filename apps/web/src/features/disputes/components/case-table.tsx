@@ -146,7 +146,7 @@ export function CaseTable({
   return (
     <Card isFlush>
       <div className="border-border border-b p-4">
-        <h2 className="text-heading text-foreground uppercase">{t('cases.title')}</h2>
+        <h2 className="text-heading text-foreground font-semibold">{t('cases.title')}</h2>
       </div>
       <DataTable
         caption={t('cases.title')}

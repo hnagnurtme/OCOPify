@@ -219,6 +219,7 @@
     "allStates": "Mọi trạng thái",
     "empty": "Không có chứng nhận nào trong 12 tháng tới",
     "loadFailed": "Không tải được danh sách chứng nhận",
+    "view": "Xem",
     "stars": "OCOP {{count}} sao",
     "columns": {
       "certificateNumber": "Mã QĐ",
@@ -226,7 +227,8 @@
       "vendor": "Thuộc Gian Hàng",
       "stars": "Hạng Sao",
       "expiresAt": "Ngày hết hạn",
-      "state": "Trạng thái"
+      "state": "Trạng thái",
+      "actions": "Thao tác"
     },
     "states": {
       "VALID": "Còn hiệu lực",

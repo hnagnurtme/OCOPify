@@ -166,7 +166,7 @@ export const disputes = pgTable(
 
 /**
  * Evidence attached to a dispute, with its kind and the side that sent it.
- * Exactly one of an uploaded media asset or an external https URL.
+ * Exactly one of an uploaded media asset or an external https URL (http only under the configured public media domain).
  */
 export const disputeEvidence = pgTable(
   'dispute_evidence',
@@ -202,7 +202,7 @@ export const disputeEvidence = pgTable(
     ),
     check(
       'ck_dispute_evidence_url',
-      sql`${table.externalUrl} IS NULL OR ${table.externalUrl} ~ '^https://'`,
+      sql`${table.externalUrl} IS NULL OR ${table.externalUrl} ~ '^https?://'`,
     ),
     index('idx_dispute_evidence_dispute').on(table.disputeId, table.createdAt),
     index('idx_dispute_evidence_media_asset')

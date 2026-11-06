@@ -60,7 +60,7 @@ export function VendorDashboardPage() {
         addressed to the member who opened it (DR-0039).
       */}
       <div>
-        <h2 className="text-foreground text-title font-extrabold">
+        <h2 className="text-foreground text-heading font-semibold">
           {t('welcome.title', { name: fullName })}
         </h2>
         <p className="text-muted-foreground text-body">{t('welcome.subtitle')}</p>

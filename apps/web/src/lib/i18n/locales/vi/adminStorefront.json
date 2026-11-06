@@ -3,8 +3,8 @@
   "subtitle": "Banner, phân khu và thương hiệu nổi bật trên trang chủ sàn",
   "tabs": {
     "label": "Khu vực hiển thị",
-    "banners": "Banner Trang chủ",
-    "sections": "Phân khu Nổi bật",
+    "banners": "Banner trang chủ",
+    "sections": "Phân khu nổi bật",
     "brands": "Thương hiệu / HTX"
   },
   "common": {
@@ -15,7 +15,7 @@
     "loading": "Đang tải"
   },
   "banners": {
-    "title": "Banner Trang chủ",
+    "title": "Banner trang chủ",
     "description": "Quản lý các banner hiển thị trên trang chủ sàn thương mại",
     "add": "Thêm Banner mới",
     "loadFailed": "Không tải được danh sách banner. Kiểm tra kết nối rồi thử lại.",
@@ -43,17 +43,17 @@
     },
     "confirm": {
       "hide": {
-        "title": "Ẩn Banner",
+        "title": "Ẩn banner",
         "message": "Bạn có chắc chắn muốn ẩn banner \"{{name}}\"? Banner sẽ không được hiển thị trên trang chủ nữa.",
         "confirm": "Ẩn banner"
       },
       "show": {
-        "title": "Hiển thị Banner",
+        "title": "Hiển thị banner",
         "message": "Bạn có chắc chắn muốn hiển thị banner \"{{name}}\"? Khách hàng sẽ nhìn thấy banner này trên trang chủ.",
         "confirm": "Hiển thị banner"
       },
       "delete": {
-        "title": "Xóa Banner",
+        "title": "Xóa banner",
         "message": "Bạn có chắc chắn muốn xóa banner \"{{name}}\"? Hành động này không thể hoàn tác.",
         "confirm": "Xóa banner"
       }
@@ -122,10 +122,10 @@
     }
   },
   "sections": {
-    "title": "Phân khu Nổi bật",
+    "title": "Phân khu nổi bật",
     "description": "Quản lý các danh mục và block sản phẩm nổi bật trên trang chủ",
     "pending": {
-      "title": "Phân khu Nổi bật đang được xây dựng",
+      "title": "Phân khu nổi bật đang được xây dựng",
       "description": "Tính năng này đang chờ chốt cách chọn sản phẩm cho từng phân khu. Banner và Thương hiệu / HTX đã dùng được."
     },
     "add": "Thêm Phân khu",
@@ -178,17 +178,17 @@
     },
     "confirm": {
       "hide": {
-        "title": "Ẩn Phân khu",
+        "title": "Ẩn phân khu",
         "message": "Bạn có chắc chắn muốn ẩn phân khu \"{{name}}\"? Phân khu này sẽ không hiển thị cho người dùng.",
         "confirm": "Ẩn phân khu"
       },
       "show": {
-        "title": "Hiển thị Phân khu",
+        "title": "Hiển thị phân khu",
         "message": "Bạn có chắc chắn muốn hiển thị phân khu \"{{name}}\"? Khách hàng sẽ nhìn thấy phân khu này trên trang chủ.",
         "confirm": "Hiển thị phân khu"
       },
       "delete": {
-        "title": "Xóa Phân khu",
+        "title": "Xóa phân khu",
         "message": "Bạn có chắc chắn muốn xóa phân khu \"{{name}}\"? Việc này sẽ loại bỏ hoàn toàn hiển thị của phân khu khỏi hệ thống.",
         "confirm": "Xóa phân khu"
       }

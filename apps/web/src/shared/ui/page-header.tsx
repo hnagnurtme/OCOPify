@@ -28,7 +28,7 @@ export function PageHeader({ title, subtitle, titleAdornment, actions }: PageHea
       <div>
         {title === undefined ? null : (
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-foreground text-title font-bold">{title}</h1>
+            <h1 className="text-foreground text-heading font-semibold">{title}</h1>
             {titleAdornment}
           </div>
         )}

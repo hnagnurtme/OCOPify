@@ -225,7 +225,7 @@ export function VendorProductFormPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-foreground text-title font-bold">
+            <h2 className="text-foreground text-heading font-semibold">
               {isReadOnly
                 ? (product?.name ?? t('panel.title'))
                 : isEditing

@@ -18,6 +18,7 @@ import {
   formatDateTime,
   formatMoney,
   isOverdue,
+  readCancelNote,
   remainingUntil,
 } from '@/features/vendor-orders/format';
 import {
@@ -30,6 +31,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   DataList,
   Divider,
   ErrorState,
@@ -75,6 +77,8 @@ export function VendorOrderDetailPage() {
 
   const [carrierNotes, setCarrierNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
+  const [ownCancelReason, setOwnCancelReason] = useState('');
+  const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
 
   const isStepping =
     confirmOrder.isPending || packOrder.isPending || handOver.isPending || reviewCancel.isPending;
@@ -134,9 +138,43 @@ export function VendorOrderDetailPage() {
     if (isStepping) return;
     reviewCancel.mutate(
       { subOrderCode: code, approved, rejectionReason },
-      toastFor(approved ? 'toast.cancelApproved' : 'toast.cancelRejected'),
+      {
+        ...toastFor(approved ? 'toast.cancelApproved' : 'toast.cancelRejected'),
+        onSuccess: () => {
+          setRejectionReason('');
+          showToast({
+            type: 'success',
+            message: t(approved ? 'toast.cancelApproved' : 'toast.cancelRejected', { code }),
+          });
+        },
+      },
     );
   }
+
+  /* The shop cancelling on its own: the same endpoint, `approved` with no
+     buyer request pending. The server records the shop as the initiator. */
+  function cancelOrder(): void {
+    if (isStepping) return;
+    reviewCancel.mutate(
+      { subOrderCode: code, approved: true, cancelReason: ownCancelReason },
+      {
+        onSuccess: () => {
+          setIsConfirmingCancel(false);
+          setOwnCancelReason('');
+          showToast({ type: 'success', message: t('toast.cancelledByShop', { code }) });
+        },
+        onError: () => {
+          showToast({ type: 'error', message: t('toast.failed') });
+        },
+      },
+    );
+  }
+
+  const cancelNote = readCancelNote(detail.cancelReason);
+  const isOpenForCancel = CANCELLABLE_STATUSES.includes(detail.status);
+  /* Only a request that is still waiting is the buyer's to be answered. */
+  const hasBuyerRequest = cancelNote?.kind === 'buyerRequest' && isOpenForCancel;
+  const canCancelByShop = !hasBuyerRequest && SHOP_CANCELLABLE_STATUSES.includes(detail.status);
 
   const placedAt = formatDateTime(language, detail.createdAt);
 
@@ -180,12 +218,22 @@ export function VendorOrderDetailPage() {
 
       <SlaNotice detail={detail} t={t} language={language} />
 
-      {detail.cancelReason === null ? null : (
+      {cancelNote === null ? null : detail.status === 'CANCELLED' ? (
+        <Alert tone="danger">
+          <p className="font-semibold">{t('detail.cancelledNote')}</p>
+          <p>{cancelNote.text}</p>
+        </Alert>
+      ) : hasBuyerRequest ? (
         <Alert tone="warning">
           <p className="font-semibold">{t('detail.cancelRequested')}</p>
-          <p>{detail.cancelReason}</p>
+          <p>{cancelNote.text}</p>
         </Alert>
-      )}
+      ) : cancelNote.kind === 'shopRefusal' ? (
+        <Alert tone="info">
+          <p className="font-semibold">{t('detail.cancelRefused')}</p>
+          <p>{cancelNote.text}</p>
+        </Alert>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Stack gap="normal" className="lg:col-span-2">
@@ -292,10 +340,10 @@ export function VendorOrderDetailPage() {
             <DataList fallback={t('common.none')} entries={recipientEntries(detail, t)} />
           </SectionCard>
 
-          {/* The cancellation desk, shown only while a cancellation is still
-              answerable — the server refuses it once the package is delivered
-              or the order is already closed. */}
-          {CANCELLABLE_STATUSES.includes(detail.status) ? (
+          {/* The cancellation desk, shown only while the buyer's request is
+              waiting for an answer. Without a request there is nothing to
+              approve or reject; the shop's own cancel is the card below. */}
+          {hasBuyerRequest ? (
             <SectionCard
               title={t('detail.cancelReview')}
               description={t('detail.cancelReviewHint')}
@@ -333,8 +381,50 @@ export function VendorOrderDetailPage() {
               </Stack>
             </SectionCard>
           ) : null}
+
+          {canCancelByShop ? (
+            <SectionCard title={t('detail.cancelOrder')} description={t('detail.cancelOrderHint')}>
+              <Stack gap="snug">
+                <Textarea
+                  id="own-cancel-reason"
+                  label={t('detail.cancelOrderReason')}
+                  value={ownCancelReason}
+                  maxLength={300}
+                  onChange={(event) => {
+                    setOwnCancelReason(event.target.value);
+                  }}
+                />
+                <div>
+                  <Button
+                    variant="destructive"
+                    disabled={ownCancelReason.trim() === ''}
+                    onClick={() => {
+                      setIsConfirmingCancel(true);
+                    }}
+                  >
+                    {t('actions.cancelOrder')}
+                  </Button>
+                </div>
+              </Stack>
+            </SectionCard>
+          ) : null}
         </Stack>
       </div>
+
+      {isConfirmingCancel ? (
+        <ConfirmDialog
+          title={t('detail.cancelOrderConfirmTitle')}
+          message={t('detail.cancelOrderConfirmMessage')}
+          confirmLabel={t('detail.cancelOrderConfirm')}
+          cancelLabel={t('detail.cancelOrderBack')}
+          closeLabel={t('detail.close')}
+          isPending={reviewCancel.isPending}
+          onConfirm={cancelOrder}
+          onCancel={() => {
+            setIsConfirmingCancel(false);
+          }}
+        />
+      ) : null}
     </PageShell>
   );
 }
@@ -425,6 +515,13 @@ const CANCELLABLE_STATUSES: readonly VendorOrderDetail['status'][] = [
   'CONFIRMED',
   'PACKING',
   'SHIPPING',
+];
+
+/** Before the courier has the parcel, the shop may cancel on its own. */
+const SHOP_CANCELLABLE_STATUSES: readonly VendorOrderDetail['status'][] = [
+  'AWAITING_CONFIRMATION',
+  'CONFIRMED',
+  'PACKING',
 ];
 
 /** The three lines above Figma's rule: what the buyer was charged. */

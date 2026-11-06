@@ -114,6 +114,10 @@
       "done": "Done",
       "current": "In hand",
       "pending": "Not yet"
+    },
+    "cancelled": {
+      "title": "Order cancelled",
+      "hint": "The order stopped at this step."
     }
   },
   "actions": {
@@ -130,7 +134,8 @@
     "handover": "Order {{code}} handed over to the courier.",
     "cancelApproved": "Cancellation of order {{code}} approved.",
     "cancelRejected": "Cancellation of order {{code}} rejected.",
-    "failed": "The action did not go through. Please try again."
+    "failed": "The action did not go through. Please try again.",
+    "cancelledByShop": "Order {{code}} cancelled."
   },
   "detail": {
     "title": "Order {{code}}",
@@ -157,7 +162,17 @@
     "cancelRequested": "The buyer asked to cancel this order",
     "cancelReview": "Cancellation request",
     "cancelReviewHint": "Approving returns the stock and cancels the shipment. Rejecting keeps the order on its way.",
-    "rejectionReason": "Reason for rejecting"
+    "rejectionReason": "Reason for rejecting",
+    "cancelRefused": "You rejected the cancellation request",
+    "cancelledNote": "This order was cancelled",
+    "cancelOrder": "Cancel order",
+    "cancelOrderHint": "Cancelling on the shop's own initiative returns the stock, cancels the shipment and counts toward the shop's cancellation rate.",
+    "cancelOrderReason": "Reason for cancelling",
+    "cancelOrderConfirmTitle": "Cancel this order?",
+    "cancelOrderConfirmMessage": "The order is cancelled, stock is returned and the buyer is refunded if they paid. This cannot be undone.",
+    "cancelOrderConfirm": "Cancel order",
+    "cancelOrderBack": "Keep order",
+    "close": "Close"
   },
   "money": {
     "rawSubtotal": "Merchandise ({{quantity}} items)",

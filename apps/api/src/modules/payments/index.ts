@@ -3,6 +3,8 @@ export type {
   ProcessPayoutsOptions,
   ProcessPayoutsResult,
 } from './escrow/escrow-scheduler.service.js';
+export { settleCancelRefund } from './refunds/cancel-refund.js';
+export type { SettleCancelRefundInput } from './refunds/cancel-refund.js';
 export { FinancialLedgerService } from './ledger/financial-ledger.service.js';
 export type {
   AppendFinancialLedgerInput,

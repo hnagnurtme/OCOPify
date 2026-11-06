@@ -76,3 +76,29 @@ export function isOverdue(confirmByAt: string | null, confirmedAt: string | null
   const deadline = new Date(confirmByAt);
   return !Number.isNaN(deadline.getTime()) && deadline.getTime() < Date.now();
 }
+
+/**
+ * What `sub_orders.cancel_reason` says about the cancellation desk.
+ *
+ * The column is the only place the server keeps the state, as a prefix on the
+ * text: the buyer's request while it waits, the shop's refusal once it has
+ * answered. A cancelled order's reason is plain text with no prefix.
+ */
+const BUYER_REQUEST_PREFIX = '[YÊU CẦU HỦY]';
+const SHOP_REFUSAL_PREFIX = '[TỪ CHỐI HỦY]';
+
+export interface CancelNote {
+  kind: 'buyerRequest' | 'shopRefusal' | 'plain';
+  text: string;
+}
+
+export function readCancelNote(reason: string | null): CancelNote | null {
+  if (reason === null || reason.trim() === '') return null;
+  if (reason.startsWith(BUYER_REQUEST_PREFIX)) {
+    return { kind: 'buyerRequest', text: reason.slice(BUYER_REQUEST_PREFIX.length).trim() };
+  }
+  if (reason.startsWith(SHOP_REFUSAL_PREFIX)) {
+    return { kind: 'shopRefusal', text: reason.slice(SHOP_REFUSAL_PREFIX.length).trim() };
+  }
+  return { kind: 'plain', text: reason };
+}

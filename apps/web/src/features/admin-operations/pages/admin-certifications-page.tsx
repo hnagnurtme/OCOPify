@@ -20,7 +20,6 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
-  PageHeader,
   Pagination,
   Stack,
   TableToolbar,
@@ -67,11 +66,15 @@ export function AdminCertificationsPage() {
     <div className="p-4 sm:p-6">
       <OperationsTabs value="certifications">
         <Stack gap="loose">
-          <PageHeader
-            title={t('certifications.title')}
-            subtitle={t('certifications.subtitle')}
-            actions={<ExportCertificationsButton filter={filter} />}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-heading text-foreground font-semibold">
+                {t('certifications.title')}
+              </h2>
+              <p className="text-muted-foreground text-body">{t('certifications.subtitle')}</p>
+            </div>
+            <ExportCertificationsButton filter={filter} />
+          </div>
 
           <CertificationStats />
 

@@ -6,14 +6,14 @@ import type {
   VendorLegalDocumentType,
   VendorSelfProfile,
 } from '@/features/vendor-ops/types';
+import { SectionCard } from '@/shared/components/section-card';
 import {
   Alert,
-  Card,
   PageLoader,
+  RecordAddressField,
   RecordDocumentPreview,
   RecordField,
   RecordFields,
-  RecordSection,
 } from '@/shared/ui';
 
 function documentOf(
@@ -21,10 +21,6 @@ function documentOf(
   type: VendorLegalDocumentType,
 ): VendorLegalDocument | undefined {
   return documents.find((document) => document.documentType === type);
-}
-
-function joinAddress(...parts: readonly string[]): string {
-  return parts.filter((part) => part.trim() !== '').join(', ');
 }
 
 /**
@@ -53,11 +49,11 @@ export function LegalProfileTab({ profile }: { profile: VendorSelfProfile }) {
   const entityType = application?.entityType ?? profile.entityType ?? '';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Alert tone="info">{t('settings.legalHint')}</Alert>
 
-      <Card className="space-y-8">
-        <RecordSection index={1} heading={tv('legal.orgHeading')}>
+      <SectionCard index={1} title={tv('legal.orgHeading')}>
+        <div className="space-y-6">
           <RecordFields>
             <RecordField label={tv('legal.entityType')}>
               {entityType === '' ? '' : tc(`entityTypes.${entityType}`, entityType)}
@@ -66,41 +62,44 @@ export function LegalProfileTab({ profile }: { profile: VendorSelfProfile }) {
               {application?.legalName ?? profile.name}
             </RecordField>
             <RecordField label={tv('legal.taxId')}>
-              <span className="tabular-nums">{application?.taxId ?? profile.taxId ?? ''}</span>
+              <span className="font-mono font-semibold tabular-nums">
+                {application?.taxId ?? profile.taxId ?? ''}
+              </span>
             </RecordField>
             <RecordField label={tv('legal.hotline')}>
               <span className="tabular-nums">{application?.hotline ?? profile.hotline ?? ''}</span>
             </RecordField>
-            <RecordField label={tv('legal.addressHeading')} className="sm:col-span-2">
-              {application === null
-                ? ''
-                : joinAddress(
-                    application.addressDetail,
-                    application.addressWard,
-                    application.addressProvince,
-                  )}
-            </RecordField>
+            <RecordAddressField
+              label={tv('legal.addressHeading')}
+              detail={application?.addressDetail}
+              ward={application?.addressWard}
+              province={application?.addressProvince}
+            />
           </RecordFields>
           {application === null ? null : (
-            <RecordDocumentPreview
-              label={tv('legal.businessLicense')}
-              document={documentOf(documents, 'BUSINESS_LICENSE')}
-              emptyLabel={emptyLabel}
-            />
+            <div className="border-border/80 border-t pt-4">
+              <RecordDocumentPreview
+                label={tv('legal.businessLicense')}
+                document={documentOf(documents, 'BUSINESS_LICENSE')}
+                emptyLabel={emptyLabel}
+              />
+            </div>
           )}
-        </RecordSection>
+        </div>
+      </SectionCard>
 
-        <RecordSection index={2} heading={tv('legal.repHeading')}>
+      <SectionCard index={2} title={tv('legal.repHeading')}>
+        <div className="space-y-6">
           <RecordFields>
             <RecordField label={tv('legal.repName')}>
               {application?.legalRepName ?? profile.legalRepresentativeName ?? ''}
             </RecordField>
             <RecordField label={tv('legal.repCccd')}>
-              <span className="tabular-nums">{application?.legalRepCccd ?? ''}</span>
+              <span className="font-mono tabular-nums">{application?.legalRepCccd ?? ''}</span>
             </RecordField>
           </RecordFields>
           {application === null ? null : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="border-border/80 grid gap-4 border-t pt-4 sm:grid-cols-2">
               <RecordDocumentPreview
                 label={tv('legal.cccdFront')}
                 document={documentOf(documents, 'CCCD_FRONT')}
@@ -113,8 +112,8 @@ export function LegalProfileTab({ profile }: { profile: VendorSelfProfile }) {
               />
             </div>
           )}
-        </RecordSection>
-      </Card>
+        </div>
+      </SectionCard>
     </div>
   );
 }

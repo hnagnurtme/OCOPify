@@ -16,10 +16,12 @@ import { AppConfig } from '@/config/index.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { CartFinancialCalculator, CartRepository } from '@/modules/cart/index.js';
+import { BUYER_CANCEL_REQUEST_PREFIX } from '@/modules/logistics/index.js';
 import {
   FinancialLedgerService,
   PaymentGatewayRegistry,
   type PaymentNextAction,
+  settleCancelRefund,
 } from '@/modules/payments/index.js';
 
 import type {
@@ -1370,7 +1372,7 @@ export class CheckoutService {
         subOrdersList.every((s) => s.status === 'AWAITING_CONFIRMATION');
 
       if (!canInstantCancel) {
-        const cancelRequestReason = `[YÊU CẦU HỦY] ${cancelReason}`;
+        const cancelRequestReason = `${BUYER_CANCEL_REQUEST_PREFIX} ${cancelReason}`;
         for (const sub of subOrdersList) {
           if (sub.status === 'CONFIRMED' || sub.status === 'PACKING') {
             await tx
@@ -1496,16 +1498,13 @@ export class CheckoutService {
       if (isPaidOnline) {
         const randSuffix = Math.floor(1000 + Math.random() * 9000);
         const refundCode = `RFD-${order.orderCode}-${String(randSuffix)}`;
-        await tx.insert(schema.refunds).values({
+        await settleCancelRefund(tx, this.ledgerService, {
+          order,
           refundCode,
-          orderId: order.id,
-          buyerId: userId,
           amountMinor: order.grandTotalMinor,
           reason: 'USER_CANCEL',
-          status: 'PENDING',
-          isReturnRequired: false,
-          refundDestinationType: 'ORIGINAL_PAYMENT',
           notes: `Hủy trực tiếp đơn hàng đã thanh toán online: ${cancelReason}`,
+          now,
         });
       }
 

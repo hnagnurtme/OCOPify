@@ -33,9 +33,8 @@ import {
   VendorReviewResponseDto,
   VendorReviewsResponseDto,
   type VendorReviewItem,
-  type VendorReviewsResponse,
 } from './products.response.js';
-import { VendorReviewsService } from './vendor-reviews.service.js';
+import { VendorReviewsService, type VendorReviewsPage } from './vendor-reviews.service.js';
 
 const PROBLEMS = [
   HttpStatus.BAD_REQUEST,
@@ -74,7 +73,7 @@ export class VendorReviewsController {
   async listReviews(
     @Query() query: QueryVendorReviewsDto,
     @CurrentUser() user: AuthContext,
-  ): Promise<VendorReviewsResponse> {
+  ): Promise<VendorReviewsPage> {
     return this.service.listReviews(query, user);
   }
 

@@ -64,8 +64,16 @@ export type { IconButtonProps } from './icon-button';
 export { IconText } from './icon-text';
 export { ImageField } from './image-field';
 export type { ImageFieldProps, ImageFieldShape } from './image-field';
-export { RecordDocumentPreview, RecordField, RecordFields, RecordSection } from './record-view';
-export type { RecordDocument } from './record-view';
+export {
+  RecordAddressField,
+  RecordBankFields,
+  RecordDocumentPreview,
+  RecordField,
+  RecordFields,
+  RecordSection,
+  joinAddress,
+} from './record-view';
+export type { RecordAddressFieldProps, RecordBankFieldsProps, RecordDocument } from './record-view';
 export { Input } from './input';
 export type { InputProps } from './input';
 export { Label } from './label';

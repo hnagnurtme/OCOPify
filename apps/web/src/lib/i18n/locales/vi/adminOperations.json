@@ -18,7 +18,7 @@
     "next": "Trang sau"
   },
   "operations": {
-    "title": "Giám sát Tỷ lệ Hủy đơn do lỗi Người bán",
+    "title": "Giám sát tỷ lệ hủy đơn do lỗi người bán",
     "subtitle": "Chu kỳ {{days}} ngày gần nhất • Ngưỡng cảnh báo: {{warning}} • Ngưỡng phạt: {{violation}}",
     "attribution": {
       "title": "Chỉ tính đơn huỷ do HTX",
@@ -70,7 +70,7 @@
     }
   },
   "suspend": {
-    "title": "Xác nhận Khóa gian hàng",
+    "title": "Xác nhận khóa gian hàng",
     "vendor": "Tên HTX:",
     "rate": "Tỷ lệ hủy đơn:",
     "rateOverLimit": "{{rate}} (vượt ngưỡng {{limit}})",

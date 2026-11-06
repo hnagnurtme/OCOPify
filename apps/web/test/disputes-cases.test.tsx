@@ -171,7 +171,7 @@ describe('DisputeCasesPage', () => {
       'true',
     );
     expect(screen.getByRole('link', { name: 'SUB-2040' })).toBeInTheDocument();
-    expect(screen.getAllByText('Chờ Phân xử').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Chờ phân xử').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('120.000')).toBeInTheDocument();
     expect(screen.getByText('Hàng bị dập, hư hỏng')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Ảnh minh chứng 1' })).toBeInTheDocument();
@@ -187,10 +187,10 @@ describe('DisputeCasesPage', () => {
     renderPage();
 
     expect(
-      await screen.findByRole('button', { name: 'Duyệt Hoàn tiền & Khách tự Hủy hàng' }),
+      await screen.findByRole('button', { name: 'Duyệt hoàn tiền và khách tự hủy hàng' }),
     ).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Duyệt & Thu hồi hàng' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Từ chối Khiếu nại' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Duyệt và thu hồi hàng' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Từ chối khiếu nại' })).toBeEnabled();
   });
 
   it('shows the quota exceeded with the near-expiry exception, and empty evidence', async () => {
@@ -210,7 +210,7 @@ describe('DisputeCasesPage', () => {
     const fetchMock = mockApi();
     renderPage();
 
-    const reject = await screen.findByRole('button', { name: 'Từ chối Khiếu nại' });
+    const reject = await screen.findByRole('button', { name: 'Từ chối khiếu nại' });
     fireEvent.click(reject);
     expect(await screen.findByText('Nhập lý do từ chối, ít nhất 5 ký tự.')).toBeInTheDocument();
     expect(decisionCalls(fetchMock)).toHaveLength(0);
@@ -235,7 +235,7 @@ describe('DisputeCasesPage', () => {
     const fetchMock = mockApi();
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt & Thu hồi hàng' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Duyệt và thu hồi hàng' }));
 
     await waitFor(() => {
       expect(decisionCalls(fetchMock)).toHaveLength(1);
@@ -257,7 +257,7 @@ describe('DisputeCasesPage', () => {
 
     expect(await screen.findByText('TH-VNPOST-1-1234 (READY_TO_PICK)')).toBeInTheDocument();
     expect(screen.getByText('Thu hồi để kiểm tra')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Từ chối Khiếu nại' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Từ chối khiếu nại' })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => url.includes('status=RETRIEVING'))).toBe(true);
   });
 });

@@ -54,7 +54,7 @@
     }
   },
   "table": {
-    "title": "Danh sách Voucher Toàn sàn",
+    "title": "Danh sách voucher toàn sàn",
     "caption": "Danh sách voucher toàn sàn",
     "filterLabel": "Lọc voucher theo trạng thái",
     "runningSummary_one": "{{formatted}} voucher đang hoạt động",
@@ -149,7 +149,7 @@
     }
   },
   "extend": {
-    "title": "Gia hạn Voucher",
+    "title": "Gia hạn voucher",
     "description": "Chỉ đổi được Tổng số lượng và ngày kết thúc. Voucher hết lượt cần tăng Tổng số lượng thì mới dùng tiếp được.",
     "used": "Đã dùng",
     "usageLimitHint": "Đã dùng {{used}} lượt. Đặt lớn hơn số này để voucher dùng tiếp được.",
@@ -158,12 +158,12 @@
     }
   },
   "pause": {
-    "title": "Tạm dừng Voucher",
+    "title": "Tạm dừng voucher",
     "message": "Bạn có chắc chắn muốn tạm dừng voucher {{code}}? Voucher sẽ không thể sử dụng cho đến khi được kích hoạt lại.",
     "confirm": "Tạm dừng"
   },
   "delete": {
-    "title": "Xoá Voucher",
+    "title": "Xoá voucher",
     "message": "Bạn có chắc chắn muốn xoá voucher {{code}}? Hành động này không thể hoàn tác.",
     "confirm": "Xoá voucher"
   },

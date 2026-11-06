@@ -275,6 +275,24 @@ export function useProductForm({
               }),
         };
         await updateVariant.mutateAsync(variantPatch);
+      } else {
+        /*
+         * A product seeded from an accepted application has no variant: the
+         * application never collects SKU or price. Skipping the write here
+         * dropped everything typed in the pricing and packaging sections, so
+         * the next visit showed the same blank form. The first save creates
+         * the default variant instead.
+         */
+        const variant: CreateVariantBody = {
+          sku: values.sku.trim(),
+          name: values.variantName.trim(),
+          priceMinor: requiredInt(values.priceMinor),
+          stockQuantity: requiredInt(values.stockQuantity),
+          isDefault: true,
+          isActive: true,
+          ...packagingOf(values),
+        };
+        await createVariant.mutateAsync({ productId, body: variant });
       }
 
       if (intentRef.current === 'submit') {

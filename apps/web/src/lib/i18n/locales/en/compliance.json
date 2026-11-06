@@ -219,6 +219,7 @@
     "allStates": "All states",
     "empty": "No certificate in the next 12 months",
     "loadFailed": "Could not load the certificates",
+    "view": "View",
     "stars": "OCOP {{count}} stars",
     "columns": {
       "certificateNumber": "Decision no.",
@@ -226,7 +227,8 @@
       "vendor": "Shop",
       "stars": "Stars",
       "expiresAt": "Expires",
-      "state": "State"
+      "state": "State",
+      "actions": "Actions"
     },
     "states": {
       "VALID": "Valid",
