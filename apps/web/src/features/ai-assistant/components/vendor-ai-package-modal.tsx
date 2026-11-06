@@ -48,19 +48,19 @@ const DEFAULT_PACKAGES: VendorAiPackageItem[] = [
 
 const PACKAGE_FEATURES: Record<string, string[]> = {
   AI_PACK_30: [
-    '30 lượt hỏi AI Strategist không hết hạn',
+    '30 lượt hỏi AIPify không hết hạn',
     'Tra cứu báo cáo doanh số & sản phẩm bán chạy',
     'Gợi ý điều chỉnh giá bán & tồn kho cơ bản',
     'Giải đáp chính sách sàn & chuẩn OCOP',
   ],
   AI_PACK_100: [
-    '100 lượt hỏi AI Strategist không hết hạn',
+    '100 lượt hỏi AIPify không hết hạn',
     'Phân tích sâu xu hướng & thị hiếu khách mua',
     'Lập kế hoạch doanh số & tối ưu khuyến mãi',
     'Dự báo nhập hàng & ưu tiên tốc độ AI',
   ],
   AI_PACK_300: [
-    '300 lượt hỏi AI Strategist không hết hạn',
+    '300 lượt hỏi AIPify không hết hạn',
     'Chiến lược toàn diện đón đầu mùa vụ & lễ hội',
     'Tối ưu phễu chuyển đổi & đề xuất combo OCOP',
     'Phân tích đối thủ cùng ngành & ưu tiên tối đa',
@@ -100,7 +100,7 @@ export function VendorAiPackageModal({
           showToast({
             type: 'success',
             title: 'Thanh toán thành công',
-            message: `Gian hàng đã được cộng +${String(data.purchase.creditsAdded)} lượt AI Strategist!`,
+            message: `Gian hàng đã được cộng +${String(data.purchase.creditsAdded)} lượt AIPify!`,
           });
           onClose();
         },
@@ -202,7 +202,7 @@ export function VendorAiPackageModal({
                       +{pkg.creditsAdded}
                     </span>
                     <span className="text-muted-foreground mt-1 block text-xs font-semibold">
-                      lượt hỏi AI Strategist
+                      lượt hỏi AIPify
                     </span>
                   </div>
 
@@ -210,7 +210,7 @@ export function VendorAiPackageModal({
                   <ul className="text-muted-foreground mb-6 space-y-2 text-xs">
                     {(
                       PACKAGE_FEATURES[pkg.planCode] ?? [
-                        'Lượt hỏi AI Strategist không hết hạn',
+                        'Lượt hỏi AIPify không hết hạn',
                         'Phân tích doanh số & xu hướng',
                         'Gợi ý chiến lược kinh doanh',
                       ]

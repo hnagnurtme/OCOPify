@@ -421,9 +421,9 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Gói Tăng Trưởng' })).toBeInTheDocument();
     expect(screen.getByText('PHỔ BIẾN NHẤT')).toBeInTheDocument();
     expect(screen.getByText('TIẾT KIỆM NHẤT')).toBeInTheDocument();
-    expect(screen.getByText('30 lượt hỏi AI Strategist không hết hạn')).toBeInTheDocument();
-    expect(screen.getByText('100 lượt hỏi AI Strategist không hết hạn')).toBeInTheDocument();
-    expect(screen.getByText('300 lượt hỏi AI Strategist không hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('30 lượt hỏi AIPify không hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('100 lượt hỏi AIPify không hết hạn')).toBeInTheDocument();
+    expect(screen.getByText('300 lượt hỏi AIPify không hết hạn')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /thanh toán ngay/i })).toHaveLength(3);
   });
 });

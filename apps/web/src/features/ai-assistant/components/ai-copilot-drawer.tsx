@@ -132,7 +132,7 @@ export function AiCopilotDrawer() {
             id: 'err-' + String(Date.now()),
             sender: 'assistant',
             content:
-              'Gian hàng đã hết lượt hỏi AI Strategist. Vui lòng nạp thêm gói lượt để tiếp tục nhé!',
+              'Gian hàng đã hết lượt hỏi AIPify. Vui lòng nạp thêm gói lượt để tiếp tục nhé!',
             timestamp: new Date().toISOString(),
           };
           setMessages((prev) => [...prev, quotaMsg]);

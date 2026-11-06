@@ -146,7 +146,7 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
               id: 'err-' + String(Date.now()),
               sender: 'assistant',
               content:
-                'Gian hàng của bạn đã hết lượt hỏi AI Strategist. Vui lòng nạp thêm gói lượt để tiếp tục nhận hỗ trợ phân tích chuyên sâu nhé!',
+                'Gian hàng của bạn đã hết lượt hỏi AIPify. Vui lòng nạp thêm gói lượt để tiếp tục nhận hỗ trợ phân tích chuyên sâu nhé!',
               timestamp: new Date().toISOString(),
             };
             setMessages((prev) => [...prev, quotaMsg]);
