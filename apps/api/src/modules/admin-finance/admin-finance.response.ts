@@ -7,6 +7,7 @@ import {
   PAYOUT_STATUSES,
   REFUND_DESTINATION_TYPES,
   REFUND_REASONS,
+  REFUND_SCOPES,
   REFUND_STATUSES,
   SUB_ORDER_STATUSES,
 } from './admin-finance.constants.js';
@@ -120,6 +121,14 @@ export const EscrowRowSchema = z.object({
   deliveredAt: z.union([z.string(), z.null()]),
   /** When the hold ends and the payout may run; `null` before delivery. */
   escrowReleaseAt: z.union([z.string(), z.null()]),
+  /**
+   * Who froze a `FROZEN` escrow (Q50): `FINANCE` when the latest freeze/unfreeze
+   * audit of the desk is a freeze — only then may the desk lift it; `OTHER` is a
+   * dispute or refund. `null` when not frozen.
+   */
+  holdSource: z.union([z.enum(['FINANCE', 'OTHER']), z.null()]),
+  /** The desk's freeze reason, when `holdSource` is `FINANCE`. */
+  holdReason: z.union([z.string(), z.null()]),
 });
 
 /* ------------------------------------------------------------------ refunds */
@@ -138,6 +147,17 @@ export const FinanceRefundRowSchema = z.object({
   notes: z.union([z.string(), z.null()]),
   createdAt: z.string(),
   processedAt: z.union([z.string(), z.null()]),
+  /** "Phân loại" (step 4d): toàn phần / bán phần. */
+  refundScope: z.enum(REFUND_SCOPES),
+  /** The pro-rata base: the sub-order's `payable_minor` when allocated. */
+  prorataBasisMinor: z.union([z.number().int(), z.null()]),
+  /** "Chi tiết phân bổ": the shop's and the platform's share; `null` until allocated. */
+  vendorBorneMinor: z.union([z.number().int(), z.null()]),
+  platformBorneMinor: z.union([z.number().int(), z.null()]),
+  /** The sub-order's commission rate, for the allocation dialog (Q56). */
+  commissionRateBps: z.union([z.number().int(), z.null()]),
+  /** The sub-order's paid amount, the pro-rata base before allocation. */
+  subOrderPayableMinor: z.union([z.number().int(), z.null()]),
 });
 
 /* ------------------------------------------------------------ response DTOs */
@@ -150,6 +170,12 @@ export class EscrowFlowResponseDto extends createZodDto(z.object({ data: EscrowF
 
 export class EscrowPageResponseDto extends createZodDto(
   z.object({ data: z.array(EscrowRowSchema), meta: PageMetaSchema }),
+) {}
+
+export class EscrowRowResponseDto extends createZodDto(z.object({ data: EscrowRowSchema })) {}
+
+export class FinanceRefundRowResponseDto extends createZodDto(
+  z.object({ data: FinanceRefundRowSchema }),
 ) {}
 
 export class FinanceRefundPageResponseDto extends createZodDto(

@@ -8,6 +8,9 @@ import type { AuthContext } from '@/common/index.js';
 import { CLS_KEYS } from '@/core/database/request-context.js';
 import { PoliciesGuard } from '@/core/guards/index.js';
 import { FinanceDeskController } from '@/modules/admin-finance/admin-finance.controller.js';
+import { FinanceOperationsController } from '@/modules/admin-finance/finance-operations.controller.js';
+import { FinancePayoutsController } from '@/modules/admin-finance/finance-payouts.controller.js';
+import { FinanceTaxController } from '@/modules/admin-finance/finance-tax.controller.js';
 
 /**
  * Who gets through `/api/v1/finance/**` (DR-0045 §1).
@@ -16,12 +19,61 @@ import { FinanceDeskController } from '@/modules/admin-finance/admin-finance.con
  * so editing `@CheckPolicies` changes the answer here too. Every handler is
  * listed: a new endpoint missing from this table fails the last test.
  */
-const HANDLERS = ['getSummary', 'getEscrowFlow', 'listEscrow', 'listRefunds'];
+type ControllerClass = abstract new (...args: never[]) => unknown;
 
-function contextFor(handlerName: string): ExecutionContextHost {
-  const handler: unknown = Reflect.get(FinanceDeskController.prototype, handlerName);
+const CONTROLLERS: [ControllerClass, string[]][] = [
+  [FinanceDeskController, ['getSummary', 'getEscrowFlow', 'listEscrow', 'listRefunds']],
+  [
+    FinanceOperationsController,
+    [
+      'freezeEscrow',
+      'unfreezeEscrow',
+      'allocateRefund',
+      'listRtoCharges',
+      'recordRtoDebt',
+      'listShippingAdjustments',
+      'createShippingAdjustment',
+      'deductShippingAdjustment',
+      'disputeShippingAdjustment',
+      'waiveShippingAdjustment',
+    ],
+  ],
+  [
+    FinancePayoutsController,
+    [
+      'listBatches',
+      'createBatch',
+      'getBatch',
+      'lockBatch',
+      'decide',
+      'cancelBatch',
+      'exportBatch',
+      'getStatement',
+      'exportStatement',
+    ],
+  ],
+  [
+    FinanceTaxController,
+    [
+      'listReport',
+      'getReportSummary',
+      'getVendorDetail',
+      'listIssues',
+      'runValidation',
+      'resolveIssue',
+      'createExport',
+    ],
+  ],
+];
+
+const HANDLERS: [ControllerClass, string][] = CONTROLLERS.flatMap(([controller, names]) =>
+  names.map((name): [ControllerClass, string] => [controller, name]),
+);
+
+function contextFor([controller, handlerName]: [ControllerClass, string]): ExecutionContextHost {
+  const handler: unknown = Reflect.get(controller.prototype as object, handlerName);
   if (typeof handler !== 'function') throw new Error(`${handlerName} is not a route handler`);
-  return new ExecutionContextHost([], FinanceDeskController, handler);
+  return new ExecutionContextHost([], controller as never, handler);
 }
 
 async function guardFor(auth: AuthContext | undefined): Promise<PoliciesGuard> {
@@ -53,13 +105,13 @@ const VENDOR_ID = '0b4a7b2e-7f74-4b0c-9a4e-3d8a0b6b1f21';
 
 function expectAllowed(guard: PoliciesGuard): void {
   for (const handler of HANDLERS) {
-    expect(guard.canActivate(contextFor(handler)), handler).toBe(true);
+    expect(guard.canActivate(contextFor(handler)), handler[1]).toBe(true);
   }
 }
 
 function expectRefused(guard: PoliciesGuard): void {
   for (const handler of HANDLERS) {
-    expect(() => guard.canActivate(contextFor(handler)), handler).toThrow();
+    expect(() => guard.canActivate(contextFor(handler)), handler[1]).toThrow();
   }
 }
 
@@ -92,10 +144,12 @@ describe('finance desk route policy', () => {
     expectRefused(await guardFor(undefined));
   });
 
-  it('covers every route handler declared on the controller', () => {
-    const declared = Object.getOwnPropertyNames(FinanceDeskController.prototype).filter(
-      (name) => name !== 'constructor',
-    );
-    expect([...declared].sort()).toEqual([...HANDLERS].sort());
+  it('covers every route handler declared on the four controllers', () => {
+    for (const [controller, names] of CONTROLLERS) {
+      const declared = Object.getOwnPropertyNames(controller.prototype as object).filter(
+        (name) => name !== 'constructor',
+      );
+      expect([...declared].sort(), controller.name).toEqual([...names].sort());
+    }
   });
 });

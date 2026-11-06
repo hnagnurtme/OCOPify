@@ -12,19 +12,22 @@ import {
 
 import {
   ESCROW_ACTIVITY_TYPES,
+  FINANCE_AUDIT_ACTIONS,
   FINANCE_TIME_ZONE,
   OPEN_REFUND_STATUSES,
   type EscrowActivityType,
   type EscrowStatusValue,
   type PayoutStatusValue,
   type RefundReasonValue,
+  type RefundScopeValue,
   type RefundStatusValue,
   type SubOrderStatusValue,
 } from './admin-finance.constants.js';
 
 /**
- * Every read of the finance desk (DR-0045 §3). Read-only by construction: no
- * `insert`/`update`/`delete` appears in this file.
+ * Every read of the finance desk's 1b/2a surface (DR-0045 §3). Read-only by
+ * construction: no `insert`/`update`/`delete` appears in this file; the
+ * Pha 4 writes live in `finance-*.repository.ts`.
  *
  * It runs inside `txManager.runAsAdmin`, whose `admin` RLS branch lets it see
  * across shops (Q44). The definitions of "held", "transaction volume" and
@@ -88,6 +91,8 @@ export interface EscrowDbRow {
   payoutStatus: PayoutStatusValue;
   deliveredAt: Date | null;
   escrowReleaseAt: Date | null;
+  holdAction: string | null;
+  holdReason: string | null;
 }
 
 export interface EscrowQuery {
@@ -113,6 +118,12 @@ export interface RefundDbRow {
   notes: string | null;
   createdAt: Date;
   processedAt: Date | null;
+  refundScope: RefundScopeValue;
+  prorataBasisMinor: number | null;
+  vendorBorneMinor: number | null;
+  platformBorneMinor: number | null;
+  commissionRateBps: number | null;
+  subOrderPayableMinor: number | null;
 }
 
 export interface RefundQuery {
@@ -166,6 +177,27 @@ const ESCROW_LIFECYCLE: SQL = sql`(
   ${subOrders.status} <> 'PENDING_PAYMENT'
   AND NOT (${subOrders.status} = 'CANCELLED' AND ${subOrders.escrowStatus} = 'HOLDING')
 )`;
+
+/*
+ * The desk's own latest freeze/unfreeze audit of a sub-order (Q50). Only a
+ * freeze the desk placed may be lifted by the desk; a dispute freeze is not
+ * the accountant's to undo.
+ */
+const HOLD_ACTIONS = sql.raw(
+  `'${FINANCE_AUDIT_ACTIONS.ESCROW_FROZEN}', '${FINANCE_AUDIT_ACTIONS.ESCROW_UNFROZEN}'`,
+);
+
+export function latestHoldAuditColumn(field: 'action' | 'reason'): SQL<string | null> {
+  const pick = field === 'action' ? sql`a.action` : sql`a.after_state ->> 'reason'`;
+  return sql<string | null>`(
+    SELECT ${pick} FROM audit_logs a
+    WHERE a.resource_type = 'SubOrder'
+      AND a.resource_id = ${subOrders.id}::text
+      AND a.action IN (${HOLD_ACTIONS})
+    ORDER BY a.created_at DESC
+    LIMIT 1
+  )`;
+}
 
 @Injectable()
 export class AdminFinanceRepository {
@@ -364,6 +396,8 @@ export class AdminFinanceRepository {
         payoutStatus: subOrders.payoutStatus,
         deliveredAt: subOrders.deliveredAt,
         escrowReleaseAt: subOrders.escrowReleaseAt,
+        holdAction: latestHoldAuditColumn('action'),
+        holdReason: latestHoldAuditColumn('reason'),
       })
       .from(subOrders)
       .innerJoin(orders, eq(orders.id, subOrders.orderId))
@@ -420,6 +454,12 @@ export class AdminFinanceRepository {
         notes: refunds.notes,
         createdAt: refunds.createdAt,
         processedAt: refunds.processedAt,
+        refundScope: refunds.refundScope,
+        prorataBasisMinor: refunds.prorataBasisMinor,
+        vendorBorneMinor: refunds.vendorBorneMinor,
+        platformBorneMinor: refunds.platformBorneMinor,
+        commissionRateBps: subOrders.commissionRateBps,
+        subOrderPayableMinor: subOrders.payableMinor,
       })
       .from(refunds)
       .innerJoin(orders, eq(orders.id, refunds.orderId))
@@ -431,5 +471,65 @@ export class AdminFinanceRepository {
       .offset((query.page - 1) * query.limit);
 
     return { rows, total: totalRows[0]?.total ?? 0 };
+  }
+
+  /** One row of `/finance/escrow`, after a freeze or unfreeze (Q50). */
+  async findEscrowRowById(subOrderId: string, tx: Tx): Promise<EscrowDbRow | undefined> {
+    const rows = await tx
+      .select({
+        subOrderId: subOrders.id,
+        subOrderCode: subOrders.subOrderCode,
+        orderCode: orders.orderCode,
+        vendorId: vendors.id,
+        vendorName: vendors.name,
+        payableMinor: subOrders.payableMinor,
+        status: subOrders.status,
+        escrowStatus: subOrders.escrowStatus,
+        payoutStatus: subOrders.payoutStatus,
+        deliveredAt: subOrders.deliveredAt,
+        escrowReleaseAt: subOrders.escrowReleaseAt,
+        holdAction: latestHoldAuditColumn('action'),
+        holdReason: latestHoldAuditColumn('reason'),
+      })
+      .from(subOrders)
+      .innerJoin(orders, eq(orders.id, subOrders.orderId))
+      .innerJoin(vendors, eq(vendors.id, subOrders.vendorId))
+      .where(eq(subOrders.id, subOrderId))
+      .limit(1);
+    return rows[0];
+  }
+
+  /** One row of `/finance/refunds`, after an allocation (4d). */
+  async findRefundRowById(refundId: string, tx: Tx): Promise<RefundDbRow | undefined> {
+    const rows = await tx
+      .select({
+        id: refunds.id,
+        refundCode: refunds.refundCode,
+        orderCode: orders.orderCode,
+        subOrderCode: subOrders.subOrderCode,
+        vendorId: vendors.id,
+        vendorName: vendors.name,
+        amountMinor: refunds.amountMinor,
+        reason: refunds.reason,
+        status: refunds.status,
+        isReturnRequired: refunds.isReturnRequired,
+        destinationType: refunds.refundDestinationType,
+        notes: refunds.notes,
+        createdAt: refunds.createdAt,
+        processedAt: refunds.processedAt,
+        refundScope: refunds.refundScope,
+        prorataBasisMinor: refunds.prorataBasisMinor,
+        vendorBorneMinor: refunds.vendorBorneMinor,
+        platformBorneMinor: refunds.platformBorneMinor,
+        commissionRateBps: subOrders.commissionRateBps,
+        subOrderPayableMinor: subOrders.payableMinor,
+      })
+      .from(refunds)
+      .innerJoin(orders, eq(orders.id, refunds.orderId))
+      .leftJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
+      .leftJoin(vendors, eq(vendors.id, refunds.vendorId))
+      .where(eq(refunds.id, refundId))
+      .limit(1);
+    return rows[0];
   }
 }
