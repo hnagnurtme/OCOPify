@@ -190,3 +190,125 @@ describe('0038 vendor_applications review queue', () => {
     });
   });
 });
+
+/** Catalog rows a certification needs, written in admin mode inside the test's transaction. */
+async function seedCertifiedProduct(
+  client: PoolClient,
+): Promise<{ productId: string; otherProductId: string; documentId: string; certId: string }> {
+  const ids = {
+    region: randomUUID(),
+    province: randomUUID(),
+    category: randomUUID(),
+    document: randomUUID(),
+    product: randomUUID(),
+    otherProduct: randomUUID(),
+    cert: randomUUID(),
+  };
+  await client.query(
+    `INSERT INTO regions (id, code, slug, name, is_active) VALUES ($1, $1::uuid::text, $1::uuid::text, 'R', true)`,
+    [ids.region],
+  );
+  await client.query(
+    `INSERT INTO provinces (id, code, name, region_id, is_active) VALUES ($1, $1::uuid::text, 'P', $2, true)`,
+    [ids.province, ids.region],
+  );
+  await client.query(
+    `INSERT INTO categories (id, name, slug, is_active) VALUES ($1, 'C', $1::uuid::text, true)`,
+    [ids.category],
+  );
+  await client.query(
+    `INSERT INTO media_assets
+       (id, storage_key, original_file_name, mime_type, size_bytes, created_by_user_id, visibility, status)
+     VALUES ($1, $1::uuid::text, 'proof.pdf', 'application/pdf', 100, $2, 'PRIVATE', 'VERIFIED')`,
+    [ids.document, admin.id],
+  );
+  await client.query(
+    `INSERT INTO products (id, vendor_id, category_id, origin_province_id, name, slug) VALUES
+       ($1, $3, $4, $5, 'Cert product', $1::uuid::text),
+       ($2, $3, $4, $5, 'Other product', $2::uuid::text)`,
+    [ids.product, ids.otherProduct, vendorA.id, ids.category, ids.province],
+  );
+  await client.query(
+    `INSERT INTO product_certifications
+       (id, product_id, vendor_id, star_rating, certificate_number, issuing_authority, issued_at,
+        expires_at, document_asset_id, status, is_current, verified_by_user_id, verified_at)
+     VALUES ($1, $2, $3, 4, 'OLD', 'Authority', now() - interval '3 years', now() + interval '1 month',
+             $4, 'VERIFIED', true, $5, now())`,
+    [ids.cert, ids.product, vendorA.id, ids.document, admin.id],
+  );
+  return {
+    productId: ids.product,
+    otherProductId: ids.otherProduct,
+    documentId: ids.document,
+    certId: ids.cert,
+  };
+}
+
+describe('0039 product_certifications renewal', () => {
+  const insertRenewal = `INSERT INTO product_certifications
+      (product_id, vendor_id, star_rating, certificate_number, issuing_authority, issued_at,
+       expires_at, document_asset_id, status, renews_certification_id, review_note)
+    VALUES ($1, $2, 5, 'NEW', 'Authority', now(), now() + interval '3 years', $3, $4, $5, $6)`;
+
+  it('accepts a renewal of the same product and a NEED_INFO with a note', async () => {
+    await withContext(ADMIN, async (client) => {
+      const fixture = await seedCertifiedProduct(client);
+      expect(
+        await failureCode(client, insertRenewal, [
+          fixture.productId,
+          vendorA.id,
+          fixture.documentId,
+          'NEED_INFO',
+          fixture.certId,
+          'Thiếu quyết định công nhận',
+        ]),
+      ).toBe('NO_ERROR');
+    });
+  });
+
+  it('refuses a renewal of another product, NEED_INFO without a note, and two open renewals', async () => {
+    await withContext(ADMIN, async (client) => {
+      const fixture = await seedCertifiedProduct(client);
+      expect(
+        await failureCode(client, insertRenewal, [
+          fixture.otherProductId,
+          vendorA.id,
+          fixture.documentId,
+          'PENDING',
+          fixture.certId,
+          null,
+        ]),
+      ).toBe('23503');
+      expect(
+        await failureCode(client, insertRenewal, [
+          fixture.productId,
+          vendorA.id,
+          fixture.documentId,
+          'NEED_INFO',
+          fixture.certId,
+          '  ',
+        ]),
+      ).toBe(CHECK_VIOLATION);
+      expect(
+        await failureCode(client, insertRenewal, [
+          fixture.productId,
+          vendorA.id,
+          fixture.documentId,
+          'PENDING',
+          fixture.certId,
+          null,
+        ]),
+      ).toBe('NO_ERROR');
+      expect(
+        await failureCode(client, insertRenewal, [
+          fixture.productId,
+          vendorA.id,
+          fixture.documentId,
+          'PENDING',
+          fixture.certId,
+          null,
+        ]),
+      ).toBe('23505');
+    });
+  });
+});
