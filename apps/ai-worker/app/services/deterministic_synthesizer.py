@@ -5,10 +5,23 @@ from app.schemas.assistant import (
 )
 
 
-def _format_vnd(amount_minor: int | float | None) -> str:
+def _format_vnd(amount_minor: object) -> str:
     if amount_minor is None:
         return "0 ₫"
-    return f"{int(amount_minor):,} ₫".replace(",", ".")
+    try:
+        val = int(float(str(amount_minor)))
+        return f"{val:,} ₫".replace(",", ".")
+    except (ValueError, TypeError):
+        return "0 ₫"
+
+
+def _safe_int(val: object, default: int = 0) -> int:
+    if val is None:
+        return default
+    try:
+        return int(float(str(val)))
+    except (ValueError, TypeError):
+        return default
 
 
 def synthesize_deterministic(request: AssistantSynthesizeRequest) -> AssistantSynthesizeResponse:
@@ -21,31 +34,91 @@ def synthesize_deterministic(request: AssistantSynthesizeRequest) -> AssistantSy
 
     if persona == "VENDOR_STRATEGIST":
         metrics = tool_data.get("metrics", {})
+        queried_period = tool_data.get("queried_period", {})
         top_products = tool_data.get("top_products", [])
         bottlenecks = tool_data.get("bottlenecks", [])
         market_trends = tool_data.get("market_trends", {})
         inventory_alerts = tool_data.get("inventory_alerts", [])
+        recent_orders = tool_data.get("recent_orders", [])
 
         rev_today = metrics.get("today_net_revenue", 0)
         rev_7d = metrics.get("seven_days_net_revenue", 0)
         orders_today = metrics.get("today_orders_count", 0)
         cancellation_rate = metrics.get("cancellation_rate_pct", 0)
 
+        is_period_detected = queried_period.get("detected", False)
+        period_type = queried_period.get("type", "TODAY")
+        period_label = queried_period.get("label", "Hôm nay")
+
+        if is_period_detected and period_type != "GENERAL":
+            period_rev = queried_period.get("net_revenue", 0)
+            period_orders = queried_period.get("orders_count", 0)
+            period_matching_orders = queried_period.get("orders", [])
+
+            if period_type == "TODAY":
+                rev_label = "Doanh thu hôm nay"
+                orders_label = "Số đơn hôm nay"
+            elif period_type == "YESTERDAY":
+                rev_label = "Doanh thu hôm qua"
+                orders_label = "Số đơn hôm qua"
+            elif period_type == "DAY_BEFORE_YESTERDAY":
+                rev_label = "Doanh thu hôm kia"
+                orders_label = "Số đơn hôm kia"
+            elif period_type in ("THIS_MONTH", "LAST_MONTH"):
+                rev_label = f"Doanh thu {period_label}"
+                orders_label = f"Số đơn {period_label}"
+            elif period_type == "SPECIFIC_DATE":
+                rev_label = f"Doanh thu {period_label}"
+                orders_label = f"Số đơn {period_label}"
+            else:
+                rev_label = f"Doanh thu ({period_label})"
+                orders_label = f"Số đơn ({period_label})"
+        else:
+            period_rev = rev_today
+            period_orders = orders_today
+            period_matching_orders = [
+                o for o in recent_orders if o.get("relative_day") == "Hôm nay"
+            ]
+            rev_label = "Doanh thu hôm nay"
+            orders_label = "Số đơn hôm nay"
+
         sla_note = (
             "⚠️ *(Cảnh báo: sát ngưỡng SLA 10%)*" if cancellation_rate >= 8 else "✅ *(An toàn)*"
         )
         lines = [
-            "### 📊 Báo Cáo Kinh Doanh & Tình Hình Gian Hàng\n",
-            f"- **Doanh thu hôm nay:** **{_format_vnd(rev_today)}** ({orders_today} đơn hàng)",
+            f"### 📊 Báo Cáo Doanh Thu {period_label}\n",
+            f"- **{rev_label}:** **{_format_vnd(period_rev)}** ({period_orders} đơn hàng)",
             f"- **Doanh thu 7 ngày qua:** **{_format_vnd(rev_7d)}**",
             f"- **Tỷ lệ hủy đơn:** **{cancellation_rate}%** {sla_note}",
         ]
 
+        if period_matching_orders:
+            lines.append(f"\n#### 📦 Đơn hàng trong kỳ ({len(period_matching_orders)} đơn):")
+            for ord_item in period_matching_orders[:3]:
+                code = ord_item.get("order_code") or ord_item.get("sub_order_code")
+                cust = ord_item.get("recipient_name") or "Khách hàng OCOPify"
+                prov = ord_item.get("recipient_province") or "Toàn quốc"
+                items_str = ", ".join(
+                    f"{it.get('quantity')}x {it.get('name')}" for it in ord_item.get("items", [])
+                )
+                net = _format_vnd(ord_item.get("net_revenue"))
+                time_str = ord_item.get("order_time_vn") or ""
+                lines.append(
+                    f"- **Đơn #{code}** ({time_str} - {cust}, {prov}): "
+                    f"{items_str} — Thực nhận: **{net}**"
+                )
+
         cards.append(
             AssistantCard(
                 type="KPI_CARD",
-                title="Chỉ số hiệu quả kinh doanh",
+                title=f"Chỉ số hiệu quả - {period_label}",
                 data={
+                    "periodRevenueLabel": rev_label,
+                    "periodRevenue": _format_vnd(period_rev),
+                    "periodOrdersLabel": orders_label,
+                    "periodOrders": period_orders,
+                    "secondaryRevenueLabel": "Doanh thu 7 ngày",
+                    "secondaryRevenue": _format_vnd(rev_7d),
                     "todayRevenue": _format_vnd(rev_today),
                     "todayOrders": orders_today,
                     "sevenDaysRevenue": _format_vnd(rev_7d),
@@ -99,6 +172,7 @@ def synthesize_deterministic(request: AssistantSynthesizeRequest) -> AssistantSy
 
     elif persona == "ADMIN_COPILOT":
         platform_metrics = tool_data.get("platform_metrics", {})
+        queried_period = tool_data.get("queried_period", {})
         sla_risks = tool_data.get("sla_risks", [])
         pending_kyc = tool_data.get("pending_kyc", [])
 
@@ -106,9 +180,34 @@ def synthesize_deterministic(request: AssistantSynthesizeRequest) -> AssistantSy
         escrow_holding = platform_metrics.get("escrow_holding_total", 0)
         total_orders = platform_metrics.get("today_orders_count", 0)
 
+        is_period_detected = queried_period.get("detected", False)
+        period_label = queried_period.get("label", "Hôm nay")
+
+        if is_period_detected and queried_period.get("type") != "GENERAL":
+            period_type = queried_period.get("type")
+            period_gmv = queried_period.get("gmv", 0)
+            period_orders = queried_period.get("orders_count", 0)
+            if period_type == "TODAY":
+                gmv_label = "Tổng GMV hôm nay"
+                orders_label = "Số đơn hôm nay"
+            elif period_type == "YESTERDAY":
+                gmv_label = "Tổng GMV hôm qua"
+                orders_label = "Số đơn hôm qua"
+            elif period_type == "DAY_BEFORE_YESTERDAY":
+                gmv_label = "Tổng GMV hôm kia"
+                orders_label = "Số đơn hôm kia"
+            else:
+                gmv_label = f"Tổng GMV sàn {period_label}"
+                orders_label = f"Số đơn toàn sàn ({period_label})"
+        else:
+            period_gmv = gmv_today
+            period_orders = total_orders
+            gmv_label = "Tổng GMV hôm nay"
+            orders_label = "Số đơn hôm nay"
+
         lines = [
-            "### 🏛️ Báo Cáo Điều Hành Sàn OCOPify Toàn Hệ Thống\n",
-            f"- **Tổng GMV hôm nay:** **{_format_vnd(gmv_today)}** ({total_orders} đơn toàn sàn)",
+            f"### 🏛️ Báo Cáo Điều Hành Sàn OCOPify - {period_label}\n",
+            f"- **{gmv_label}:** **{_format_vnd(period_gmv)}** ({period_orders} đơn toàn sàn)",
             f"- **Quỹ Escrow đang giữ (72h):** **{_format_vnd(escrow_holding)}**",
             f"- **Hồ sơ HTX chờ thẩm duyệt:** **{len(pending_kyc)}** hồ sơ",
             f"- **Gian hàng có nguy cơ vi phạm SLA hủy (>10%):** **{len(sla_risks)}** gian hàng",
@@ -117,8 +216,12 @@ def synthesize_deterministic(request: AssistantSynthesizeRequest) -> AssistantSy
         cards.append(
             AssistantCard(
                 type="KPI_CARD",
-                title="Tổng quan sàn OCOPify",
+                title=f"Tổng quan sàn - {period_label}",
                 data={
+                    "periodGmvLabel": gmv_label,
+                    "periodGmv": _format_vnd(period_gmv),
+                    "periodOrdersLabel": orders_label,
+                    "periodOrders": period_orders,
                     "todayGmv": _format_vnd(gmv_today),
                     "escrowHolding": _format_vnd(escrow_holding),
                     "pendingKycCount": len(pending_kyc),

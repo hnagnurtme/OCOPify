@@ -48,7 +48,8 @@ export class AiWorkerClient {
       });
 
       if (!response.ok) {
-        throw new Error(`AI Worker returned HTTP ${String(response.status)}`);
+        const errText = await response.text();
+        throw new Error(`AI Worker returned HTTP ${String(response.status)}: ${errText}`);
       }
 
       return (await response.json()) as AssistantSynthesizeResponseDto;
@@ -65,15 +66,47 @@ export class AiWorkerClient {
 
     if (persona === 'VENDOR_STRATEGIST') {
       const metrics = (toolData['metrics'] ?? {}) as Record<string, unknown>;
+      const queriedPeriod = (toolData['queried_period'] ?? {}) as Record<string, unknown>;
       const revToday = Number(metrics['today_net_revenue'] ?? 0);
       const ordersToday = Number(metrics['today_orders_count'] ?? 0);
+      const rev7d = Number(metrics['seven_days_net_revenue'] ?? 0);
+
+      const isPeriodDetected = Boolean(queriedPeriod['detected']);
+      const periodType =
+        typeof queriedPeriod['type'] === 'string' ? queriedPeriod['type'] : 'TODAY';
+      const periodLabel =
+        typeof queriedPeriod['label'] === 'string' ? queriedPeriod['label'] : 'Hôm nay';
+
+      let periodRev = revToday;
+      let periodOrders = ordersToday;
+      let revLabel = 'Doanh thu hôm nay';
+      let ordersLabel = 'Số đơn hôm nay';
+
+      if (isPeriodDetected && periodType !== 'GENERAL') {
+        periodRev = Number(queriedPeriod['net_revenue'] ?? 0);
+        periodOrders = Number(queriedPeriod['orders_count'] ?? 0);
+        if (periodType === 'YESTERDAY') {
+          revLabel = 'Doanh thu hôm qua';
+          ordersLabel = 'Số đơn hôm qua';
+        } else if (periodType === 'DAY_BEFORE_YESTERDAY') {
+          revLabel = 'Doanh thu hôm kia';
+          ordersLabel = 'Số đơn hôm kia';
+        } else {
+          revLabel = `Doanh thu ${periodLabel}`;
+          ordersLabel = `Số đơn ${periodLabel}`;
+        }
+      }
+
+      const revFormatted = periodRev.toLocaleString('vi-VN');
+      const rev7dFormatted = rev7d.toLocaleString('vi-VN');
       const revTodayFormatted = revToday.toLocaleString('vi-VN');
 
       return {
         answer_markdown:
-          `### 📊 Báo Cáo Kinh Doanh Gian Hàng (Chế độ Cố Vấn Tức Thì)\n` +
-          `- **Doanh thu hôm nay:** **${revTodayFormatted} ₫**\n` +
-          `- **Số đơn hàng hôm nay:** **${String(ordersToday)}** đơn\n` +
+          `### 📊 Báo Cáo Doanh Thu ${periodLabel} (Chế độ Cố Vấn Tức Thì)\n` +
+          `- **${revLabel}:** **${revFormatted} ₫**\n` +
+          `- **${ordersLabel}:** **${String(periodOrders)}** đơn\n` +
+          `- **Doanh thu 7 ngày qua:** **${rev7dFormatted} ₫**\n` +
           `- *Khuyến nghị:* Duy trì phản hồi khách hàng và xác nhận đơn sớm trong 24h để tối ưu tỷ lệ chuyển đổi.`,
         suggested_prompts: [
           'Xem danh sách sản phẩm bán chạy nhất',
@@ -82,10 +115,17 @@ export class AiWorkerClient {
         cards: [
           {
             type: 'KPI_CARD',
-            title: 'Chỉ số hiệu quả hôm nay',
+            title: `Chỉ số hiệu quả - ${periodLabel}`,
             data: {
+              periodRevenueLabel: revLabel,
+              periodRevenue: `${revFormatted} ₫`,
+              periodOrdersLabel: ordersLabel,
+              periodOrders: periodOrders,
+              secondaryRevenueLabel: 'Doanh thu 7 ngày',
+              secondaryRevenue: `${rev7dFormatted} ₫`,
               todayRevenue: `${revTodayFormatted} ₫`,
               todayOrders: ordersToday,
+              sevenDaysRevenue: `${rev7dFormatted} ₫`,
             },
           },
         ],

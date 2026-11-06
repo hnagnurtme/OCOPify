@@ -133,19 +133,34 @@ export function EntityCard({ card }: EntityCardProps) {
   }
 
   if (card.type === 'KPI_CARD') {
-    const todayRevenue = data['todayRevenue'];
-    const todayOrders = data['todayOrders'];
-    const sevenDaysRevenue = data['sevenDaysRevenue'];
+    const periodRevenueLabel =
+      typeof data['periodRevenueLabel'] === 'string'
+        ? data['periodRevenueLabel']
+        : 'Doanh thu hôm nay';
+    const periodRevenue = data['periodRevenue'] ?? data['todayRevenue'];
+    const periodOrdersLabel =
+      typeof data['periodOrdersLabel'] === 'string' ? data['periodOrdersLabel'] : 'Số đơn hôm nay';
+    const periodOrders = data['periodOrders'] ?? data['todayOrders'];
+
+    const secondaryRevenueLabel =
+      typeof data['secondaryRevenueLabel'] === 'string'
+        ? data['secondaryRevenueLabel']
+        : 'Doanh thu 7 ngày';
+    const secondaryRevenue = data['secondaryRevenue'] ?? data['sevenDaysRevenue'];
+
+    const periodGmvLabel =
+      typeof data['periodGmvLabel'] === 'string' ? data['periodGmvLabel'] : 'Tổng GMV sàn';
+    const periodGmv = data['periodGmv'] ?? data['todayGmv'];
+
     const cancellationRate = data['cancellationRate'];
-    const todayGmv = data['todayGmv'];
     const escrowHolding = data['escrowHolding'];
     const pendingKycCount = data['pendingKycCount'];
     const slaRisksCount = data['slaRisksCount'];
 
     const hasMultiMetrics =
-      todayRevenue !== undefined ||
-      todayGmv !== undefined ||
-      sevenDaysRevenue !== undefined ||
+      periodRevenue !== undefined ||
+      periodGmv !== undefined ||
+      secondaryRevenue !== undefined ||
       cancellationRate !== undefined;
 
     if (hasMultiMetrics) {
@@ -160,27 +175,31 @@ export function EntityCard({ card }: EntityCardProps) {
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 pt-1">
-            {todayRevenue !== undefined && (
+            {periodRevenue !== undefined && (
               <div className="bg-muted/40 rounded-lg p-2">
-                <span className="text-muted-foreground block text-[11px]">Doanh thu hôm nay</span>
+                <span className="text-muted-foreground block text-[11px]">
+                  {periodRevenueLabel}
+                </span>
                 <span className="text-primary text-sm font-bold">
-                  {formatMetricValue(todayRevenue)}
+                  {formatMetricValue(periodRevenue)}
                 </span>
               </div>
             )}
-            {todayOrders !== undefined && (
+            {periodOrders !== undefined && (
               <div className="bg-muted/40 rounded-lg p-2">
-                <span className="text-muted-foreground block text-[11px]">Số đơn hôm nay</span>
+                <span className="text-muted-foreground block text-[11px]">{periodOrdersLabel}</span>
                 <span className="text-foreground text-sm font-bold">
-                  {formatMetricValue(todayOrders)} đơn
+                  {formatMetricValue(periodOrders)} đơn
                 </span>
               </div>
             )}
-            {sevenDaysRevenue !== undefined && (
+            {secondaryRevenue !== undefined && (
               <div className="bg-muted/40 rounded-lg p-2">
-                <span className="text-muted-foreground block text-[11px]">Doanh thu 7 ngày</span>
+                <span className="text-muted-foreground block text-[11px]">
+                  {secondaryRevenueLabel}
+                </span>
                 <span className="text-foreground text-sm font-bold">
-                  {formatMetricValue(sevenDaysRevenue)}
+                  {formatMetricValue(secondaryRevenue)}
                 </span>
               </div>
             )}
@@ -192,11 +211,11 @@ export function EntityCard({ card }: EntityCardProps) {
                 </span>
               </div>
             )}
-            {todayGmv !== undefined && (
+            {periodGmv !== undefined && (
               <div className="bg-muted/40 rounded-lg p-2">
-                <span className="text-muted-foreground block text-[11px]">Tổng GMV sàn</span>
+                <span className="text-muted-foreground block text-[11px]">{periodGmvLabel}</span>
                 <span className="text-primary text-sm font-bold">
-                  {formatMetricValue(todayGmv)}
+                  {formatMetricValue(periodGmv)}
                 </span>
               </div>
             )}

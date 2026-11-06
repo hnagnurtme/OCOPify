@@ -23,6 +23,12 @@ export type {
   VerifyWebhookInput,
 } from './ports/payment-gateway.port.js';
 export { PayosGatewayAdapter } from './providers/payos/payos-gateway.adapter.js';
+export {
+  createPayosPaymentRequestSignature,
+  createPayosWebhookDataSignature,
+  verifyPayosWebhookSignature,
+} from './providers/payos/payos-signature.util.js';
+export { loadPayosConfig } from './providers/payos/payos.config.js';
 export { VnpayGatewayAdapter } from './providers/vnpay/vnpay-gateway.adapter.js';
 export {
   buildVnpayPaymentUrl,

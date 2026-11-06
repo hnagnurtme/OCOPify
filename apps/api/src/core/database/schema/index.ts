@@ -377,3 +377,15 @@ export type {
   NewChatConversation,
   NewChatMessage,
 } from './chat.js';
+
+export { vendorAiPurchases, vendorAiQuotas } from './vendor-ai-quotas.js';
+export type {
+  NewVendorAiPurchase,
+  NewVendorAiQuota,
+  VendorAiPaymentMethod,
+  VendorAiPlanCode,
+  VendorAiPurchase,
+  VendorAiPurchasePlanCode,
+  VendorAiPurchaseStatus,
+  VendorAiQuota,
+} from './vendor-ai-quotas.js';

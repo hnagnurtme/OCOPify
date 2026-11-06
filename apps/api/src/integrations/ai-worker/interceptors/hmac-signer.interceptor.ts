@@ -32,7 +32,7 @@ export function signHmacRequest(
       ? ''
       : typeof data === 'string'
         ? data
-        : JSON.stringify(data);
+        : JSON.stringify(data, (_, v: unknown) => (typeof v === 'bigint' ? Number(v) : v));
 
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const nonce = crypto.randomUUID();
