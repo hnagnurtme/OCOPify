@@ -1,11 +1,12 @@
-import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRemoveReviewReply, useReplyToReview } from '@/features/vendor-ops/api/use-reviews';
+import { ReviewMediaGallery } from '@/features/vendor-ops/components/review-media-gallery';
+import { ReviewStars } from '@/features/vendor-ops/components/review-stars';
 import { formatDate } from '@/features/vendor-ops/format';
 import type { VendorReview } from '@/features/vendor-ops/types';
-import { Badge, Button, Card, Stack, Textarea, useToast } from '@/shared/ui';
+import { Avatar, Badge, Button, Card, Stack, Textarea, useToast } from '@/shared/ui';
 
 interface ReviewCardProps {
   review: VendorReview;
@@ -55,39 +56,55 @@ export function ReviewCard({ review }: ReviewCardProps) {
     });
   }
 
+  const avatarUrl = review.reviewerAvatarUrl;
+
   return (
     <Card>
       <Stack gap="normal">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Stack direction="row" gap="snug">
-            <span className="text-foreground text-body font-semibold">{review.reviewerName}</span>
-            {review.isVerifiedPurchase ? (
-              <Badge tone="success">{t('reviews.verifiedPurchase')}</Badge>
-            ) : null}
-          </Stack>
+        <div className="flex items-start gap-3">
+          {avatarUrl === null ? (
+            <Avatar name={review.reviewerName} size="md" />
+          ) : (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="rounded-pill bg-muted size-9 shrink-0 object-cover"
+            />
+          )}
 
-          <Stack direction="row" gap="snug">
-            {/* The number is written out beside the icons: colour and shape
-                alone do not carry a rating to a screen reader. */}
-            <span
-              className="text-warning text-label inline-flex items-center gap-1"
-              aria-label={String(review.rating)}
-            >
-              <Star className="size-4" aria-hidden="true" />
-              {review.rating}
-            </span>
-            <span className="text-muted-foreground text-label">
-              {formatDate(i18n.language, review.createdAt)}
-            </span>
-          </Stack>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="text-foreground text-body font-semibold">
+                  {review.reviewerName}
+                </span>
+                {review.isVerifiedPurchase ? (
+                  <Badge tone="success">{t('reviews.verifiedPurchase')}</Badge>
+                ) : null}
+              </div>
+              <span className="text-muted-foreground text-caption">
+                {formatDate(i18n.language, review.createdAt)}
+              </span>
+            </div>
+
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <ReviewStars
+                rating={review.rating}
+                label={t('reviews.ratingLabel', { rating: review.rating })}
+              />
+              <span className="text-warning text-label font-semibold">{review.rating}</span>
+            </div>
+          </div>
         </div>
 
-        <p className="text-muted-foreground text-label">
+        <p className="text-muted-foreground bg-muted rounded-inner text-label px-3 py-2">
           {review.productName}
           {review.variantName === null ? '' : ` · ${review.variantName}`}
         </p>
 
         <p className="text-foreground text-body">{review.content}</p>
+
+        <ReviewMediaGallery media={review.media} reviewerName={review.reviewerName} />
 
         {review.vendorReply !== null && !isEditing ? (
           <div className="bg-muted rounded-surface p-3">

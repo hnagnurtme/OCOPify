@@ -177,6 +177,17 @@
       "messageSent": "Message sent",
       "statusChanged": "Ticket status changed",
       "failed": "Could not complete that action"
+    },
+    "ratingLabel": "{{rating}} out of 5 stars",
+    "media": {
+      "list": "Attached photos",
+      "open": "View photo {{index}} of {{total}}",
+      "title": "{{name}}'s review photos",
+      "close": "Close preview",
+      "position": "Photo {{index}} of {{total}}",
+      "alt": "Photo from {{name}}'s review",
+      "previous": "Previous photo",
+      "next": "Next photo"
     }
   },
   "settings": {

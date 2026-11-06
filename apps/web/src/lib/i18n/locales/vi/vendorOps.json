@@ -177,6 +177,17 @@
       "messageSent": "Đã gửi tin nhắn",
       "statusChanged": "Đã chuyển trạng thái phiếu",
       "failed": "Không thực hiện được thao tác"
+    },
+    "ratingLabel": "{{rating}} trên 5 sao",
+    "media": {
+      "list": "Ảnh đính kèm",
+      "open": "Xem ảnh {{index}}/{{total}}",
+      "title": "Ảnh đánh giá của {{name}}",
+      "close": "Đóng ảnh",
+      "position": "Ảnh {{index}}/{{total}}",
+      "alt": "Ảnh đánh giá của {{name}}",
+      "previous": "Ảnh trước",
+      "next": "Ảnh sau"
     }
   },
   "settings": {

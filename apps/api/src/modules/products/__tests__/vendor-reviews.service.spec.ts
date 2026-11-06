@@ -132,6 +132,6 @@ describe('VendorReviewsService', () => {
     const page = await service.listReviews({ page: 1, limit: 20 }, staff);
 
     expect(page.meta.awaitingReplyCount).toBe(1);
-    expect(page.data[0]?.productName).toBe('Trà shan tuyết');
+    expect(page.items[0]?.productName).toBe('Trà shan tuyết');
   });
 });
