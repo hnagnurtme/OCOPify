@@ -1,7 +1,7 @@
 ---
 id: DR-0049
-title: '`/admin/users` thi công: chốt các chi tiết DR-0011 chưa nói, và để bàn nghiệp vụ ở dạng chỉ đọc'
-status: Đề xuất
+title: '`/admin/users` thi công: chốt các chi tiết DR-0011 chưa nói, gồm cách gán và đổi bàn nghiệp vụ'
+status: Đã chốt
 date: 2026-11-06
 lane: admin-users
 author: Admin Users / Sonnet 5.5
@@ -17,14 +17,13 @@ không nói rõ. DR này ghi những chỗ thi công phải chọn.
 
 ## Quyết định
 
-1. **Bàn nghiệp vụ (`platform_desk`) chỉ đọc trên màn này.** Danh sách và panel hiện bàn (hoặc "Quản trị tổng" khi `NULL` trên
-   `PLATFORM_ADMIN`); không có endpoint hay control nào ghi nó. `plan/10` §1 mục 10 nói màn quản lý nhân sự nằm ở `/admin/users`, nhưng không
-   DR nào chốt ai được gán bàn. Để lại `TODO(admin-users-desk)`. `TODO(Q48)` của DR-0044 (đánh dấu Trưởng phòng) cũng chưa làm.
-2. **Đổi vai trò luôn đặt `vendor_id = NULL` và `platform_desk = NULL` trong cùng một `UPDATE`.** `ck_users_platform_desk_role` buộc
-   người không phải `PLATFORM_ADMIN` không giữ bàn; lên `PLATFORM_ADMIN` từ `CUSTOMER` cho ra **quản trị tổng** (có `manage all`). Dialog nói rõ điều đó.
+1. **Gán và đổi bàn nghiệp vụ (`platform_desk`) ngay trên màn này.** Chủ sản phẩm đã duyệt ngày 2026-11-06 (rule 12 §D2), chi tiết ở mục 12 và 13. `TODO(admin-users-desk)` đã
+   xong và bị gỡ. `TODO(Q48)` của DR-0044 (đánh dấu Trưởng phòng) vẫn chưa làm.
+2. **Đổi vai trò luôn đặt `vendor_id = NULL` và ghi `platform_desk` trong cùng một `UPDATE`.** `ck_users_platform_desk_role` buộc
+   người không phải `PLATFORM_ADMIN` không giữ bàn: hạ về `CUSTOMER` luôn xoá bàn; bổ nhiệm lên `PLATFORM_ADMIN` ghi bàn đã chọn (mục 12).
 3. **"Quản trị cuối cùng" đếm quản trị tổng, không đếm cả nhân sự bàn.** Plan 04 §8.4 nói "đếm `PLATFORM_ADMIN` đang hoạt động"; nhân sự bàn không có `manage all`
    nên không phải đường quay lại. Chặn vô hiệu hoặc hạ vai trò khi người đó là quản trị tổng đang hoạt động cuối cùng (409). Dòng đích bị khoá `FOR UPDATE`
-   để hai admin hạ nhau cùng lúc không cùng thấy "còn một người".
+   để hai admin hạ nhau cùng lúc không cùng thấy "còn một người". **Mục này thay thế plan/04 §8.4**, chủ sản phẩm duyệt 2026-11-06: nhân sự bàn không có `manage all` (DR-0043).
 4. **Thu hồi phiên bằng câu `UPDATE sessions` ngay trong `UsersRepository`.** Plan 04 §2.1 muốn gọi `AuthRepository.revokeAllForUser`; nó không được export (rule 02 §F2) và
    `SessionService.revokeEverySession` mở transaction riêng nên không cùng transaction với `UPDATE users` (Q-U6 đòi cùng transaction). Mở file `auth` thuộc lane khác.
    Câu lệnh giống hệt; nếu `auth` về sau export một hàm nhận `tx`, đổi sang gọi nó.
@@ -41,17 +40,26 @@ không nói rõ. DR này ghi những chỗ thi công phải chọn.
 10. **Đặt lại mật khẩu ghi audit rồi mới gọi `AuthService.forgotPassword` sau khi commit.** Luồng đó im lặng khi tài khoản chưa xác thực email hoặc đã vô hiệu, nên endpoint
     luôn trả 204 và toast không nói mail có đi hay không.
 11. **Mọi thao tác ghi trả `404` cho dòng không tồn tại hoặc đã `deletedAt`**; danh sách và chi tiết vẫn đọc được dòng đã xoá kèm chip "Đã xoá".
+12. **Bổ nhiệm phải chọn bàn** (chủ sản phẩm duyệt 2026-11-06). `PATCH /admin/users/:id/role` nhận thêm `platformDesk: 'COMPLIANCE' | 'FINANCE' | 'DISPUTE' | null`.
+    Bắt buộc (thiếu là 422) khi `role = PLATFORM_ADMIN`, `null` nghĩa là quản trị tổng; khi `role = CUSTOMER` chỉ nhận vắng mặt hoặc `null` (hạ vai trò luôn xoá bàn).
+    Dùng `.nullable()` chứ không union với `z.null()` (contract sinh `unknown`). Audit `beforeState`/`afterState` có `platformDesk`. Dialog: select bắt buộc, không chọn sẵn,
+    bốn lựa chọn Kiểm duyệt / Kế toán / Phân xử / Quản trị tổng; chọn Quản trị tổng thì có bước xác nhận thứ hai nói rõ đây là toàn quyền. Dialog hạ vai trò không đổi.
+13. **Đổi bàn: `PATCH /admin/users/:id/desk`** (chủ sản phẩm duyệt 2026-11-06). Body `{ platformDesk: desk | null, reason }`, `reason` cùng luật với `status` và `role`. Chỉ cho đích có
+    vai trò `PLATFORM_ADMIN` (khác thì 422 `VALIDATION_FAILED`). Cùng guard `manage all`, `runAsAdmin('admin-users:update-desk')`, khoá dòng đích `FOR UPDATE`. Bàn không đổi thì
+    không ghi gì, không audit, trả chi tiết hiện tại (giống `status`). Khi đổi: audit `USER_DESK_UPDATED` với `before`/`after` `{ platformDesk }` cộng `reason`, và **thu hồi mọi phiên trong cùng giao dịch**
+    vì ability dựng từ bàn (Q55 của plan/10 xong). Tự đổi bàn của mình là 403. Chuyển quản trị tổng cuối cùng sang bàn là 409 (`assertNotLastFullAdmin`). Web: panel chi tiết, với đích
+    `PLATFORM_ADMIN`, có nút "Đổi bàn" mở dialog (select bàn gồm Quản trị tổng, lý do, cảnh báo thu hồi phiên; chọn Quản trị tổng có bước xác nhận thứ hai như mục 12).
 
 ## Vì sao
 
-Mỗi mục là chỗ DR-0011 hoặc plan 04 im lặng hoặc lệch code hiện tại: mục 1 vì quyết định gán bàn thuộc rule 12 §D2; mục 2 vì CHECK của DB; mục 3 vì `manage all` chỉ thuộc quản trị tổng
+Mỗi mục là chỗ DR-0011 hoặc plan 04 im lặng hoặc lệch code hiện tại: mục 1, 12, 13 vì quyết định gán bàn thuộc rule 12 §D2 và đã được chủ sản phẩm duyệt; mục 2 vì CHECK của DB; mục 3 vì `manage all` chỉ thuộc quản trị tổng
 (`ability.ts`); mục 4 vì ranh giới lane; mục 5 vì tính truy vết; mục 6 vì ranh giới lane `contract`.
 
 ## Phương án đã loại và vì sao
 
 | Phương án                                              | Vì sao loại                                                                                   |
 | :----------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| Cho gán `platform_desk` ngay trên panel                | Chưa ai chốt ai được gán, và Q55 (thu hồi phiên khi đổi bàn) thành việc phải làm kèm          |
+| Bổ nhiệm không chọn bàn (mặc định quản trị tổng)       | Ai đó thành toàn quyền chỉ vì bỏ sót một trường; đã loại, phải chọn tường minh                |
 | Gọi `SessionService.revokeEverySession` sau commit     | Không cùng transaction: lỗi giữa chừng để lại tài khoản đổi vai trò mà refresh token còn sống |
 | Export `AuthRepository` từ `AuthModule`                | Sửa file lane `auth`; rule 02 §F2 cấm export repository                                       |
 | Đếm mọi `PLATFORM_ADMIN` khi chặn "quản trị cuối cùng" | Nhân sự bàn không có `manage all`; sàn vẫn mất đường vào khi chỉ còn họ                       |
@@ -63,8 +71,8 @@ Mỗi mục là chỗ DR-0011 hoặc plan 04 im lặng hoặc lệch code hiện
   `apps/web/src/lib/i18n/locales/{vi,en}/adminUsers.json`, `apps/web/test/admin-users-*.test.tsx`, `apps/web/test/fixtures/admin-users.ts`, `packages/api-contract/**` (sinh lại).
 - Blast radius: module mới, chỉ import `AuthModule` (`AuthService.forgotPassword`). Không sửa `auth`, `vendors`, `core/`.
 - Migration: **không**. `users_access_policy` và `audit_logs_access_policy` đã có nhánh `admin` ở `USING` và `WITH CHECK`; kiểm bằng integration spec chạy thật.
-- Có đổi hợp đồng API / schema không: **có** — sáu endpoint của DR-0011 vào `openapi.json` và `generated.ts`. Phần đã chốt do DR-0011; mục 1, 2, 3, 5 ở trên là chi tiết
-  mới nên DR này ở `Đề xuất`.
+- Có đổi hợp đồng API / schema không: **có** — sáu endpoint của DR-0011 vào `openapi.json` và `generated.ts`, cộng hai thay đổi đã duyệt ngày 2026-11-06: body của
+  `PATCH /admin/users/:id/role` thêm `platformDesk` (nullable, bắt buộc khi lên `PLATFORM_ADMIN`), và endpoint mới `PATCH /admin/users/:id/desk` (`UpdateUserDeskDto`). Không migration: `users.platform_desk` đã có.
 
 ## Lệch Figma (nếu có)
 

@@ -143,13 +143,26 @@ describe('UsersRepository', () => {
 
   it('setRole writes role, vendor_id and platform_desk together and satisfies the CHECKs', async () => {
     const after = await inTx(ADMIN_MODE, async (tx) => {
-      await repo.setRole(deskStaff.id, 'CUSTOMER', tx);
+      await repo.setRole(deskStaff.id, 'CUSTOMER', null, tx);
       return repo.findById(deskStaff.id, tx);
     });
 
     expect(after?.role).toBe('CUSTOMER');
     expect(after?.platformDesk).toBeNull();
     expect(after?.vendorId).toBeNull();
+  });
+
+  it('setDesk moves a platform admin between desks and the full admin under the CHECK', async () => {
+    const [moved, full] = await inTx(ADMIN_MODE, async (tx) => {
+      await repo.setDesk(deskStaff.id, 'DISPUTE', tx);
+      const a = await repo.findById(deskStaff.id, tx);
+      await repo.setDesk(deskStaff.id, null, tx);
+      const b = await repo.findById(deskStaff.id, tx);
+      return [a, b];
+    });
+
+    expect(moved?.platformDesk).toBe('DISPUTE');
+    expect(full?.platformDesk).toBeNull();
   });
 
   it('revokeSessions marks every live session of the user revoked', async () => {

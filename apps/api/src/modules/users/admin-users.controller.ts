@@ -17,13 +17,19 @@ import { ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 
-import { QueryAdminUsersDto, UpdateUserRoleDto, UpdateUserStatusDto } from './dto/index.js';
+import {
+  QueryAdminUsersDto,
+  UpdateUserDeskDto,
+  UpdateUserRoleDto,
+  UpdateUserStatusDto,
+} from './dto/index.js';
 import {
   ApiAdminUsers,
   ApiGetAdminUser,
   ApiListAdminUsers,
   ApiRevealUserPhone,
   ApiTriggerUserPasswordReset,
+  ApiUpdateUserDesk,
   ApiUpdateUserRole,
   ApiUpdateUserStatus,
 } from './users.openapi.js';
@@ -78,6 +84,18 @@ export class AdminUsersController {
     @Body() dto: UpdateUserRoleDto,
   ): Promise<AdminUserDetail> {
     return this.service.updateRole(id, user.id, dto);
+  }
+
+  @Patch(':id/desk')
+  @ApiUpdateUserDesk()
+  @ApiBody({ type: UpdateUserDeskDto })
+  @ApiParam({ name: 'id', type: String, required: true, format: 'uuid' })
+  async updateDesk(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthContext,
+    @Body() dto: UpdateUserDeskDto,
+  ): Promise<AdminUserDetail> {
+    return this.service.updateDesk(id, user.id, dto);
   }
 
   @Post(':id/reveal-phone')

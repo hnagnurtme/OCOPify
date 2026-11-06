@@ -4,8 +4,11 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
 import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 import type { AuthService } from '@/modules/auth/index.js';
+import { UpdateUserDeskSchema } from '@/modules/users/dto/update-user-desk.dto.js';
+import { UpdateUserRoleSchema } from '@/modules/users/dto/update-user-role.dto.js';
 import {
   LastPlatformAdminError,
+  UserDeskTargetError,
   UserRoleTransitionError,
   UserSelfActionError,
 } from '@/modules/users/errors/user.errors.js';
@@ -67,6 +70,7 @@ function build(): Harness {
     countOtherActiveFullAdmins: vi.fn().mockResolvedValue(1),
     setActive: vi.fn().mockResolvedValue(undefined),
     setRole: vi.fn().mockResolvedValue(undefined),
+    setDesk: vi.fn().mockResolvedValue(undefined),
     revokeSessions: vi.fn().mockResolvedValue(undefined),
     findPhone: vi.fn().mockResolvedValue('0901234567'),
     findEmail: vi.fn().mockResolvedValue('nguoi@example.test'),
@@ -190,9 +194,13 @@ describe('UsersService.updateRole', () => {
   });
 
   it('promotes a customer, revokes sessions and audits role, vendorId and desk', async () => {
-    await h.service.updateRole(TARGET, ACTOR, { role: 'PLATFORM_ADMIN', reason: 'Bổ nhiệm' });
+    await h.service.updateRole(TARGET, ACTOR, {
+      role: 'PLATFORM_ADMIN',
+      platformDesk: null,
+      reason: 'Bổ nhiệm',
+    });
 
-    expect(h.repo.setRole).toHaveBeenCalledWith(TARGET, 'PLATFORM_ADMIN', dummyTx);
+    expect(h.repo.setRole).toHaveBeenCalledWith(TARGET, 'PLATFORM_ADMIN', null, dummyTx);
     expect(h.repo.revokeSessions).toHaveBeenCalledWith(TARGET, dummyTx);
 
     const entry = h.repo.audit.mock.calls[0]?.[0] as {
@@ -202,7 +210,39 @@ describe('UsersService.updateRole', () => {
     };
     expect(entry.action).toBe('USER_ROLE_UPDATED');
     expect(Object.keys(entry.beforeState).sort()).toEqual(['platformDesk', 'role', 'vendorId']);
-    expect(entry.afterState).toMatchObject({ role: 'PLATFORM_ADMIN', vendorId: null });
+    expect(entry.afterState).toMatchObject({
+      role: 'PLATFORM_ADMIN',
+      vendorId: null,
+      platformDesk: null,
+    });
+  });
+
+  it('promotes onto a chosen desk and audits it', async () => {
+    await h.service.updateRole(TARGET, ACTOR, {
+      role: 'PLATFORM_ADMIN',
+      platformDesk: 'FINANCE',
+      reason: 'Bổ nhiệm kế toán',
+    });
+
+    expect(h.repo.setRole).toHaveBeenCalledWith(TARGET, 'PLATFORM_ADMIN', 'FINANCE', dummyTx);
+    const entry = h.repo.audit.mock.calls[0]?.[0] as { afterState: Record<string, unknown> };
+    expect(entry.afterState).toMatchObject({ platformDesk: 'FINANCE' });
+  });
+
+  it('demotion clears the desk and audits the old one', async () => {
+    h.repo.lockTarget.mockResolvedValue(
+      target({ role: 'PLATFORM_ADMIN', platformDesk: 'DISPUTE' }),
+    );
+
+    await h.service.updateRole(TARGET, ACTOR, { role: 'CUSTOMER', reason: 'Nghỉ việc' });
+
+    expect(h.repo.setRole).toHaveBeenCalledWith(TARGET, 'CUSTOMER', null, dummyTx);
+    const entry = h.repo.audit.mock.calls[0]?.[0] as {
+      beforeState: Record<string, unknown>;
+      afterState: Record<string, unknown>;
+    };
+    expect(entry.beforeState).toMatchObject({ platformDesk: 'DISPUTE' });
+    expect(entry.afterState).toMatchObject({ platformDesk: null });
   });
 
   it('refuses a move out of a vendor role with a validation error, not a DB error', async () => {
@@ -236,6 +276,114 @@ describe('UsersService.updateRole', () => {
       h.service.updateRole(TARGET, ACTOR, { role: 'CUSTOMER', reason: 'Hạ vai trò' }),
     ).rejects.toBeInstanceOf(LastPlatformAdminError);
     expect(h.repo.setRole).not.toHaveBeenCalled();
+  });
+});
+
+describe('UpdateUserRoleSchema', () => {
+  it('requires platformDesk when promoting, accepting null as the full admin', () => {
+    const base = { role: 'PLATFORM_ADMIN', reason: 'Bổ nhiệm' };
+    expect(UpdateUserRoleSchema.safeParse(base).success).toBe(false);
+    expect(UpdateUserRoleSchema.safeParse({ ...base, platformDesk: null }).success).toBe(true);
+    expect(UpdateUserRoleSchema.safeParse({ ...base, platformDesk: 'FINANCE' }).success).toBe(true);
+    expect(UpdateUserRoleSchema.safeParse({ ...base, platformDesk: 'SALES' }).success).toBe(false);
+  });
+
+  it('refuses a desk when demoting but accepts it omitted or null', () => {
+    const base = { role: 'CUSTOMER', reason: 'Nghỉ việc' };
+    expect(UpdateUserRoleSchema.safeParse(base).success).toBe(true);
+    expect(UpdateUserRoleSchema.safeParse({ ...base, platformDesk: null }).success).toBe(true);
+    expect(UpdateUserRoleSchema.safeParse({ ...base, platformDesk: 'FINANCE' }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('UpdateUserDeskSchema', () => {
+  it('requires platformDesk (null allowed) and a reason', () => {
+    expect(UpdateUserDeskSchema.safeParse({ reason: 'Đổi bàn' }).success).toBe(false);
+    expect(UpdateUserDeskSchema.safeParse({ platformDesk: null, reason: 'Đổi bàn' }).success).toBe(
+      true,
+    );
+    expect(UpdateUserDeskSchema.safeParse({ platformDesk: 'DISPUTE', reason: 'ab' }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('UsersService.updateDesk', () => {
+  let h: Harness;
+  beforeEach(() => {
+    h = build();
+    h.repo.lockTarget.mockResolvedValue(
+      target({ role: 'PLATFORM_ADMIN', platformDesk: 'COMPLIANCE' }),
+    );
+  });
+
+  it('moves the desk, revokes sessions and audits before/after with the reason', async () => {
+    await h.service.updateDesk(TARGET, ACTOR, { platformDesk: 'FINANCE', reason: 'Luân chuyển' });
+
+    expect(h.reasons).toEqual(['admin-users:update-desk']);
+    expect(h.repo.setDesk).toHaveBeenCalledWith(TARGET, 'FINANCE', dummyTx);
+    expect(h.repo.revokeSessions).toHaveBeenCalledWith(TARGET, dummyTx);
+    expect(h.repo.audit).toHaveBeenCalledTimes(1);
+    expect(h.repo.audit.mock.calls[0]?.[0]).toEqual({
+      actorId: ACTOR,
+      userId: TARGET,
+      action: 'USER_DESK_UPDATED',
+      beforeState: { platformDesk: 'COMPLIANCE' },
+      afterState: { platformDesk: 'FINANCE', reason: 'Luân chuyển' },
+    });
+  });
+
+  it('may promote a desk staff member to full admin without counting admins', async () => {
+    await h.service.updateDesk(TARGET, ACTOR, { platformDesk: null, reason: 'Lên quản trị' });
+
+    expect(h.repo.setDesk).toHaveBeenCalledWith(TARGET, null, dummyTx);
+    expect(h.repo.countOtherActiveFullAdmins).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when the desk is already the requested one', async () => {
+    await h.service.updateDesk(TARGET, ACTOR, { platformDesk: 'COMPLIANCE', reason: 'Không đổi' });
+
+    expect(h.repo.setDesk).not.toHaveBeenCalled();
+    expect(h.repo.revokeSessions).not.toHaveBeenCalled();
+    expect(h.repo.audit).not.toHaveBeenCalled();
+  });
+
+  it('refuses a target that is not a platform admin with 422', async () => {
+    h.repo.lockTarget.mockResolvedValue(target({ role: 'CUSTOMER' }));
+
+    await expect(
+      h.service.updateDesk(TARGET, ACTOR, { platformDesk: 'FINANCE', reason: 'Gán bàn' }),
+    ).rejects.toBeInstanceOf(UserDeskTargetError);
+    expect(h.repo.setDesk).not.toHaveBeenCalled();
+  });
+
+  it('refuses to change its own desk', async () => {
+    h.repo.lockTarget.mockResolvedValue(target({ id: ACTOR, role: 'PLATFORM_ADMIN' }));
+
+    await expect(
+      h.service.updateDesk(ACTOR, ACTOR, { platformDesk: 'FINANCE', reason: 'Tự đổi bàn' }),
+    ).rejects.toBeInstanceOf(UserSelfActionError);
+  });
+
+  it('refuses to move the last active full admin onto a desk', async () => {
+    h.repo.lockTarget.mockResolvedValue(target({ role: 'PLATFORM_ADMIN', platformDesk: null }));
+    h.repo.countOtherActiveFullAdmins.mockResolvedValue(0);
+
+    await expect(
+      h.service.updateDesk(TARGET, ACTOR, { platformDesk: 'FINANCE', reason: 'Chuyển bàn' }),
+    ).rejects.toBeInstanceOf(LastPlatformAdminError);
+    expect(h.repo.setDesk).not.toHaveBeenCalled();
+    expect(h.repo.revokeSessions).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for a soft-deleted user', async () => {
+    h.repo.lockTarget.mockResolvedValue(target({ role: 'PLATFORM_ADMIN', deletedAt: new Date() }));
+
+    await expect(
+      h.service.updateDesk(TARGET, ACTOR, { platformDesk: 'FINANCE', reason: 'Đã xoá rồi' }),
+    ).rejects.toBeInstanceOf(ResourceNotFoundError);
   });
 });
 

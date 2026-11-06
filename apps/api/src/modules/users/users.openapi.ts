@@ -74,12 +74,28 @@ export function ApiUpdateUserRole(): MethodDecorator {
     ApiOperation({
       summary: 'Admin đổi vai trò giữa Khách hàng và Quản trị sàn',
       description:
-        'Chỉ `CUSTOMER` và `PLATFORM_ADMIN` (DR-0011). Người đích đang giữ vai trò gian hàng bị từ chối 422. Mọi phiên của người đích bị thu hồi; `platformDesk` được xoá về `null`. Từ chối tự đổi vai trò (403) và hạ quản trị tổng cuối cùng (409).',
+        'Chỉ `CUSTOMER` và `PLATFORM_ADMIN` (DR-0011). Người đích đang giữ vai trò gian hàng bị từ chối 422. Mọi phiên của người đích bị thu hồi. Bổ nhiệm bắt buộc gửi `platformDesk` (`null` là quản trị tổng); hạ vai trò xoá bàn về `null`. Từ chối tự đổi vai trò (403) và hạ quản trị tổng cuối cùng (409).',
     }),
     ApiResponse({
       type: AdminUserDetailResponseDto,
       status: HttpStatus.OK,
       description: 'Người dùng sau khi đổi vai trò',
+    }),
+  );
+}
+
+export function ApiUpdateUserDesk(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary: 'Admin đổi bàn nghiệp vụ của một quản trị sàn',
+      description:
+        '`platformDesk` là `COMPLIANCE`, `FINANCE`, `DISPUTE` hoặc `null` (quản trị tổng). Chỉ áp dụng cho `PLATFORM_ADMIN` (422 với vai trò khác). Mọi phiên của người đích bị thu hồi trong cùng giao dịch. Giá trị không đổi thì không ghi audit. Từ chối tự đổi bàn (403) và chuyển quản trị tổng cuối cùng sang bàn (409).',
+    }),
+    ApiResponse({
+      type: AdminUserDetailResponseDto,
+      status: HttpStatus.OK,
+      description: 'Người dùng sau khi đổi bàn',
     }),
   );
 }

@@ -184,10 +184,23 @@ export class UsersRepository {
    * require `vendor_id IS NULL` and a non-admin must not keep a desk
    * (`ck_users_vendor_role`, `ck_users_platform_desk_role`).
    */
-  async setRole(id: string, role: AdminUserRow['role'], tx: Tx): Promise<void> {
+  async setRole(
+    id: string,
+    role: AdminUserRow['role'],
+    platformDesk: AdminUserRow['platformDesk'],
+    tx: Tx,
+  ): Promise<void> {
     await tx
       .update(users)
-      .set({ role, vendorId: null, platformDesk: null, updatedAt: sql`now()` })
+      .set({ role, vendorId: null, platformDesk, updatedAt: sql`now()` })
+      .where(eq(users.id, id));
+  }
+
+  /** Caller has checked the row is a `PLATFORM_ADMIN` (`ck_users_platform_desk_role`). */
+  async setDesk(id: string, platformDesk: AdminUserRow['platformDesk'], tx: Tx): Promise<void> {
+    await tx
+      .update(users)
+      .set({ platformDesk, updatedAt: sql`now()` })
       .where(eq(users.id, id));
   }
 

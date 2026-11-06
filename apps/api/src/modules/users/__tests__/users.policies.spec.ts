@@ -19,6 +19,7 @@ const HANDLERS = [
   'getById',
   'updateStatus',
   'updateRole',
+  'updateDesk',
   'revealPhone',
   'triggerPasswordReset',
 ];

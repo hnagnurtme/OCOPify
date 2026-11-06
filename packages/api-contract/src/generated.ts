@@ -4691,9 +4691,29 @@ export interface paths {
         head?: never;
         /**
          * Admin đổi vai trò giữa Khách hàng và Quản trị sàn
-         * @description Chỉ `CUSTOMER` và `PLATFORM_ADMIN` (DR-0011). Người đích đang giữ vai trò gian hàng bị từ chối 422. Mọi phiên của người đích bị thu hồi; `platformDesk` được xoá về `null`. Từ chối tự đổi vai trò (403) và hạ quản trị tổng cuối cùng (409).
+         * @description Chỉ `CUSTOMER` và `PLATFORM_ADMIN` (DR-0011). Người đích đang giữ vai trò gian hàng bị từ chối 422. Mọi phiên của người đích bị thu hồi. Bổ nhiệm bắt buộc gửi `platformDesk` (`null` là quản trị tổng); hạ vai trò xoá bàn về `null`. Từ chối tự đổi vai trò (403) và hạ quản trị tổng cuối cùng (409).
          */
         patch: operations["AdminUsersController_updateRole_v1"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin đổi bàn nghiệp vụ của một quản trị sàn
+         * @description `platformDesk` là `COMPLIANCE`, `FINANCE`, `DISPUTE` hoặc `null` (quản trị tổng). Chỉ áp dụng cho `PLATFORM_ADMIN` (422 với vai trò khác). Mọi phiên của người đích bị thu hồi trong cùng giao dịch. Giá trị không đổi thì không ghi audit. Từ chối tự đổi bàn (403) và chuyển quản trị tổng cuối cùng sang bàn (409).
+         */
+        patch: operations["AdminUsersController_updateDesk_v1"];
         trace?: never;
     };
     "/api/v1/admin/users/{id}/reveal-phone": {
@@ -9355,6 +9375,13 @@ export interface components {
         UpdateUserRoleDto: {
             /** @enum {string} */
             role: "CUSTOMER" | "PLATFORM_ADMIN";
+            /** @enum {string|null} */
+            platformDesk?: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
+            reason: string;
+        };
+        UpdateUserDeskDto: {
+            /** @enum {string|null} */
+            platformDesk: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
             reason: string;
         };
         RevealedPhoneResponseDto: {
@@ -48839,6 +48866,200 @@ export interface operations {
         };
         responses: {
             /** @description Người dùng sau khi đổi vai trò */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserDetailResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminUsersController_updateDesk_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserDeskDto"];
+            };
+        };
+        responses: {
+            /** @description Người dùng sau khi đổi bàn */
             200: {
                 headers: {
                     [name: string]: unknown;

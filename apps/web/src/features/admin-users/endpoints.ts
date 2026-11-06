@@ -10,6 +10,7 @@ export const ADMIN_USER_ENDPOINTS = {
   USER: '/api/v1/admin/users/{id}',
   STATUS: '/api/v1/admin/users/{id}/status',
   ROLE: '/api/v1/admin/users/{id}/role',
+  DESK: '/api/v1/admin/users/{id}/desk',
   REVEAL_PHONE: '/api/v1/admin/users/{id}/reveal-phone',
   PASSWORD_RESET: '/api/v1/admin/users/{id}/password-reset',
 } as const satisfies Record<string, keyof paths>;

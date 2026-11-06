@@ -151,5 +151,25 @@
     "message": "Hệ thống gửi mã đặt lại mật khẩu tới email của {{name}}. Bạn không thấy và không đặt được mật khẩu thay họ.",
     "confirm": "Gửi mail",
     "toast": "Đã ghi nhận yêu cầu đặt lại mật khẩu cho {{name}}. Nếu tài khoản đủ điều kiện, mail sẽ được gửi."
+  },
+  "deskChoice": {
+    "label": "Bàn nghiệp vụ",
+    "placeholder": "Chọn bàn",
+    "required": "Hãy chọn một bàn.",
+    "COMPLIANCE": "Kiểm duyệt",
+    "FINANCE": "Kế toán",
+    "DISPUTE": "Phân xử",
+    "FULL": "Quản trị tổng",
+    "fullConfirm": "Quản trị tổng có toàn quyền trên sàn, không giới hạn ở bàn nào. Chỉ chọn khi người này thực sự cần toàn quyền.",
+    "fullConfirmAction": "Xác nhận cấp toàn quyền",
+    "back": "Quay lại"
+  },
+  "deskDialog": {
+    "action": "Đổi bàn",
+    "title": "Đổi bàn nghiệp vụ",
+    "confirm": "Đổi bàn",
+    "current": "{{name}} hiện thuộc: {{desk}}.",
+    "effect": "Mọi phiên đăng nhập hiện tại của người này bị thu hồi ngay vì quyền thay đổi; họ phải đăng nhập lại.",
+    "toast": "Đã chuyển {{name}} sang: {{desk}}."
   }
 }

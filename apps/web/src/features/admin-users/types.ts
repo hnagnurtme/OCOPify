@@ -18,6 +18,24 @@ export type AdminUserListParams = NonNullable<
 >;
 export type UpdateUserStatusBody = components['schemas']['UpdateUserStatusDto'];
 export type UpdateUserRoleBody = components['schemas']['UpdateUserRoleDto'];
+export type UpdateUserDeskBody = components['schemas']['UpdateUserDeskDto'];
+
+/**
+ * What the desk `<select>` offers. `FULL` is the full admin, which the wire
+ * carries as `platformDesk: null` (DR-0043); it is its own option so the choice
+ * is explicit and never an omitted field (DR-0049).
+ */
+export const DESK_CHOICES = [
+  'COMPLIANCE',
+  'FINANCE',
+  'DISPUTE',
+  'FULL',
+] as const satisfies readonly (PlatformDesk | 'FULL')[];
+export type DeskChoice = (typeof DESK_CHOICES)[number];
+
+export function toWireDesk(choice: DeskChoice): PlatformDesk | null {
+  return choice === 'FULL' ? null : choice;
+}
 
 /** The four roles the list can be filtered by. */
 export const USER_ROLES = [

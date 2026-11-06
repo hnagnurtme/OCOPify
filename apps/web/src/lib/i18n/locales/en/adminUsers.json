@@ -151,5 +151,25 @@
     "message": "The system sends a reset code to {{name}}'s email. You cannot see or set their password.",
     "confirm": "Send email",
     "toast": "Password reset requested for {{name}}. If the account is eligible, the email is sent."
+  },
+  "deskChoice": {
+    "label": "Desk",
+    "placeholder": "Choose a desk",
+    "required": "Choose a desk.",
+    "COMPLIANCE": "Compliance",
+    "FINANCE": "Finance",
+    "DISPUTE": "Disputes",
+    "FULL": "Full admin",
+    "fullConfirm": "A full admin holds every permission on the platform, not limited to one desk. Choose it only if this person genuinely needs full rights.",
+    "fullConfirmAction": "Confirm full rights",
+    "back": "Back"
+  },
+  "deskDialog": {
+    "action": "Change desk",
+    "title": "Change desk",
+    "confirm": "Change desk",
+    "current": "{{name}} is currently: {{desk}}.",
+    "effect": "All current sessions of this person are revoked immediately because their permissions change; they must sign in again.",
+    "toast": "{{name}} moved to: {{desk}}."
   }
 }

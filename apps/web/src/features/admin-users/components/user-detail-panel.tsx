@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAdminUser } from '@/features/admin-users/api/use-admin-users';
 import { useTriggerPasswordReset } from '@/features/admin-users/api/use-user-actions';
+import { DeskDialog } from '@/features/admin-users/components/desk-dialog';
 import { RevealablePhone } from '@/features/admin-users/components/revealable-phone';
 import { RoleDialog } from '@/features/admin-users/components/role-dialog';
 import { StatusDialog } from '@/features/admin-users/components/status-dialog';
@@ -25,7 +26,7 @@ import {
   type DataListEntry,
 } from '@/shared/ui';
 
-type PanelDialog = 'status' | 'role' | 'password-reset';
+type PanelDialog = 'status' | 'role' | 'desk' | 'password-reset';
 
 export interface UserDetailPanelProps {
   userId: string;
@@ -67,6 +68,8 @@ export function UserDetailPanel({ userId, selfId, onClose }: UserDetailPanelProp
     });
   }
 
+  const selfReason = isSelf ? t('actions.selfBlocked') : undefined;
+
   const entries: DataListEntry[] =
     user === undefined
       ? []
@@ -79,15 +82,30 @@ export function UserDetailPanel({ userId, selfId, onClose }: UserDetailPanelProp
           },
           { id: 'role', label: t('detail.role'), value: <UserRoleBadge role={user.role} /> },
           {
-            /*
-             * Read-only on purpose. TODO(admin-users-desk): whether an admin may set
-             * `platform_desk` from here is not decided in DR-0011 / DR-0043; until it
-             * is, the desk is shown and nothing here writes it. Q55 (revoke on a desk
-             * change) applies once it does.
-             */
+            /* Only a platform admin has a desk to change (DR-0049). */
             id: 'desk',
             label: t('detail.desk'),
-            value: deskLabel(t, user),
+            value:
+              user.role === 'PLATFORM_ADMIN' && !isDeleted ? (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span>{deskLabel(t, user)}</span>
+                  <CanAction I="manage" a="User" mode="disable" reason={t('actions.forbidden')}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isSelf}
+                      title={selfReason}
+                      onClick={() => {
+                        setDialog('desk');
+                      }}
+                    >
+                      {t('deskDialog.action')}
+                    </Button>
+                  </CanAction>
+                </span>
+              ) : (
+                deskLabel(t, user)
+              ),
           },
           { id: 'vendor', label: t('detail.vendor'), value: user.vendorName },
           {
@@ -114,7 +132,6 @@ export function UserDetailPanel({ userId, selfId, onClose }: UserDetailPanelProp
 
   const roleBlockedReason =
     user !== undefined && !isAssignableRole(user.role) ? t('role.vendorRoleBlocked') : undefined;
-  const selfReason = isSelf ? t('actions.selfBlocked') : undefined;
 
   return (
     <>
@@ -243,6 +260,16 @@ export function UserDetailPanel({ userId, selfId, onClose }: UserDetailPanelProp
         <RoleDialog
           user={user}
           currentRole={user.role}
+          onClose={() => {
+            setDialog(null);
+          }}
+          onSaved={saved}
+        />
+      ) : null}
+
+      {user !== undefined && dialog === 'desk' && user.role === 'PLATFORM_ADMIN' ? (
+        <DeskDialog
+          user={user}
           onClose={() => {
             setDialog(null);
           }}

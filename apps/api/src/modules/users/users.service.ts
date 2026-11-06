@@ -7,9 +7,15 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { ResourceNotFoundError } from '@/core/errors/app.error.js';
 import { AuthService } from '@/modules/auth/index.js';
 
-import type { QueryAdminUsersDto, UpdateUserRoleDto, UpdateUserStatusDto } from './dto/index.js';
+import type {
+  QueryAdminUsersDto,
+  UpdateUserDeskDto,
+  UpdateUserRoleDto,
+  UpdateUserStatusDto,
+} from './dto/index.js';
 import {
   LastPlatformAdminError,
+  UserDeskTargetError,
   UserRoleTransitionError,
   UserSelfActionError,
 } from './errors/user.errors.js';
@@ -99,7 +105,10 @@ export class UsersService {
       }
       if (target.role === 'PLATFORM_ADMIN') await this.assertNotLastFullAdmin(target, tx);
 
-      await this.repo.setRole(id, dto.role, tx);
+      // Demotion always clears the desk; promotion takes the one the admin chose (DR-0049).
+      const platformDesk = dto.role === 'PLATFORM_ADMIN' ? (dto.platformDesk ?? null) : null;
+
+      await this.repo.setRole(id, dto.role, platformDesk, tx);
       await this.repo.revokeSessions(id, tx);
       await this.repo.audit(
         {
@@ -111,10 +120,42 @@ export class UsersService {
             vendorId: target.vendorId,
             platformDesk: target.platformDesk,
           },
-          afterState: { role: dto.role, vendorId: null, platformDesk: null, reason: dto.reason },
+          afterState: { role: dto.role, vendorId: null, platformDesk, reason: dto.reason },
         },
         tx,
       );
+
+      return this.loadDetail(id, tx);
+    });
+  }
+
+  /**
+   * Moves a platform admin between desks and the full admin (DR-0049). The
+   * ability is built from `platform_desk`, so every session is revoked in the
+   * same transaction. Same value as now writes nothing, like `updateStatus`.
+   */
+  async updateDesk(id: string, actorId: string, dto: UpdateUserDeskDto): Promise<AdminUserDetail> {
+    return this.txManager.runAsAdmin('admin-users:update-desk', async (tx) => {
+      const target = await this.lockWritableTarget(id, tx);
+      if (id === actorId) throw new UserSelfActionError();
+      if (target.role !== 'PLATFORM_ADMIN') throw new UserDeskTargetError(target.role);
+
+      if (target.platformDesk !== dto.platformDesk) {
+        if (dto.platformDesk !== null) await this.assertNotLastFullAdmin(target, tx);
+
+        await this.repo.setDesk(id, dto.platformDesk, tx);
+        await this.repo.revokeSessions(id, tx);
+        await this.repo.audit(
+          {
+            actorId,
+            userId: id,
+            action: 'USER_DESK_UPDATED',
+            beforeState: { platformDesk: target.platformDesk },
+            afterState: { platformDesk: dto.platformDesk, reason: dto.reason },
+          },
+          tx,
+        );
+      }
 
       return this.loadDetail(id, tx);
     });

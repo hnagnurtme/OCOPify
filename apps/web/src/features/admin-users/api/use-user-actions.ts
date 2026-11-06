@@ -3,6 +3,7 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 import { ADMIN_USER_ENDPOINTS } from '@/features/admin-users/endpoints';
 import type {
   AdminUserDetail,
+  UpdateUserDeskBody,
   UpdateUserRoleBody,
   UpdateUserStatusBody,
 } from '@/features/admin-users/types';
@@ -56,6 +57,28 @@ export function useUpdateUserRole(): UseMutationResult<
   return useMutation<AdminUserDetail, ApiError, UpdateUserRoleVariables>({
     mutationFn: ({ id, body }) =>
       apiClient.patch(ADMIN_USER_ENDPOINTS.ROLE, body, { params: { id } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: adminUsersKeys.all });
+    },
+  });
+}
+
+export interface UpdateUserDeskVariables {
+  id: string;
+  body: UpdateUserDeskBody;
+}
+
+/** A desk change revokes the target's sessions server-side; the list shows the desk too. */
+export function useUpdateUserDesk(): UseMutationResult<
+  AdminUserDetail,
+  ApiError,
+  UpdateUserDeskVariables
+> {
+  const queryClient = useQueryClient();
+
+  return useMutation<AdminUserDetail, ApiError, UpdateUserDeskVariables>({
+    mutationFn: ({ id, body }) =>
+      apiClient.patch(ADMIN_USER_ENDPOINTS.DESK, body, { params: { id } }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: adminUsersKeys.all });
     },
