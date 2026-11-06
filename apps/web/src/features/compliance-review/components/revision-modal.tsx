@@ -10,12 +10,13 @@ const MIN_MESSAGE_LENGTH = 5;
 const MAX_MESSAGE_LENGTH = 1000;
 
 /**
- * "Yêu cầu bổ sung": the message, and which fields the applicant must revisit.
+ * "Yêu cầu bổ sung hồ sơ" (Figma `226:15400`): which items the applicant must
+ * fix, then the note that goes into their email.
  *
- * The field list comes from `VENDOR_APPLICATION_STEPS` — the same map the
- * wizard uses to highlight them. Sourcing it anywhere else is how a reviewer
- * flags a field the wizard never marks, leaving the applicant hunting across
- * four steps for something unmarked.
+ * The ticks map to `requestedChanges.fields`, sourced from
+ * `VENDOR_APPLICATION_STEPS` — the same map the wizard uses to highlight them.
+ * Figma's free-text error lines would flag things the wizard never marks
+ * (DR-0044 Lệch). Figma marks the list "(Bắt buộc)": at least one tick.
  */
 export function RevisionModal({
   applicationId,
@@ -32,6 +33,7 @@ export function RevisionModal({
   const [fields, setFields] = useState<string[]>([]);
 
   const isTooShort = message.trim().length < MIN_MESSAGE_LENGTH;
+  const hasFields = fields.length > 0;
 
   const toggleField = (field: string) => {
     setFields((current) =>
@@ -49,22 +51,14 @@ export function RevisionModal({
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            {t('cancel')}
+            {t('revision.cancel')}
           </Button>
           <Button
-            disabled={isTooShort}
+            disabled={isTooShort || !hasFields}
             isLoading={requestInfo.isPending}
             onClick={() => {
               requestInfo.mutate(
-                {
-                  message: message.trim(),
-                  /*
-                   * Omitted entirely when nothing is ticked, rather than sent
-                   * as an empty array: an empty `fields` would make the wizard
-                   * highlight nothing while claiming something was flagged.
-                   */
-                  ...(fields.length === 0 ? {} : { requestedChanges: { fields } }),
-                },
+                { message: message.trim(), requestedChanges: { fields } },
                 {
                   onSuccess: () => {
                     showToast({ type: 'success', message: t('toasts.infoRequested') });
@@ -80,17 +74,6 @@ export function RevisionModal({
       }
     >
       <div className="space-y-4">
-        <Textarea
-          label={t('revision.messageLabel')}
-          rows={4}
-          maxLength={MAX_MESSAGE_LENGTH}
-          value={message}
-          {...(isTooShort && message !== '' ? { error: t('revision.messageTooShort') } : {})}
-          onChange={(event) => {
-            setMessage(event.target.value);
-          }}
-        />
-
         <fieldset className="border-0 p-0">
           <legend className="text-label text-foreground mb-2 font-semibold">
             {t('revision.fieldsLabel')}
@@ -114,6 +97,18 @@ export function RevisionModal({
             </section>
           ))}
         </fieldset>
+
+        <Textarea
+          label={t('revision.messageLabel')}
+          placeholder={t('revision.messagePlaceholder')}
+          rows={4}
+          maxLength={MAX_MESSAGE_LENGTH}
+          value={message}
+          {...(isTooShort && message !== '' ? { error: t('revision.messageTooShort') } : {})}
+          onChange={(event) => {
+            setMessage(event.target.value);
+          }}
+        />
       </div>
     </Dialog>
   );

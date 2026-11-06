@@ -1,6 +1,6 @@
 {
-  "title": "Application review",
-  "subtitle": "Cooperative applications awaiting a compliance decision.",
+  "title": "Applications awaiting review",
+  "subtitle": "Newly registered suppliers waiting for a compliance check.",
   "empty": "No applications",
   "searchLabel": "Search by registered name or tax id",
   "searchPlaceholder": "Registered name, tax id...",
@@ -18,7 +18,8 @@
   "noEvents": "No activity yet",
   "stars": "{{count}} star(s)",
   "columns": {
-    "legalName": "Registered name",
+    "code": "Ref.",
+    "legalName": "Applicant / cooperative",
     "entityType": "Entity type",
     "submittedAt": "Submitted",
     "sla": "SLA",
@@ -26,10 +27,12 @@
     "action": "Action"
   },
   "sections": {
-    "legal": "Legal entity & representative",
-    "certificates": "OCOP certification",
+    "legal": "Legal entity",
+    "certificates": "OCOP decisions",
     "documents": "Attachments",
-    "history": "Activity"
+    "history": "Activity",
+    "representative": "Representative",
+    "payment": "Payment & operations"
   },
   "sla": {
     "remaining": "{{hours}}h left",
@@ -37,7 +40,7 @@
     "overdueBanner": "This application is {{hours}} hours past its review deadline. Prioritise it."
   },
   "actions": {
-    "requestInfo": "Request information",
+    "requestInfo": "Request info",
     "reject": "Reject",
     "accept": "Approve"
   },
@@ -48,17 +51,29 @@
   },
   "reject": {
     "title": "Reject the application",
-    "reasonLabel": "Reason for rejection",
-    "reasonTooShort": "The reason needs at least 5 characters",
-    "submit": "Reject",
+    "warning": "This permanently rejects the application. Make sure the reason is correct.",
+    "codeLabel": "Reason for rejection (required):",
+    "codePlaceholder": "Choose a reason...",
+    "detailLabel": "Details (kept on file and emailed to the applicant):",
+    "detailPlaceholder": "Add the specifics...",
+    "detailRequired": "\"Other\" needs details (at least 5 characters)",
+    "cancel": "Cancel",
     "confirm": "Confirm rejection",
-    "confirmHint": "Rejection is final and cannot be undone through the interface. The applicant will be emailed."
+    "codes": {
+      "DOCUMENTS_INVALID": "Legal documents are not valid",
+      "CERTIFICATE_INVALID": "OCOP certificate is invalid or expired",
+      "INFORMATION_MISMATCH": "Declared details do not match the documents",
+      "NOT_ELIGIBLE": "Not eligible to open a shop on the marketplace",
+      "OTHER": "Other reason"
+    }
   },
   "revision": {
-    "title": "Request more information",
-    "messageLabel": "What is needed",
+    "title": "Request more documents",
+    "fieldsLabel": "Choose what needs fixing (required):",
+    "messageLabel": "Notes for the applicant:",
+    "messagePlaceholder": "E.g. please photograph the front of the representative's ID card again...",
     "messageTooShort": "The message needs at least 5 characters",
-    "fieldsLabel": "Fields to revisit",
+    "cancel": "Cancel",
     "submit": "Send the request"
   },
   "steps": {
@@ -85,9 +100,14 @@
   "fields": {
     "taxId": "Tax id",
     "hotline": "Hotline",
-    "repName": "Representative",
+    "repName": "Full name",
     "repCccd": "National ID",
-    "address": "Registered address"
+    "address": "Registered address",
+    "legalName": "Registered name",
+    "entityType": "Entity type",
+    "bankAccount": "Payout account",
+    "bankHolder": "Holder: {{name}}",
+    "pickupAddress": "Pickup address"
   },
   "fieldNames": {
     "entityType": "Entity type",
@@ -150,5 +170,65 @@
     "title": "Approve application",
     "message": "Approve {{name}}? The storefront is created and the partner is emailed.",
     "confirm": "Approve"
-  }
+  },
+  "overview": {
+    "subtitle": "Where cooperative reviews and OCOP certificates stand on the marketplace.",
+    "loadFailed": "Could not load the overview figures",
+    "retry": "Retry",
+    "kpi": {
+      "pending": "Applications awaiting review",
+      "pendingToday": "+{{count}} new today",
+      "pendingNoneToday": "No new applications today",
+      "activeVendors": "Active shops",
+      "newThisMonth": "+{{count}} this month",
+      "expiring": "OCOP expiring soon",
+      "expiringHint": "Renewal needed",
+      "certifications": "OCOP certificates",
+      "certificationsHint": "Currently valid"
+    },
+    "activity": {
+      "title": "Recent activity",
+      "empty": "No activity yet",
+      "by": "{{when}} by {{actor}}"
+    },
+    "urgent": {
+      "title": "Applications needing urgent action",
+      "empty": "No application is past its review deadline",
+      "overdue": "Waiting {{count}} hours past deadline",
+      "action": "Handle now",
+      "viewAll": "See every overdue application"
+    }
+  },
+  "certifications": {
+    "title": "OCOP certificates",
+    "subtitle": "Track how long each product's certificate stays valid.",
+    "addManual": "Add manually",
+    "addManualBlocked": "Not yet open to the compliance desk: it needs upload rights on the admin file store.",
+    "searchLabel": "Search by decision number, product or shop",
+    "searchPlaceholder": "Decision no., product, shop...",
+    "allStates": "All states",
+    "empty": "No certificate in the next 12 months",
+    "loadFailed": "Could not load the certificates",
+    "stars": "OCOP {{count}} stars",
+    "columns": {
+      "certificateNumber": "Decision no.",
+      "product": "Product",
+      "vendor": "Shop",
+      "stars": "Stars",
+      "expiresAt": "Expires",
+      "state": "State"
+    },
+    "states": {
+      "VALID": "Valid",
+      "EXPIRING_SOON": "Expiring soon",
+      "EXPIRED": "Expired"
+    },
+    "filters": {
+      "EXPIRED": "Expired",
+      "EXPIRING": "Expiring soon"
+    }
+  },
+  "detailMeta": "Entity: {{type}} • Submitted: {{at}}",
+  "issuedOn": "Issued: {{date}}",
+  "expiresOn": "Expires: {{date}}"
 }

@@ -1,6 +1,6 @@
 {
-  "title": "Xét duyệt hồ sơ HTX",
-  "subtitle": "Hồ sơ đăng ký mở gian hàng OCOP đang chờ thẩm định.",
+  "title": "Hồ sơ chờ duyệt",
+  "subtitle": "Danh sách nhà cung cấp mới đăng ký cần thẩm định.",
   "empty": "Không có hồ sơ nào",
   "searchLabel": "Tìm theo tên pháp nhân hoặc mã số thuế",
   "searchPlaceholder": "Tên pháp nhân, mã số thuế...",
@@ -18,18 +18,21 @@
   "noEvents": "Chưa có hoạt động nào",
   "stars": "{{count}} sao",
   "columns": {
-    "legalName": "Tên pháp nhân",
+    "code": "Mã HS",
+    "legalName": "Tên Chủ thể / HTX",
     "entityType": "Loại hình",
-    "submittedAt": "Ngày nộp",
+    "submittedAt": "Ngày gửi",
     "sla": "Hạn xử lý",
     "status": "Trạng thái",
     "action": "Hành động"
   },
   "sections": {
-    "legal": "Pháp lý & Đại diện",
-    "certificates": "Chứng nhận OCOP",
+    "legal": "Thông tin Pháp lý",
+    "certificates": "Quyết định OCOP",
     "documents": "Tài liệu đính kèm",
-    "history": "Lịch sử xử lý"
+    "history": "Lịch sử xử lý",
+    "representative": "Người đại diện",
+    "payment": "Thanh toán & Vận hành"
   },
   "sla": {
     "remaining": "còn {{hours}} giờ",
@@ -37,7 +40,7 @@
     "overdueBanner": "Hồ sơ đã quá hạn xử lý {{hours}} giờ. Ưu tiên thẩm định ngay."
   },
   "actions": {
-    "requestInfo": "Yêu cầu bổ sung",
+    "requestInfo": "Y/C Bổ sung",
     "reject": "Từ chối",
     "accept": "Phê duyệt"
   },
@@ -48,17 +51,29 @@
   },
   "reject": {
     "title": "Từ chối hồ sơ",
-    "reasonLabel": "Lý do từ chối",
-    "reasonTooShort": "Lý do phải có ít nhất 5 ký tự",
-    "submit": "Từ chối hồ sơ",
-    "confirm": "Xác nhận từ chối",
-    "confirmHint": "Từ chối là trạng thái kết thúc, không thể hoàn tác qua giao diện. Email sẽ được gửi cho đối tác."
+    "warning": "Hành động này sẽ từ chối vĩnh viễn hồ sơ đăng ký này. Hãy chắc chắn lý do từ chối là chính xác.",
+    "codeLabel": "Lý do từ chối (Bắt buộc):",
+    "codePlaceholder": "Chọn lý do...",
+    "detailLabel": "Chi tiết lý do (Sẽ lưu nội bộ và gửi email cho HTX):",
+    "detailPlaceholder": "Nhập thông tin cụ thể...",
+    "detailRequired": "Lý do \"Khác\" cần ghi chi tiết (ít nhất 5 ký tự)",
+    "cancel": "Hủy bỏ",
+    "confirm": "Xác nhận Từ chối",
+    "codes": {
+      "DOCUMENTS_INVALID": "Giấy tờ pháp lý không hợp lệ",
+      "CERTIFICATE_INVALID": "Chứng nhận OCOP không hợp lệ hoặc hết hạn",
+      "INFORMATION_MISMATCH": "Thông tin kê khai không khớp giấy tờ",
+      "NOT_ELIGIBLE": "Không đủ điều kiện mở gian hàng trên sàn",
+      "OTHER": "Lý do khác"
+    }
   },
   "revision": {
-    "title": "Yêu cầu bổ sung thông tin",
-    "messageLabel": "Nội dung yêu cầu",
+    "title": "Yêu cầu bổ sung hồ sơ",
+    "fieldsLabel": "Chọn các lỗi cần khắc phục (Bắt buộc):",
+    "messageLabel": "Ghi chú chi tiết gửi HTX:",
+    "messagePlaceholder": "VD: Vui lòng chụp lại mặt trước CCCD của người đại diện...",
     "messageTooShort": "Nội dung phải có ít nhất 5 ký tự",
-    "fieldsLabel": "Chọn mục cần bổ sung",
+    "cancel": "Hủy bỏ",
     "submit": "Gửi yêu cầu"
   },
   "steps": {
@@ -85,9 +100,14 @@
   "fields": {
     "taxId": "Mã số thuế",
     "hotline": "Hotline",
-    "repName": "Người đại diện",
+    "repName": "Họ và tên",
     "repCccd": "Số CCCD",
-    "address": "Địa chỉ trụ sở"
+    "address": "Địa chỉ trụ sở",
+    "legalName": "Tên pháp nhân",
+    "entityType": "Loại hình",
+    "bankAccount": "Tài khoản nhận tiền",
+    "bankHolder": "Chủ TK: {{name}}",
+    "pickupAddress": "Địa chỉ lấy hàng"
   },
   "fieldNames": {
     "entityType": "Loại hình chủ thể",
@@ -150,5 +170,65 @@
     "title": "Phê duyệt hồ sơ",
     "message": "Phê duyệt {{name}}? Gian hàng sẽ được tạo và thư thông báo gửi cho đối tác.",
     "confirm": "Phê duyệt"
-  }
+  },
+  "overview": {
+    "subtitle": "Tình hình xét duyệt gian hàng và chứng nhận OCOP trên sàn.",
+    "loadFailed": "Không tải được số liệu tổng quan",
+    "retry": "Thử lại",
+    "kpi": {
+      "pending": "Hồ sơ chờ duyệt",
+      "pendingToday": "+{{count}} hồ sơ mới hôm nay",
+      "pendingNoneToday": "Chưa có hồ sơ mới hôm nay",
+      "activeVendors": "Gian hàng hoạt động",
+      "newThisMonth": "+{{count}} trong tháng này",
+      "expiring": "Sắp hết hạn OCOP",
+      "expiringHint": "Cần yêu cầu gia hạn",
+      "certifications": "Chứng nhận OCOP",
+      "certificationsHint": "Đang còn hiệu lực"
+    },
+    "activity": {
+      "title": "Hoạt động gần đây",
+      "empty": "Chưa có hoạt động nào",
+      "by": "{{when}} bởi {{actor}}"
+    },
+    "urgent": {
+      "title": "Hồ sơ cần xử lý gấp",
+      "empty": "Không có hồ sơ nào quá hạn xử lý",
+      "overdue": "Đã tồn đọng {{count}} giờ",
+      "action": "Xử lý ngay",
+      "viewAll": "Xem tất cả hồ sơ quá hạn"
+    }
+  },
+  "certifications": {
+    "title": "Quản lý Chứng nhận OCOP",
+    "subtitle": "Theo dõi thời hạn chứng nhận của các sản phẩm trên sàn.",
+    "addManual": "Thêm thủ công",
+    "addManualBlocked": "Chưa mở cho bàn Kiểm duyệt: cần quyền tải giấy chứng nhận lên kho tệp quản trị.",
+    "searchLabel": "Tìm theo số quyết định, sản phẩm hoặc gian hàng",
+    "searchPlaceholder": "Số QĐ, sản phẩm, gian hàng...",
+    "allStates": "Mọi trạng thái",
+    "empty": "Không có chứng nhận nào trong 12 tháng tới",
+    "loadFailed": "Không tải được danh sách chứng nhận",
+    "stars": "OCOP {{count}} sao",
+    "columns": {
+      "certificateNumber": "Mã QĐ",
+      "product": "Tên Sản Phẩm",
+      "vendor": "Thuộc Gian Hàng",
+      "stars": "Hạng Sao",
+      "expiresAt": "Ngày hết hạn",
+      "state": "Trạng thái"
+    },
+    "states": {
+      "VALID": "Còn hiệu lực",
+      "EXPIRING_SOON": "Sắp hết hạn",
+      "EXPIRED": "Đã hết hạn"
+    },
+    "filters": {
+      "EXPIRED": "Đã hết hạn",
+      "EXPIRING": "Sắp hết hạn"
+    }
+  },
+  "detailMeta": "Loại hình: {{type}} • Đã gửi: {{at}}",
+  "issuedOn": "Ngày cấp: {{date}}",
+  "expiresOn": "Hết hạn: {{date}}"
 }

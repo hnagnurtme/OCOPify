@@ -8,9 +8,11 @@ import { useAcceptApplication } from '@/features/compliance-review/api/use-revie
 import { EventTimeline } from '@/features/compliance-review/components/event-timeline';
 import { RejectModal } from '@/features/compliance-review/components/reject-modal';
 import { RevisionModal } from '@/features/compliance-review/components/revision-modal';
+import { applicationCode } from '@/features/compliance-review/format';
 import { slaState } from '@/features/compliance-review/sla';
 import {
   Alert,
+  Badge,
   Button,
   Card,
   ConfirmDialog,
@@ -59,38 +61,87 @@ export function ApplicationDetailPage() {
   const sla = slaState(application.reviewDueAt);
   const isDecided = !['SUBMITTED', 'RESUBMITTED'].includes(application.status);
 
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(i18n.language);
+  const submittedAt =
+    application.submittedAt === null || application.submittedAt === undefined
+      ? '—'
+      : new Date(application.submittedAt).toLocaleString(i18n.language);
+  const pickupAddress = [
+    application.pickupAddressDetail,
+    application.pickupAddressWard,
+    application.pickupAddressProvince,
+  ].filter((part): part is string => typeof part === 'string' && part !== '');
+  const bankLabel = application.bankName ?? application.bankCode;
+
+  /* Figma `225:13188`: Từ chối, Y/C Bổ sung, Phê duyệt — in the page header,
+     so the decision stays in reach of the summary it is made on. */
+  const decisionActions = isDecided ? null : (
+    <div className="flex flex-wrap justify-end gap-2">
+      <Button
+        variant="destructive"
+        onClick={() => {
+          setOpenModal('reject');
+        }}
+      >
+        {t('actions.reject')}
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setOpenModal('revision');
+        }}
+      >
+        {t('actions.requestInfo')}
+      </Button>
+      {/* Approval asks once before it fires: it creates the vendor, grants
+          the owner membership and sends the partner an email, and none of
+          the three can be taken back from this screen. */}
+      <Button
+        isLoading={accept.isPending}
+        onClick={() => {
+          setOpenModal('accept');
+        }}
+      >
+        {t('actions.accept')}
+      </Button>
+    </div>
+  );
+
   return (
     <div className="space-y-6 p-6">
       <PageHeader
         title={application.legalName}
-        subtitle={t(`entityTypes.${application.entityType}`)}
-        titleAdornment={<ApplicationStatusBadge status={application.status} />}
+        subtitle={t('detailMeta', {
+          type: t(`entityTypes.${application.entityType}`),
+          at: submittedAt,
+        })}
+        titleAdornment={
+          <span className="flex items-center gap-2">
+            <Badge tone="info">{applicationCode(application.id)}</Badge>
+            <ApplicationStatusBadge status={application.status} />
+          </span>
+        }
+        actions={decisionActions}
       />
 
       {sla.kind === 'overdue' && !isDecided ? (
         <Alert tone="danger">{t('sla.overdueBanner', { hours: sla.hours })}</Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <div className="space-y-6">
-          <Card>
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <Card className="space-y-8">
+          <section>
             <h2 className="text-heading text-foreground mb-4">{t('sections.legal')}</h2>
             <DataList
               entries={[
+                { id: 'legalName', label: t('fields.legalName'), value: application.legalName },
+                {
+                  id: 'entityType',
+                  label: t('fields.entityType'),
+                  value: t(`entityTypes.${application.entityType}`),
+                },
                 { id: 'taxId', label: t('fields.taxId'), value: application.taxId },
                 { id: 'hotline', label: t('fields.hotline'), value: application.hotline },
-                { id: 'repName', label: t('fields.repName'), value: application.legalRepName },
-                {
-                  id: 'repCccd',
-                  label: t('fields.repCccd'),
-                  /*
-                   * Unmasked here, because a reviewer checking an ID card
-                   * against a scan needs the number. It is never put in a URL,
-                   * a query key or a log — this cell is the only place it is
-                   * rendered.
-                   */
-                  value: application.legalRepCccd ?? '—',
-                },
                 {
                   id: 'address',
                   label: t('fields.address'),
@@ -104,27 +155,90 @@ export function ApplicationDetailPage() {
                 },
               ]}
             />
-          </Card>
+          </section>
 
-          <Card>
+          <section>
+            <h2 className="text-heading text-foreground mb-4">{t('sections.representative')}</h2>
+            <DataList
+              entries={[
+                { id: 'repName', label: t('fields.repName'), value: application.legalRepName },
+                {
+                  id: 'repCccd',
+                  label: t('fields.repCccd'),
+                  /*
+                   * Unmasked here, because a reviewer checking an ID card
+                   * against a scan needs the number. It is never put in a URL,
+                   * a query key or a log — this cell is the only place it is
+                   * rendered.
+                   */
+                  value: application.legalRepCccd ?? '—',
+                },
+              ]}
+            />
+          </section>
+
+          <section>
             <h2 className="text-heading text-foreground mb-4">{t('sections.certificates')}</h2>
             {application.products.length === 0 ? (
               <p className="text-body text-muted-foreground">{t('noCertificates')}</p>
             ) : (
               <ul className="space-y-2">
                 {application.products.map((product) => (
-                  <li key={product.id} className="border-border rounded-surface border p-3">
-                    <p className="text-body text-foreground font-medium">{product.productName}</p>
-                    <p className="text-caption text-muted-foreground">
-                      {t('stars', { count: product.starRating })} ·{' '}
-                      {new Date(product.expiresAt).toLocaleDateString(i18n.language)}
+                  <li key={product.id} className="bg-muted rounded-surface p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-body text-foreground font-medium">{product.productName}</p>
+                      <Badge tone="warning">{t('stars', { count: product.starRating })}</Badge>
+                    </div>
+                    <p className="text-caption text-muted-foreground mt-2">
+                      {t('issuedOn', { date: formatDate(product.issuedDate) })} ·{' '}
+                      {t('expiresOn', { date: formatDate(product.expiresAt) })}
                     </p>
                   </li>
                 ))}
               </ul>
             )}
-          </Card>
+          </section>
 
+          <section>
+            <h2 className="text-heading text-foreground mb-4">{t('sections.payment')}</h2>
+            <DataList
+              entries={[
+                {
+                  id: 'bankAccount',
+                  label: t('fields.bankAccount'),
+                  isStacked: true,
+                  value:
+                    application.bankAccountNumber === null ||
+                    application.bankAccountNumber === undefined ? (
+                      '—'
+                    ) : (
+                      <>
+                        <span>
+                          {bankLabel === null || bankLabel === undefined
+                            ? application.bankAccountNumber
+                            : `${application.bankAccountNumber} - ${bankLabel}`}
+                        </span>
+                        {application.bankAccountHolder === null ||
+                        application.bankAccountHolder === undefined ? null : (
+                          <span className="text-caption text-muted-foreground block">
+                            {t('fields.bankHolder', { name: application.bankAccountHolder })}
+                          </span>
+                        )}
+                      </>
+                    ),
+                },
+                {
+                  id: 'pickupAddress',
+                  label: t('fields.pickupAddress'),
+                  isStacked: true,
+                  value: pickupAddress.length === 0 ? '—' : pickupAddress.join(', '),
+                },
+              ]}
+            />
+          </section>
+        </Card>
+
+        <div className="space-y-6">
           <Card>
             <h2 className="text-heading text-foreground mb-4">{t('sections.documents')}</h2>
             {application.documents.length === 0 ? (
@@ -153,45 +267,13 @@ export function ApplicationDetailPage() {
               </ul>
             )}
           </Card>
-        </div>
 
-        <Card>
-          <h2 className="text-heading text-foreground mb-4">{t('sections.history')}</h2>
-          <EventTimeline events={application.events} />
-        </Card>
+          <Card>
+            <h2 className="text-heading text-foreground mb-4">{t('sections.history')}</h2>
+            <EventTimeline events={application.events} />
+          </Card>
+        </div>
       </div>
-
-      {isDecided ? null : (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              setOpenModal('revision');
-            }}
-          >
-            {t('actions.requestInfo')}
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={() => {
-              setOpenModal('reject');
-            }}
-          >
-            {t('actions.reject')}
-          </Button>
-          {/* Approval asks once before it fires: it creates the vendor, grants
-              the owner membership and sends the partner an email, and none of
-              the three can be taken back from this screen. */}
-          <Button
-            isLoading={accept.isPending}
-            onClick={() => {
-              setOpenModal('accept');
-            }}
-          >
-            {t('actions.accept')}
-          </Button>
-        </div>
-      )}
 
       {openModal === 'reject' ? (
         <RejectModal
