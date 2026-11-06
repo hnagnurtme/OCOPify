@@ -1,7 +1,7 @@
 ---
 id: DR-0008
 title: `RoleSelector` là `role="radiogroup"` với `aria-checked`, không phải hai nút `aria-pressed`
-status: Đã chốt
+status: Đã bị thay thế - RoleSelector đã xoá, đăng ký chỉ còn một nhánh
 date: 2026-10-17
 lane: auth-polish
 author: Solution Architecture / Opus 5
