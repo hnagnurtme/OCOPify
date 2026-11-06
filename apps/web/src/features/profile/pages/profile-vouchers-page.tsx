@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useUserVouchers } from '@/features/profile/api';
 import type { PaginationMeta, UserVoucherItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { Button, Input, Pagination, useToast } from '@/shared/ui';
+import { Badge, Button, Input, Pagination, useToast } from '@/shared/ui';
 
 type VoucherTab = 'ALL' | 'PLATFORM' | 'VENDOR';
 
@@ -124,7 +124,7 @@ export function ProfileVouchersPage() {
   };
 
   return (
-    <div>
+    <div className="bg-card rounded-surface border-border/60 shadow-xs border p-6 sm:p-8">
       {/* 1. Header */}
       <div className="flex items-center justify-between pb-3">
         <h1 className="text-foreground text-heading font-semibold">{t('vouchers.title')}</h1>
@@ -235,20 +235,20 @@ export function ProfileVouchersPage() {
                       <h3 className="text-foreground text-body line-clamp-1 font-semibold">
                         {v.title}
                       </h3>
-                      <span
-                        className={cn(
-                          'text-caption shrink-0 rounded border px-1.5 py-0.5 font-medium',
+                      <Badge
+                        tone={
                           v.code.startsWith('RFD-')
-                            ? 'border-emerald-500/40 bg-emerald-50 font-semibold text-emerald-700'
+                            ? 'success'
                             : v.isExpiringSoon
-                              ? 'border-destructive/30 bg-destructive/10 text-destructive'
-                              : 'border-primary/40 bg-primary-light text-primary',
-                        )}
+                              ? 'danger'
+                              : 'primary'
+                        }
+                        className="font-medium"
                       >
                         {v.code.startsWith('RFD-')
                           ? 'Bồi hoàn 100%'
                           : (v.badgeLabel ?? t('vouchers.limitedQuantity'))}
-                      </span>
+                      </Badge>
                     </div>
 
                     <div className="mt-1 flex items-center gap-1.5">

@@ -61,9 +61,9 @@ export function ProfilePasswordPage() {
   };
 
   return (
-    <div>
+    <div className="bg-card rounded-surface border-border/60 shadow-xs border p-6 sm:p-8">
       {/* Header */}
-      <div className="border-border/40 border-b pb-4">
+      <div className="border-border/40 border-b pb-5">
         <h1 className="text-foreground text-heading font-semibold">{t('password.title')}</h1>
         <p className="text-muted-foreground text-body mt-1">{t('password.subtitle')}</p>
       </div>
@@ -191,10 +191,13 @@ export function ProfilePasswordPage() {
           </div>
 
           {/* Submit Button */}
-          <div className="sm:pl-42 pt-2">
-            <Button type="submit" disabled={changePasswordMutation.isPending}>
-              {changePasswordMutation.isPending ? 'Đang cập nhật...' : t('password.confirmBtn')}
-            </Button>
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center">
+            <div className="hidden w-36 shrink-0 sm:block" />
+            <div className="sm:pl-6">
+              <Button type="submit" disabled={changePasswordMutation.isPending}>
+                {changePasswordMutation.isPending ? 'Đang cập nhật...' : t('password.confirmBtn')}
+              </Button>
+            </div>
           </div>
         </form>
       </div>

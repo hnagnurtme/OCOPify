@@ -21,7 +21,8 @@ export function HeaderNotificationDropdown() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { data: unreadData } = useUnreadNotificationCount();
-  const { data: notifications = [], isLoading } = useUserNotifications('ALL');
+  const { data: rawNotifications, isLoading } = useUserNotifications('ALL');
+  const notifications = rawNotifications ?? [];
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
 

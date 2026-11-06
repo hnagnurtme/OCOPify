@@ -125,10 +125,12 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
   const isSearching = isLoading || (query.trim().length > 0 && query !== debouncedQuery);
 
   // Dynamic trending searches from database
-  const { data: trendingSearches = [], isLoading: isTrendingLoading } = useTrendingSearches();
+  const { data: rawTrendingSearches, isLoading: isTrendingLoading } = useTrendingSearches();
+  const trendingSearches = rawTrendingSearches ?? [];
 
   // Dynamic categories from database
-  const { data: dbCategories = [], isLoading: isCategoriesLoading } = useCategories();
+  const { data: rawCategories, isLoading: isCategoriesLoading } = useCategories();
+  const dbCategories = rawCategories ?? [];
 
   const displayCategories =
     dbCategories.length > 0 ? dbCategories.slice(0, 5) : FALLBACK_CATEGORIES;

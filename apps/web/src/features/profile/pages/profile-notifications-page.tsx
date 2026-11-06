@@ -96,7 +96,7 @@ export function ProfileNotificationsPage() {
   };
 
   return (
-    <div>
+    <div className="bg-card rounded-surface border-border/60 shadow-xs border p-6 sm:p-8">
       {/* 1. Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
         <h1 className="text-foreground text-heading font-semibold">{t('notifications.title')}</h1>

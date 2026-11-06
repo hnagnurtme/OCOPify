@@ -10,7 +10,7 @@ import {
 } from '@/features/profile/api';
 import { BankAccountModal, BankCardModal, DeleteBankModal } from '@/features/profile/components';
 import type { UserBankAccount, UserPaymentCard } from '@/features/profile/types';
-import { Button, useToast } from '@/shared/ui';
+import { Badge, Button, useToast } from '@/shared/ui';
 
 export function ProfileBanksPage() {
   const { t } = useTranslation('profile');
@@ -78,7 +78,7 @@ export function ProfileBanksPage() {
   const bankAccounts = banksData?.bankAccounts ?? [];
 
   return (
-    <div className="space-y-10">
+    <div className="bg-card rounded-surface border-border/60 shadow-xs space-y-10 border p-6 sm:p-8">
       {/* 1. Credit / Debit Cards Section */}
       <section>
         <div className="flex items-center justify-between pb-3">
@@ -184,14 +184,7 @@ export function ProfileBanksPage() {
                       <span className="text-foreground text-body font-semibold">
                         {bank.bankName || bank.bankCode}
                       </span>
-                      {bank.isDefault && (
-                        <span
-                          className="bg-primary text-caption text-primary-foreground rounded px-1.5 py-0.5 font-semibold"
-                          style={{ backgroundColor: '#1E4D2B' }}
-                        >
-                          {t('banks.defaultBadge')}
-                        </span>
-                      )}
+                      {bank.isDefault && <Badge tone="primary">{t('banks.defaultBadge')}</Badge>}
                     </div>
                     <p className="text-muted-foreground text-label mt-0.5">
                       {bank.accountHolderName}

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
+import { Camera, Loader2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +11,7 @@ import {
   useUserProfile,
 } from '@/features/profile/api';
 import type { UserProfileData } from '@/features/profile/types';
-import { Button, Input, Select, useToast } from '@/shared/ui';
+import { Badge, Button, Input, Select, useToast } from '@/shared/ui';
 
 export function ProfileInfoPage() {
   const { t } = useTranslation('profile');
@@ -146,17 +146,25 @@ export function ProfileInfoPage() {
   const years = Array.from({ length: 80 }, (_, i) => String(currentYear - i));
 
   return (
-    <div>
+    <div className="bg-card rounded-surface border-border/60 shadow-xs border p-6 sm:p-8">
       {/* 1. Page Header */}
-      <div className="border-border/40 border-b pb-4">
-        <h1 className="text-foreground text-heading font-semibold">{t('info.title')}</h1>
-        <p className="text-muted-foreground text-body mt-1">{t('info.subtitle')}</p>
+      <div className="border-border/40 border-b pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-foreground text-heading font-semibold">{t('info.title')}</h1>
+            <p className="text-muted-foreground text-body mt-1">{t('info.subtitle')}</p>
+          </div>
+          <Badge tone="success" className="gap-1.5 px-2.5 py-1 font-medium">
+            <span className="bg-success rounded-pill inline-block size-1.5" />
+            Tài khoản đã kích hoạt
+          </Badge>
+        </div>
       </div>
 
       {/* 2. Main Content Split: Form on Left, Avatar on Right */}
-      <div className="flex flex-col-reverse gap-10 pt-8 lg:flex-row lg:items-start">
+      <div className="flex flex-col-reverse gap-8 pt-8 lg:flex-row lg:items-center">
         {/* Left: Form */}
-        <form onSubmit={handleSave} className="flex-1 space-y-6">
+        <form onSubmit={handleSave} className="w-full max-w-xl space-y-6">
           {/* Tên đăng nhập */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <span className="text-muted-foreground text-body w-32 shrink-0 sm:text-right">
@@ -177,7 +185,7 @@ export function ProfileInfoPage() {
             >
               {t('info.name')}
             </label>
-            <div className="sm:pl-6">
+            <div className="max-w-field w-full sm:pl-6">
               <Input
                 id="fullNameInput"
                 type="text"
@@ -187,7 +195,6 @@ export function ProfileInfoPage() {
                   setFullName(e.target.value);
                 }}
                 placeholder={t('info.namePlaceholder')}
-                className="max-w-field"
               />
             </div>
           </div>
@@ -197,10 +204,15 @@ export function ProfileInfoPage() {
             <span className="text-muted-foreground text-body w-32 shrink-0 sm:text-right">
               {t('info.email')}
             </span>
-            <div className="sm:pl-6">
+            <div className="flex flex-wrap items-center gap-2.5 sm:pl-6">
               <span className="text-foreground text-body font-medium">
-                {profile?.maskedEmail ?? profile?.email}
+                {profile?.maskedEmail ?? profile?.email ?? 'Chưa liên kết'}
               </span>
+              {profile?.email && (
+                <Badge tone="success" className="font-medium">
+                  Đã xác thực
+                </Badge>
+              )}
             </div>
           </div>
 
@@ -212,7 +224,7 @@ export function ProfileInfoPage() {
             >
               {t('info.phone')}
             </label>
-            <div className="sm:pl-6">
+            <div className="max-w-field flex w-full flex-wrap items-center gap-2.5 sm:pl-6">
               <Input
                 id="phoneNumberInput"
                 type="text"
@@ -221,8 +233,17 @@ export function ProfileInfoPage() {
                   setPhoneNumber(e.target.value);
                 }}
                 placeholder="VD: 0987654321"
-                className="max-w-field"
+                className="flex-1"
               />
+              {phoneNumber.trim() ? (
+                <Badge tone="primary" className="font-medium">
+                  Đã liên kết
+                </Badge>
+              ) : (
+                <Badge tone="neutral" className="font-medium">
+                  Chưa liên kết
+                </Badge>
+              )}
             </div>
           </div>
 
@@ -319,37 +340,53 @@ export function ProfileInfoPage() {
           </div>
 
           {/* Nút Lưu */}
-          <div className="sm:pl-38 pt-2">
-            <Button
-              type="submit"
-              disabled={updateProfileMutation.isPending || uploadAvatarMutation.isPending}
-            >
-              {updateProfileMutation.isPending ? t('info.saving') : t('info.save')}
-            </Button>
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center">
+            <div className="hidden w-32 shrink-0 sm:block" />
+            <div className="sm:pl-6">
+              <Button
+                type="submit"
+                disabled={updateProfileMutation.isPending || uploadAvatarMutation.isPending}
+              >
+                {updateProfileMutation.isPending ? t('info.saving') : t('info.save')}
+              </Button>
+            </div>
           </div>
         </form>
 
         {/* Right: Avatar Preview & Upload */}
-        <div className="border-border/40 lg:border-border/40 flex flex-col items-center justify-center border-t pt-8 lg:min-w-[280px] lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
-          <div className="border-border/60 bg-muted/20 rounded-pill relative flex size-32 items-center justify-center overflow-hidden border">
-            {avatarPreview ? (
-              <img
-                src={avatarPreview}
-                alt={fullName || 'Avatar'}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="text-primary text-3xl font-semibold">
-                {fullName ? fullName.charAt(0).toUpperCase() : 'U'}
-              </span>
-            )}
+        <div className="border-border/40 flex flex-1 flex-col items-center justify-center border-b pb-8 lg:self-center lg:border-b-0 lg:border-l lg:py-6 lg:pl-10">
+          <div className="group relative">
+            <div className="border-border/60 bg-muted/20 rounded-pill group-hover:border-primary/50 relative flex size-44 items-center justify-center overflow-hidden border shadow-inner transition-all">
+              {avatarPreview ? (
+                <img
+                  src={avatarPreview}
+                  alt={fullName || 'Avatar'}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <span className="text-primary text-display font-semibold">
+                  {fullName ? fullName.charAt(0).toUpperCase() : 'U'}
+                </span>
+              )}
 
-            {uploadAvatarMutation.isPending && (
-              <div className="bg-overlay text-primary-foreground absolute inset-0 flex flex-col items-center justify-center">
-                <Loader2 className="text-primary-foreground size-6 animate-spin" />
-                <span className="text-label mt-1 font-semibold">{uploadProgress}%</span>
-              </div>
-            )}
+              {uploadAvatarMutation.isPending && (
+                <div className="bg-overlay text-primary-foreground absolute inset-0 flex flex-col items-center justify-center">
+                  <Loader2 className="text-primary-foreground size-7 animate-spin" />
+                  <span className="text-label mt-1 font-semibold">{uploadProgress}%</span>
+                </div>
+              )}
+            </div>
+
+            {/* Quick action camera button on corner of avatar */}
+            <button
+              type="button"
+              disabled={uploadAvatarMutation.isPending}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label={t('info.selectImage')}
+              className="bg-card text-foreground-secondary hover:text-primary hover:bg-muted shadow-xs border-border/80 rounded-pill absolute bottom-1 right-1 flex size-10 cursor-pointer items-center justify-center border transition-all active:scale-95"
+            >
+              <Camera className="size-5" />
+            </button>
           </div>
 
           <input
@@ -362,14 +399,17 @@ export function ProfileInfoPage() {
 
           <Button
             variant="outline"
-            className="mt-4"
+            className="mt-5 gap-2"
             disabled={uploadAvatarMutation.isPending}
             onClick={() => fileInputRef.current?.click()}
           >
-            {uploadAvatarMutation.isPending ? t('info.avatarUploading') : t('info.selectImage')}
+            <Upload className="size-4" />
+            <span>
+              {uploadAvatarMutation.isPending ? t('info.avatarUploading') : t('info.selectImage')}
+            </span>
           </Button>
 
-          <p className="text-muted-foreground text-label mt-3 whitespace-pre-line text-center leading-relaxed">
+          <p className="text-muted-foreground text-caption mt-3 max-w-xs text-center leading-relaxed">
             {t('info.imageConstraint')}
           </p>
         </div>

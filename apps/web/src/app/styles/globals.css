@@ -235,7 +235,7 @@
   --color-tooltip: var(--color-base-900);
   --color-tooltip-foreground: var(--color-base-50);
 
-  --font-sans: 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   /* Tax ids, order codes, error codes: proportional digits make them unscannable. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -322,8 +322,11 @@
    * the card holding it.
    */
   --container-field: 23.75rem;
+  --max-width-field: 23.75rem;
+  --width-field: 23.75rem;
   /* The avatar column beside the profile form, drawn at 280px. */
   --container-aside: 17.5rem;
+  --width-aside: 17.5rem;
 
   --container-sidebar: 16rem;
   --container-rail: 4rem;

@@ -13,7 +13,7 @@ import { USER_ORDERS_QUERY_KEY, useUserOrders } from '@/features/profile/api';
 import { ProductReviewModal } from '@/features/profile/components';
 import type { PaginationMeta, UserOrderItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { Button, IconButton, Input, Pagination, useToast } from '@/shared/ui';
+import { Badge, Button, IconButton, Input, Pagination, useToast } from '@/shared/ui';
 
 type OrderTab =
   | 'ALL'
@@ -159,7 +159,7 @@ export function ProfileOrdersPage() {
   return (
     <div className="space-y-4">
       {/* 1. Thanh Tabs trạng thái */}
-      <div className="scrollbar-none border-border/60 bg-card flex overflow-x-auto border-b">
+      <div className="scrollbar-none border-border/60 bg-card rounded-surface shadow-xs flex overflow-x-auto border">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -235,19 +235,27 @@ export function ProfileOrdersPage() {
                   </Link>
                 </div>
 
-                <div className="text-label flex items-center gap-1.5">
-                  <span className="text-muted-foreground font-normal uppercase">
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-caption font-medium uppercase tracking-wider">
                     {order.shippingCarrier || 'OCOPIFY BƯU CHÍNH'}
                   </span>
                   <span className="text-border">|</span>
-                  <span
-                    className={cn(
-                      'font-semibold uppercase tracking-wide',
-                      order.status === 'RETURN_REFUND' ? 'text-warning' : 'text-primary',
-                    )}
+                  <Badge
+                    tone={
+                      order.status === 'COMPLETED'
+                        ? 'success'
+                        : order.status === 'DELIVERING' || order.status === 'SHIPPING'
+                          ? 'info'
+                          : order.status === 'CANCELLED'
+                            ? 'danger'
+                            : order.status === 'RETURN_REFUND' || order.status === 'PENDING_PAYMENT'
+                              ? 'warning'
+                              : 'primary'
+                    }
+                    className="font-semibold uppercase tracking-wide"
                   >
                     {order.statusLabel}
-                  </span>
+                  </Badge>
                 </div>
               </div>
 

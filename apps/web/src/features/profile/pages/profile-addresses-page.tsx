@@ -9,7 +9,7 @@ import {
   type UserAddressResponse,
 } from '@/features/cart';
 import { ProfileAddressModal } from '@/features/profile/components';
-import { Button, useToast } from '@/shared/ui';
+import { Badge, Button, useToast } from '@/shared/ui';
 
 export function ProfileAddressesPage() {
   const { t } = useTranslation('profile');
@@ -69,16 +69,21 @@ export function ProfileAddressesPage() {
   }
 
   return (
-    <div>
+    <div className="bg-card rounded-surface border-border/60 shadow-xs border p-6 sm:p-8">
       {/* 1. Header */}
-      <div className="flex items-center justify-between pb-3">
-        <h1 className="text-foreground text-heading font-semibold">{t('addresses.title')}</h1>
+      <div className="flex items-center justify-between pb-4">
+        <div>
+          <h1 className="text-foreground text-heading font-semibold">{t('addresses.title')}</h1>
+          <p className="text-muted-foreground text-body mt-0.5">
+            Quản lý địa chỉ giao nhận hàng của bạn
+          </p>
+        </div>
         <Button onClick={handleOpenAdd}>
           <Plus className="size-4" />
           <span>{t('addresses.addNewAddress')}</span>
         </Button>
       </div>
-      <div className="border-border/40 mb-2 border-b" />
+      <div className="border-border/40 mb-4 border-b" />
 
       {/* 2. Address List */}
       {addresses.length === 0 ? (
@@ -114,13 +119,13 @@ export function ProfileAddressesPage() {
 
                   <div className="flex flex-wrap items-center gap-2 pt-2">
                     {addr.isDefault && (
-                      <span className="border-primary/40 bg-primary-light text-primary rounded-control text-label border px-2 py-0.5 font-medium">
+                      <Badge tone="primary" className="font-medium">
                         {t('addresses.defaultBadge')}
-                      </span>
+                      </Badge>
                     )}
-                    <span className="border-border/80 text-muted-foreground rounded-control text-label border px-2.5 py-0.5">
+                    <Badge tone="neutral" className="font-medium">
                       {typeLabel}
-                    </span>
+                    </Badge>
                   </div>
                 </div>
 
