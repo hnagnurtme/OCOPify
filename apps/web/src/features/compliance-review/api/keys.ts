@@ -1,4 +1,5 @@
 import type { AdminApplicationQuery } from './use-applications';
+import type { OcopCertificationQuery } from './use-ocop-certifications';
 
 /**
  * Query keys as a factory (rule 04 §D3). The list key carries the filters, so
@@ -14,4 +15,6 @@ export const complianceKeys = {
    * counts refresh with the queue.
    */
   summary: () => [...complianceKeys.all, 'summary'] as const,
+  certifications: (query: OcopCertificationQuery) =>
+    ['compliance-ocop-certifications', query] as const,
 } as const;

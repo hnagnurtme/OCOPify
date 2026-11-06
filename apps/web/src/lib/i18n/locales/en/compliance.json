@@ -191,5 +191,34 @@
       "action": "Handle now",
       "viewAll": "See every overdue application"
     }
+  },
+  "certifications": {
+    "title": "OCOP certificates",
+    "subtitle": "Track how long each product's certificate stays valid.",
+    "addManual": "Add manually",
+    "addManualBlocked": "Not yet open to the compliance desk: it needs upload rights on the admin file store.",
+    "searchLabel": "Search by decision number, product or shop",
+    "searchPlaceholder": "Decision no., product, shop...",
+    "allStates": "All states",
+    "empty": "No certificate in the next 12 months",
+    "loadFailed": "Could not load the certificates",
+    "stars": "OCOP {{count}} stars",
+    "columns": {
+      "certificateNumber": "Decision no.",
+      "product": "Product",
+      "vendor": "Shop",
+      "stars": "Stars",
+      "expiresAt": "Expires",
+      "state": "State"
+    },
+    "states": {
+      "VALID": "Valid",
+      "EXPIRING_SOON": "Expiring soon",
+      "EXPIRED": "Expired"
+    },
+    "filters": {
+      "EXPIRED": "Expired",
+      "EXPIRING": "Expiring soon"
+    }
   }
 }

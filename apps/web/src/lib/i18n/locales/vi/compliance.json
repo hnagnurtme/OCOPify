@@ -191,5 +191,34 @@
       "action": "Xử lý ngay",
       "viewAll": "Xem tất cả hồ sơ quá hạn"
     }
+  },
+  "certifications": {
+    "title": "Quản lý Chứng nhận OCOP",
+    "subtitle": "Theo dõi thời hạn chứng nhận của các sản phẩm trên sàn.",
+    "addManual": "Thêm thủ công",
+    "addManualBlocked": "Chưa mở cho bàn Kiểm duyệt: cần quyền tải giấy chứng nhận lên kho tệp quản trị.",
+    "searchLabel": "Tìm theo số quyết định, sản phẩm hoặc gian hàng",
+    "searchPlaceholder": "Số QĐ, sản phẩm, gian hàng...",
+    "allStates": "Mọi trạng thái",
+    "empty": "Không có chứng nhận nào trong 12 tháng tới",
+    "loadFailed": "Không tải được danh sách chứng nhận",
+    "stars": "OCOP {{count}} sao",
+    "columns": {
+      "certificateNumber": "Mã QĐ",
+      "product": "Tên Sản Phẩm",
+      "vendor": "Thuộc Gian Hàng",
+      "stars": "Hạng Sao",
+      "expiresAt": "Ngày hết hạn",
+      "state": "Trạng thái"
+    },
+    "states": {
+      "VALID": "Còn hiệu lực",
+      "EXPIRING_SOON": "Sắp hết hạn",
+      "EXPIRED": "Đã hết hạn"
+    },
+    "filters": {
+      "EXPIRED": "Đã hết hạn",
+      "EXPIRING": "Sắp hết hạn"
+    }
   }
 }

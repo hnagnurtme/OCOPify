@@ -194,6 +194,12 @@ const ComplianceOverviewPage = lazy(() =>
   })),
 );
 
+const OcopCertificationsPage = lazy(() =>
+  import('@/features/compliance-review').then((module) => ({
+    default: module.OcopCertificationsPage,
+  })),
+);
+
 const VendorDetailPage = lazy(() =>
   import('@/features/vendors').then((module) => ({ default: module.VendorDetailPage })),
 );
@@ -402,7 +408,7 @@ export function AppRouter() {
             <Route path="/compliance" element={<ComplianceOverviewPage />} />
             <Route path="/compliance/applications" element={<ApplicationsListPage />} />
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
-            <Route path="/compliance/certifications" element={<UnderConstruction />} />
+            <Route path="/compliance/certifications" element={<OcopCertificationsPage />} />
             <Route path="/finance" element={<UnderConstruction />} />
             <Route path="/finance/escrow" element={<UnderConstruction />} />
             <Route path="/finance/payouts" element={<UnderConstruction />} />
