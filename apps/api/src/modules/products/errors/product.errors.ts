@@ -43,6 +43,12 @@ export class ProductCertificationNotFoundError extends AppError {
     super(`Không tìm thấy chứng nhận OCOP "${id}"`, { id });
   }
 }
+/** A renewal asked of a certificate that is not the shop's verified, current one. */
+export class ProductCertificationStateError extends AppError {
+  readonly code = ERROR_CODES.RESOURCE_CONFLICT;
+  readonly status = HttpStatus.CONFLICT;
+}
+
 export class ProductPublicationEligibilityError extends AppError {
   readonly code = ERROR_CODES.PRODUCT_PUBLICATION_ELIGIBILITY_FAILED;
   readonly status = HttpStatus.UNPROCESSABLE_ENTITY;
@@ -154,5 +160,50 @@ export class ProductReviewAlreadyHiddenError extends AppError {
 
   constructor(id: string) {
     super(`Đánh giá "${id}" đã bị ẩn trước đó`, { id });
+  }
+}
+
+/** A `product_images` row that does not exist, or belongs to another shop. */
+export class ProductImageNotFoundError extends AppError {
+  readonly code = ERROR_CODES.MEDIA_ASSET_NOT_FOUND;
+  readonly status = HttpStatus.NOT_FOUND;
+
+  constructor(id: string) {
+    super(`Không tìm thấy ảnh sản phẩm "${id}"`, { id });
+  }
+}
+
+/**
+ * The asset a shop tried to attach is not a product photo waiting for review:
+ * somebody else's, a logo or cover (already `PUBLISHED`), a certificate scan
+ * (`PRIVATE`), or an upload that was never confirmed (no dimensions yet).
+ */
+export class ProductImageAssetInvalidError extends AppError {
+  readonly code = ERROR_CODES.INVALID_MEDIA_OPERATION;
+  readonly status = HttpStatus.UNPROCESSABLE_ENTITY;
+
+  constructor(reason: string) {
+    super(`Không thể gắn ảnh vào sản phẩm: ${reason}`, { reason });
+  }
+}
+
+/** An image action the image's current review state does not allow. */
+export class ProductImageStateError extends AppError {
+  readonly code = ERROR_CODES.RESOURCE_CONFLICT;
+  readonly status = HttpStatus.CONFLICT;
+}
+
+/**
+ * Submitting a product that still sits in the placeholder category (Q68). The
+ * category row is hidden from a shop by RLS (it is inactive on purpose, DR-0055
+ * §1), so the shop cannot have chosen it, and the platform could not publish
+ * the product anyway.
+ */
+export class ProductCategoryRequiredError extends AppError {
+  readonly code = ERROR_CODES.VALIDATION_FAILED;
+  readonly status = HttpStatus.UNPROCESSABLE_ENTITY;
+
+  constructor() {
+    super('Hãy chọn danh mục cho sản phẩm trước khi gửi duyệt');
   }
 }

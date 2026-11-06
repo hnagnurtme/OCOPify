@@ -533,7 +533,7 @@ export class ProductsService {
   /** Admin duyệt xuất bản sản phẩm (PUBLISHED) */
   async publishProduct(productId: string, userId: string): Promise<AdminProductDetail> {
     return this.runAsAdminThenInvalidate(userId, async (tx) => {
-      await this.publicationService.publishProduct(productId, tx);
+      await this.publicationService.publishProduct(productId, tx, userId);
       await this.repo.auditMutation(userId, productId, 'PRODUCT_PUBLISHED', tx);
       return this.readAdminDetail(productId, tx);
     });

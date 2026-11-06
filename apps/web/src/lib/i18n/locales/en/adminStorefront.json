@@ -65,6 +65,14 @@
       "show": "Banner is now shown on the home page.",
       "delete": "Banner deleted."
     },
+    "preview": {
+      "title": "Home page preview",
+      "untitled": "Banner name",
+      "empty": "Pick an image to preview it. Recommended size {{desktop}} px (3:1 ratio).",
+      "desktop": "Desktop · recommended {{size}} px",
+      "mobile": "Phone · recommended {{size}} px",
+      "noMobile": "No phone image yet, so the home page uses the desktop image in a smaller frame."
+    },
     "form": {
       "createTitle": "Add banner",
       "editTitle": "Edit banner",

@@ -514,10 +514,19 @@ describe('catalog context permissions', () => {
    * branch. Writing is still refused — the WITH CHECK branch only accepts a
    * PENDING, PRIVATE row owned by the shop.
    *
-   * The other two stay closed in vendor mode: wards and banks are read through
-   * the public onboarding endpoints.
+   * Migration 0047 added the fifth: a shop's own payout-bank change request
+   * has to read an active bank. Writing stays admin-only.
+   *
+   * Wards stay closed in vendor mode: they are read through the public
+   * onboarding endpoints.
    */
-  const vendorReadableTables = ['regions', 'provinces', 'categories', 'media_assets'] as const;
+  const vendorReadableTables = [
+    'regions',
+    'provinces',
+    'categories',
+    'media_assets',
+    'banks',
+  ] as const;
   const vendorContext: AccessContext = { accessMode: 'vendor', vendorId: randomUUID() };
 
   describe('vendor context', () => {

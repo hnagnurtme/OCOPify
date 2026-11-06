@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,7 +99,7 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
     location: { provinceCode: '15', provinceName: 'Yên Bái' },
   };
 
-  function setupFetchMock() {
+  function setupFetchMock(banners: unknown[] = []) {
     const fetchMock = vi.fn((url: string) => {
       const u = url;
 
@@ -122,7 +122,7 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
 
       if (u.includes('/api/v1/banners')) {
         return Promise.resolve(
-          new Response(JSON.stringify({ data: [mockBanner] }), {
+          new Response(JSON.stringify({ data: banners }), {
             status: 200,
             headers: { 'Content-Type': 'application/json' },
           }),
@@ -306,6 +306,19 @@ describe('OCOPify Homepage (Figma & Master Data Integration)', () => {
     expect(screen.getByText('Truy xuất QR minh bạch')).toBeInTheDocument();
     expect(screen.getByText('Giao tận vườn')).toBeInTheDocument();
     expect(screen.getByText('Tìm hiểu chuẩn OCOP')).toBeInTheDocument();
+  });
+
+  it('renders the published banner below the stories and keeps the hero', async () => {
+    setupFetchMock([mockBanner]);
+    renderHomePage();
+
+    expect(await screen.findByText('Khám phá đặc sản OCOP Việt Nam')).toBeInTheDocument();
+    const carousel = screen.getByRole('region', { name: 'Banner trang chủ' });
+    expect(within(carousel).getByRole('link', { name: /Khám phá ngay/ })).toHaveAttribute(
+      'href',
+      '/catalog',
+    );
+    expect(screen.getByText('Sàn Thương Mại OCOP Chính Thức')).toBeInTheDocument();
   });
 
   it('renders Flash Sale Section with countdown timer and products grid matching Figma', async () => {

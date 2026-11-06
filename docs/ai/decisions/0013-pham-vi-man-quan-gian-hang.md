@@ -110,6 +110,10 @@ Pha A không gọi được MCP Figma trong phiên của nó, nên kết luận 
 chứ không phải đo. Mọi quyết định hình thức vì thế thuộc rule 12 §D1: pha B viết **một** DR gộp cho
 tầng hình thức trước khi code.
 
+## Bổ sung 2026-11-06
+
+Người dùng chốt: bỏ chọn `isActive` trong `OperationModal` cũng cần **hai nhịp** như chuyển `OFFLINE`, vì nó làm cả trang gian hàng 404 công khai. Chỉ chiều tắt; bật lại vẫn một nhịp. Một lần lưu vừa tắt `isActive` vừa chuyển `OFFLINE` dùng chung một nhịp xác nhận. Không đổi hợp đồng API.
+
 ## Docs đã cập nhật kèm
 
 - [ ] `docs/rules/11-ui-design-system.md` — không thêm primitive nào

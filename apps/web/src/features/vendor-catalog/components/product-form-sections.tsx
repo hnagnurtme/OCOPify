@@ -3,7 +3,9 @@ import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { CertificationCard } from '@/features/vendor-catalog/components/certification-card';
+import { ProductCertificationBlock } from '@/features/vendor-catalog/components/product-certification-block';
+import { ProductImagesBlock } from '@/features/vendor-catalog/components/product-images-block';
+import type { MediaQueue } from '@/features/vendor-catalog/hooks/use-media-queue';
 import {
   optionalInt,
   SLUG_PATTERN,
@@ -32,6 +34,8 @@ export interface ProductFormSectionsOptions {
   provinces: readonly SelectOption[];
   /** The product being edited; `undefined` while creating. */
   product: VendorProductDetail | undefined;
+  /** Photos and certificate held back while the product is being created. */
+  queue: MediaQueue;
 }
 
 /**
@@ -66,6 +70,7 @@ export function buildProductFormSections({
   categories,
   provinces,
   product,
+  queue,
 }: ProductFormSectionsOptions): ProductFormSection[] {
   const {
     register,
@@ -135,6 +140,12 @@ export function buildProductFormSections({
               label={t('form.category')}
               placeholder={t('form.categoryPlaceholder')}
               options={categories}
+              /* A product left in the temporary category shows an empty
+                 select, so the line says why instead of leaving a blank box
+                 that looks like a load failure (DR-0055 §1). */
+              {...(product !== undefined && categories.length > 0 && watch('categoryId') === ''
+                ? { hint: t('form.categoryUnassignedHint') }
+                : {})}
               error={errors.categoryId?.message}
               {...register('categoryId', { required: t('form.errors.categoryRequired') })}
               disabled={isLocked}
@@ -178,33 +189,12 @@ export function buildProductFormSections({
       title: t('form.sectionImages'),
       hint: t('form.sectionImagesHint'),
       fields: (
-        <Stack gap="snug">
-          {images.length === 0 ? (
-            <p className="text-muted-foreground text-body">{t('form.imagesEmpty')}</p>
-          ) : (
-            <ul className="flex flex-wrap gap-3">
-              {images.map((image, index) => (
-                <li key={image.id} className="relative">
-                  {image.image === null ? null : (
-                    <img
-                      src={image.image.url}
-                      alt={image.altText ?? image.image.altText}
-                      className="border-border rounded-surface size-28 border object-cover"
-                    />
-                  )}
-                  {/* Figma marks the first tile `Ảnh bìa`: the album's order is
-                      what decides the picture every other screen shows. */}
-                  {index === 0 ? (
-                    <span className="bg-primary text-primary-foreground text-caption rounded-inner absolute bottom-1 left-1 px-2 py-0.5">
-                      {t('form.imagesCover')}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-          <ReadOnlyNote>{t('form.imagesReadOnly')}</ReadOnlyNote>
-        </Stack>
+        <ProductImagesBlock
+          productId={product?.id}
+          images={images}
+          queue={queue}
+          isReadOnly={isReadOnly}
+        />
       ),
     },
     {
@@ -212,18 +202,12 @@ export function buildProductFormSections({
       title: t('form.sectionCertification'),
       hint: t('form.sectionCertificationHint'),
       fields: (
-        <Stack gap="normal">
-          {certifications.length === 0 ? (
-            <p className="text-muted-foreground text-body">{t('certification.listEmpty')}</p>
-          ) : (
-            <Stack gap="snug">
-              {certifications.map((certification) => (
-                <CertificationCard key={certification.id} certification={certification} />
-              ))}
-            </Stack>
-          )}
-          <ReadOnlyNote>{t('certification.readOnly')}</ReadOnlyNote>
-        </Stack>
+        <ProductCertificationBlock
+          productId={product?.id}
+          certifications={certifications}
+          queue={queue}
+          isReadOnly={isReadOnly}
+        />
       ),
     },
     {

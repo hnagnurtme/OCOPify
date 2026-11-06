@@ -40,6 +40,13 @@ export interface ProductFixture {
   primaryImageUrl: string | null;
   /** The detail album; empty for a product whose photos are not uploaded. */
   imageUrls: readonly string[];
+  /** The category the product sits in; defaults to the one the reference stub lists. */
+  categoryId?: string;
+  /** Review state of each album photo, in album order (DR-0055 §2). */
+  imageStatuses?: readonly string[];
+  /** State of the certificate; defaults to the verified, current one. */
+  certificateStatus?: string;
+  certificateIsCurrent?: boolean;
   /** The scan behind the current certificate; `undefined` means no certificate. */
   certificateUrl?: string | null;
   /** The platform's refusal (Q37); `undefined` means the product carries none. */
@@ -137,7 +144,7 @@ export function detailEnvelope(product: ProductFixture): Record<string, unknown>
     data: {
       id: product.id,
       vendorId: VENDOR_ID,
-      categoryId: 'category-1',
+      categoryId: product.categoryId ?? 'category-1',
       originProvinceId: 'province-1',
       name: product.name,
       slug: product.slug,
@@ -156,6 +163,7 @@ export function detailEnvelope(product: ProductFixture): Record<string, unknown>
         assetId: `asset-${String(index + 1)}`,
         altText: null,
         sortOrder: index,
+        status: product.imageStatuses?.[index] ?? 'PUBLISHED',
         image: { url, altText: product.name, width: 800, height: 800 },
       })),
       certifications:
@@ -171,8 +179,8 @@ export function detailEnvelope(product: ProductFixture): Record<string, unknown>
                 expiresAt: '2099-06-15T00:00:00.000Z',
                 documentAssetId: 'asset-cert',
                 documentUrl: product.certificateUrl,
-                status: 'VERIFIED',
-                isCurrent: true,
+                status: product.certificateStatus ?? 'VERIFIED',
+                isCurrent: product.certificateIsCurrent ?? true,
                 verifiedByUserId: null,
                 verifiedAt: '2025-07-01T00:00:00.000Z',
                 createdAt: '2025-06-15T00:00:00.000Z',

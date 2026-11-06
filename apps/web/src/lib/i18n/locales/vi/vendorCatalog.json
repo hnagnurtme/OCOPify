@@ -108,7 +108,13 @@
     "title": "Không tải được danh sách sản phẩm",
     "description": "Kiểm tra kết nối mạng rồi thử lại. Dữ liệu tồn kho chưa lưu vẫn còn trên màn hình.",
     "detailTitle": "Không tải được chi tiết sản phẩm",
-    "saveFailed": "Không lưu được thay đổi. Kiểm tra các trường được đánh dấu rồi thử lại."
+    "saveFailed": "Không lưu được thay đổi. Kiểm tra các trường được đánh dấu rồi thử lại.",
+    "categoryRequired": "Chọn ngành hàng cho sản phẩm trước khi gửi duyệt.",
+    "uploadIssuesTitle": "Sản phẩm đã được tạo, nhưng còn tệp chưa tải lên",
+    "uploadIssue": {
+      "image": "Ảnh {{name}} chưa tải lên. Thêm lại ở mục Hình ảnh sản phẩm.",
+      "certification": "Chứng nhận kèm tệp {{name}} chưa gửi. Khai lại ở mục Chứng nhận."
+    }
   },
   "certification": {
     "expiringTitle": "Chứng nhận {{number}} sẽ hết hạn sau {{days}} ngày",
@@ -125,18 +131,39 @@
     "status": {
       "PENDING": "Chờ xác thực",
       "VERIFIED": "Đã xác thực",
-      "REVOKED": "Đã thu hồi"
+      "REVOKED": "Đã thu hồi",
+      "NEED_INFO": "Cần bổ sung"
     },
     "listTitle": "Chứng nhận OCOP liên kết",
     "listEmpty": "Sản phẩm này chưa liên kết chứng nhận nào.",
-    "readOnly": "Khai chứng nhận mới chưa mở trên bề mặt gian hàng vì hồ sơ phải kèm tệp quyết định đã được sàn xác thực. Liên hệ quản trị sàn để bổ sung.",
     "number": "Số quyết định",
     "authority": "Cơ quan cấp",
     "validity": "Hiệu lực đến",
     "documentOpen": "Xem giấy chứng nhận",
     "documentFile": "Tệp chứng nhận",
     "documentMissing": "Chưa có bản chụp",
-    "documentAlt": "Bản chụp quyết định {{number}}"
+    "documentAlt": "Bản chụp quyết định {{number}}",
+    "starRating": "Hạng sao OCOP",
+    "fileLabel": "Tệp quyết định",
+    "fileChoose": "Chọn tệp",
+    "fileReplace": "Đổi tệp",
+    "fileHint": "Ảnh JPG, PNG, WebP hoặc PDF, tối đa 10 MB. Sàn đối chiếu tệp này khi xác minh.",
+    "declareHint": "Khai chứng nhận OCOP của sản phẩm kèm tệp quyết định. Sản phẩm chỉ hiển thị với khách sau khi sàn xác minh.",
+    "queuedHint": "Có thể khai chứng nhận ngay bây giờ hoặc sau. Hồ sơ được gửi sau khi bạn lưu sản phẩm và chờ sàn xác minh.",
+    "declareAction": "Gửi chứng nhận chờ xác minh",
+    "hasCurrent": "Sản phẩm đã có chứng nhận hiện hành. Khi sắp hết hạn, nộp hồ sơ gia hạn ở màn Chứng nhận.",
+    "renewAction": "Đến màn Chứng nhận",
+    "awaitingReview": "Chứng nhận đã gửi và đang chờ sàn xác minh. Sàn có thể yêu cầu bổ sung hồ sơ.",
+    "toast": {
+      "declared": "Đã gửi chứng nhận, đang chờ sàn xác minh"
+    },
+    "errors": {
+      "incomplete": "Điền đủ số quyết định, cơ quan cấp, ngày cấp, ngày hết hiệu lực và chọn tệp quyết định, hoặc để trống cả khối.",
+      "dateOrder": "Ngày hết hiệu lực phải sau ngày cấp.",
+      "fileTooLarge": "Tệp lớn hơn 10 MB.",
+      "fileWrongType": "Tệp không đúng định dạng. Chọn ảnh JPG, PNG, WebP hoặc PDF.",
+      "declareFailed": "Không gửi được chứng nhận. Kiểm tra kết nối rồi thử lại."
+    }
   },
   "panel": {
     "title": "Chi tiết sản phẩm",
@@ -165,7 +192,6 @@
     "variantShelfLife": "Hạn dùng {{days}} ngày kể từ NSX",
     "imagesTitle": "Ảnh sản phẩm",
     "imagesEmpty": "Sản phẩm chưa có ảnh nào.",
-    "imagesReadOnly": "Tải ảnh mới chưa mở trên bề mặt gian hàng vì kho ảnh hiện chỉ nhận tệp do quản trị sàn tạo. Gửi ảnh cho quản trị sàn để bổ sung.",
     "submitOnlyDraft": "Chỉ sản phẩm ở trạng thái Tạm ẩn mới gửi duyệt được.",
     "withdrawOnlyPublished": "Chỉ sản phẩm đang bán mới tạm ẩn được.",
     "withdrawTitle": "Tạm ẩn sản phẩm?",
@@ -242,12 +268,12 @@
     "sectionImagesHint": "Ảnh đầu tiên là ảnh bìa, hiển thị trong danh sách và trang sản phẩm.",
     "imagesEmpty": "Sản phẩm này chưa có ảnh nào.",
     "imagesCover": "Ảnh bìa",
-    "imagesReadOnly": "Tải ảnh sản phẩm chưa mở trên bề mặt gian hàng. Gửi ảnh cho quản trị sàn để bổ sung vào album.",
     "ocopRating": "Xếp hạng OCOP",
     "certIssuedAt": "Ngày cấp",
     "certExpiresAt": "Ngày hết hiệu lực",
     "descriptionPlaceholder": "Kể câu chuyện sản phẩm, thành phần và cách dùng.",
-    "descriptionCount": "{{count}}/{{max}} ký tự"
+    "descriptionCount": "{{count}}/{{max}} ký tự",
+    "categoryUnassignedHint": "Sản phẩm này đang ở danh mục tạm. Chọn một ngành hàng thật trước khi gửi duyệt."
   },
   "toast": {
     "stockSaved": "Đã lưu {{count}} thay đổi tồn kho",
@@ -256,7 +282,8 @@
     "created": "Đã tạo bản nháp sản phẩm",
     "updated": "Đã lưu thay đổi",
     "submitted": "Đã gửi sản phẩm cho sàn duyệt",
-    "withdrawn": "Đã tạm ẩn sản phẩm khỏi gian hàng"
+    "withdrawn": "Đã tạm ẩn sản phẩm khỏi gian hàng",
+    "createdWithIssues": "Đã tạo sản phẩm nhưng còn tệp chưa tải lên"
   },
   "batch": {
     "select": "Chọn",
@@ -317,5 +344,28 @@
     "listTitle_one": "{{count}} sản phẩm bị sàn từ chối",
     "listTitle_other": "{{count}} sản phẩm bị sàn từ chối",
     "listHint": "Mở sản phẩm để xem đầy đủ lý do và ghi chú, chỉnh sửa rồi gửi duyệt lại."
+  },
+  "images": {
+    "status": {
+      "PENDING": "Chờ duyệt",
+      "VERIFIED": "Đã duyệt",
+      "PUBLISHED": "Đã duyệt",
+      "REJECTED": "Bị từ chối",
+      "QUEUED": "Chưa tải lên"
+    },
+    "makeCover": "Đặt ảnh {{position}} làm ảnh bìa",
+    "remove": "Gỡ ảnh {{position}}",
+    "uploading": "Đang tải ảnh lên",
+    "retry": "Thử lại",
+    "cancel": "Huỷ",
+    "add": "Thêm ảnh",
+    "hint": "JPG, PNG hoặc WebP, tối đa 10 MB mỗi ảnh. Ảnh mới chờ sàn duyệt trước khi hiển thị cho khách.",
+    "full": "Album đã đủ {{max}} ảnh. Gỡ bớt ảnh để thêm ảnh mới.",
+    "queuedNote": "Ảnh được tải lên sau khi bạn lưu sản phẩm.",
+    "errors": {
+      "uploadFailed": "Không tải được ảnh {{name}}. Kiểm tra kết nối rồi thử lại.",
+      "tooLarge": "Ảnh {{name}} lớn hơn 10 MB.",
+      "wrongType": "Ảnh {{name}} không đúng định dạng. Chọn tệp JPG, PNG hoặc WebP."
+    }
   }
 }

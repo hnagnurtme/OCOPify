@@ -21,6 +21,8 @@ Bước 1–5 của §13 **xong và xanh**. Mọi gate đều pass.
 | `node scripts/check-ui-conventions.mjs` | ⚠️ 864 vi phạm, **0 trong code mới** (nợ cũ, xem plan §2.7b) |
 | i18n vi/en parity                       | ✅ 7 namespace, 527 key, khớp tuyệt đối                      |
 
+**Cập nhật 2026-11-06 — `/vendor/settings`:** card "Thay đổi tài khoản ngân hàng" (Figma `497:42421`) đã thi công hai đầu theo [`plan/11`](11-vendor-settings-bank-change.md) và DR-0053: migration `0046` (`vendor_payout_accounts`), `core/otp`, năm endpoint `/vendor/bank-account`, nhóm thứ năm của `Mức độ hoàn thiện`. Chưa commit; xem `docs/ai/LANES.md` đợt tám.
+
 **Việc đầu tiên của phiên sau:** lane `vendor` — nối bước 4 của wizard vào reference data đã có. Lane `contract` đã xong phần backend ngày 2026-10-17: `GET /api/v1/provinces` (đã có từ trước), `GET /api/v1/wards?provinceCode=` và `GET /api/v1/banks` (mới), cộng hai quyết định đã chốt — địa chỉ lấy hàng hai cấp ([DR-0002](../docs/ai/decisions/0002-dia-chi-lay-hang-hai-cap.md)) và danh mục ngân hàng trong bảng `banks` ([DR-0003](../docs/ai/decisions/0003-danh-muc-ngan-hang-nhan-tien.md)). `TODO(provinces)` không còn trong code.
 
 Hai thứ lane `vendor` phải làm vì lane `contract` không được chạm file của lane khác: thay `PAYOUT_BANKS` trong `features/vendor-onboarding/banks.ts` bằng `GET /api/v1/banks`, và gửi `bankCode` thay vì gửi mã ngân hàng vào `bankName`. Chi tiết: `docs/ai/LANES.md` §4e.

@@ -35,6 +35,7 @@ function certification(overrides: Record<string, unknown>) {
 }
 
 const DETAIL = {
+  kind: 'RENEWAL',
   renewal: certification({
     id: RENEWAL_ID,
     status: 'PENDING',
@@ -56,6 +57,37 @@ const DETAIL = {
   daysUntilPreviousExpiry: 12,
 };
 
+const NEW_ID = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+
+const NEW_DETAIL = {
+  ...DETAIL,
+  kind: 'NEW',
+  renewal: { ...DETAIL.renewal, id: NEW_ID, certificateNumber: 'OCOP-LĐ-3S-0001' },
+  previous: null,
+  daysUntilPreviousExpiry: null,
+};
+
+function listRow(overrides: Record<string, unknown>) {
+  return {
+    id: RENEWAL_ID,
+    kind: 'RENEWAL',
+    status: 'PENDING',
+    certificateNumber: 'OCOP-LĐ-4S-0247',
+    starRating: 4,
+    submittedAt: '2026-09-28T00:00:00.000Z',
+    reviewNote: null,
+    product: DETAIL.product,
+    vendor: DETAIL.vendor,
+    previous: {
+      id: DETAIL.previous.id,
+      certificateNumber: 'OCOP-LĐ-4S-0182',
+      expiresAt: '2026-10-14T00:00:00.000Z',
+    },
+    daysUntilPreviousExpiry: 12,
+    ...overrides,
+  };
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -76,31 +108,34 @@ describe('RenewalReviewPage', () => {
       if (url.includes('/info-request') && init?.method === 'POST') {
         return Promise.resolve(json({ data: DETAIL }));
       }
+      if (url.includes(`/api/v1/compliance/renewals/${NEW_ID}`)) {
+        return Promise.resolve(json({ data: NEW_DETAIL }));
+      }
+      if (url.includes('/api/v1/compliance/renewals/dddddddd')) {
+        return Promise.resolve(
+          json({ status: 404, title: 'Not Found', code: 'NOT_FOUND', traceId: 't' }, 404),
+        );
+      }
       if (url.includes(`/api/v1/compliance/renewals/${RENEWAL_ID}`)) {
         return Promise.resolve(json({ data: DETAIL }));
       }
       if (url.includes('/api/v1/compliance/renewals')) {
+        const kind = new URL(url, 'http://localhost').searchParams.get('kind');
+        const rows = [
+          listRow({}),
+          listRow({
+            id: NEW_ID,
+            kind: 'NEW',
+            certificateNumber: 'OCOP-LĐ-3S-0001',
+            product: { id: 'p9', name: 'Mứt dâu tây' },
+            previous: null,
+            daysUntilPreviousExpiry: null,
+          }),
+        ].filter((row) => kind === null || row.kind === kind);
         return Promise.resolve(
           json({
-            data: [
-              {
-                id: RENEWAL_ID,
-                status: 'PENDING',
-                certificateNumber: 'OCOP-LĐ-4S-0247',
-                starRating: 4,
-                submittedAt: '2026-09-28T00:00:00.000Z',
-                reviewNote: null,
-                product: DETAIL.product,
-                vendor: DETAIL.vendor,
-                previous: {
-                  id: DETAIL.previous.id,
-                  certificateNumber: 'OCOP-LĐ-4S-0182',
-                  expiresAt: '2026-10-14T00:00:00.000Z',
-                },
-                daysUntilPreviousExpiry: 12,
-              },
-            ],
-            meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+            data: rows,
+            meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 },
           }),
         );
       }
@@ -140,6 +175,60 @@ describe('RenewalReviewPage', () => {
     expect(await table.findByText('Trà Ô Long Cầu Đất 200g')).toBeInTheDocument();
     expect(table.getByText('Còn 12 ngày')).toBeInTheDocument();
     expect(table.getByText('Đề nghị gia hạn')).toBeInTheDocument();
+  });
+
+  it('labels each row with its kind and shows no old certificate for a new declaration', async () => {
+    renderAt('/compliance/certifications/renewals');
+
+    const table = within(await screen.findByRole('table'));
+    const newRow = (await table.findByText('Mứt dâu tây')).closest('tr');
+    const renewalRow = table.getByText('Trà Ô Long Cầu Đất 200g').closest('tr');
+    if (newRow === null || renewalRow === null) throw new Error('rows not rendered');
+
+    expect(within(newRow).getByText('Khai mới')).toBeInTheDocument();
+    expect(within(newRow).getByText('Không có')).toBeInTheDocument();
+    expect(within(newRow).queryByText(/Còn \d+ ngày/)).not.toBeInTheDocument();
+    expect(within(renewalRow).getByText('Gia hạn')).toBeInTheDocument();
+    expect(within(renewalRow).getByText('Còn 12 ngày')).toBeInTheDocument();
+  });
+
+  it('sends the kind filter from the URL to the API', async () => {
+    renderAt('/compliance/certifications/renewals?kind=NEW');
+
+    const table = within(await screen.findByRole('table'));
+    expect(await table.findByText('Mứt dâu tây')).toBeInTheDocument();
+    expect(table.queryByText('Trà Ô Long Cầu Đất 200g')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('kind=NEW'))).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Loại' })).toHaveValue('NEW');
+  });
+
+  it('ignores an unknown kind in the URL instead of sending it', async () => {
+    renderAt('/compliance/certifications/renewals?kind=bogus');
+
+    await within(await screen.findByRole('table')).findByText('Mứt dâu tây');
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('kind='))).toBe(false);
+  });
+
+  it('shows a new declaration without the old-certificate column', async () => {
+    renderAt(`/compliance/certifications/renewals/${NEW_ID}`);
+
+    expect(await screen.findByText('Khai mới chứng nhận OCOP')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Chứng nhận hiện tại' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/hết hạn ngày/)).not.toBeInTheDocument();
+    const proposed = within(screen.getByRole('region', { name: 'Chứng nhận khai mới' }));
+    expect(proposed.getByText('OCOP-LĐ-3S-0001')).toBeInTheDocument();
+    expect(proposed.queryByText('Đã thay đổi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Chứng nhận cũ hết hạn')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Phê duyệt chứng nhận' })).toBeEnabled();
+  });
+
+  it('shows the not-found state, with a way back, when the declaration is gone', async () => {
+    renderAt('/compliance/certifications/renewals/dddddddd-dddd-dddd-dddd-dddddddddddd');
+
+    expect(
+      await screen.findByText('Không tìm thấy hồ sơ này; có thể đã được thẩm định'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Danh sách gia hạn' })).toBeInTheDocument();
   });
 
   it('compares both certificates and lists the affected products', async () => {

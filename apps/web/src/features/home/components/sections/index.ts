@@ -1,4 +1,5 @@
 export * from './hero-section';
+export * from './home-banners-section';
 export * from './flash-sale-section';
 export * from './categories-section';
 export * from './featured-products-section';

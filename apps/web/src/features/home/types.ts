@@ -81,6 +81,8 @@ export type VendorCardItem = VendorCardPageResponse['data'][number];
 // Stories
 export type PublicStoriesPageResponse = Schemas['PublicStoriesPageResponseDto'];
 export type StoryCardItem = PublicStoriesPageResponse['data'][number];
+export type StoryDetailItem = Schemas['PublicStoryDetailResponseDto']['data'];
+export type StoriesPageMeta = PublicStoriesPageResponse['meta'];
 
 // Recommendations
 export type ProductRecommendationsResponse = Schemas['ProductRecommendationsResponseDto'];

@@ -9,7 +9,11 @@ import type { VendorOrderQuery } from '@/features/vendor-orders/types';
  */
 export const vendorOrdersKeys = {
   all: ['vendor-orders'] as const,
-  list: (query: VendorOrderQuery) => [...vendorOrdersKeys.all, query] as const,
+  list: (query: VendorOrderQuery, vendorId?: string) =>
+    vendorId === undefined
+      ? ([...vendorOrdersKeys.all, query] as const)
+      : ([...vendorOrdersKeys.all, 'admin', vendorId, query] as const),
   detail: (subOrderCode: string) => [...vendorOrdersKeys.all, 'detail', subOrderCode] as const,
   stats: ['vendor-order-stats'] as const,
+  statsFor: (vendorId: string) => ['vendor-order-stats', 'admin', vendorId] as const,
 } as const;

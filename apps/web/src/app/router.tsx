@@ -4,7 +4,6 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
 import { RouteGuard } from './components/route-guard';
-import { UnderConstruction } from './components/under-construction';
 import { AppLayout } from './layouts/app-layout';
 import { WizardLayout } from './layouts/wizard-layout';
 
@@ -20,6 +19,14 @@ import { WizardLayout } from './layouts/wizard-layout';
 
 const HomePage = lazy(() =>
   import('@/features/home').then((module) => ({ default: module.HomePage })),
+);
+
+const StoriesPage = lazy(() =>
+  import('@/features/home').then((module) => ({ default: module.StoriesPage })),
+);
+
+const StoryDetailPage = lazy(() =>
+  import('@/features/home').then((module) => ({ default: module.StoryDetailPage })),
 );
 
 const OcopMapPage = lazy(() =>
@@ -181,6 +188,12 @@ const AdminDashboardPage = lazy(() =>
   })),
 );
 
+const AdminProductDetailPage = lazy(() =>
+  import('@/features/admin-products').then((module) => ({
+    default: module.AdminProductDetailPage,
+  })),
+);
+
 const AdminProductsPage = lazy(() =>
   import('@/features/admin-products').then((module) => ({
     default: module.AdminProductsPage,
@@ -214,6 +227,24 @@ const AdminPromotionsPage = lazy(() =>
 const AdminReviewsPage = lazy(() =>
   import('@/features/admin-reviews').then((module) => ({
     default: module.AdminReviewsPage,
+  })),
+);
+
+const AdminUsersPage = lazy(() =>
+  import('@/features/admin-users').then((module) => ({
+    default: module.AdminUsersPage,
+  })),
+);
+
+const AdminVendorsPage = lazy(() =>
+  import('@/features/admin-vendors').then((module) => ({
+    default: module.AdminVendorsPage,
+  })),
+);
+
+const AdminVendorDetailPage = lazy(() =>
+  import('@/features/admin-vendors').then((module) => ({
+    default: module.AdminVendorDetailPage,
   })),
 );
 
@@ -343,6 +374,8 @@ export function AppRouter() {
           {/* Storefront: public. */}
           <Route path="/" element={<HomePage />} />
           <Route path="/map" element={<OcopMapPage />} />
+          <Route path="/stories" element={<StoriesPage />} />
+          <Route path="/stories/:slug" element={<StoryDetailPage />} />
           <Route path="/catalog" element={<SearchResultsPage />} />
           <Route path="/search" element={<SearchResultsPage />} />
           <Route path="/cart" element={<CartPage />} />
@@ -469,14 +502,17 @@ export function AppRouter() {
             <Route path="/vendor/reviews" element={<VendorReviewsPage />} />
             <Route path="/vendor/certifications" element={<VendorCertificationsPage />} />
             <Route path="/vendor/settings" element={<VendorSettingsPage />} />
+            {/* The facility certificate queue moved to the compliance desk with
+                its API (DR-0048). The old path stays as a redirect. */}
             <Route
               path="/admin/vendor-certifications"
-              element={<AdminVendorCertificationsPage />}
+              element={<Navigate to="/compliance/vendor-certifications" replace />}
             />
             {/* The platform's half of the catalogue: a different surface, a
                 different set of endpoints and a different rule about who may
                 publish (DR-0016). */}
             <Route path="/admin/products" element={<AdminProductsPage />} />
+            <Route path="/admin/products/:productId" element={<AdminProductDetailPage />} />
             {/* Wave six: the Figma admin surface (plan/09, DR-0041). Registered
                 first, filled in by one lane per page. */}
             <Route path="/admin" element={<AdminDashboardPage />} />
@@ -485,8 +521,9 @@ export function AppRouter() {
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
             <Route path="/admin/storefront" element={<AdminStorefrontPage />} />
             <Route path="/admin/reviews" element={<AdminReviewsPage />} />
-            <Route path="/admin/vendors" element={<UnderConstruction />} />
-            <Route path="/admin/users" element={<UnderConstruction />} />
+            <Route path="/admin/vendors" element={<AdminVendorsPage />} />
+            <Route path="/admin/vendors/:vendorId" element={<AdminVendorDetailPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
 
             {/* Wave seven: one surface per platform desk (plan/10, DR-0043).
                 Registered with their sidebar rows; each desk lane swaps the
@@ -500,6 +537,10 @@ export function AppRouter() {
             {/* Renewal review sits under "Quản lý chứng nhận" (plan/10 4b, §5.2). */}
             <Route path="/compliance/certifications/renewals" element={<RenewalsListPage />} />
             <Route path="/compliance/certifications/renewals/:id" element={<RenewalReviewPage />} />
+            <Route
+              path="/compliance/vendor-certifications"
+              element={<AdminVendorCertificationsPage />}
+            />
             <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
             <Route path="/finance/payouts" element={<FinancePayoutsPage />} />

@@ -32,21 +32,26 @@ import { vendorOrdersKeys } from './keys';
  */
 export function useVendorOrders(
   query: VendorOrderQuery,
+  vendorId?: string,
 ): UseQueryResult<VendorOrderList, ApiError> {
   return useQuery<VendorOrderList, ApiError>({
-    queryKey: vendorOrdersKeys.list(query),
+    queryKey: vendorOrdersKeys.list(query, vendorId),
     queryFn: async () => {
-      const envelope = await apiClient.getEnvelope(VENDOR_ORDERS_ENDPOINTS.ORDERS, {
-        params: {
-          page: query.page,
-          limit: query.limit,
-          sortOrder: query.sortOrder,
-          ...(query.status === undefined ? {} : { status: query.status }),
-          ...(query.search === undefined || query.search === '' ? {} : { search: query.search }),
-          ...(query.from === undefined ? {} : { from: query.from }),
-          ...(query.to === undefined ? {} : { to: query.to }),
-        },
-      });
+      const params = {
+        page: query.page,
+        limit: query.limit,
+        sortOrder: query.sortOrder,
+        ...(query.status === undefined ? {} : { status: query.status }),
+        ...(query.search === undefined || query.search === '' ? {} : { search: query.search }),
+        ...(query.from === undefined ? {} : { from: query.from }),
+        ...(query.to === undefined ? {} : { to: query.to }),
+      };
+      const envelope =
+        vendorId === undefined
+          ? await apiClient.getEnvelope(VENDOR_ORDERS_ENDPOINTS.ORDERS, { params })
+          : await apiClient.getEnvelope(VENDOR_ORDERS_ENDPOINTS.ADMIN_ORDERS, {
+              params: { ...params, vendorId },
+            });
 
       return { items: envelope.data.map(toOrderSummary), meta: envelope.meta };
     },
@@ -55,10 +60,13 @@ export function useVendorOrders(
 }
 
 /** The counters behind the tab badges, computed over the whole shop. */
-export function useVendorOrderStats(): UseQueryResult<VendorOrderStats, ApiError> {
+export function useVendorOrderStats(vendorId?: string): UseQueryResult<VendorOrderStats, ApiError> {
   return useQuery<VendorOrderStats, ApiError>({
-    queryKey: vendorOrdersKeys.stats,
-    queryFn: async () => apiClient.get(VENDOR_ORDERS_ENDPOINTS.ORDER_STATS),
+    queryKey: vendorId === undefined ? vendorOrdersKeys.stats : vendorOrdersKeys.statsFor(vendorId),
+    queryFn: async () =>
+      vendorId === undefined
+        ? apiClient.get(VENDOR_ORDERS_ENDPOINTS.ORDER_STATS)
+        : apiClient.get(VENDOR_ORDERS_ENDPOINTS.ADMIN_ORDER_STATS, { params: { vendorId } }),
   });
 }
 

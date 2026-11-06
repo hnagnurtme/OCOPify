@@ -1,0 +1,175 @@
+{
+  "subtitle": "Look up accounts on the platform, read their details, and run the reversible actions: deactivate, change role, send a password reset email.",
+  "role": {
+    "PLATFORM_ADMIN": "Platform admin",
+    "VENDOR_ADMIN": "Shop admin",
+    "VENDOR_STAFF": "Shop staff",
+    "CUSTOMER": "Customer",
+    "action": "Change role",
+    "dialogTitle": "Change user role",
+    "confirm": "Change role",
+    "current": "{{name}} is currently {{role}}. This screen only switches between Customer and Platform admin.",
+    "newRole": "New role",
+    "promoteEffect": "This person becomes a full platform admin with every permission. All current sessions are revoked and they must sign in again.",
+    "demoteEffect": "This person loses platform admin access, including any desk they hold. All current sessions are revoked and they must sign in again.",
+    "vendorRoleBlocked": "Shop roles cannot be changed here. Shop members are managed from the shop's members screen.",
+    "toast": {
+      "changed": "{{name}}'s role is now {{role}}."
+    }
+  },
+  "desk": {
+    "FULL": "Full admin",
+    "COMPLIANCE": "Compliance desk",
+    "FINANCE": "Finance desk",
+    "DISPUTE": "Disputes desk"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Deactivated",
+    "deleted": "Deleted",
+    "deactivateAction": "Deactivate",
+    "activateAction": "Reactivate account",
+    "deactivateTitle": "Deactivate account",
+    "activateTitle": "Reactivate account",
+    "deactivateConfirm": "Deactivate",
+    "activateConfirm": "Reactivate",
+    "deactivateEffect": "{{name}} will no longer be able to sign in and every open session is revoked at once. You can reactivate at any time.",
+    "activateEffect": "{{name}} will be able to sign in again.",
+    "toast": {
+      "deactivated": "{{name}}'s account was deactivated.",
+      "activated": "{{name}}'s account was reactivated."
+    }
+  },
+  "columns": {
+    "user": "User",
+    "role": "Role",
+    "vendor": "Shop",
+    "phone": "Phone",
+    "emailVerified": "Email verified",
+    "status": "Status",
+    "createdAt": "Created",
+    "actions": "Actions"
+  },
+  "actions": {
+    "open": "Details",
+    "openFor": "Open details of {{name}}",
+    "close": "Close",
+    "cancel": "Cancel",
+    "retry": "Try again",
+    "reload": "Reload",
+    "clearSearch": "Clear search",
+    "clearFilters": "Clear filters",
+    "selfBlocked": "You cannot deactivate or change the role of your own account.",
+    "forbidden": "You are not allowed to do this."
+  },
+  "filters": {
+    "role": "Role",
+    "allRoles": "All roles",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "verified": "Email verification",
+    "allVerified": "Verification: any",
+    "verifiedYes": "Verified",
+    "verifiedNo": "Not verified"
+  },
+  "chips": {
+    "role": "Role: {{value}}",
+    "status": "Status: {{value}}",
+    "verified": "Email: {{value}}",
+    "vendor": "One shop",
+    "remove": "Remove filter {{name}}"
+  },
+  "search": {
+    "label": "Search users",
+    "placeholder": "Name or email"
+  },
+  "table": {
+    "caption": "Users, newest first",
+    "pageSummary": "{{total}} users",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "empty": {
+    "title": "No users yet",
+    "description": "Accounts show up here once people register."
+  },
+  "noResults": {
+    "title": "No matching users",
+    "description": "Try another keyword or remove a filter."
+  },
+  "error": {
+    "title": "Could not load users",
+    "description": "Check your connection and try again."
+  },
+  "detail": {
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "desk": "Desk",
+    "vendor": "Shop",
+    "emailVerified": "Email verified",
+    "yes": "Yes",
+    "no": "No",
+    "status": "Status",
+    "createdAt": "Created",
+    "updatedAt": "Last updated",
+    "loadingTitle": "Loading…",
+    "description": "Account details and admin actions",
+    "errorTitle": "Could not load this user",
+    "errorDescription": "The user does not exist or the connection dropped.",
+    "deletedNotice": "This account was deleted and cannot be changed.",
+    "memberships": "Shop memberships",
+    "noMemberships": "Not a member of any shop.",
+    "none": "None"
+  },
+  "membership": {
+    "role": {
+      "OWNER": "Owner",
+      "ADMIN": "Admin",
+      "STAFF": "Staff"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "REVOKED": "Revoked"
+    }
+  },
+  "phone": {
+    "reveal": "Show number",
+    "hide": "Hide number",
+    "failed": "Could not fetch the phone number."
+  },
+  "reason": {
+    "label": "Reason",
+    "hint": "Saved in the audit log. Do not enter personal data.",
+    "placeholder": "For example: account reported for fraud",
+    "tooShort": "The reason needs at least 5 characters."
+  },
+  "passwordReset": {
+    "action": "Send password reset email",
+    "title": "Send password reset email",
+    "message": "The system sends a reset code to {{name}}'s email. You cannot see or set their password.",
+    "confirm": "Send email",
+    "toast": "Password reset requested for {{name}}. If the account is eligible, the email is sent."
+  },
+  "deskChoice": {
+    "label": "Desk",
+    "placeholder": "Choose a desk",
+    "required": "Choose a desk.",
+    "COMPLIANCE": "Compliance",
+    "FINANCE": "Finance",
+    "DISPUTE": "Disputes",
+    "FULL": "Full admin",
+    "fullConfirm": "A full admin holds every permission on the platform, not limited to one desk. Choose it only if this person genuinely needs full rights.",
+    "fullConfirmAction": "Confirm full rights",
+    "back": "Back"
+  },
+  "deskDialog": {
+    "action": "Change desk",
+    "title": "Change desk",
+    "confirm": "Change desk",
+    "current": "{{name}} is currently: {{desk}}.",
+    "effect": "All current sessions of this person are revoked immediately because their permissions change; they must sign in again.",
+    "toast": "{{name}} moved to: {{desk}}."
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -22,8 +22,10 @@ import { LegalStep } from '@/features/vendor-onboarding/components/legal-step';
 import { StorefrontStep } from '@/features/vendor-onboarding/components/storefront-step';
 import { WizardProgress } from '@/features/vendor-onboarding/components/wizard-progress';
 import { useWizardStep } from '@/features/vendor-onboarding/hooks/use-wizard-step';
+import { LEGAL_STEP_FIELDS } from '@/features/vendor-onboarding/schemas/wizard.schema';
 import type { VendorApplication } from '@/features/vendor-onboarding/types';
 import { useWizardAppBarSlot } from '@/features/vendor-onboarding/wizard-outlet';
+import { ApiError } from '@/lib/http/client';
 import {
   Alert,
   Button,
@@ -35,9 +37,10 @@ import {
   stepPanelId,
   StepRail,
   UploadProgress,
+  useToast,
 } from '@/shared/ui';
 
-import { useApplyForm } from './use-apply-form';
+import { useApplyForm, type PersistOptions } from './use-apply-form';
 
 /**
  * The four-step onboarding wizard.
@@ -50,6 +53,7 @@ type PendingUploads = Partial<Record<DocumentType, File>>;
 
 export function VendorApplyPage() {
   const { t } = useTranslation('vendorOnboarding');
+  const { showToast } = useToast();
   const navigate = useNavigate();
   const { step, hasExplicitStep, isFirst, isLast, goToStep, goNext, goBack } = useWizardStep();
 
@@ -66,7 +70,9 @@ export function VendorApplyPage() {
    * must not depend on having filled the form: the slot shows it as chosen,
    * and it goes up the moment a draft exists.
    */
-  const [pendingUploads, setPendingUploads] = useState<PendingUploads>({});
+  const pendingUploads = useRef<PendingUploads>({});
+  // Uploads run one after another: the progress bar and retry follow one file.
+  const uploadChain = useRef<Promise<unknown>>(Promise.resolve());
   // What each slot shows for a file picked here: its name, a preview, and
   // whether it is still waiting for a draft.
   const [localFiles, setLocalFiles] = useState<LocalFiles>({});
@@ -86,27 +92,77 @@ export function VendorApplyPage() {
     };
   }, []);
   const applicationId = application?.id;
-  const isUploadBusy = upload.state.status === 'uploading' || upload.state.status === 'confirming';
 
-  // One at a time: the progress bar and the retry both follow a single upload.
-  useEffect(() => {
-    if (applicationId === undefined || isUploadBusy) return;
-    const next = Object.entries(pendingUploads)[0];
-    if (next === undefined) return;
+  /** Queues one file behind the uploads already running. */
+  const enqueueUpload = useCallback(
+    (file: File, documentType: DocumentType, id: string) => {
+      const run = uploadChain.current.then(async () => {
+        form.setLastUploadName(file.name);
+        setLocalFiles((current) => {
+          const entry = current[documentType];
+          return entry === undefined
+            ? current
+            : { ...current, [documentType]: { ...entry, isPending: false } };
+        });
+        return upload.upload(file, documentType, id);
+      });
+      uploadChain.current = run.catch(() => undefined);
+      return run;
+    },
+    [form, upload],
+  );
 
-    const [documentType, file] = next as [DocumentType, File];
-    setPendingUploads((current) =>
-      Object.fromEntries(Object.entries(current).filter(([type]) => type !== documentType)),
-    );
-    form.setLastUploadName(file.name);
-    setLocalFiles((current) => {
-      const entry = current[documentType];
-      return entry === undefined
-        ? current
-        : { ...current, [documentType]: { ...entry, isPending: false } };
-    });
-    void upload.upload(file, documentType, applicationId);
-  }, [applicationId, form, isUploadBusy, pendingUploads, upload]);
+  /**
+   * Saves the form, then sends every file that was waiting for a draft, and
+   * resolves only when they are all up. Every path that moves on — next step,
+   * save, submit — goes through here, so a picked file is never left behind
+   * by navigating away or submitting before it arrived.
+   */
+  const persistAndFlush = useCallback(
+    async (options?: PersistOptions) => {
+      try {
+        const id = await form.persist(options);
+        if (id === null) {
+          // Validation failed. The field errors are on the step that owns
+          // them; say so here too, or the button looks dead.
+          if (options?.isQuiet !== true) {
+            const invalid = form.invalidFields();
+            /*
+             * Legal errors live on step 2. Someone past it — step 3 reached
+             * without a saved draft — would see a toast about red fields
+             * that are not on screen, so go back to where they are.
+             */
+            const isLegal = invalid.some((field) => LEGAL_STEP_FIELDS.includes(field));
+            if (isLegal && step !== 2) goToStep(2);
+            showToast({
+              type: 'error',
+              message: `${t('wizard.saveBlocked')} (${invalid.join(', ')})`,
+            });
+          }
+          return null;
+        }
+
+        const waiting = Object.entries(pendingUploads.current) as [DocumentType, File][];
+        pendingUploads.current = {};
+        for (const [documentType, file] of waiting) void enqueueUpload(file, documentType, id);
+        await uploadChain.current;
+        return id;
+      } catch (error) {
+        // A refused save used to vanish into an unhandled rejection.
+        if (options?.isQuiet !== true) {
+          showToast({
+            type: 'error',
+            message:
+              error instanceof ApiError
+                ? (error.details?.detail ?? t('wizard.saveFailed'))
+                : t('wizard.saveFailed'),
+          });
+        }
+        return null;
+      }
+    },
+    [enqueueUpload, form, goToStep, showToast, step, t],
+  );
   const appBarSlot = useWizardAppBarSlot();
 
   /*
@@ -187,13 +243,14 @@ export function VendorApplyPage() {
     });
 
     if (applicationId !== undefined) {
-      form.setLastUploadName(file.name);
-      void upload.upload(file, documentType, applicationId);
+      void enqueueUpload(file, documentType, applicationId);
       return;
     }
 
-    setPendingUploads((current) => ({ ...current, [documentType]: file }));
-    void form.persist({ isQuiet: true });
+    // No draft yet: the file waits, and a quiet save is tried now. If step 2
+    // is not complete it stays queued and goes up with the next save.
+    pendingUploads.current = { ...pendingUploads.current, [documentType]: file };
+    void persistAndFlush({ isQuiet: true });
   };
 
   /*
@@ -209,8 +266,9 @@ export function VendorApplyPage() {
     form.setLastUploadName(file.name);
 
     void (async () => {
-      const id = applicationId ?? (await form.persist({ isQuiet: true })) ?? undefined;
-      const document = await upload.upload(file, 'OCOP_CERTIFICATE', id);
+      const id = applicationId ?? (await persistAndFlush({ isQuiet: true })) ?? undefined;
+      if (id === undefined) return;
+      const document = await enqueueUpload(file, 'OCOP_CERTIFICATE', id);
       if (document !== undefined) form.setCertificateField('documentFileId', document.id);
     })();
   };
@@ -222,10 +280,20 @@ export function VendorApplyPage() {
       return;
     }
 
-    submit.mutate(undefined, {
-      onSuccess: () => {
-        void navigate(VENDOR_APPLY_STATUS_PATH, { replace: true });
-      },
+    /*
+     * Save first: step 4 is the last step, so nothing has written its fields
+     * yet — "Tiếp tục" is what persists a step, and there is no next one. A
+     * submit without this left the brand, pickup address and bank account blank
+     * on the server, and the reviewer saw an empty storefront section. `null`
+     * means a field failed validation, and its error is already on screen.
+     */
+    void persistAndFlush({ isStorefrontStrict: true }).then((savedId) => {
+      if (savedId === null) return;
+      submit.mutate(undefined, {
+        onSuccess: () => {
+          void navigate(VENDOR_APPLY_STATUS_PATH, { replace: true });
+        },
+      });
     });
   };
 
@@ -241,7 +309,7 @@ export function VendorApplyPage() {
       size={size}
       isLoading={save.isPending}
       onClick={() => {
-        void form.persist();
+        void persistAndFlush();
       }}
     >
       {t('wizard.saveDraft')}
@@ -258,7 +326,9 @@ export function VendorApplyPage() {
       className="flex-1"
       isLoading={save.isPending}
       onClick={() => {
-        void form.persist().then(goNext);
+        void persistAndFlush().then((id) => {
+          if (id !== null) goNext();
+        });
       }}
     >
       {t('wizard.next')}
@@ -324,7 +394,16 @@ export function VendorApplyPage() {
           fileName={form.lastUploadName}
           status={upload.state.status}
           percent={upload.state.percent}
-          errorMessage={upload.state.error === undefined ? undefined : t('upload.failed')}
+          errorMessage={
+            upload.state.error === undefined
+              ? undefined
+              : // No draft on the server yet: the legal step has to be complete
+                // before a file has anywhere to go, and saying so beats a retry
+                // that cannot work.
+                upload.state.error === 'no-application'
+                ? t('upload.needDraft')
+                : t('upload.failed')
+          }
           retryLabel={t('upload.retry')}
           removeLabel={t('upload.remove')}
           progressLabel={t('upload.progress')}

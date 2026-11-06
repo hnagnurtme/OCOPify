@@ -246,7 +246,8 @@
         "identity": "Shop identity",
         "description": "Shop introduction",
         "pickup": "Pickup warehouse",
-        "hotline": "Hotline"
+        "hotline": "Hotline",
+        "bank": "Bank account"
       },
       "summaryHint": "Fill in the remaining groups to reach 100%."
     },
@@ -261,6 +262,60 @@
       "wardPlaceholder": "Select a ward / commune",
       "wardLoading": "Loading wards…",
       "wardNeedsProvince": "Choose a province / city first"
+    },
+    "tabs": {
+      "label": "Settings groups",
+      "info": "Shop information",
+      "operations": "Operations & pickup",
+      "payment": "Payment",
+      "security": "Security"
+    },
+    "bank": {
+      "title": "Change bank account",
+      "hint": "The account the shop is paid into. Every change must be confirmed with an OTP sent by email.",
+      "current": "Current account",
+      "none": "No payout account yet.",
+      "ownerOnly": "Only the shop owner can change the payout account.",
+      "fields": {
+        "bank": "Bank",
+        "bankPlaceholder": "Choose a bank",
+        "bankLoading": "Loading banks…",
+        "accountNumber": "Account number",
+        "accountHolder": "Account holder",
+        "accountHolderHint": "The holder name must match the shop's legal record."
+      },
+      "actions": {
+        "change": "Change",
+        "close": "Close",
+        "sendOtp": "Send OTP",
+        "resend": "Resend code",
+        "resendIn": "Resend code ({{seconds}}s)",
+        "cancel": "Cancel change",
+        "verify": "Verify & update"
+      },
+      "pending": {
+        "title": "Waiting for OTP verification",
+        "body": "An OTP was sent to {{hint}}. The current account stays in use until verification succeeds.",
+        "target": "New account",
+        "otpLabel": "OTP code",
+        "expiresIn": "Code valid for {{time}}",
+        "codeExpired": "The code has expired. Request a new one.",
+        "readOnly": "An account change is waiting for the shop owner to confirm the OTP."
+      },
+      "toast": {
+        "requested": "An OTP was sent to your email",
+        "resent": "OTP sent again",
+        "verified": "Payout account updated",
+        "cancelled": "Account change cancelled"
+      },
+      "errors": {
+        "bankRequired": "Choose a bank",
+        "accountNumber": "The account number has 6 to 19 digits",
+        "holderRequired": "Enter the account holder",
+        "otpIncomplete": "Enter all 6 digits",
+        "otpInvalid": "The OTP is wrong or has expired",
+        "generic": "That did not work, please try again"
+      }
     }
   },
   "certifications": {
@@ -407,5 +462,79 @@
     "close": "Close",
     "uploading": "Uploading",
     "remove": "Remove"
+  },
+  "ocop": {
+    "title": "OCOP certificate management",
+    "subtitle": "Track the validity of your products' star certificates and file renewals.",
+    "tabsLabel": "Certificate type",
+    "tabs": {
+      "ocop": "OCOP star certificates",
+      "licenses": "Facility licences"
+    },
+    "banner": "{{count}} certificate(s) are due for renewal within 30 days or have expired.",
+    "metrics": {
+      "valid": "Valid",
+      "expiringSoon": "Due for renewal",
+      "expired": "Expired",
+      "hiddenProducts": "Hidden products"
+    },
+    "empty": {
+      "title": "No star certificates yet",
+      "description": "Your products' OCOP star certificates appear here once the platform has verified them."
+    },
+    "table": {
+      "title": "Certificates",
+      "subtitle": "Track validity and the number of linked products.",
+      "certificate": "Certificate",
+      "validity": "Validity",
+      "linked": "Linked",
+      "state": "Status",
+      "actions": "Actions",
+      "numberAndStars": "{{number}} · {{stars}} stars",
+      "daysLeft_other": "{{date}} · {{count}} days left",
+      "daysLeft_one": "{{date}} · {{count}} day left",
+      "expiredOn": "{{date}} · expired",
+      "linkedCount_one": "{{count}} product",
+      "linkedCount_other": "{{count}} products",
+      "linkedHidden_one": "{{count}} product hidden",
+      "linkedHidden_other": "{{count}} products hidden",
+      "empty": "No certificates yet",
+      "renew": "Renew",
+      "renewAria": "Renew the certificate of {{name}}"
+    },
+    "state": {
+      "valid": "Valid",
+      "warning90": "90-day warning",
+      "renew": "Renew now",
+      "expired": "Expired"
+    },
+    "renewal": {
+      "title": "File a renewal",
+      "subtitle": "Renew the certificate of {{name}} · {{number}}",
+      "stepsLabel": "Renewal steps",
+      "steps": {
+        "upload": "Upload",
+        "check": "Review",
+        "submit": "Submit"
+      },
+      "ready": "✓ The file is ready to send",
+      "submitted": "Renewal sent to the platform for review",
+      "waiting": "The renewal is sent and waiting for the platform's review.",
+      "needInfo": "The platform needs more information: {{note}}",
+      "resubmit": "Send additional information"
+    },
+    "reminders": {
+      "title": "Automatic reminder schedule",
+      "subtitle": "The milestones before the certificate's expiry date.",
+      "before": "{{count}} days before expiry",
+      "passed": "Passed · {{date}}",
+      "active": "Warning active · since {{date}}",
+      "upcoming": "Upcoming · {{date}}"
+    },
+    "hidden": {
+      "title": "Hidden products",
+      "subtitle": "Because the certificate lapsed.",
+      "empty": "No product is hidden."
+    }
   }
 }

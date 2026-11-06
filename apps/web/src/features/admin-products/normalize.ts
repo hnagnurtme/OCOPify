@@ -1,11 +1,13 @@
 import type { components } from '@repo/api-contract';
 
-import type {
-  AdminProductCertification,
-  AdminProductDetail,
-  AdminProductImage,
-  AdminProductSummary,
-  AdminProductVariant,
+import {
+  toProductImageStatus,
+  type AdminProductCertification,
+  type AdminProductDetail,
+  type AdminProductImage,
+  type AdminProductImageReview,
+  type AdminProductSummary,
+  type AdminProductVariant,
 } from './types';
 
 /*
@@ -19,6 +21,8 @@ import type {
 
 type RawSummary = components['schemas']['AdminProductSummaryPageResponseDto']['data'][number];
 type RawDetail = components['schemas']['AdminProductDetailResponseDto']['data'];
+type RawImageReview =
+  components['schemas']['AdminProductImageReviewPageResponseDto']['data'][number];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -63,6 +67,7 @@ function toImage(raw: RawDetail['images'][number]): AdminProductImage {
     assetId: raw.assetId,
     sortOrder: raw.sortOrder,
     altText: text(raw.altText),
+    status: toProductImageStatus(raw.status),
     image: url === null || image === null ? null : { url, altText: text(image['altText']) ?? '' },
   };
 }
@@ -107,5 +112,24 @@ export function toAdminProductDetail(raw: RawDetail): AdminProductDetail {
     variants: raw.variants.map(toVariant),
     images: raw.images.map(toImage),
     certifications: raw.certifications.map(toCertification),
+  };
+}
+
+export function toAdminProductImageReview(raw: RawImageReview): AdminProductImageReview {
+  const image = isRecord(raw.image) ? raw.image : null;
+  const url = image === null ? null : text(image['url']);
+
+  return {
+    id: raw.id,
+    assetId: raw.assetId,
+    productId: raw.productId,
+    productName: raw.productName,
+    productSlug: raw.productSlug,
+    vendorId: raw.vendorId,
+    vendorName: text(raw.vendorName),
+    altText: text(raw.altText),
+    status: toProductImageStatus(raw.status),
+    createdAt: raw.createdAt,
+    image: url === null || image === null ? null : { url, altText: text(image['altText']) ?? '' },
   };
 }

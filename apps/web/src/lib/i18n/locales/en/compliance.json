@@ -14,6 +14,7 @@
   "close": "Close",
   "cancel": "Cancel",
   "noCertificates": "No OCOP certificate declared",
+  "notUploaded": "Not uploaded",
   "noDocuments": "No attachments yet",
   "noEvents": "No activity yet",
   "stars": "{{count}} star(s)",
@@ -331,13 +332,13 @@
   },
   "renewals": {
     "title": "OCOP certificate renewal review",
-    "subtitle": "Pending renewals, the soonest-lapsing certificate first.",
+    "subtitle": "Pending first-time declarations and renewals, the soonest-lapsing certificate first.",
     "openLink": "Renewal review",
     "back": "Renewal list",
     "allStatuses": "All statuses",
     "empty": "No renewal is waiting",
     "loadFailed": "Could not load renewals",
-    "notFound": "This renewal could not be found",
+    "notFound": "This declaration could not be found; it may already be decided",
     "columns": {
       "product": "Product",
       "vendor": "Shop",
@@ -345,7 +346,8 @@
       "stars": "Stars",
       "previousExpiresAt": "Current certificate expires",
       "status": "Status",
-      "action": "Action"
+      "action": "Action",
+      "kind": "Type"
     },
     "statuses": {
       "PENDING": "Renewal requested",
@@ -387,7 +389,8 @@
     "milestones": {
       "submitted": "Renewal submitted",
       "previousExpires": "Current certificate expires",
-      "newEffective": "New certificate takes effect"
+      "newEffective": "New certificate takes effect",
+      "submittedNew": "Declaration submitted"
     },
     "affectedTitle": "Affected products",
     "affectedHint_one": "{{count}} product · same OCOP {{stars}}-star certificate",
@@ -409,7 +412,21 @@
     "toasts": {
       "approved": "Renewal approved",
       "needInfo": "Document request sent to the shop",
-      "rejected": "Renewal rejected"
-    }
+      "rejected": "Renewal rejected",
+      "approvedNew": "Certificate approved"
+    },
+    "allKinds": "All kinds",
+    "kinds": {
+      "NEW": "New",
+      "RENEWAL": "Renewal"
+    },
+    "noPreviousShort": "None",
+    "noPrevious": "First-time declaration, no earlier certificate",
+    "newStatusPending": "Awaiting review",
+    "newAlertTitle": "New OCOP certificate declaration",
+    "newAlertBody": "This product has no current certificate, so there is nothing earlier to compare against. Check the number, star rating and document before approving.",
+    "newDataTitle": "New certificate details",
+    "newData": "New certificate",
+    "approveNew": "Approve certificate"
   }
 }

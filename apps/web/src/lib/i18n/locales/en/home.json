@@ -58,6 +58,13 @@
     "ctaStandards": "Learn OCOP Standards",
     "imageAlt": "Vietnamese farmers harvesting OCOP tea"
   },
+  "banners": {
+    "carouselLabel": "Home banners",
+    "slideLabel": "Banner {{current}} of {{total}}",
+    "previous": "Previous banner",
+    "next": "Next banner",
+    "goTo": "Go to banner {{position}}"
+  },
   "flashSale": {
     "defaultTitle": "Seasonal Flash Sale",
     "viewAll": "View All Flash Sales",
@@ -97,7 +104,12 @@
     "title": "Stories",
     "viewAll": "Read More Agriculture Stories",
     "readingTime": "{{minutes}} min read",
-    "readMore": "Read story"
+    "readMore": "Read story",
+    "empty": "No stories yet.",
+    "notFound": "Story not found.",
+    "backToList": "All stories",
+    "prev": "Previous",
+    "next": "Next"
   },
   "product": {
     "defaultAlt": "OCOP Specialty",

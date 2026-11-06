@@ -99,10 +99,18 @@ export async function readProductDetail(
     }
   }
 
+  /*
+   * A `PENDING` photo has a URL too: it is already normalized into the public
+   * bucket, and both the shop that uploaded it and the reviewer deciding on it
+   * have to see it (DR-0055 §2). It reaches the storefront only once `PUBLISHED`
+   * — `catalog_product_is_public` and the public read path filter on that. A
+   * `REJECTED` photo's file is deleted, so it has no URL.
+   */
   const mappedImages = images.map((img) => ({
     ...img,
     url:
-      img.asset?.visibility === 'PUBLIC' && img.asset.status === 'PUBLISHED'
+      img.asset?.visibility === 'PUBLIC' &&
+      (img.asset.status === 'PUBLISHED' || img.asset.status === 'PENDING')
         ? storage.getPublicUrl(img.asset.storageKey)
         : undefined,
   }));

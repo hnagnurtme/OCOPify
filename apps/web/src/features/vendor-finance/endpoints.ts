@@ -14,6 +14,8 @@ import type { paths } from '@repo/api-contract';
 export const VENDOR_FINANCE_ENDPOINTS = {
   SUMMARY: '/api/v1/vendor/finance/summary',
   REVENUE_SERIES: '/api/v1/vendor/finance/revenue-series',
+  ADMIN_SUMMARY: '/api/v1/admin/vendors/{vendorId}/finance/summary',
+  ADMIN_REVENUE_SERIES: '/api/v1/admin/vendors/{vendorId}/finance/revenue-series',
   PAYOUTS: '/api/v1/vendor/finance/payouts',
   LEDGER: '/api/v1/vendor/finance/ledger',
 

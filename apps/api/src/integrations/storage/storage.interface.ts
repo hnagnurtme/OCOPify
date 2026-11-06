@@ -30,6 +30,13 @@ export interface StorageProvider {
   getPublicUrl(storageKey: string): string;
   checkObjectExists(storageKey: string): Promise<boolean>;
   deleteObject(storageKey: string): Promise<void>;
+  /**
+   * Server-side copy of one object to a new key, each key routed to its own
+   * bucket. Used where two rows must not share one object because their
+   * lifecycles differ (DR-0055 §1: an application document versus the
+   * certificate scan a shop owns).
+   */
+  copyObject(sourceKey: string, targetKey: string): Promise<void>;
 }
 
 export const STORAGE_PROVIDER = Symbol('STORAGE_PROVIDER');

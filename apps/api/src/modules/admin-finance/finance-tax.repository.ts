@@ -8,6 +8,7 @@ import {
   taxValidationIssues,
   users,
   vendorApplications,
+  vendorPayoutAccounts,
   vendors,
 } from '@/core/database/schema/index.js';
 
@@ -245,8 +246,10 @@ export class FinanceTaxRepository {
   }
 
   /**
-   * The facts the checks need. Bank and ID come from the latest accepted
-   * application (Q47 uses the same source for payouts).
+   * The facts the checks need. The ID comes from the latest accepted
+   * application; the bank account comes from the shop's `ACTIVE`
+   * `vendor_payout_accounts` row, the same source payouts use (DR-0053
+   * replaced Q47's "latest application").
    */
   async findTaxSubjects(tx: Tx, vendorId?: string): Promise<TaxSubjectDbRow[]> {
     const latest = tx
@@ -255,10 +258,6 @@ export class FinanceTaxRepository {
         applicationId: sql<string>`${vendorApplications.id}`.as('application_id'),
         legalRepCccd: vendorApplications.legalRepCccd,
         legalRepName: sql<string | null>`${vendorApplications.legalRepName}`.as('legal_rep_name'),
-        bankCode: vendorApplications.bankCode,
-        bankName: vendorApplications.bankName,
-        bankAccountNumber: vendorApplications.bankAccountNumber,
-        bankAccountHolder: vendorApplications.bankAccountHolder,
       })
       .from(vendorApplications)
       .where(eq(vendorApplications.status, 'ACCEPTED'))
@@ -282,13 +281,20 @@ export class FinanceTaxRepository {
         legalRepName: sql<
           string | null
         >`COALESCE(${vendors.legalRepresentativeName}, ${latest.legalRepName})`,
-        bankCode: sql<string | null>`${latest.bankCode}`,
-        bankName: sql<string | null>`${latest.bankName}`,
-        bankAccountNumber: sql<string | null>`${latest.bankAccountNumber}`,
-        bankAccountHolder: sql<string | null>`${latest.bankAccountHolder}`,
+        bankCode: sql<string | null>`${vendorPayoutAccounts.bankCode}`,
+        bankName: sql<string | null>`${vendorPayoutAccounts.bankName}`,
+        bankAccountNumber: sql<string | null>`${vendorPayoutAccounts.accountNumber}`,
+        bankAccountHolder: sql<string | null>`${vendorPayoutAccounts.accountHolder}`,
       })
       .from(vendors)
       .leftJoin(latest, eq(latest.vendorId, vendors.id))
+      .leftJoin(
+        vendorPayoutAccounts,
+        and(
+          eq(vendorPayoutAccounts.vendorId, vendors.id),
+          eq(vendorPayoutAccounts.status, 'ACTIVE'),
+        ),
+      )
       .where(vendorId === undefined ? eq(vendors.isActive, true) : eq(vendors.id, vendorId));
   }
 

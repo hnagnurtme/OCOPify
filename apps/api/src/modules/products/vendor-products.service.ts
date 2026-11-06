@@ -1,7 +1,6 @@
-import { subject } from '@casl/ability';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { defineAbilityFor, type PaginationMeta } from '@repo/shared-types';
+import { type PaginationMeta } from '@repo/shared-types';
 
 import type { AuthContext } from '@/common/index.js';
 import { CacheService } from '@/core/cache/index.js';
@@ -13,22 +12,26 @@ import {
 } from '@/integrations/storage/storage.interface.js';
 
 import {
+  type CreateProductCertificationDto,
   type CreateProductDto,
   type CreateProductVariantDto,
   type QueryVendorCertificationsDto,
   type QueryVendorProductsDto,
+  type RenewProductCertificationDto,
   type UpdateProductVariantDto,
   type UpdateVariantStockDto,
   type UpdateVendorProductDto,
 } from './dto/index.js';
 import {
+  ProductCategoryRequiredError,
+  ProductCertificationNotFoundError,
+  ProductCertificationStateError,
   ProductNotFoundError,
   ProductPublishedFieldsLockedError,
   ProductSlugConflictError,
   ProductStatusTransitionError,
   ProductVariantDefaultLockedError,
   ProductVariantNotFoundError,
-  VendorContextRequiredError,
 } from './errors/product.errors.js';
 import { readProductDetail } from './product-detail.reader.js';
 import {
@@ -43,9 +46,11 @@ import {
   type PublicImage,
   type VendorCatalogStats,
   type VendorProductCertification,
+  type VendorProductCertificationStats,
   type VendorProductSummary,
 } from './product.mapper.js';
 import { ProductsRepository } from './products.repository.js';
+import { readOwnProduct, requireVendorId } from './vendor-product-ownership.js';
 
 export interface VendorProductListMeta extends PaginationMeta {
   stats: VendorCatalogStats;
@@ -58,7 +63,7 @@ export interface VendorProductListResult {
 
 export interface VendorCertificationListResult {
   items: VendorProductCertification[];
-  meta: PaginationMeta;
+  meta: PaginationMeta & { stats: VendorProductCertificationStats };
 }
 
 /**
@@ -249,9 +254,15 @@ export class VendorProductsService {
         if (existing) throw new ProductSlugConflictError(dto.slug);
       }
 
+      /*
+       * The category is only re-validated when it changes: an unchanged id may
+       * be the placeholder category, which RLS hides from the shop (DR-0055 §1).
+       */
       await this.repo.validateReferences(
         vendorId,
-        dto.categoryId ?? current.categoryId,
+        dto.categoryId !== undefined && dto.categoryId !== current.categoryId
+          ? dto.categoryId
+          : null,
         dto.originProvinceId ?? current.originProvinceId,
         tx,
       );
@@ -404,6 +415,11 @@ export class VendorProductsService {
         );
       }
 
+      // Q68 (DR-0055): block submission while the category is the placeholder.
+      if (!(await this.repo.isCategoryAssignable(current.categoryId, tx))) {
+        throw new ProductCategoryRequiredError();
+      }
+
       const submitted = await this.repo.submitProductForReview(id, tx);
       if (!submitted) throw new ProductNotFoundError(id);
 
@@ -453,6 +469,7 @@ export class VendorProductsService {
 
     return this.txManager.runInRequestContext(async (tx) => {
       const { items, total } = await this.repo.findCertificationsForVendor(vendorId, dto, tx);
+      const stats = await this.repo.certificationStatsForVendor(vendorId, tx);
 
       return {
         items: items.map(toVendorProductCertification),
@@ -461,52 +478,185 @@ export class VendorProductsService {
           limit: dto.limit,
           total,
           totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+          stats,
         },
       };
     });
   }
 
   /**
-   * The shop bound to this session. Read from `AuthContext.activeVendorId`,
-   * which `JwtAuthGuard` resolved from the membership table rather than from a
-   * token claim, and never from the request body (rule 02 §E3).
+   * "Khai chứng nhận mới": a first certificate for a product that has none, left
+   * `PENDING` for the platform to verify (DR-0055 §3). The product has to be
+   * the shop's own and the paper one of its own uploads.
+   *
+   * Two 409s (Q69, DR-0055), both
+   * under `lockProduct` so two concurrent requests cannot both pass: the product already has a current certificate (the answer is
+   * the renewal endpoint), or it already has an open declaration waiting for
+   * the platform. `uq_product_certifications_open_renewal` only covers
+   * renewals, so the second rule lives here.
    */
-  private requireVendorId(user: AuthContext): string {
-    const vendorId = user.activeVendorId;
-    if (vendorId === undefined || vendorId === '') throw new VendorContextRequiredError();
-    return vendorId;
+  async createCertification(
+    productId: string,
+    dto: CreateProductCertificationDto,
+    user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      await this.repo.lockProduct(productId, tx);
+      const product = await this.readOwnProduct(productId, vendorId, user, tx);
+
+      const existing = await this.repo.findCertificationsByProductId(productId, tx);
+      if (existing.some((cert) => cert.isCurrent && cert.status === 'VERIFIED')) {
+        throw new ProductCertificationStateError(
+          'Sản phẩm đã có chứng nhận hiện hành; hãy nộp hồ sơ gia hạn thay vì khai mới',
+        );
+      }
+      if (
+        existing.some(
+          (cert) =>
+            cert.renewsCertificationId === null &&
+            (cert.status === 'PENDING' || cert.status === 'NEED_INFO'),
+        )
+      ) {
+        throw new ProductCertificationStateError(
+          'Sản phẩm đã có một chứng nhận khai mới đang chờ sàn xử lý',
+        );
+      }
+
+      const asset = await this.repo.findOwnDocumentAsset(dto.documentAssetId, vendorId, tx);
+      if (asset === null) {
+        throw new ProductCertificationStateError(
+          'Tài liệu chứng nhận không tồn tại hoặc không thuộc gian hàng',
+        );
+      }
+
+      const created = await this.repo.createCertification(productId, vendorId, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        productId,
+        'VENDOR_PRODUCT_CERTIFICATION_DECLARED',
+        tx,
+      );
+
+      return toVendorProductCertification({
+        certification: created,
+        productName: product.name,
+        productSlug: product.slug,
+        variantCount: 0,
+      });
+    });
   }
 
   /**
-   * Layer 2 of the three. RLS already hides another shop's rows, but it cannot
-   * tell an OWNER from a STAFF member, so the ownership question is asked again
-   * against the row that was actually read.
-   *
-   * The refusal is a 404, not a 403: answering 403 would confirm to one
-   * cooperative that a given product id belongs to another
-   * (docs/rules/06-api-design.md C5).
+   * "Nộp hồ sơ gia hạn": a new `PENDING` certificate that points at the one it
+   * replaces. One open renewal per certificate is the database's rule
+   * (`uq_product_certifications_open_renewal`); a second attempt surfaces as a
+   * conflict, never as a duplicate row. The old certificate keeps `is_current`
+   * until the platform verifies the new one (DR-0054 Q5).
    */
+  async renewCertification(
+    id: string,
+    dto: RenewProductCertificationDto,
+    user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const renewed = await this.repo.findCertificationForRenewal(id, vendorId, tx);
+      if (renewed === null) throw new ProductCertificationNotFoundError(id);
+      if (renewed.status !== 'VERIFIED' || !renewed.isCurrent) {
+        throw new ProductCertificationStateError(
+          'Chỉ gia hạn được chứng nhận đang là bản hiện hành đã được duyệt',
+        );
+      }
+
+      const asset = await this.repo.findOwnDocumentAsset(dto.documentAssetId, vendorId, tx);
+      if (asset === null) {
+        throw new ProductCertificationStateError(
+          'Tài liệu gia hạn không tồn tại hoặc không thuộc gian hàng',
+        );
+      }
+
+      const created = await this.repo.createRenewal(renewed, dto, tx);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        renewed.productId,
+        'VENDOR_PRODUCT_CERTIFICATION_RENEWAL_SUBMITTED',
+        tx,
+      );
+
+      const product = await this.repo.findProductNameAndSlug(created.productId, tx);
+      return toVendorProductCertification({
+        certification: created,
+        productName: product?.name ?? '',
+        productSlug: product?.slug ?? '',
+        variantCount: 0,
+      });
+    });
+  }
+
+  /**
+   * "Bổ sung hồ sơ": the one way a renewal the platform sent back as
+   * `NEED_INFO` returns to the desk. The shop corrects the papers and the
+   * status goes back to `PENDING`; nothing else about the renewal changes.
+   */
+  async resubmitRenewal(
+    id: string,
+    dto: RenewProductCertificationDto,
+    user: AuthContext,
+  ): Promise<VendorProductCertification> {
+    const vendorId = this.requireVendorId(user);
+
+    return this.txManager.runInRequestContext(async (tx) => {
+      const current = await this.repo.findCertificationForRenewal(id, vendorId, tx);
+      if (current === null) throw new ProductCertificationNotFoundError(id);
+      if (current.status !== 'NEED_INFO' || current.renewsCertificationId === null) {
+        throw new ProductCertificationStateError(
+          'Chỉ bổ sung được hồ sơ gia hạn mà sàn đã yêu cầu bổ sung thông tin',
+        );
+      }
+
+      const asset = await this.repo.findOwnDocumentAsset(dto.documentAssetId, vendorId, tx);
+      if (asset === null) {
+        throw new ProductCertificationStateError(
+          'Tài liệu gia hạn không tồn tại hoặc không thuộc gian hàng',
+        );
+      }
+
+      const updated = await this.repo.resubmitRenewal(id, vendorId, dto, tx);
+      if (updated === null) throw new ProductCertificationNotFoundError(id);
+      await this.repo.auditVendorMutation(
+        user.id,
+        vendorId,
+        current.productId,
+        'VENDOR_PRODUCT_CERTIFICATION_RENEWAL_RESUBMITTED',
+        tx,
+      );
+
+      const product = await this.repo.findProductNameAndSlug(updated.productId, tx);
+      return toVendorProductCertification({
+        certification: updated,
+        productName: product?.name ?? '',
+        productSlug: product?.slug ?? '',
+        variantCount: 0,
+      });
+    });
+  }
+
+  private requireVendorId(user: AuthContext): string {
+    return requireVendorId(user);
+  }
+
   private async readOwnProduct(
     id: string,
     vendorId: string,
     user: AuthContext,
     tx: Tx,
   ): Promise<ProductEntity> {
-    const product = await this.repo.findById(id, tx);
-    if (product?.vendorId !== vendorId) throw new ProductNotFoundError(id);
-
-    const ability = defineAbilityFor(user);
-    const allowed = ability.can(
-      'manage',
-      subject('Product', {
-        id: product.id,
-        vendorId: product.vendorId,
-        isPublished: product.status === 'PUBLISHED',
-      }),
-    );
-    if (!allowed) throw new ProductNotFoundError(id);
-
-    return product;
+    return readOwnProduct(this.repo, id, vendorId, user, tx);
   }
 
   private async readOwnVariant(

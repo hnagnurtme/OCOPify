@@ -25,9 +25,9 @@ const FULL_PERCENT = 100;
  * overview shows the daily series only; the granularity switch belongs to
  * `/vendor/finance`, which is one link away.
  */
-export function RevenueTrendCard() {
+export function RevenueTrendCard({ vendorId }: { vendorId?: string | undefined } = {}) {
   const { t, i18n } = useTranslation('vendorDashboard');
-  const revenue = useRevenueSeries(DASHBOARD_PERIOD, 'day');
+  const revenue = useRevenueSeries(DASHBOARD_PERIOD, 'day', vendorId);
 
   const points = revenue.data?.points ?? [];
   const peak = points.reduce((highest, point) => Math.max(highest, point.revenueMinor), 0);
@@ -40,9 +40,11 @@ export function RevenueTrendCard() {
           <h2 className="text-heading text-foreground">{t('chart.title')}</h2>
           <p className="text-muted-foreground text-label">{t('chart.subtitle')}</p>
         </div>
-        <Link className={TEXT_LINK} to="/vendor/finance">
-          {t('chart.more')}
-        </Link>
+        {vendorId === undefined ? (
+          <Link className={TEXT_LINK} to="/vendor/finance">
+            {t('chart.more')}
+          </Link>
+        ) : null}
       </div>
 
       {revenue.isError ? (

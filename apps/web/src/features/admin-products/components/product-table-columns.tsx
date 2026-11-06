@@ -45,8 +45,6 @@ export type AdminProductDateColumn = 'submitted' | 'created';
 export interface AdminProductColumnsOptions {
   t: TFunction<'adminProducts'>;
   language: string;
-  /** Builds `?product=<id>` while keeping the current tab, page and search. */
-  linkTo: (patch: Record<string, string | undefined>) => string;
   onRequestAction: (row: AdminProductSummary, action: ProductRowAction) => void;
   /** The row whose publication request is in flight, if any. */
   pendingId: string | undefined;
@@ -76,7 +74,6 @@ export interface AdminProductColumnsOptions {
 export function buildAdminProductColumns({
   t,
   language,
-  linkTo,
   onRequestAction,
   pendingId,
   dateColumn = 'submitted',
@@ -89,7 +86,7 @@ export function buildAdminProductColumns({
       sortable: true,
       hideable: false,
       cell: (row) => (
-        <IdentityCell to={linkTo({ product: row.id })} primary={row.name} secondary={row.slug} />
+        <IdentityCell to={`/admin/products/${row.id}`} primary={row.name} secondary={row.slug} />
       ),
     },
     {

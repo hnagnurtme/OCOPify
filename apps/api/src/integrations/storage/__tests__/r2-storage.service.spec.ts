@@ -29,6 +29,9 @@ vi.mock('@aws-sdk/client-s3', () => {
   class MockDeleteObjectCommand {
     constructor(public input: unknown) {}
   }
+  class MockCopyObjectCommand {
+    constructor(public input: unknown) {}
+  }
 
   return {
     S3Client: MockS3Client,
@@ -36,6 +39,7 @@ vi.mock('@aws-sdk/client-s3', () => {
     GetObjectCommand: MockGetObjectCommand,
     HeadObjectCommand: MockHeadObjectCommand,
     DeleteObjectCommand: MockDeleteObjectCommand,
+    CopyObjectCommand: MockCopyObjectCommand,
   };
 });
 
@@ -154,6 +158,49 @@ describe('R2StorageService', () => {
         'private-media',
         'private-media',
       ]);
+    });
+
+    it('copies an application document to a certificate key inside the private bucket', async () => {
+      mockSend.mockResolvedValue({});
+
+      await service.copyObject(key, 'vendor-certifications/v-1/doc 1.pdf');
+
+      expect(mockSend).toHaveBeenCalledTimes(1);
+      expect(mockSend.mock.calls[0]?.[0]).toMatchObject({
+        input: {
+          Bucket: 'private-media',
+          Key: 'vendor-certifications/v-1/doc 1.pdf',
+          CopySource: 'private-media/vendor-applications/app-1/CCCD_FRONT-1.png',
+        },
+      });
+    });
+
+    it('encodes each segment of the copy source', async () => {
+      mockSend.mockResolvedValue({});
+
+      await service.copyObject(
+        'vendor-applications/app-1/giay chung nhan.pdf',
+        'vendor-certifications/v-1/a.pdf',
+      );
+
+      expect(mockSend.mock.calls[0]?.[0]).toMatchObject({
+        input: { CopySource: 'private-media/vendor-applications/app-1/giay%20chung%20nhan.pdf' },
+      });
+    });
+
+    it('refuses a key that climbs out of its prefix', async () => {
+      await expect(service.copyObject(key, 'vendor-certifications/../x')).rejects.toThrow(
+        /normalized/,
+      );
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it('deletes a normalized public image from the public media bucket', async () => {
+      mockSend.mockResolvedValue({});
+
+      await service.deleteObject('media/public/abc.webp');
+
+      expect(bucketOf(mockSend.mock.calls.at(-1)?.[0])).toBe('public-media');
     });
 
     it('leaves every other key in the shared bucket', async () => {

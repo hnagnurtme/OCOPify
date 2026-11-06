@@ -7,6 +7,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import { AppConfig } from '@/config/index.js';
 
 import type {
+  BankChangeOtpMailPayload,
   MailAttachment,
   NotificationMailPayload,
   OrderPaidReceiptMailPayload,
@@ -194,6 +195,43 @@ export class MailService {
       subject,
       html,
       text: `Mã đặt lại mật khẩu ${appName} của bạn là ${otp}. Mã hết hạn sau ${String(ttlMinutes)} phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.`,
+      attachments: this.logoAttachment(),
+    });
+  }
+
+  /**
+   * The code that confirms a change of the bank account a shop is paid into.
+   * The account is named by bank and last four digits only: the mail travels
+   * over a channel we do not control (DR-0053).
+   */
+  async sendBankChangeOtpMail(payload: BankChangeOtpMailPayload): Promise<void> {
+    const { toEmail, recipientName, otp, bankName, accountLast4, ttlMinutes } = payload;
+    const appName = this.config.appName;
+    const ttl = ttlMinutes ?? DEFAULT_OTP_TTL_MINUTES;
+
+    this.logOtpInDevelopment('BANK-CHANGE', toEmail, otp, ttl);
+
+    const subject = `[${appName}] Mã xác thực đổi tài khoản nhận tiền: ${otp}`;
+
+    const html = this.renderWithLayout(
+      'bank-change-otp.html',
+      {
+        recipientName,
+        otp,
+        appName,
+        bankName,
+        accountLast4,
+        ttlMinutes: ttl.toString(),
+        otpCells: renderOtpCells(otp),
+      },
+      { subject, preheader: `Mã hết hạn sau ${String(ttl)} phút.` },
+    );
+
+    await this.sendMail({
+      to: toEmail,
+      subject,
+      html,
+      text: `Mã xác thực đổi tài khoản nhận tiền ${appName} của bạn là ${otp}, cho tài khoản ${bankName} ••••${accountLast4}. Mã hết hạn sau ${String(ttl)} phút. Nếu bạn không yêu cầu, hãy bỏ qua email này và không chia sẻ mã.`,
       attachments: this.logoAttachment(),
     });
   }

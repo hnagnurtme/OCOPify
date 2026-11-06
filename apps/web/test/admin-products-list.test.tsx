@@ -338,7 +338,6 @@ describe('AdminProductsPage — the vendor column and the sort allow-list', () =
     const columns = buildAdminProductColumns({
       t: i18n.getFixedT('vi', 'adminProducts'),
       language: 'vi',
-      linkTo: () => '?',
       onRequestAction: () => undefined,
       pendingId: undefined,
     });

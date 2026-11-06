@@ -12,5 +12,6 @@ import type { AdminProductQuery } from '@/features/admin-products/types';
 export const adminProductKeys = {
   all: ['admin-products'] as const,
   list: (query: AdminProductQuery) => [...adminProductKeys.all, query] as const,
+  images: (page: number) => [...adminProductKeys.all, 'images', page] as const,
   detail: (id: string) => [...adminProductKeys.all, 'detail', id] as const,
 } as const;

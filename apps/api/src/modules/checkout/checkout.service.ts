@@ -1575,10 +1575,12 @@ export class CheckoutService {
   }
 
   /**
-   * Khách hàng xác nhận đã nhận hàng thành công cho một kiện hàng HTX (`subOrderId`) -> Giải ngân Escrow:
-   * - Cập nhật sub_orders.status = 'COMPLETED', escrowStatus = 'RELEASED'
-   * - Ghi 5 bút toán kép trên `financial_ledger_entries` + 2 bút toán trên `vendor_ledger_entries`
-   * - Nếu toàn bộ các sub_orders trong đơn tổng đã COMPLETED, chuyển orders.status = 'COMPLETED'
+   * Khách hàng xác nhận đã nhận hàng cho một kiện hàng HTX (`subOrderId`):
+   * - Chỉ nhận kiện `DELIVERED` và không bị đóng băng tranh chấp (`escrowStatus ≠ FROZEN`).
+   * - Đặt sub_orders.status = 'COMPLETED'. Escrow và payoutStatus giữ nguyên (`HOLDING`).
+   * - Không giải ngân tại đây: bộ quét 4 cổng nhận kiện `COMPLETED`, bỏ qua cổng 72 giờ,
+   *   vẫn kiểm cổng COD và tranh chấp rồi mới đặt `ELIGIBLE`. Tiền chỉ chi qua kỳ chi trả.
+   * - Nếu toàn bộ sub_orders trong đơn tổng đã COMPLETED, chuyển orders.status = 'COMPLETED'
    */
   async confirmDeliveryAndReleaseEscrow(
     userId: string,
@@ -1613,19 +1615,18 @@ export class CheckoutService {
           throw new NotFoundException('Không tìm thấy đơn hàng tổng.');
         }
 
-        if (subOrder.status === 'COMPLETED' && subOrder.escrowStatus === 'RELEASED') {
+        if (subOrder.status === 'COMPLETED') {
           return order.orderCode;
         }
 
-        if (
-          subOrder.status !== 'AWAITING_CONFIRMATION' &&
-          subOrder.status !== 'CONFIRMED' &&
-          subOrder.status !== 'PACKING' &&
-          subOrder.status !== 'SHIPPING' &&
-          subOrder.status !== 'DELIVERED'
-        ) {
+        if (subOrder.status !== 'DELIVERED') {
           throw new BadRequestException(
-            `Không thể giải ngân kiện hàng đang ở trạng thái ${subOrder.status}.`,
+            `Chỉ xác nhận được kiện hàng đã giao thành công, kiện này đang ở trạng thái ${subOrder.status}.`,
+          );
+        }
+        if (subOrder.escrowStatus === 'FROZEN') {
+          throw new BadRequestException(
+            'Kiện hàng đang có khiếu nại nên chưa thể xác nhận nhận hàng.',
           );
         }
 
@@ -1634,49 +1635,25 @@ export class CheckoutService {
           .update(schema.subOrders)
           .set({
             status: 'COMPLETED',
-            escrowStatus: 'RELEASED',
-            deliveredAt: subOrder.deliveredAt ?? now,
-            escrowReleaseAt: now,
             completedAt: now,
             updatedAt: now,
           })
           .where(eq(schema.subOrders.id, subOrder.id));
 
-        await this.ledgerService.recordSubOrderEscrowRelease(tx, {
-          order,
-          subOrder,
+        await tx.insert(schema.orderStateHistory).values({
+          orderId: order.id,
+          subOrderId: subOrder.id,
+          vendorId: subOrder.vendorId,
+          buyerId: userId,
+          entityType: 'SUB_ORDER',
+          fromStatus: subOrder.status,
+          toStatus: 'COMPLETED',
+          actorType: 'BUYER',
+          actorId: userId,
+          ipAddress: clientInfo?.ipAddress ?? null,
+          userAgent: clientInfo?.userAgent ?? null,
+          reason: 'Khách hàng xác nhận đã nhận hàng đạt chuẩn OCOP, chờ chi trả cho HTX',
         });
-
-        await tx.insert(schema.orderStateHistory).values([
-          {
-            orderId: order.id,
-            subOrderId: subOrder.id,
-            vendorId: subOrder.vendorId,
-            buyerId: userId,
-            entityType: 'SUB_ORDER',
-            fromStatus: subOrder.status,
-            toStatus: 'COMPLETED',
-            actorType: 'BUYER',
-            actorId: userId,
-            ipAddress: clientInfo?.ipAddress ?? null,
-            userAgent: clientInfo?.userAgent ?? null,
-            reason: 'Khách hàng xác nhận đã nhận hàng đạt chuẩn OCOP',
-          },
-          {
-            orderId: order.id,
-            subOrderId: subOrder.id,
-            vendorId: subOrder.vendorId,
-            buyerId: userId,
-            entityType: 'ESCROW',
-            fromStatus: subOrder.escrowStatus,
-            toStatus: 'RELEASED',
-            actorType: 'BUYER',
-            actorId: userId,
-            ipAddress: clientInfo?.ipAddress ?? null,
-            userAgent: clientInfo?.userAgent ?? null,
-            reason: `Giải ngân ${String(subOrder.vendorNetEarningMinor)}₫ cho HTX và trích ${String(subOrder.commissionAmountMinor)}₫ phí hoa hồng sàn`,
-          },
-        ]);
 
         const allSubOrders = await tx
           .select({ status: schema.subOrders.status })

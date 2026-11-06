@@ -14,12 +14,23 @@ export const VENDOR_OPS_ENDPOINTS = {
 
   PROFILE: '/api/v1/vendor/profile',
 
+  BANK_ACCOUNT: '/api/v1/vendor/bank-account',
+  BANK_CHANGE_REQUEST: '/api/v1/vendor/bank-account/change-request',
+  BANK_CHANGE_OTP: '/api/v1/vendor/bank-account/change-request/otp',
+  BANK_CHANGE_VERIFICATION: '/api/v1/vendor/bank-account/change-request/verification',
+  BANKS: '/api/v1/banks',
+
   REVIEWS: '/api/v1/vendor/reviews',
   REVIEW_REPLY: '/api/v1/vendor/reviews/{id}/reply',
 
   CERTIFICATIONS: '/api/v1/vendor/certifications',
   CERTIFICATION: '/api/v1/vendor/certifications/{id}',
   CERTIFICATION_SUBMISSION: '/api/v1/vendor/certifications/{id}/submission',
+
+  /** The OCOP star certificates of the shop's products (DR-0054). */
+  OCOP_CERTIFICATIONS: '/api/v1/vendor/product-certifications',
+  OCOP_CERTIFICATION_RENEWAL: '/api/v1/vendor/product-certifications/{id}/renewal',
+  OCOP_CERTIFICATION_RESUBMISSION: '/api/v1/vendor/product-certifications/{id}/resubmission',
 
   ADMIN_CERTIFICATIONS: '/api/v1/admin/vendor-certifications',
   ADMIN_CERTIFICATION_VERIFICATION: '/api/v1/admin/vendor-certifications/{id}/verification',

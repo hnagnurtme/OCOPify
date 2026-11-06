@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -27,7 +27,8 @@ export class EscrowSchedulerService {
   ) {}
 
   /**
-   * Động cơ quét & Quyết toán Payout theo 4 Cổng kiểm soát (4-Gate Verification Engine)
+   * Động cơ quét theo 4 Cổng kiểm soát (4-Gate Verification Engine): đơn qua đủ cổng
+   * được đặt `payout_status = ELIGIBLE` để vào kỳ chi trả. Không giải ngân, không ghi sổ cái.
    */
   async processEligiblePayouts(options: ProcessPayoutsOptions = {}): Promise<ProcessPayoutsResult> {
     return this.txManager.runAsAdmin('escrow-process-eligible-payouts', async (tx) => {
@@ -48,7 +49,7 @@ export class EscrowSchedulerService {
         .where(
           and(
             eq(schema.subOrders.payoutStatus, 'HOLDING'),
-            eq(schema.subOrders.status, 'DELIVERED'),
+            inArray(schema.subOrders.status, ['DELIVERED', 'COMPLETED']),
           ),
         );
 
@@ -59,8 +60,8 @@ export class EscrowSchedulerService {
       for (const row of rows) {
         const { subOrder, order, shipment, reconciliation } = row;
 
-        // Gate 1: Đơn hàng con phải ở trạng thái DELIVERED
-        if (subOrder.status !== 'DELIVERED') {
+        // Gate 1: Đã giao. `COMPLETED` là đơn đã giao mà khách bấm "Đã nhận & Hài lòng".
+        if (subOrder.status !== 'DELIVERED' && subOrder.status !== 'COMPLETED') {
           skippedCount++;
           continue;
         }
@@ -78,8 +79,10 @@ export class EscrowSchedulerService {
           }
         }
 
-        // Gate 3: Thời gian tạm giữ 72h (Escrow Time-lock)
-        if (!options.bypassTimeLock) {
+        // Gate 3: Thời gian tạm giữ 72h (Escrow Time-lock). Khách đã xác nhận
+        // hài lòng (`COMPLETED`) thì bỏ qua cổng này, các cổng còn lại vẫn áp dụng.
+        const buyerConfirmed = subOrder.status === 'COMPLETED';
+        if (!options.bypassTimeLock && !buyerConfirmed) {
           if (!subOrder.deliveredAt) {
             skippedCount++;
             continue;
@@ -97,27 +100,12 @@ export class EscrowSchedulerService {
           continue;
         }
 
-        // CẢ 4 GATE ĐẠT -> Thực hiện giải ngân
+        // CẢ 4 GATE ĐẠT -> Đơn sẵn sàng chi trả. Không ghi sổ cái, không chi tiền:
+        // tiền chỉ rời escrow khi kế toán lập kỳ, duyệt và chi (DR-0052).
         await tx
           .update(schema.subOrders)
-          .set({
-            payoutStatus: 'PAID',
-            escrowStatus: 'RELEASED',
-            updatedAt: now,
-          })
+          .set({ payoutStatus: 'ELIGIBLE', updatedAt: now })
           .where(eq(schema.subOrders.id, subOrder.id));
-
-        // Bút toán giải phóng quỹ bảo chứng Escrow
-        await this.ledgerService.recordSubOrderEscrowRelease(tx, {
-          order,
-          subOrder,
-        });
-
-        // Bút toán chi trả doanh thu cho HTX
-        await this.ledgerService.recordVendorPayout(tx, {
-          subOrder,
-          bankTransferRef: `AUTO-ESCROW-PAYOUT-${subOrder.subOrderCode}`,
-        });
 
         settledSubOrderCodes.push(subOrder.subOrderCode);
       }

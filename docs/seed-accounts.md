@@ -36,9 +36,6 @@ việc đó dài hơn một câu `TRUNCATE` nhiều.
 | Email                  | Vai trò          | Dùng để                                                           |
 | :--------------------- | :--------------- | :---------------------------------------------------------------- |
 | `admin@example.com`    | `PLATFORM_ADMIN` | `/admin/vendor-applications`, `/admin/products`, `/admin/vendors` |
-| `vendor-a@example.com` | `VENDOR_ADMIN`   | Gian hàng demo A — OWNER                                          |
-| `staff-a@example.com`  | `VENDOR_STAFF`   | Gian hàng demo A — STAFF, để kiểm quyền hẹp hơn OWNER             |
-| `vendor-b@example.com` | `VENDOR_ADMIN`   | Gian hàng demo B — dùng để kiểm cách ly giữa hai gian hàng        |
 | `customer@example.com` | `CUSTOMER`       | Storefront, giỏ hàng, hồ sơ đăng ký HTX                           |
 
 ## 3. Chủ gian hàng từ bộ dữ liệu crawl

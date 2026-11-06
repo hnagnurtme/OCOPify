@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AdminVendorFinanceController } from './admin-vendor-finance.controller.js';
 import { VendorFinanceController } from './vendor-finance.controller.js';
 import { VendorFinanceRepository } from './vendor-finance.repository.js';
 import { VendorFinanceService } from './vendor-finance.service.js';
@@ -10,7 +11,7 @@ import { VendorFinanceService } from './vendor-finance.service.js';
  * `sub_orders`, and neither imports the other's repository or service.
  */
 @Module({
-  controllers: [VendorFinanceController],
+  controllers: [VendorFinanceController, AdminVendorFinanceController],
   providers: [VendorFinanceRepository, VendorFinanceService],
 })
 export class VendorFinanceModule {}

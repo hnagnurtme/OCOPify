@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useUserVouchers } from '@/features/profile/api';
 import type { PaginationMeta, UserVoucherItem } from '@/features/profile/types';
 import { cn } from '@/lib/utils';
-import { Pagination, useToast } from '@/shared/ui';
+import { Button, Input, Pagination, useToast } from '@/shared/ui';
 
 type VoucherTab = 'ALL' | 'PLATFORM' | 'VENDOR';
 
@@ -91,7 +91,7 @@ export function ProfileVouchersPage() {
       return {
         bg: 'bg-gradient-to-br from-[#059669] to-[#047857]',
         text: 'text-[#059669]',
-        icon: <Ticket className="h-6 w-6 text-white" />,
+        icon: <Ticket className="text-primary-foreground size-6" />,
         tag: 'Hoàn Tiền',
         subtag: '100% Đơn hàng',
       };
@@ -100,7 +100,7 @@ export function ProfileVouchersPage() {
       return {
         bg: 'bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8]',
         text: 'text-[#2563EB]',
-        icon: <Package className="h-6 w-6 text-white" />,
+        icon: <Package className="text-primary-foreground size-6" />,
         tag: 'Freeship',
         subtag: null,
       };
@@ -109,7 +109,7 @@ export function ProfileVouchersPage() {
       return {
         bg: 'bg-gradient-to-br from-[#F97316] to-[#EA580C]',
         text: 'text-[#EA580C]',
-        icon: <Store className="h-6 w-6 text-white" />,
+        icon: <Store className="text-primary-foreground size-6" />,
         tag: voucher.vendorName ?? 'Gian hàng HTX',
         subtag: null,
       };
@@ -117,7 +117,7 @@ export function ProfileVouchersPage() {
     return {
       bg: 'bg-gradient-to-br from-[#1E6915] to-[#14532D]',
       text: 'text-[#166534]',
-      icon: <Ticket className="h-6 w-6 text-white" />,
+      icon: <Ticket className="text-primary-foreground size-6" />,
       tag: 'OCOPify',
       subtag: 'Toàn Sàn',
     };
@@ -127,40 +127,36 @@ export function ProfileVouchersPage() {
     <div>
       {/* 1. Header */}
       <div className="flex items-center justify-between pb-3">
-        <h1 className="text-foreground text-xl font-bold">{t('vouchers.title')}</h1>
-        <button
-          type="button"
+        <h1 className="text-foreground text-heading font-semibold">{t('vouchers.title')}</h1>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => {
             showToast({
               type: 'info',
               message: 'Mã voucher được tự động áp dụng tại giỏ hàng khi đạt giá trị tối thiểu',
             });
           }}
-          className="text-muted-foreground text-sm transition-colors hover:underline"
         >
           {t('vouchers.learnMore')}
-        </button>
+        </Button>
       </div>
 
       {/* 2. Voucher Input Box */}
-      <div className="bg-muted/20 my-4 rounded-xl p-3.5">
+      <div className="bg-muted/20 rounded-surface my-4 p-3.5">
         <form onSubmit={handleSaveCode} className="flex gap-3">
-          <input
+          <Input
             type="text"
             value={voucherCodeInput}
             onChange={(e) => {
               setVoucherCodeInput(e.target.value.toUpperCase());
             }}
             placeholder={t('vouchers.inputPlaceholder')}
-            className="border-border/80 text-foreground placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:ring-primary/20 flex-1 rounded-lg border bg-white px-4 py-2 text-sm uppercase outline-none transition-all focus:ring-1"
+            className="uppercase"
           />
-          <button
-            type="submit"
-            disabled={!voucherCodeInput.trim()}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground rounded-lg px-6 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-          >
+          <Button type="submit" disabled={!voucherCodeInput.trim()}>
             {t('vouchers.saveBtn')}
-          </button>
+          </Button>
         </form>
       </div>
 
@@ -188,10 +184,10 @@ export function ProfileVouchersPage() {
       {/* 4. Voucher Tickets Grid */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
-          <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent" />
+          <div className="border-primary rounded-pill size-8 animate-spin border-2 border-t-transparent" />
         </div>
       ) : vouchers.length === 0 ? (
-        <div className="text-muted-foreground py-16 text-center text-sm">
+        <div className="text-muted-foreground text-body py-16 text-center">
           {t('vouchers.noVouchers')}
         </div>
       ) : (
@@ -203,45 +199,47 @@ export function ProfileVouchersPage() {
             return (
               <div
                 key={v.id}
-                className="border-border/70 shadow-2xs hover:border-border-strong hover:shadow-xs relative flex items-stretch overflow-hidden rounded-xl border bg-white transition-all"
+                className="border-border/70 shadow-2xs hover:border-border-strong hover:shadow-xs rounded-surface bg-card relative flex items-stretch overflow-hidden border transition-all"
               >
                 {/* Left Ticket Stub */}
                 <div
                   className={cn(
-                    'relative flex w-28 shrink-0 select-none flex-col items-center justify-center p-3 text-center text-white sm:w-32',
+                    'text-primary-foreground relative flex w-28 shrink-0 select-none flex-col items-center justify-center p-3 text-center sm:w-32',
                     theme.bg,
                   )}
                 >
-                  <div className="backdrop-blur-xs shadow-xs flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+                  <div className="backdrop-blur-xs shadow-xs rounded-pill bg-card/20 flex size-10 items-center justify-center">
                     {theme.icon}
                   </div>
-                  <span className="drop-shadow-xs mt-2 line-clamp-2 px-1 text-xs font-bold leading-tight">
+                  <span className="drop-shadow-xs text-label mt-2 line-clamp-2 px-1 font-semibold leading-tight">
                     {theme.tag}
                   </span>
                   {theme.subtag && (
-                    <span className="mt-0.5 text-[10px] font-medium text-white/90">
+                    <span className="text-caption text-primary-foreground/90 mt-0.5 font-medium">
                       {theme.subtag}
                     </span>
                   )}
 
                   {/* Dashed ticket separator line */}
-                  <div className="absolute bottom-0 right-0 top-0 border-r-2 border-dashed border-white/40" />
+                  <div className="border-primary-foreground/40 absolute bottom-0 right-0 top-0 border-r-2 border-dashed" />
 
                   {/* Top & bottom circular ticket notches */}
-                  <div className="border-border/60 absolute -right-2 -top-2 h-4 w-4 rounded-full border bg-white" />
-                  <div className="border-border/60 absolute -bottom-2 -right-2 h-4 w-4 rounded-full border bg-white" />
+                  <div className="border-border/60 rounded-pill bg-card absolute -right-2 -top-2 size-4 border" />
+                  <div className="border-border/60 rounded-pill bg-card absolute -bottom-2 -right-2 size-4 border" />
                 </div>
 
                 {/* Ticket Details */}
                 <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-foreground line-clamp-1 text-sm font-bold">{v.title}</h3>
+                      <h3 className="text-foreground text-body line-clamp-1 font-semibold">
+                        {v.title}
+                      </h3>
                       <span
                         className={cn(
-                          'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                          'text-caption shrink-0 rounded border px-1.5 py-0.5 font-medium',
                           v.code.startsWith('RFD-')
-                            ? 'border-emerald-500/40 bg-emerald-50 font-bold text-emerald-700'
+                            ? 'border-emerald-500/40 bg-emerald-50 font-semibold text-emerald-700'
                             : v.isExpiringSoon
                               ? 'border-destructive/30 bg-destructive/10 text-destructive'
                               : 'border-primary/40 bg-primary-light text-primary',
@@ -254,20 +252,20 @@ export function ProfileVouchersPage() {
                     </div>
 
                     <div className="mt-1 flex items-center gap-1.5">
-                      <span className="text-primary bg-primary/10 border-primary/20 rounded border px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                      <span className="text-primary bg-primary/10 border-primary/20 text-caption rounded border px-1.5 py-0.5 font-mono font-semibold">
                         {v.code}
                       </span>
                     </div>
 
                     {v.description && (
-                      <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
+                      <p className="text-muted-foreground text-label mt-1 line-clamp-2">
                         {v.description}
                       </p>
                     )}
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-muted-foreground text-label">
                       {v.isExpiringSoon ? (
                         <span className="text-destructive font-medium">
                           Sắp hết hạn: {formatVoucherExpiry(v.expiresAt)}
@@ -279,7 +277,7 @@ export function ProfileVouchersPage() {
 
                     <Link
                       to={destinationUrl}
-                      className="bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors active:scale-95"
+                      className="bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover rounded-control text-label px-4 py-1.5 font-semibold transition-colors active:scale-95"
                     >
                       {t('vouchers.useNow')}
                     </Link>
