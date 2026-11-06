@@ -11,6 +11,21 @@ const readSql = (name: string): string =>
   readFileSync(resolve(import.meta.dirname, 'sql', name), 'utf8');
 
 /**
+ * 00-roles.sql creates `boilerplate_app` with a fixed password, only when the
+ * role is missing. After a volume reset the role comes back with that default
+ * while `.env` may name another, and the API then fails with 28P01. Outside
+ * production the role takes the password from `DATABASE_URL`, so deleting the
+ * volume and re-running the migration always gives a working login.
+ */
+async function syncAppRolePassword(pool: Pool, databaseUrl: string): Promise<void> {
+  const url = new URL(databaseUrl);
+  if (decodeURIComponent(url.username) !== 'boilerplate_app' || url.password === '') return;
+
+  const password = decodeURIComponent(url.password).replaceAll("'", "''");
+  await pool.query(`ALTER ROLE boilerplate_app PASSWORD '${password}'`);
+}
+
+/**
  * Migration runner — the only place in the system allowed to issue DDL
  * (docs/rules/03-database-drizzle.md F6).
  *
@@ -32,6 +47,7 @@ async function main(): Promise<void> {
     // Roles first: the RLS policies name boilerplate_app in their `TO` clause,
     // so a migration would fail outright if the role did not exist yet.
     await pool.query(readSql('00-roles.sql'));
+    if (env.NODE_ENV !== 'production') await syncAppRolePassword(pool, env.DATABASE_URL);
     await pool.query('SET ROLE boilerplate_owner');
 
     await migrate(drizzle(pool), {

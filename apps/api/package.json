@@ -14,7 +14,6 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/core/database/migrate.ts",
     "db:seed": "tsx src/core/database/seed.ts",
-    "db:seed-master": "tsx src/core/database/seed-master-data.ts",
     "db:seed-cart": "tsx src/core/database/seed-cart.ts",
     "db:seed-packaging": "tsx src/core/database/seed-product-packaging.ts",
     "upload:r2": "tsx src/core/database/upload-images-to-r2.ts",

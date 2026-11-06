@@ -110,21 +110,6 @@
         "COOKIE_DOMAIN"
       ],
       "dependsOn": ["^build"]
-    },
-    "db:seed-master": {
-      "cache": false,
-      "env": [
-        "DATABASE_URL",
-        "MIGRATION_DATABASE_URL",
-        "REDIS_URL",
-        "JWT_ACCESS_SECRET",
-        "JWT_REFRESH_SECRET",
-        "COOKIE_SECURE",
-        "COOKIE_DOMAIN",
-        "OCOP_MASTER_DATASET",
-        "OCOP_ADMIN_UNITS"
-      ],
-      "dependsOn": ["^build"]
     }
   }
 }

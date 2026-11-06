@@ -231,8 +231,8 @@ Bối cảnh đợt bảy:
 - Đọc plan/10-platform-staff-roles.md toàn bộ, và DR-0043. Pha 0 đã xong: cột
   users.platform_desk, ba subject CASL ComplianceDesk / FinanceDesk / DisputeDesk, ba nhóm
   sidebar, route stub, đăng nhập theo bàn. Mọi câu Q44–Q56 đã chốt (plan/10 §6): không mở lại.
-- Tài khoản thử (sau `pnpm db:seed-master`): compliance@, finance@, dispute@example.com;
-  admin@example.com là quản trị tổng, thấy mọi bàn.
+- Tài khoản thử (sau `pnpm db:seed`): chỉ admin@example.com (quản trị tổng, thấy mọi bàn);
+  tài khoản bàn nhân sự tạo qua admin UI.
 - Figma: file sLdzayGzNkNAJdylyXy7o6, đọc node bằng MCP figma (get_figma_data). Bảng node của
   từng màn ở plan/10 §2. Số đo lấy từ node, quy về primitive shared/ui và token globals.css
   (rule 12 §B). Không nhân bản sidebar Figma: sidebar dùng chung đã có.

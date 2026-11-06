@@ -1,7 +1,7 @@
 ---
 id: DR-0003
 title: Danh mục ngân hàng nhận tiền lên bảng `banks` với endpoint công khai, thay hằng số trong frontend
-status: Đã chốt
+status: Đã chốt (phần nạp dữ liệu được thay bởi DR-0056)
 date: 2026-10-17
 lane: contract
 author: Solution Architecture / Opus 5

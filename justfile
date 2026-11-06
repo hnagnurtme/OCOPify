@@ -122,13 +122,9 @@ db-generate:
 db-migrate:
   pnpm db:migrate
 
-# Development data: two vendors and one user per role.
+# Development data: the platform admin account only.
 db-seed:
   pnpm db:seed
-
-# Master data from crawler: 34 provinces, categories, 196 vendors, 360 products, certs, stories, banners, flash sale.
-db-seed-master:
-  pnpm --filter @repo/api db:seed-master
 
 # Shopping cart, OCOP dynamic JSONB attributes, platform vouchers, and addresses.
 db-seed-cart:

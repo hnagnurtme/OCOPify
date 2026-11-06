@@ -2,19 +2,8 @@
  * Enforces docs/rules/09-git-va-ci.md section B.
  * Runs in the `commit-msg` git hook and is re-checked in CI.
  */
-// Squash-merge titles that landed on develop before commit linting covered them. History cannot
-// be rewritten, and they sit in every develop -> main range, so match them exactly.
-const LEGACY_TITLES = [
-  'merge: sync main into develop (#12)',
-  'Perf/frontend base (#14)',
-  'build/azure deploy (#15)',
-  'ocopify-28 (#22)',
-  'merge: sync main into develop',
-];
-
 export default {
   extends: ['@commitlint/config-conventional'],
-  ignores: [(message) => LEGACY_TITLES.includes(message.split('\n')[0].trim())],
   rules: {
     'type-enum': [
       2,

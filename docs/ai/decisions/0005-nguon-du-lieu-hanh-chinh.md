@@ -1,7 +1,7 @@
 ---
 id: DR-0005
 title: Dữ liệu hành chính lấy từ dump `administrative-units.json`, danh sách tỉnh về đúng 34 đơn vị
-status: Đã chốt
+status: Đã chốt (phần nạp dữ liệu được thay bởi DR-0056)
 date: 2026-10-17
 lane: contract
 author: Solution Architecture / Opus 5
