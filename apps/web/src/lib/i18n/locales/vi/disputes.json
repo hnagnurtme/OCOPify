@@ -1,3 +1,30 @@
 {
-  "title": "Cán bộ Phân xử"
+  "title": "Cán bộ Phân xử",
+  "common": {
+    "retry": "Thử lại"
+  },
+  "overview": {
+    "subtitle": "Khiếu nại, ký quỹ đóng băng và đơn hoàn hàng đang chờ bàn Phân xử",
+    "loadFailed": "Không tải được số liệu tổng quan.",
+    "kpi": {
+      "openCases": "Khiếu nại chờ xử lý",
+      "frozenEscrow": "Ký quỹ đang Đóng băng",
+      "pendingRto": "Đơn RTO chờ thẩm định",
+      "casesDelta": "{{formatted}} ca",
+      "comparedToYesterday": "so với hôm qua",
+      "frozenHint_one": "Thuộc {{formatted}} đơn con bị đóng băng",
+      "frozenHint_other": "Thuộc {{formatted}} đơn con bị đóng băng"
+    },
+    "queue": {
+      "title": "Cần xử lý",
+      "subtitle": "Các ca khiếu nại sắp chạm hạn chót",
+      "empty": "Không có ca nào sắp chạm hạn.",
+      "smallClaims": {
+        "title_one": "{{formatted}} ca chờ duyệt hoàn tiền ≤ {{threshold}}đ",
+        "title_other": "{{formatted}} ca chờ duyệt hoàn tiền ≤ {{threshold}}đ",
+        "detail": "Ca giá trị nhỏ nên được ưu tiên phân xử trước.",
+        "action": "Phân xử"
+      }
+    }
+  }
 }

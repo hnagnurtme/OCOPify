@@ -246,6 +246,12 @@ const ShipperSimulatorPage = lazy(() =>
   })),
 );
 
+const DisputeOverviewPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeOverviewPage,
+  })),
+);
+
 export function AppRouter() {
   return (
     <ErrorBoundary>
@@ -402,7 +408,7 @@ export function AppRouter() {
             <Route path="/finance/payouts" element={<UnderConstruction />} />
             <Route path="/finance/refunds" element={<UnderConstruction />} />
             <Route path="/finance/tax" element={<UnderConstruction />} />
-            <Route path="/disputes" element={<UnderConstruction />} />
+            <Route path="/disputes" element={<DisputeOverviewPage />} />
             <Route path="/disputes/cases" element={<UnderConstruction />} />
             <Route path="/disputes/returns" element={<UnderConstruction />} />
           </Route>
