@@ -1,3 +1,180 @@
 {
-  "title": "Platform accountant"
+  "title": "Platform accountant",
+  "common": {
+    "retry": "Try again"
+  },
+  "overview": {
+    "subtitle": "Escrow cash flow, payouts and service revenue across the platform",
+    "period": {
+      "label": "Reporting period",
+      "options": {
+        "this-month": "This month",
+        "last-month": "Last month",
+        "last-30-days": "Last 30 days"
+      }
+    },
+    "kpi": {
+      "comparedToPrevious": "vs previous period",
+      "loadFailed": "Could not load the overview. Reload the page to try again.",
+      "transactionVolume": "Transaction volume",
+      "escrowBalance": "Escrow balance",
+      "heldDocuments": "orders on hold",
+      "heldWithFrozen": "orders on hold, {{frozen}} frozen",
+      "payoutForecast": "Payouts ready",
+      "payees": "Partners to pay",
+      "serviceRevenue": "Service revenue"
+    },
+    "flow": {
+      "title": "Escrow cash flow",
+      "subtitle_one": "Last {{count}} day",
+      "subtitle_other": "Last {{count}} days",
+      "ariaLabel": "Money into escrow and money released per day",
+      "inflow": "Into escrow",
+      "released": "Released / paid out",
+      "empty": "No escrow movement in the last 7 days.",
+      "loadFailed": "Could not load the cash flow chart"
+    },
+    "activity": {
+      "title": "Latest escrow activity",
+      "subtitle": "Newest entries on the escrow account",
+      "empty": "No escrow entries yet.",
+      "platform": "the platform",
+      "meta": "{{code}} · {{when}}",
+      "types": {
+        "PAYMENT_IN_ESCROW": "Received {{amount}} into escrow",
+        "COD_ESCROW_ALLOCATED": "Moved {{amount}} of reconciled COD into escrow",
+        "ESCROW_RELEASE_TO_VENDOR": "Released {{amount}} to {{vendor}}",
+        "REFUND_OUT": "Refunded {{amount}} to a buyer from escrow"
+      }
+    },
+    "queue": {
+      "title": "Needs attention",
+      "subtitle": "Work that needs action now",
+      "empty": "Nothing is waiting.",
+      "refunds": {
+        "title_one": "{{formatted}} refund waiting",
+        "title_other": "{{formatted}} refunds waiting",
+        "detail": "Refunds not yet completed; follow them until the money reaches the buyer.",
+        "action": "Handle now"
+      },
+      "tax": {
+        "title_one": "{{formatted}} partner without a tax ID",
+        "title_other": "{{formatted}} partners without a tax ID",
+        "detail": "Active shops that have not declared a tax ID.",
+        "action": "Check now"
+      }
+    }
+  },
+  "table": {
+    "noResults": "No rows match the filters",
+    "clearFilters": "Clear filters",
+    "clearSearch": "Clear search",
+    "reload": "Reload",
+    "pageSummary": "{{total}} rows",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "escrow": {
+    "subtitle": "Keep track of online payments while they are held in escrow.",
+    "caption": "Sub-orders by escrow status",
+    "orderCode": "Order {{code}}",
+    "loadFailed": "Could not load the escrow list",
+    "empty": {
+      "title": "Nothing in escrow yet",
+      "description": "Paid sub-orders show here until they are paid out."
+    },
+    "search": {
+      "label": "Search escrow",
+      "placeholder": "Sub-order code, order code, partner..."
+    },
+    "filter": {
+      "label": "Filter by escrow status",
+      "all": "All statuses",
+      "options": {
+        "HOLDING": "On hold",
+        "FROZEN": "Frozen",
+        "RELEASED": "Released",
+        "REFUNDED": "Refunded to buyer"
+      }
+    },
+    "columns": {
+      "code": "Document",
+      "vendor": "Partner",
+      "amount": "Amount (VND)",
+      "deliveredAt": "Delivered at (POD)",
+      "hold": "Hold ends",
+      "status": "Cash status"
+    },
+    "hold": {
+      "frozen": "Frozen",
+      "awaitingDelivery": "Awaiting delivery",
+      "due": "Due now",
+      "left": {
+        "day_one": "{{count}} day left",
+        "day_other": "{{count}} days left",
+        "hour_one": "{{count}} hour left",
+        "hour_other": "{{count}} hours left"
+      }
+    },
+    "status": {
+      "HOLDING": "On hold",
+      "FROZEN": "Frozen",
+      "REFUNDED": "Refunded to buyer",
+      "RELEASED": "Released",
+      "ELIGIBLE": "Ready to pay out",
+      "PROCESSING": "Paying out",
+      "PAID": "Paid out",
+      "ON_HOLD": "Payout paused"
+    }
+  },
+  "refunds": {
+    "subtitle": "Refunds across the platform, by reason and status.",
+    "caption": "Refunds",
+    "orderCode": "Order {{code}}",
+    "loadFailed": "Could not load refunds",
+    "empty": {
+      "title": "No refunds yet",
+      "description": "Refunds from cancellations, disputes and returns show here."
+    },
+    "search": {
+      "label": "Search refunds",
+      "placeholder": "Refund code, order code, partner..."
+    },
+    "filter": {
+      "reasonLabel": "Filter by reason",
+      "allReasons": "All reasons",
+      "statusLabel": "Filter by status",
+      "allStatuses": "All statuses"
+    },
+    "columns": {
+      "code": "Document",
+      "reason": "Type",
+      "notes": "Cause",
+      "createdAt": "Created",
+      "amount": "Refund amount (VND)",
+      "status": "Status"
+    },
+    "reason": {
+      "USER_CANCEL": "Buyer cancelled",
+      "VENDOR_REJECT": "Shop rejected",
+      "SLA_TIMEOUT": "Confirmation overdue",
+      "LATE_IPN_NO_STOCK": "Out of stock on late payment",
+      "DISPUTE_WON": "Buyer won dispute",
+      "PERISHABLE_DAMAGED": "Perishable goods damaged",
+      "GOODS_RETURNED": "Goods returned",
+      "QUALITY_DISPUTE": "Quality complaint"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "PROCESSING": "Refunding",
+      "SUCCEEDED": "Refunded",
+      "FAILED": "Refund failed"
+    },
+    "rto": {
+      "title": "Return-to-origin accounting",
+      "subtitle": "Recovering shipping fees on parcels that could not be delivered.",
+      "pendingTitle": "No return-to-origin data to account for yet",
+      "pendingDescription": "Outbound fee, return fee and debt recording arrive when the return ledger opens in a later wave."
+    }
+  }
 }

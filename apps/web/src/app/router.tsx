@@ -128,6 +128,25 @@ const VendorFinancePage = lazy(() =>
   })),
 );
 
+// Finance desk (plan/10 §2.2, DR-0045).
+const FinanceOverviewPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceOverviewPage,
+  })),
+);
+
+const FinanceEscrowPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceEscrowPage,
+  })),
+);
+
+const FinanceRefundsPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceRefundsPage,
+  })),
+);
+
 const AdminVendorCertificationsPage = lazy(() =>
   import('@/features/vendor-ops').then((module) => ({
     default: module.AdminVendorCertificationsPage,
@@ -409,10 +428,10 @@ export function AppRouter() {
             <Route path="/compliance/applications" element={<ApplicationsListPage />} />
             <Route path="/compliance/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/compliance/certifications" element={<OcopCertificationsPage />} />
-            <Route path="/finance" element={<UnderConstruction />} />
-            <Route path="/finance/escrow" element={<UnderConstruction />} />
+            <Route path="/finance" element={<FinanceOverviewPage />} />
+            <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
             <Route path="/finance/payouts" element={<UnderConstruction />} />
-            <Route path="/finance/refunds" element={<UnderConstruction />} />
+            <Route path="/finance/refunds" element={<FinanceRefundsPage />} />
             <Route path="/finance/tax" element={<UnderConstruction />} />
             <Route path="/disputes" element={<UnderConstruction />} />
             <Route path="/disputes/cases" element={<UnderConstruction />} />

@@ -145,6 +145,8 @@ Pha 1 của ba vai trò chạy song song được. Pha 3 tuần tự trong lane 
 | 3f              | Xong: `0043_disputes_rto` (`disputes` FK thật tới `sub_orders`, `dispute_evidence`, `rto_assessments`, `carrier_call_logs`), Q51–Q53                                                                                                                                                             |
 | 1a              | Xong (lane `compliance`, DR-0044): hàng đợi, chi tiết, modal Từ chối có mã lý do (ghép vào `reason`, TODO(plan10-3a)), modal Bổ sung bắt buộc chọn mục, `/compliance/certifications`. "Thêm thủ công" tắt: `admin/media` hỏi `manage all`                                                        |
 | 2a (compliance) | Xong: `GET compliance/summary` + trang `/compliance`. Integration test viết, chưa chạy (pha merge chạy)                                                                                                                                                                                          |
+| 1b              | Xong (lane `finance`, DR-0045): `/finance/escrow` chỉ đọc qua `GET finance/escrow`; `/finance/refunds` qua `GET finance/refunds` (không dùng `logistics/refunds` vì hỏi `manage all`). Card RTO, phân loại/phân bổ chờ 3d                                                                        |
+| 2a·finance      | Xong (lane `finance`, DR-0045): `GET finance/summary`, `GET finance/escrow-flow`, trang `/finance`. Integration test viết, chạy ở pha merge                                                                                                                                                      |
 
 ## 4. Lane và quyền sở hữu file
 
