@@ -3359,7 +3359,7 @@ export interface paths {
         put?: never;
         /**
          * Phân xử cước phí của một bưu kiện chuyển hoàn
-         * @description `CUSTOMER_FAULT`: khách chịu cước hai chiều (`customer_charge_minor`); đơn trả trước còn trong ký quỹ thì sổ cái chuyển khoản đó sang quỹ vận chuyển. `CARRIER_FAULT`: ĐVVC đền bù cùng khoản (`carrier_compensation_minor`), ghi phải thu ĐVVC. Ghi sổ qua `FinancialLedgerService`, cùng transaction với dòng `audit_logs` `RTO_ASSESSED`. 409 khi đã thẩm định.
+         * @description `CUSTOMER_FAULT`: khách chịu cước hai chiều; đơn trả trước còn trong ký quỹ thì `customer_charge_minor` = cước, sẽ trừ vào khoản hoàn RTO (chưa ghi sổ cho tới khi khoản hoàn đó chi). Đơn COD hoặc ký quỹ đã giải ngân/hoàn thì `customer_charge_minor = 0`, audit ghi khoản không thu được. `CARRIER_FAULT`: ĐVVC đền bù cùng khoản (`carrier_compensation_minor`), ghi phải thu ĐVVC qua `FinancialLedgerService`. Cùng transaction với dòng `audit_logs` `RTO_ASSESSED`. 409 khi đã thẩm định.
          */
         post: operations["DisputesController_assessReturn_v1"];
         delete?: never;

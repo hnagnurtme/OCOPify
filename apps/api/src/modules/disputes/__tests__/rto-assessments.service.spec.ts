@@ -79,7 +79,7 @@ function build(row: RtoAssessmentRow | null = rtoRow()) {
 }
 
 describe('RtoAssessmentsService.assess', () => {
-  it('charges the round trip to the customer and moves it out of escrow when prepaid', async () => {
+  it('records the charge for a prepaid order in escrow but posts nothing until a refund nets it', async () => {
     const { service, repo, ledger, tx } = build();
     await service.assess('rto-1', { verdict: 'CUSTOMER_FAULT' }, OFFICER);
 
@@ -94,30 +94,43 @@ describe('RtoAssessmentsService.assess', () => {
       }),
       tx,
     );
-    expect(ledger.appendFinancialEntry).toHaveBeenCalledTimes(2);
-    expect(ledger.appendFinancialEntry).toHaveBeenCalledWith(
-      tx,
-      expect.objectContaining({
-        entryType: 'SHIPPING_CLEARING',
-        direction: 'DEBIT',
-        accountBucket: 'PLATFORM_ESCROW',
-        amountMinor: 65_000,
-        dedupeKey: 'RTO_CUSTOMER_CHARGE_DEBIT:RTO:rto-1',
-      }),
-    );
+    // The ledger only moves the fee when the reduced refund is paid (TODO(plan10-4d)).
+    expect(ledger.appendFinancialEntry).not.toHaveBeenCalled();
     expect(repo.insertAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'RTO_ASSESSED', resourceId: 'rto-1' }),
+      expect.objectContaining({
+        action: 'RTO_ASSESSED',
+        resourceId: 'rto-1',
+        afterState: expect.objectContaining({
+          ledgerPosted: false,
+          customerChargeCollectible: true,
+          uncollectibleFeeMinor: 0,
+        }),
+      }),
       tx,
     );
   });
 
-  it('posts nothing for a COD customer fault: no money was paid', async () => {
-    const { service, ledger, repo } = build(rtoRow({ paymentMethod: 'COD' }));
+  it.each([
+    ['a COD order', rtoRow({ paymentMethod: 'COD' })],
+    ['released escrow', rtoRow({ subOrderEscrowStatus: 'RELEASED' })],
+    ['refunded escrow', rtoRow({ subOrderEscrowStatus: 'REFUNDED' })],
+  ])('charges 0 and flags the fee uncollectible for %s', async (_label, row) => {
+    const { service, ledger, repo } = build(row);
     await service.assess('rto-1', { verdict: 'CUSTOMER_FAULT' }, OFFICER);
     expect(ledger.appendFinancialEntry).not.toHaveBeenCalled();
     expect(repo.updateRtoAssessment).toHaveBeenCalledWith(
       'rto-1',
-      expect.objectContaining({ customerChargeMinor: 65_000 }),
+      expect.objectContaining({ status: 'CUSTOMER_FAULT', customerChargeMinor: 0 }),
+      expect.anything(),
+    );
+    expect(repo.insertAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        afterState: expect.objectContaining({
+          ledgerPosted: false,
+          customerChargeCollectible: false,
+          uncollectibleFeeMinor: 65_000,
+        }),
+      }),
       expect.anything(),
     );
   });
@@ -132,6 +145,17 @@ describe('RtoAssessmentsService.assess', () => {
     expect(ledger.appendFinancialEntry).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ direction: 'CREDIT', accountBucket: 'PLATFORM_SHIPPING_CLEARING' }),
+    );
+    expect(ledger.appendFinancialEntry).toHaveBeenCalledTimes(2);
+    expect(repo.insertAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        afterState: expect.objectContaining({
+          ledgerPosted: true,
+          customerChargeCollectible: null,
+          uncollectibleFeeMinor: null,
+        }),
+      }),
+      expect.anything(),
     );
     expect(repo.updateRtoAssessment).toHaveBeenCalledWith(
       'rto-1',

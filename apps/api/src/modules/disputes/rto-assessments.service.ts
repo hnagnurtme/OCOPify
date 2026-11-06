@@ -7,7 +7,7 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService } from '@/modules/payments/index.js';
 
-import { RTO_AUDIT_ACTION, type RtoVerdict } from './disputes.constants.js';
+import { RTO_AUDIT_ACTION } from './disputes.constants.js';
 import { orderRefsOf, toPageMeta, toRtoView } from './disputes.mappers.js';
 import { DisputesRepository, type RtoAssessmentRow } from './disputes.repository.js';
 import type { RtoAssessmentView } from './disputes.response.js';
@@ -29,11 +29,18 @@ const ESCROW_HELD: readonly string[] = ['HOLDING', 'FROZEN'];
  * "Thẩm định chuyển hoàn" (Figma `395:17071`, plan/10 §2.3). Rows are opened
  * by `DisputesJob`; an officer rules who pays the round trip:
  *
- * - `CUSTOMER_FAULT`: outbound + return fee is charged to the customer. For a
- *   prepaid order whose money is still in escrow, the ledger moves that amount
- *   from escrow to shipping clearing, so the refund that follows is net of it
- *   (TODO(plan10-4d): the finance desk's RTO refund reads
- *   `customer_charge_minor`). A COD order paid nothing, so nothing is posted.
+ * - `CUSTOMER_FAULT`: outbound + return fee is charged to the customer. Only
+ *   a prepaid order whose money is still in escrow can pay it, by netting it
+ *   from the refund that follows; `customer_charge_minor` records that amount.
+ *   Nothing is posted here: the ledger must move the fee out of escrow in the
+ *   same transaction that pays the reduced refund, or escrow and the money
+ *   actually returned diverge (DR-0046 §6). TODO(plan10-4d): the RTO refund
+ *   pays `amount - customer_charge_minor` and posts DEBIT `PLATFORM_ESCROW` /
+ *   CREDIT `PLATFORM_SHIPPING_CLEARING` for the charge. A COD order, or one
+ *   whose escrow is already released or refunded, has nothing to net from:
+ *   `customer_charge_minor = 0` and the audit row carries the uncollectible
+ *   fee, so finance keeps the shop's default liability instead of reading a
+ *   charge nobody collects. TODO(plan10-rto-uncollectible): who bears it.
  * - `CARRIER_FAULT` ("Fake RTO"): the carrier owes the same amount; the
  *   ledger books it as a carrier receivable.
  *
@@ -75,13 +82,17 @@ export class RtoAssessmentsService {
       const feeMinor = before.outboundFeeMinor + before.returnFeeMinor;
       const isCustomerFault = dto.verdict === 'CUSTOMER_FAULT';
 
-      const posted = await this.post(dto.verdict, before, feeMinor, tx);
+      // CUSTOMER_FAULT posts nothing: the charge is only real once a refund nets it.
+      const customerCharge = isCustomerFault ? customerChargeOf(before, feeMinor) : null;
+      const posted = isCustomerFault
+        ? false
+        : await this.postCarrierCompensation(before, feeMinor, tx);
 
       await this.repo.updateRtoAssessment(
         id,
         {
           status: dto.verdict,
-          customerChargeMinor: isCustomerFault ? feeMinor : null,
+          customerChargeMinor: customerCharge?.chargeMinor ?? null,
           carrierCompensationMinor: isCustomerFault ? null : feeMinor,
           note: dto.note ?? null,
           assessedAt: now,
@@ -102,6 +113,8 @@ export class RtoAssessmentsService {
             status: dto.verdict,
             amountMinor: feeMinor,
             ledgerPosted: posted,
+            customerChargeCollectible: customerCharge?.isCollectible ?? null,
+            uncollectibleFeeMinor: customerCharge?.uncollectibleMinor ?? null,
             note: dto.note ?? null,
           },
         },
@@ -116,9 +129,8 @@ export class RtoAssessmentsService {
     });
   }
 
-  /** The two ledger lines of a verdict; `false` when there is nothing to post. */
-  private async post(
-    verdict: RtoVerdict,
+  /** The carrier receivable of a `CARRIER_FAULT` verdict; `false` when there is nothing to post. */
+  private async postCarrierCompensation(
     row: RtoAssessmentRow,
     amountMinor: number,
     tx: Tx,
@@ -132,28 +144,6 @@ export class RtoAssessmentsService {
       vendorId: row.vendorId,
       buyerId: row.customerId,
     };
-
-    if (verdict === 'CUSTOMER_FAULT') {
-      const isPrepaidInEscrow =
-        row.paymentMethod !== 'COD' && ESCROW_HELD.includes(row.subOrderEscrowStatus);
-      if (!isPrepaidInEscrow) return false;
-      await this.ledger.appendFinancialEntry(tx, {
-        ...common,
-        direction: 'DEBIT',
-        accountBucket: 'PLATFORM_ESCROW',
-        description: `Khấu trừ cước 2 chiều RTO ${row.trackingCode} từ tiền hoàn của khách (lỗi khách hàng)`,
-        dedupeKey: `RTO_CUSTOMER_CHARGE_DEBIT:RTO:${row.id}`,
-      });
-      await this.ledger.appendFinancialEntry(tx, {
-        ...common,
-        direction: 'CREDIT',
-        accountBucket: 'PLATFORM_SHIPPING_CLEARING',
-        description: `Cước 2 chiều RTO ${row.trackingCode} chuyển vào quỹ vận chuyển`,
-        dedupeKey: `RTO_CUSTOMER_CHARGE_CREDIT:RTO:${row.id}`,
-      });
-      return true;
-    }
-
     await this.ledger.appendFinancialEntry(tx, {
       ...common,
       direction: 'DEBIT',
@@ -179,6 +169,27 @@ export class RtoAssessmentsService {
     const messages = await this.repo.findTicketMessages(orderRefsOf(rows), tx);
     return rows.map((row) => toRtoView(row, calls, messages));
   }
+}
+
+interface CustomerCharge {
+  /** Stored as `customer_charge_minor`: what the RTO refund will net. */
+  chargeMinor: number;
+  isCollectible: boolean;
+  /** The fee the customer owes but nothing can collect (COD, escrow gone). */
+  uncollectibleMinor: number;
+}
+
+/**
+ * The customer's share of a `CUSTOMER_FAULT` round trip. Only a prepaid order
+ * whose money is still in escrow has a refund to net it from; otherwise the
+ * charge is 0 and the fee is reported as uncollectible.
+ */
+export function customerChargeOf(row: RtoAssessmentRow, feeMinor: number): CustomerCharge {
+  const isCollectible =
+    row.paymentMethod !== 'COD' && ESCROW_HELD.includes(row.subOrderEscrowStatus);
+  return isCollectible
+    ? { chargeMinor: feeMinor, isCollectible, uncollectibleMinor: 0 }
+    : { chargeMinor: 0, isCollectible, uncollectibleMinor: feeMinor };
 }
 
 function reasonFor(task: string, user: AuthContext): string {
