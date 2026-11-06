@@ -33,13 +33,12 @@ function dayDelta(
 /**
  * The three tiles of Figma `397:18978`, left to right (DR-0046):
  *
- * 1. "Khiếu nại chờ xử lý": open dispute refunds.
+ * 1. "Khiếu nại chờ xử lý": `disputes` waiting for a verdict.
  * 2. "Ký quỹ đang Đóng băng": the frozen escrow total; the hint counts frozen
  *    sub-orders, not cases (Lệch: a voucher refund never freezes escrow).
- * 3. "Đơn RTO chờ thẩm định": return shipments, all unassessed until
- *    `rto_assessments` exists (TODO(plan10-3f)).
+ * 3. "Đơn RTO chờ thẩm định": `rto_assessments` not yet assessed.
  *
- * "Yesterday" is the count at Vietnam midnight, rebuilt approximately.
+ * "Yesterday" is the count at Vietnam midnight, from `decided_at` / `assessed_at`.
  */
 export function DisputeKpiGrid({ summary, isLoading }: DisputeKpiGridProps) {
   const { t, i18n } = useTranslation('disputes');

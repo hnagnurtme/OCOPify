@@ -5,28 +5,31 @@ import { useDecideDispute } from '@/features/disputes/api/use-dispute-decision';
 import { CaseEvidenceCard } from '@/features/disputes/components/case-evidence-card';
 import { CASE_PAGE_SIZE, CaseTable } from '@/features/disputes/components/case-table';
 import { CaseVerdictCard } from '@/features/disputes/components/case-verdict-card';
-import { useCaseParams } from '@/features/disputes/hooks/use-case-params';
-import type { DisputeDecision } from '@/features/disputes/types';
+import { useQueueParams } from '@/features/disputes/hooks/use-queue-params';
+import { DISPUTE_STATUSES, type DisputeDecision } from '@/features/disputes/types';
 import { PageHeader, PageShell, useToast } from '@/shared/ui';
-
-/** Q51 small-claim ceiling, mirrored from `disputes/summary` for the assessment box. */
-const SMALL_CLAIM_THRESHOLD_MINOR = 150_000;
 
 /**
  * "Giải quyết tranh chấp" — `/disputes/cases`, Figma `395:16902` (DR-0046).
  *
- * The open-case table on top; below it, the selected case's evidence on the
- * left and the verdict tools on the right. With no `?case=` the first row of
- * the page is shown, so the panels are never empty while a case is waiting.
- * A decision removes the case from the open list, so the selection moves on
- * to the next row by itself.
+ * The case table on top (the queue by default, any status through the
+ * filter); below it, the selected case's evidence on the left and the verdict
+ * tools on the right. With no `?case=` the first row of the page is shown, so
+ * the panels are never empty while a case is waiting. A decision moves the
+ * case out of the queue, so the selection moves on to the next row by itself.
  */
 export function DisputeCasesPage() {
   const { t } = useTranslation('disputes');
   const { showToast } = useToast();
-  const { q, page, selectedId, setSearch, setPage, linkToCase, clearSelection } = useCaseParams();
+  const { q, status, page, selectedId, setSearch, setStatus, setPage, linkTo, clearSelection } =
+    useQueueParams(DISPUTE_STATUSES, 'case');
 
-  const cases = useDisputeCases({ q: q === '' ? undefined : q, page, limit: CASE_PAGE_SIZE });
+  const cases = useDisputeCases({
+    q: q === '' ? undefined : q,
+    status,
+    page,
+    limit: CASE_PAGE_SIZE,
+  });
   const decide = useDecideDispute();
 
   const rows = cases.data?.items ?? [];
@@ -36,7 +39,7 @@ export function DisputeCasesPage() {
 
   function submit(decision: DisputeDecision, notes: string) {
     if (selected === undefined) return;
-    const code = selected.subOrder?.code ?? selected.orderCode;
+    const code = selected.subOrder.code;
     decide.mutate(
       { id: selected.id, decision, notes },
       {
@@ -56,10 +59,12 @@ export function DisputeCasesPage() {
       <CaseTable
         query={cases}
         search={q}
+        status={status}
         selectedId={selected?.id ?? null}
         onSearchChange={setSearch}
+        onStatusChange={setStatus}
         onPageChange={setPage}
-        linkToCase={linkToCase}
+        linkToCase={linkTo}
       />
 
       {selected === undefined ? null : (
@@ -68,7 +73,6 @@ export function DisputeCasesPage() {
           <CaseVerdictCard
             key={selected.id}
             dispute={selected}
-            smallClaimThresholdMinor={SMALL_CLAIM_THRESHOLD_MINOR}
             pendingDecision={pendingDecision}
             onDecide={submit}
           />

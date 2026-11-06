@@ -7,8 +7,8 @@ import { apiClient, type ApiError } from '@/lib/http/client';
 import { disputeKeys } from './keys';
 
 /**
- * Open cases, one page at a time. `getEnvelope`: `meta` is a sibling of
- * `data`. `keepPreviousData` keeps the table on screen while `q` changes.
+ * Cases of one status, one page at a time. `getEnvelope`: `meta` is a sibling
+ * of `data`. `keepPreviousData` keeps the table on screen while `q` changes.
  */
 export function useDisputeCases(
   query: DisputeCaseQuery,
@@ -20,6 +20,7 @@ export function useDisputeCases(
         params: {
           page: query.page,
           limit: query.limit,
+          status: query.status,
           ...(query.q === undefined || query.q === '' ? {} : { q: query.q }),
         },
       });

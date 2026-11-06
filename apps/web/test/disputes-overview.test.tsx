@@ -8,10 +8,11 @@ import { resetHttpClientForTests, setTokenProvider } from '@/lib/http/client';
 import i18n from '@/lib/i18n';
 
 /*
- * "Tổng quan" of the dispute desk (DR-0046). Checked here: the three tiles
+ * "Tổng quan" of the dispute desk (DR-0046 §6). Checked here: the three tiles
  * read their own fields, the day-over-day chip is coloured by meaning, the
- * small-claim row links to the case list without promising an auto-refund
- * (Q51 job not built), and an error leaves no endless skeleton.
+ * small-claim row links to the case list and states the Q51 auto-refund, the
+ * late pick-up row links to the RETRIEVING cases, and an error leaves no
+ * endless skeleton.
  */
 
 const SUMMARY = {
@@ -23,6 +24,8 @@ const SUMMARY = {
   frozenEscrow: { amountMinor: 85_400_000, subOrderCount: 120 },
   pendingRto: { current: 28, yesterday: 33 },
   smallClaimsOpen: 5,
+  autoResolve: { pending: 3, nextAt: '2026-11-06T05:00:00.000Z' },
+  overdueRetrievals: 2,
 };
 
 function json(body: unknown, status = 200): Response {
@@ -78,23 +81,45 @@ describe('DisputeOverviewPage', () => {
     expect(screen.getByText('Thuộc 120 đơn con bị đóng băng')).toBeInTheDocument();
   });
 
-  it('links the small-claim row to the case list and never promises an auto-refund', async () => {
+  it('links the small-claim row and states when the system refunds on its own', async () => {
     mockApi(() => json({ data: SUMMARY }));
     renderPage();
 
     expect(await screen.findByText('5 ca chờ duyệt hoàn tiền ≤ 150.000đ')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'Phân xử' });
-    expect(link).toHaveAttribute('href', '/disputes/cases');
-    expect(screen.queryByText(/tự động hoàn tiền/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/bưu tá/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Phân xử' })).toHaveAttribute(
+      'href',
+      '/disputes/cases',
+    );
+    expect(screen.getByText(/tự động hoàn tiền cho 3 ca/)).toBeInTheDocument();
   });
 
-  it('says so when no small claim is waiting', async () => {
-    mockApi(() => json({ data: { ...SUMMARY, smallClaimsOpen: 0 } }));
+  it('links the late pick-up row to the cases being retrieved', async () => {
+    mockApi(() => json({ data: SUMMARY }));
+    renderPage();
+
+    expect(await screen.findByText('2 ca bưu tá chậm đi thu hồi hàng')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kiểm tra' })).toHaveAttribute(
+      'href',
+      '/disputes/cases?status=RETRIEVING',
+    );
+  });
+
+  it('says so when nothing is close to its deadline', async () => {
+    mockApi(() =>
+      json({
+        data: {
+          ...SUMMARY,
+          smallClaimsOpen: 0,
+          overdueRetrievals: 0,
+          autoResolve: { pending: 0, nextAt: null },
+        },
+      }),
+    );
     renderPage();
 
     expect(await screen.findByText('Không có ca nào sắp chạm hạn.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Phân xử' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Kiểm tra' })).not.toBeInTheDocument();
   });
 
   it('shows an error with a retry and drops the queue card', async () => {
