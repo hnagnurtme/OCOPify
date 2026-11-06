@@ -1,4 +1,4 @@
-import { Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Plus, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
@@ -7,12 +7,14 @@ import {
   useAiAssistantStatus,
   useClearAiConversation,
   useSendAiMessage,
+  useVendorAiQuota,
 } from '@/features/ai-assistant/api/use-ai-assistant';
 import type { AiPersona, ChatMessageItem, SendAiMessageDto } from '@/features/ai-assistant/types';
 import { Spinner } from '@/shared/ui';
 
 import { EntityCard } from './entity-card';
 import { FormattedAiContent } from './formatted-ai-content';
+import { VendorAiPackageModal } from './vendor-ai-package-modal';
 
 function getPersonaFromPath(pathname: string): AiPersona {
   if (pathname.startsWith('/admin')) {
@@ -47,6 +49,15 @@ export function AiCopilotDrawer() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const activePersona = getPersonaFromPath(location.pathname);
+  const isVendor = activePersona === 'VENDOR_STRATEGIST';
+  const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
+
+  const { data: quotaDetails, isLoading: isQuotaLoading } = useVendorAiQuota({
+    enabled: isOpen && isVendor,
+  });
+
+  const remainingCredits = quotaDetails?.quota.remainingCredits;
+  const isQuotaExceeded = isVendor && typeof remainingCredits === 'number' && remainingCredits <= 0;
 
   // Auto-scroll when messages update
   useEffect(() => {
@@ -76,6 +87,11 @@ export function AiCopilotDrawer() {
   const currentSubtitle = personaSubtitles[activePersona];
 
   const handleSendMessage = (textToSend?: string) => {
+    if (isQuotaExceeded) {
+      setIsPackageModalOpen(true);
+      return;
+    }
+
     const text = (textToSend ?? inputMessage).trim();
     if (!text || sendMutation.isPending) return;
 
@@ -109,7 +125,19 @@ export function AiCopilotDrawer() {
         };
         setMessages((prev) => [...prev, assistantMsg]);
       },
-      onError: () => {
+      onError: (error) => {
+        if (error.code === 'AI_QUOTA_EXCEEDED') {
+          setIsPackageModalOpen(true);
+          const quotaMsg: ChatMessageItem = {
+            id: 'err-' + String(Date.now()),
+            sender: 'assistant',
+            content:
+              'Gian hàng đã hết lượt hỏi AI Strategist. Vui lòng nạp thêm gói lượt để tiếp tục nhé!',
+            timestamp: new Date().toISOString(),
+          };
+          setMessages((prev) => [...prev, quotaMsg]);
+          return;
+        }
         const errorMsg: ChatMessageItem = {
           id: 'err-' + String(Date.now()),
           sender: 'assistant',
@@ -183,7 +211,22 @@ export function AiCopilotDrawer() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
+              {isVendor && quotaDetails?.quota && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPackageModalOpen(true);
+                  }}
+                  className="hover:bg-primary/10 border-primary/30 bg-primary/5 text-primary inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors"
+                  title="Nạp thêm lượt AI"
+                >
+                  <Sparkles className="size-3" />
+                  <span>{remainingCredits} lượt</span>
+                  <Plus className="size-2.5" />
+                </button>
+              )}
+
               {messages.length > 0 && (
                 <button
                   type="button"
@@ -273,31 +316,61 @@ export function AiCopilotDrawer() {
           </div>
 
           {/* Message Input Composer */}
-          <form
-            onSubmit={handleFormSubmit}
-            className="border-border bg-card flex items-center gap-2 border-t p-3"
-          >
-            <input
-              ref={inputRef}
-              type="text"
-              value={inputMessage}
-              onChange={(e) => {
-                setInputMessage(e.target.value);
-              }}
-              placeholder="Nhắn tin cho AIPify..."
-              disabled={sendMutation.isPending}
-              className="border-border bg-background text-foreground rounded-control text-body focus:ring-primary flex-1 border px-3 py-2 focus:outline-none focus:ring-1 disabled:opacity-50"
-            />
-            <button
-              type="submit"
-              disabled={!inputMessage.trim() || sendMutation.isPending}
-              className="bg-primary text-primary-foreground rounded-control hover:bg-primary/90 flex size-9 shrink-0 items-center justify-center transition-colors disabled:opacity-40"
-              aria-label={t('send')}
-            >
-              <Send className="size-4" />
-            </button>
-          </form>
+          <div className="border-border bg-card border-t">
+            {isQuotaExceeded && (
+              <div className="border-destructive/20 bg-destructive/5 text-destructive flex items-center justify-between border-b px-3 py-1.5 text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  <span>Hết lượt hỏi AI khả dụng.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPackageModalOpen(true);
+                  }}
+                  className="font-bold underline hover:opacity-80"
+                >
+                  Nạp ngay
+                </button>
+              </div>
+            )}
+            <form onSubmit={handleFormSubmit} className="flex items-center gap-2 p-3">
+              <input
+                ref={inputRef}
+                type="text"
+                value={inputMessage}
+                onChange={(e) => {
+                  setInputMessage(e.target.value);
+                }}
+                placeholder={
+                  isQuotaExceeded ? 'Hết lượt AI. Bấm để nạp thêm...' : 'Nhắn tin cho AIPify...'
+                }
+                disabled={sendMutation.isPending || isQuotaExceeded}
+                className="border-border bg-background text-foreground rounded-control text-body focus:ring-primary flex-1 border px-3 py-2 focus:outline-none focus:ring-1 disabled:opacity-50"
+              />
+              <button
+                type="submit"
+                disabled={!inputMessage.trim() || sendMutation.isPending || isQuotaExceeded}
+                className="bg-primary text-primary-foreground rounded-control hover:bg-primary/90 flex size-9 shrink-0 items-center justify-center transition-colors disabled:opacity-40"
+                aria-label={t('send')}
+              >
+                <Send className="size-4" />
+              </button>
+            </form>
+          </div>
         </section>
+      )}
+
+      {/* Vendor AI Top-up Modal */}
+      {isVendor && (
+        <VendorAiPackageModal
+          isOpen={isPackageModalOpen}
+          onClose={() => {
+            setIsPackageModalOpen(false);
+          }}
+          quotaDetails={quotaDetails}
+          isLoading={isQuotaLoading}
+        />
       )}
     </>
   );

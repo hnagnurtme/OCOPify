@@ -4,8 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAuthStore } from '@/entities/session';
-import { AiAssistantPage, AiCopilotDrawer, EntityCard } from '@/features/ai-assistant';
-import type { AiCard } from '@/features/ai-assistant';
+import {
+  AiAssistantPage,
+  AiCopilotDrawer,
+  EntityCard,
+  VendorAiPackageModal,
+} from '@/features/ai-assistant';
+import type { AiCard, VendorAiQuotaDetails } from '@/features/ai-assistant';
+import { ToastContext } from '@/shared/ui/use-toast';
 
 function renderWithClient(ui: React.ReactElement, initialPath = '/') {
   const queryClient = new QueryClient({
@@ -17,7 +23,15 @@ function renderWithClient(ui: React.ReactElement, initialPath = '/') {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialPath]}>{ui}</MemoryRouter>
+      <ToastContext.Provider
+        value={{
+          toasts: [],
+          showToast: vi.fn(),
+          removeToast: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={[initialPath]}>{ui}</MemoryRouter>
+      </ToastContext.Provider>
     </QueryClientProvider>,
   );
 }
@@ -222,5 +236,191 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     expect(screen.getByText('Số dư quỹ tạm giữ (Escrow)')).toBeInTheDocument();
     expect(screen.getByText('Hồ sơ HTX chờ duyệt')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/nhắn tin cho aipify/i)).toBeInTheDocument();
+  });
+
+  it('displays vendor quota badge and remaining credits on /vendor/ai-assistant', async () => {
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : input instanceof URL
+              ? input.toString()
+              : '';
+      if (url.includes('/api/v1/ai-assistant/vendor-quota')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                quota: {
+                  vendorId: 'v-test-1',
+                  totalCreditsGranted: 10,
+                  totalCreditsUsed: 3,
+                  remainingCredits: 7,
+                  activePackage: 'FREE_STARTER',
+                },
+                availablePackages: [
+                  {
+                    planCode: 'AI_PACK_30',
+                    name: 'Gói Khởi Động',
+                    credits: 30,
+                    priceMinor: 49000,
+                    currencyCode: 'VND',
+                    badge: null,
+                  },
+                  {
+                    planCode: 'AI_PACK_100',
+                    name: 'Gói Tiêu Chuẩn',
+                    credits: 100,
+                    priceMinor: 129000,
+                    currencyCode: 'VND',
+                    badge: 'Phổ biến nhất',
+                  },
+                ],
+                paymentDetails: {
+                  bankName: 'MBBank',
+                  accountNumber: '090123456789',
+                  accountHolder: 'CONG TY CO PHAN OCOPIFY VIET NAM',
+                },
+                recentPurchases: [],
+              },
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            data: {
+              enabled: true,
+              roles: ['VENDOR_ADMIN'],
+              currentPersona: 'VENDOR_STRATEGIST',
+              suggestedPrompts: [],
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+    });
+
+    renderWithClient(<AiAssistantPage persona="VENDOR_STRATEGIST" />, '/vendor/ai-assistant');
+
+    expect(await screen.findByText('AI: 7 lượt')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /mua thêm lượt/i })).toBeInTheDocument();
+  });
+
+  it('locks composer and shows warning banner when vendor quota is exhausted (0 credits)', async () => {
+    vi.mocked(fetch).mockImplementation((input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : input instanceof URL
+              ? input.toString()
+              : '';
+      if (url.includes('/api/v1/ai-assistant/vendor-quota')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                quota: {
+                  vendorId: 'v-test-2',
+                  totalCreditsGranted: 10,
+                  totalCreditsUsed: 10,
+                  remainingCredits: 0,
+                  activePackage: 'FREE_STARTER',
+                },
+                availablePackages: [],
+                paymentDetails: {
+                  bankName: 'MBBank',
+                  accountNumber: '090123456789',
+                  accountHolder: 'CONG TY CO PHAN OCOPIFY VIET NAM',
+                },
+                recentPurchases: [],
+              },
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ data: { enabled: true } }), { status: 200 }),
+      );
+    });
+
+    renderWithClient(<AiAssistantPage persona="VENDOR_STRATEGIST" />, '/vendor/ai-assistant');
+
+    expect(await screen.findByText('AI: 0 lượt')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /gian hàng của bạn đã dùng hết lượt ai. vui lòng mua thêm gói lượt để tiếp tục phân tích doanh số./i,
+      ),
+    ).toBeInTheDocument();
+
+    const textarea = screen.getByPlaceholderText(
+      /gian hàng đã hết lượt ai. vui lòng nạp thêm để tiếp tục./i,
+    );
+    expect(textarea).toBeDisabled();
+  });
+
+  it('renders VendorAiPackageModal with plan cards and VietQR payment information', () => {
+    const mockQuotaDetails: VendorAiQuotaDetails = {
+      quota: {
+        currentPlanCode: 'FREE_STARTER',
+        totalGrantedCredits: 10,
+        usedCredits: 10,
+        remainingCredits: 0,
+      },
+      packages: [
+        {
+          planCode: 'AI_PACK_30',
+          name: 'Gói Khởi Động',
+          description: 'Phù hợp trải nghiệm',
+          creditsAdded: 30,
+          priceMinor: 49000,
+          currencyCode: 'VND',
+        },
+        {
+          planCode: 'AI_PACK_100',
+          name: 'Gói Tiêu Chuẩn',
+          description: 'Dành cho gian hàng kinh doanh thường xuyên',
+          creditsAdded: 100,
+          priceMinor: 129000,
+          currencyCode: 'VND',
+          highlight: 'Phổ biến nhất • Tiết kiệm 20%',
+        },
+        {
+          planCode: 'AI_PACK_300',
+          name: 'Gói Tăng Trưởng',
+          description: 'Tối ưu chi phí',
+          creditsAdded: 300,
+          priceMinor: 299000,
+          currencyCode: 'VND',
+          highlight: 'Tiết kiệm 40%',
+        },
+      ],
+      bankAccount: {
+        bankName: 'MBBank (Ngân hàng Quân Đội)',
+        bankCode: 'MB',
+        accountNumber: '090123456789',
+        accountHolder: 'CONG TY CO PHAN OCOPIFY VIET NAM',
+      },
+      recentPurchases: [],
+    };
+
+    renderWithClient(
+      <VendorAiPackageModal isOpen={true} onClose={vi.fn()} quotaDetails={mockQuotaDetails} />,
+    );
+
+    expect(screen.getByText('Nâng cấp gói AI Strategist')).toBeInTheDocument();
+    expect(screen.getByText('Gói Khởi Động')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 5, name: 'Gói Tiêu Chuẩn' })).toBeInTheDocument();
+    expect(screen.getByText('Gói Tăng Trưởng')).toBeInTheDocument();
+    expect(screen.getByText('090123456789')).toBeInTheDocument();
+    expect(screen.getByText('CONG TY CO PHAN OCOPIFY VIET NAM')).toBeInTheDocument();
+    expect(screen.getByText('OCOP AI AI_PACK_100')).toBeInTheDocument();
   });
 });

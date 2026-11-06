@@ -132,6 +132,9 @@ export const ERROR_CODES = {
   // Recommendations
   RECOMMENDATION_SNAPSHOT_STALE: 'RECOMMENDATION_SNAPSHOT_STALE',
   INTERACTION_BATCH_TOO_LARGE: 'INTERACTION_BATCH_TOO_LARGE',
+
+  // AI Assistant Quota & Monetization
+  AI_QUOTA_EXCEEDED: 'AI_QUOTA_EXCEEDED',
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

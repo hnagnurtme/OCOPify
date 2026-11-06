@@ -1,4 +1,4 @@
-import { RotateCcw, Send, User } from 'lucide-react';
+import { AlertTriangle, Plus, RotateCcw, Send, Sparkles, User } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
@@ -6,9 +6,11 @@ import { useAuthStore } from '@/entities/session';
 import {
   useClearAiConversation,
   useSendAiMessage,
+  useVendorAiQuota,
 } from '@/features/ai-assistant/api/use-ai-assistant';
 import { EntityCard } from '@/features/ai-assistant/components/entity-card';
 import { FormattedAiContent } from '@/features/ai-assistant/components/formatted-ai-content';
+import { VendorAiPackageModal } from '@/features/ai-assistant/components/vendor-ai-package-modal';
 import type { AiPersona, ChatMessageItem } from '@/features/ai-assistant/types';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/shared/ui';
@@ -66,6 +68,14 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
   const [conversationId, setConversationId] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [inputText, setInputText] = useState('');
+  const [isPackageModalOpen, setIsPackageModalOpen] = useState(false);
+
+  const { data: quotaDetails, isLoading: isQuotaLoading } = useVendorAiQuota({
+    enabled: isVendor,
+  });
+
+  const remainingCredits = quotaDetails?.quota.remainingCredits;
+  const isQuotaExceeded = isVendor && typeof remainingCredits === 'number' && remainingCredits <= 0;
 
   const sendMutation = useSendAiMessage();
   const clearMutation = useClearAiConversation();
@@ -86,6 +96,11 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
   }, []);
 
   const handleSendMessage = (textToSend?: string) => {
+    if (isQuotaExceeded) {
+      setIsPackageModalOpen(true);
+      return;
+    }
+
     const text = (textToSend ?? inputText).trim();
     if (!text || sendMutation.isPending) return;
 
@@ -124,7 +139,19 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
           };
           setMessages((prev) => [...prev, assistantMsg]);
         },
-        onError: () => {
+        onError: (error) => {
+          if (error.code === 'AI_QUOTA_EXCEEDED') {
+            setIsPackageModalOpen(true);
+            const quotaMsg: ChatMessageItem = {
+              id: 'err-' + String(Date.now()),
+              sender: 'assistant',
+              content:
+                'Gian hàng của bạn đã hết lượt hỏi AI Strategist. Vui lòng nạp thêm gói lượt để tiếp tục nhận hỗ trợ phân tích chuyên sâu nhé!',
+              timestamp: new Date().toISOString(),
+            };
+            setMessages((prev) => [...prev, quotaMsg]);
+            return;
+          }
           const errorMsg: ChatMessageItem = {
             id: 'err-' + String(Date.now()),
             sender: 'assistant',
@@ -170,6 +197,35 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
         </div>
 
         <div className="flex items-center gap-2">
+          {isVendor && quotaDetails?.quota && (
+            <div className="flex items-center gap-2">
+              <div
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
+                  (remainingCredits ?? 0) > 3
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : (remainingCredits ?? 0) > 0
+                      ? 'border-amber-200 bg-amber-50 text-amber-700'
+                      : 'border-rose-200 bg-rose-50 text-rose-700',
+                )}
+              >
+                <Sparkles className="size-3.5" />
+                <span>AI: {remainingCredits} lượt</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPackageModalOpen(true);
+                }}
+                className="hover:bg-primary/10 border-primary/30 bg-primary/5 text-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                title="Mua thêm gói lượt AI"
+              >
+                <Plus className="size-3" />
+                <span>Mua thêm lượt</span>
+              </button>
+            </div>
+          )}
+
           {messages.length > 0 && (
             <button
               type="button"
@@ -323,6 +379,27 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
       {/* ── Bottom Composer (Centered Max-w-3xl) ── */}
       <div className="border-border/60 border-t bg-white p-3 sm:p-4">
         <div className="mx-auto max-w-3xl">
+          {isQuotaExceeded && (
+            <div className="border-destructive/30 bg-destructive/5 text-destructive mb-2.5 flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>
+                  Gian hàng của bạn đã dùng hết lượt AI. Vui lòng mua thêm gói lượt để tiếp tục phân
+                  tích doanh số.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsPackageModalOpen(true);
+                }}
+                className="shrink-0 font-bold underline hover:opacity-80"
+              >
+                Nạp ngay →
+              </button>
+            </div>
+          )}
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -338,14 +415,18 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
                 setInputText(e.target.value);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Nhắn tin cho AIPify..."
-              disabled={sendMutation.isPending}
+              placeholder={
+                isQuotaExceeded
+                  ? 'Gian hàng đã hết lượt AI. Vui lòng nạp thêm để tiếp tục.'
+                  : 'Nhắn tin cho AIPify...'
+              }
+              disabled={sendMutation.isPending || isQuotaExceeded}
               className="text-foreground placeholder:text-muted-foreground/70 max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-3 py-2 text-xs focus:outline-none disabled:opacity-50"
             />
 
             <button
               type="submit"
-              disabled={!inputText.trim() || sendMutation.isPending}
+              disabled={!inputText.trim() || sendMutation.isPending || isQuotaExceeded}
               className="bg-primary text-primary-foreground hover:bg-primary/90 flex size-9 shrink-0 items-center justify-center rounded-xl transition-all disabled:opacity-40"
               aria-label="Gửi tin nhắn"
             >
@@ -354,6 +435,18 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
           </form>
         </div>
       </div>
+
+      {/* Vendor AI Top-up Modal */}
+      {isVendor && (
+        <VendorAiPackageModal
+          isOpen={isPackageModalOpen}
+          onClose={() => {
+            setIsPackageModalOpen(false);
+          }}
+          quotaDetails={quotaDetails}
+          isLoading={isQuotaLoading}
+        />
+      )}
     </div>
   );
 }

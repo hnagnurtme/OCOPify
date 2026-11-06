@@ -19,13 +19,18 @@ import {
   ApiAiAssistant,
   ApiDeleteAiConversation,
   ApiGetAiAssistantStatus,
+  ApiGetVendorAiQuota,
+  ApiPurchaseVendorAiPack,
   ApiSendAiMessage,
 } from './ai-assistant.openapi.js';
 import { AiAssistantService } from './ai-assistant.service.js';
 import {
   AiAssistantMessageResponseDto,
   AiAssistantStatusResponseDto,
+  PurchaseVendorAiPackDto,
+  PurchaseVendorAiPackResponseDto,
   SendAiMessageDto,
+  VendorAiQuotaDetailsResponseDto,
 } from './dto/ai-assistant.dto.js';
 
 @ApiAiAssistant()
@@ -36,7 +41,7 @@ export class AiAssistantController {
   @Get('status')
   @Public()
   @ApiGetAiAssistantStatus()
-  getStatus(@CurrentUser() user?: AuthContext): AiAssistantStatusResponseDto {
+  async getStatus(@CurrentUser() user?: AuthContext): Promise<AiAssistantStatusResponseDto> {
     return this.service.getStatus(user);
   }
 
@@ -51,6 +56,23 @@ export class AiAssistantController {
     @Headers('idempotency-key') idempotencyKey?: string,
   ): Promise<AiAssistantMessageResponseDto> {
     return this.service.sendMessage(dto, user, clientInfo, idempotencyKey);
+  }
+
+  @Get('vendor-quota')
+  @ApiGetVendorAiQuota()
+  async getVendorQuota(@CurrentUser() user: AuthContext): Promise<VendorAiQuotaDetailsResponseDto> {
+    return this.service.getVendorQuota(user);
+  }
+
+  @Post('vendor-quota/purchase')
+  @HttpCode(HttpStatus.OK)
+  @ApiPurchaseVendorAiPack()
+  async purchaseVendorQuota(
+    @Body() dto: PurchaseVendorAiPackDto,
+    @CurrentUser() user: AuthContext,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ): Promise<PurchaseVendorAiPackResponseDto> {
+    return this.service.purchaseVendorQuota(dto, user, idempotencyKey);
   }
 
   @Delete('conversations/:id')

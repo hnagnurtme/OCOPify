@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
   and,
   asc,
@@ -38,7 +38,11 @@ import {
   shipments,
   stories,
   subOrders,
+  vendorAiPurchases,
+  vendorAiQuotas,
   vendorApplications,
+  type VendorAiPurchase,
+  type VendorAiQuota,
   vendors,
 } from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -863,4 +867,336 @@ export class AiAssistantRepository {
       };
     });
   }
+
+  /**
+   * Retrieves or lazily creates a default quota (10 free starter credits) for a vendor.
+   */
+  async getOrCreateVendorQuota(vendorId: string): Promise<VendorAiQuota> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      const [existing] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
+
+      if (existing) {
+        return existing;
+      }
+
+      const [created] = await tx
+        .insert(vendorAiQuotas)
+        .values({
+          vendorId,
+          currentPlanCode: 'FREE_STARTER',
+          totalGrantedCredits: 10,
+          usedCredits: 0,
+          remainingCredits: 10,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      if (created) {
+        return created;
+      }
+
+      const [reFetched] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
+
+      if (!reFetched) {
+        throw new Error('Không thể khởi tạo hoặc truy vấn hạn mức AI của gian hàng');
+      }
+
+      return reFetched;
+    });
+  }
+
+  /**
+   * Deducts 1 AI credit atomically when an AI turn finishes successfully.
+   */
+  async deductVendorQuota(vendorId: string): Promise<VendorAiQuota | null> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      // Ensure row exists first
+      const [existing] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
+
+      if (!existing) {
+        await tx
+          .insert(vendorAiQuotas)
+          .values({
+            vendorId,
+            currentPlanCode: 'FREE_STARTER',
+            totalGrantedCredits: 10,
+            usedCredits: 0,
+            remainingCredits: 10,
+          })
+          .onConflictDoNothing();
+      }
+
+      const [updated] = await tx
+        .update(vendorAiQuotas)
+        .set({
+          usedCredits: sql`${vendorAiQuotas.usedCredits} + 1`,
+          remainingCredits: sql`${vendorAiQuotas.remainingCredits} - 1`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(vendorAiQuotas.vendorId, vendorId), sql`${vendorAiQuotas.remainingCredits} > 0`),
+        )
+        .returning();
+
+      return updated ?? null;
+    });
+  }
+
+  /**
+   * Fetches vendor quota details, available purchase packages, and recent purchases.
+   */
+  async getVendorQuotaDetails(vendorId: string): Promise<{
+    quota: {
+      currentPlanCode: 'FREE_STARTER' | 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300';
+      totalGrantedCredits: number;
+      usedCredits: number;
+      remainingCredits: number;
+    };
+    packages: typeof VENDOR_AI_PACKAGES;
+    bankAccount: typeof OCOPIFY_VIETQR_BANK_ACCOUNT;
+    recentPurchases: {
+      id: string;
+      planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300';
+      planName: string;
+      creditsAdded: number;
+      priceMinor: number;
+      currencyCode: string;
+      paymentMethod: 'VIETQR';
+      transferReference: string;
+      status: 'COMPLETED' | 'PENDING' | 'CANCELLED';
+      createdAt: string;
+    }[];
+  }> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      let [quota] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
+
+      if (!quota) {
+        const [created] = await tx
+          .insert(vendorAiQuotas)
+          .values({
+            vendorId,
+            currentPlanCode: 'FREE_STARTER',
+            totalGrantedCredits: 10,
+            usedCredits: 0,
+            remainingCredits: 10,
+          })
+          .onConflictDoNothing()
+          .returning();
+
+        if (created) {
+          quota = created;
+        } else {
+          const [fetched] = await tx
+            .select()
+            .from(vendorAiQuotas)
+            .where(eq(vendorAiQuotas.vendorId, vendorId))
+            .limit(1);
+          if (!fetched) {
+            throw new Error('Failed to resolve vendor AI quota record.');
+          }
+          quota = fetched;
+        }
+      }
+
+      const purchases = await tx
+        .select({
+          id: vendorAiPurchases.id,
+          planCode: vendorAiPurchases.planCode,
+          planName: vendorAiPurchases.planName,
+          creditsAdded: vendorAiPurchases.creditsAdded,
+          priceMinor: vendorAiPurchases.priceMinor,
+          currencyCode: vendorAiPurchases.currencyCode,
+          paymentMethod: vendorAiPurchases.paymentMethod,
+          transferReference: vendorAiPurchases.transferReference,
+          status: vendorAiPurchases.status,
+          createdAt: vendorAiPurchases.createdAt,
+        })
+        .from(vendorAiPurchases)
+        .where(eq(vendorAiPurchases.vendorId, vendorId))
+        .orderBy(desc(vendorAiPurchases.createdAt))
+        .limit(10);
+
+      return {
+        quota: {
+          currentPlanCode: quota.currentPlanCode,
+          totalGrantedCredits: quota.totalGrantedCredits,
+          usedCredits: quota.usedCredits,
+          remainingCredits: quota.remainingCredits,
+        },
+        packages: [...VENDOR_AI_PACKAGES],
+        bankAccount: OCOPIFY_VIETQR_BANK_ACCOUNT,
+        recentPurchases: purchases.map((p) => ({
+          ...p,
+          createdAt: p.createdAt.toISOString(),
+        })),
+      };
+    });
+  }
+
+  /**
+   * Idempotently records a VietQR package purchase and credits the vendor's quota.
+   */
+  async purchaseVendorAiPackage(
+    vendorId: string,
+    userId: string,
+    planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300',
+    idempotencyKey: string,
+  ): Promise<{ quota: VendorAiQuota; purchase: VendorAiPurchase }> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      // 1. Check idempotency
+      const [existingPurchase] = await tx
+        .select()
+        .from(vendorAiPurchases)
+        .where(
+          and(
+            eq(vendorAiPurchases.vendorId, vendorId),
+            eq(vendorAiPurchases.idempotencyKey, idempotencyKey),
+          ),
+        )
+        .limit(1);
+
+      if (existingPurchase) {
+        const [currentQuota] = await tx
+          .select()
+          .from(vendorAiQuotas)
+          .where(eq(vendorAiQuotas.vendorId, vendorId))
+          .limit(1);
+
+        if (!currentQuota) {
+          throw new Error('Không thể tìm thấy thông tin hạn mức AI của gian hàng');
+        }
+
+        return {
+          quota: currentQuota,
+          purchase: existingPurchase,
+        };
+      }
+
+      const selectedPack = VENDOR_AI_PACKAGES.find((p) => p.planCode === planCode);
+      if (!selectedPack) {
+        throw new BadRequestException(`Gói dịch vụ AI ${planCode} không tồn tại.`);
+      }
+
+      const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const randNum = Math.floor(100000 + Math.random() * 900000);
+      const transferReference = `OCOP-AI-${datePart}-${String(randNum)}`;
+
+      // 2. Insert purchase record
+      const [purchase] = await tx
+        .insert(vendorAiPurchases)
+        .values({
+          vendorId,
+          purchasedByUserId: userId,
+          planCode: selectedPack.planCode,
+          planName: selectedPack.name,
+          creditsAdded: selectedPack.creditsAdded,
+          priceMinor: selectedPack.priceMinor,
+          currencyCode: 'VND',
+          paymentMethod: 'VIETQR',
+          transferReference,
+          status: 'COMPLETED',
+          idempotencyKey,
+        })
+        .returning();
+
+      if (!purchase) {
+        throw new Error('Không thể tạo bản ghi thanh toán gói AI');
+      }
+
+      // 3. Ensure quota exists
+      const [existingQuota] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
+
+      if (!existingQuota) {
+        await tx
+          .insert(vendorAiQuotas)
+          .values({
+            vendorId,
+            currentPlanCode: 'FREE_STARTER',
+            totalGrantedCredits: 10,
+            usedCredits: 0,
+            remainingCredits: 10,
+          })
+          .onConflictDoNothing();
+      }
+
+      // 4. Atomic add credits
+      const [updatedQuota] = await tx
+        .update(vendorAiQuotas)
+        .set({
+          currentPlanCode: selectedPack.planCode,
+          totalGrantedCredits: sql`${vendorAiQuotas.totalGrantedCredits} + ${selectedPack.creditsAdded}`,
+          remainingCredits: sql`${vendorAiQuotas.remainingCredits} + ${selectedPack.creditsAdded}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .returning();
+
+      if (!updatedQuota) {
+        throw new Error('Không thể cập nhật hạn mức AI của gian hàng');
+      }
+
+      return {
+        quota: updatedQuota,
+        purchase,
+      };
+    });
+  }
 }
+
+export const VENDOR_AI_PACKAGES = [
+  {
+    planCode: 'AI_PACK_30' as const,
+    name: 'Gói HTX Cơ Bản',
+    description: 'Bổ sung 30 lượt phân tích AI cho gian hàng, phù hợp tra cứu báo cáo định kỳ.',
+    creditsAdded: 30,
+    priceMinor: 49000,
+    currencyCode: 'VND' as const,
+    highlight: 'Tiết kiệm chi phí',
+  },
+  {
+    planCode: 'AI_PACK_100' as const,
+    name: 'Gói HTX Tăng Trưởng',
+    description:
+      'Bổ sung 100 lượt phân tích AI, lập kế hoạch kinh doanh và phân tích xu hướng tiêu dùng.',
+    creditsAdded: 100,
+    priceMinor: 129000,
+    currencyCode: 'VND' as const,
+    highlight: 'Phổ biến nhất - Tiết kiệm 20%',
+  },
+  {
+    planCode: 'AI_PACK_300' as const,
+    name: 'Gói HTX Chuyên Nghiệp',
+    description: 'Bổ sung 300 lượt phân tích AI, thỏa sức tối ưu hóa gian hàng và đón đầu mùa vụ.',
+    creditsAdded: 300,
+    priceMinor: 299000,
+    currencyCode: 'VND' as const,
+    highlight: 'Tiết kiệm 40% - Cao điểm mùa vụ',
+  },
+] as const;
+
+export const OCOPIFY_VIETQR_BANK_ACCOUNT = {
+  bankName: 'Ngân hàng Quân đội (MBBank)',
+  bankCode: 'MB',
+  accountNumber: '090123456789',
+  accountHolder: 'CONG TY CO PHAN OCOPIFY VIET NAM',
+};

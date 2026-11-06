@@ -344,6 +344,13 @@
       "when": 1793690000000,
       "tag": "0049_reference_data",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793700000000,
+      "tag": "0050_vendor_ai_quotas",
+      "breakpoints": true
     }
   ]
 }

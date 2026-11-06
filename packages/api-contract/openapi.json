@@ -3,7 +3,7 @@
   "paths": {
     "/api/v1/ai-assistant/status": {
       "get": {
-        "description": "Trả về trạng thái bật/tắt (Kill-Switch), vai trò ngữ cảnh (Customer, Vendor, Admin) và danh sách gợi ý câu hỏi phù hợp.",
+        "description": "Trả về trạng thái bật/tắt (Kill-Switch), vai trò ngữ cảnh (Customer, Vendor, Admin), danh sách gợi ý câu hỏi và thông tin hạn mức nếu là gian hàng.",
         "operationId": "AiAssistantController_getStatus_v1",
         "parameters": [],
         "responses": {
@@ -85,7 +85,7 @@
     },
     "/api/v1/ai-assistant/messages": {
       "post": {
-        "description": "Xử lý câu hỏi của người dùng theo vai trò, truy vấn số liệu thực tế qua Postgres RLS, lọc bỏ dữ liệu PII và trả về câu trả lời kèm thẻ thực thể có cấu trúc.",
+        "description": "Xử lý câu hỏi của người dùng theo vai trò, kiểm tra hạn mức nếu là gian hàng, truy vấn số liệu thực tế qua Postgres RLS, lọc bỏ dữ liệu PII và trả về câu trả lời.",
         "operationId": "AiAssistantController_sendMessage_v1",
         "parameters": [
           {
@@ -299,6 +299,486 @@
           }
         },
         "summary": "Gửi tin nhắn chat đến Trợ lý AI",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai-assistant/vendor-quota": {
+      "get": {
+        "description": "Trả về số lượt AI còn lại của gian hàng, danh mục 3 gói VietQR, thông tin tài khoản ngân hàng sàn và lịch sử mua gói gần nhất.",
+        "operationId": "AiAssistantController_getVendorQuota_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lấy thông tin hạn mức AI thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorAiQuotaDetailsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lấy thông tin chi tiết hạn mức và danh mục gói nạp lượt AI của Gian hàng",
+        "tags": [
+          "AI Assistant"
+        ]
+      }
+    },
+    "/api/v1/ai-assistant/vendor-quota/purchase": {
+      "post": {
+        "description": "Xử lý giao dịch nạp gói lượt AI idempotently và cộng dồn số lượt vào hạn mức của gian hàng.",
+        "operationId": "AiAssistantController_purchaseVendorQuota_v1",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Khóa đảm bảo tính idempotent của giao dịch nạp gói",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Thông tin gói AI cần mua",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVendorAiPackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nạp gói lượt AI thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseVendorAiPackResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Nạp thêm gói lượt AI cho Gian hàng qua chuyển khoản VietQR",
         "tags": [
           "AI Assistant"
         ]
@@ -114754,6 +115234,41 @@
             "items": {
               "type": "string"
             }
+          },
+          "vendorQuota": {
+            "type": "object",
+            "properties": {
+              "currentPlanCode": {
+                "type": "string",
+                "enum": [
+                  "FREE_STARTER",
+                  "AI_PACK_30",
+                  "AI_PACK_100",
+                  "AI_PACK_300"
+                ]
+              },
+              "totalGrantedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "usedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "remainingCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              }
+            },
+            "required": [
+              "currentPlanCode",
+              "totalGrantedCredits",
+              "usedCredits",
+              "remainingCredits"
+            ]
           }
         },
         "required": [
@@ -114844,6 +115359,41 @@
           },
           "isFallback": {
             "type": "boolean"
+          },
+          "vendorQuota": {
+            "type": "object",
+            "properties": {
+              "currentPlanCode": {
+                "type": "string",
+                "enum": [
+                  "FREE_STARTER",
+                  "AI_PACK_30",
+                  "AI_PACK_100",
+                  "AI_PACK_300"
+                ]
+              },
+              "totalGrantedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "usedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "remainingCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              }
+            },
+            "required": [
+              "currentPlanCode",
+              "totalGrantedCredits",
+              "usedCredits",
+              "remainingCredits"
+            ]
           }
         },
         "required": [
@@ -114853,6 +115403,318 @@
           "cards",
           "citations",
           "isFallback"
+        ]
+      },
+      "VendorAiQuotaDetailsResponseDto": {
+        "type": "object",
+        "properties": {
+          "quota": {
+            "type": "object",
+            "properties": {
+              "currentPlanCode": {
+                "type": "string",
+                "enum": [
+                  "FREE_STARTER",
+                  "AI_PACK_30",
+                  "AI_PACK_100",
+                  "AI_PACK_300"
+                ]
+              },
+              "totalGrantedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "usedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "remainingCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              }
+            },
+            "required": [
+              "currentPlanCode",
+              "totalGrantedCredits",
+              "usedCredits",
+              "remainingCredits"
+            ]
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "planCode": {
+                  "type": "string",
+                  "enum": [
+                    "AI_PACK_30",
+                    "AI_PACK_100",
+                    "AI_PACK_300"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "creditsAdded": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": true
+                },
+                "priceMinor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": true
+                },
+                "currencyCode": {
+                  "type": "string",
+                  "enum": [
+                    "VND"
+                  ]
+                },
+                "highlight": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "planCode",
+                "name",
+                "description",
+                "creditsAdded",
+                "priceMinor",
+                "currencyCode"
+              ]
+            }
+          },
+          "bankAccount": {
+            "type": "object",
+            "properties": {
+              "bankName": {
+                "type": "string"
+              },
+              "bankCode": {
+                "type": "string"
+              },
+              "accountNumber": {
+                "type": "string"
+              },
+              "accountHolder": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "bankName",
+              "bankCode",
+              "accountNumber",
+              "accountHolder"
+            ]
+          },
+          "recentPurchases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "planCode": {
+                  "type": "string",
+                  "enum": [
+                    "AI_PACK_30",
+                    "AI_PACK_100",
+                    "AI_PACK_300"
+                  ]
+                },
+                "planName": {
+                  "type": "string"
+                },
+                "creditsAdded": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": true
+                },
+                "priceMinor": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": true
+                },
+                "currencyCode": {
+                  "type": "string"
+                },
+                "paymentMethod": {
+                  "type": "string",
+                  "enum": [
+                    "VIETQR"
+                  ]
+                },
+                "transferReference": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "COMPLETED",
+                    "PENDING",
+                    "CANCELLED"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "planCode",
+                "planName",
+                "creditsAdded",
+                "priceMinor",
+                "currencyCode",
+                "paymentMethod",
+                "transferReference",
+                "status",
+                "createdAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "quota",
+          "packages",
+          "bankAccount",
+          "recentPurchases"
+        ]
+      },
+      "PurchaseVendorAiPackDto": {
+        "type": "object",
+        "properties": {
+          "planCode": {
+            "description": "Mã gói lượt AI cần mua",
+            "type": "string",
+            "enum": [
+              "AI_PACK_30",
+              "AI_PACK_100",
+              "AI_PACK_300"
+            ]
+          }
+        },
+        "required": [
+          "planCode"
+        ]
+      },
+      "PurchaseVendorAiPackResponseDto": {
+        "type": "object",
+        "properties": {
+          "quota": {
+            "type": "object",
+            "properties": {
+              "currentPlanCode": {
+                "type": "string",
+                "enum": [
+                  "FREE_STARTER",
+                  "AI_PACK_30",
+                  "AI_PACK_100",
+                  "AI_PACK_300"
+                ]
+              },
+              "totalGrantedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "usedCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              },
+              "remainingCredits": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": false
+              }
+            },
+            "required": [
+              "currentPlanCode",
+              "totalGrantedCredits",
+              "usedCredits",
+              "remainingCredits"
+            ]
+          },
+          "purchase": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "planCode": {
+                "type": "string",
+                "enum": [
+                  "AI_PACK_30",
+                  "AI_PACK_100",
+                  "AI_PACK_300"
+                ]
+              },
+              "planName": {
+                "type": "string"
+              },
+              "creditsAdded": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "priceMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "currencyCode": {
+                "type": "string"
+              },
+              "paymentMethod": {
+                "type": "string",
+                "enum": [
+                  "VIETQR"
+                ]
+              },
+              "transferReference": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "COMPLETED",
+                  "PENDING",
+                  "CANCELLED"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "planCode",
+              "planName",
+              "creditsAdded",
+              "priceMinor",
+              "currencyCode",
+              "paymentMethod",
+              "transferReference",
+              "status",
+              "createdAt"
+            ]
+          }
+        },
+        "required": [
+          "quota",
+          "purchase"
         ]
       },
       "BrowsingSessionResponseDto": {
