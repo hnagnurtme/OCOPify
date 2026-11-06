@@ -255,3 +255,120 @@ def test_assistant_fallback_to_deterministic_when_all_fail(
     assert response.status_code == 200
     data = response.json()
     assert data["is_fallback"] is True
+
+
+def test_assistant_vendor_yesterday_period_awareness() -> None:
+    payload = {
+        "role": "VENDOR_ADMIN",
+        "persona": "VENDOR_STRATEGIST",
+        "user_message": "Cho tôi doanh thu chi tiết của hôm qua với",
+        "conversation_history": [],
+        "tool_data": {
+            "current_time_vn": {
+                "today_formatted": "07/11/2026",
+                "yesterday_formatted": "06/11/2026",
+            },
+            "queried_period": {
+                "detected": True,
+                "type": "YESTERDAY",
+                "label": "Hôm qua (06/11/2026)",
+                "net_revenue": 182160,
+                "orders_count": 1,
+                "orders": [
+                    {
+                        "order_code": "OCOP-20261106-934312-P1",
+                        "recipient_name": "Lương Văn Võ",
+                        "recipient_province": "Thành phố Đà Nẵng",
+                        "net_revenue": 182160,
+                        "order_time_vn": "20:35",
+                        "items": [
+                            {"name": "Trà tía tô 50 túi lọc", "quantity": 2},
+                            {"name": "Yến đông trùng đẳng sâm", "quantity": 1},
+                        ],
+                    }
+                ],
+            },
+            "metrics": {
+                "today_net_revenue": 0,
+                "today_orders_count": 0,
+                "yesterday_net_revenue": 182160,
+                "yesterday_orders_count": 1,
+                "seven_days_net_revenue": 244720,
+                "cancellation_rate_pct": 0,
+            },
+            "top_products": [],
+            "bottlenecks": [],
+            "inventory_alerts": [],
+            "market_trends": {},
+        },
+    }
+    path = "/api/v1/assistant/synthesize"
+    body_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = generate_hmac_headers("POST", path, body_bytes)
+
+    response = client.post(path, headers=headers, content=body_bytes)
+    assert response.status_code == 200
+    data = response.json()
+    assert "182.160 ₫" in data["answer_markdown"]
+    assert "OCOP-20261106-934312-P1" in data["answer_markdown"]
+    assert "Lương Văn Võ" in data["answer_markdown"]
+    assert len(data["cards"]) > 0
+    kpi_card = data["cards"][0]
+    assert kpi_card["type"] == "KPI_CARD"
+    assert kpi_card["data"]["periodRevenueLabel"] == "Doanh thu hôm qua"
+    assert kpi_card["data"]["periodRevenue"] == "182.160 ₫"
+    assert kpi_card["data"]["periodOrdersLabel"] == "Số đơn hôm qua"
+    assert kpi_card["data"]["periodOrders"] == 1
+
+
+def test_assistant_vendor_day_before_yesterday_period() -> None:
+    payload = {
+        "role": "VENDOR_ADMIN",
+        "persona": "VENDOR_STRATEGIST",
+        "user_message": "cho tôi doanh thu chi tiết của ngày hôm kia với",
+        "conversation_history": [],
+        "tool_data": {
+            "current_time_vn": {
+                "today_formatted": "07/11/2026",
+                "yesterday_formatted": "06/11/2026",
+                "day_before_yesterday_formatted": "05/11/2026",
+            },
+            "queried_period": {
+                "detected": True,
+                "type": "DAY_BEFORE_YESTERDAY",
+                "label": "Hôm kia (05/11/2026)",
+                "net_revenue": 0,
+                "orders_count": 0,
+                "orders": [],
+            },
+            "metrics": {
+                "today_net_revenue": 0,
+                "today_orders_count": 0,
+                "yesterday_net_revenue": 182160,
+                "yesterday_orders_count": 1,
+                "day_before_yesterday_net_revenue": 0,
+                "day_before_yesterday_orders_count": 0,
+                "seven_days_net_revenue": 244720,
+                "cancellation_rate_pct": 0,
+            },
+            "top_products": [],
+            "bottlenecks": [],
+            "inventory_alerts": [],
+            "market_trends": {},
+        },
+    }
+    path = "/api/v1/assistant/synthesize"
+    body_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = generate_hmac_headers("POST", path, body_bytes)
+
+    response = client.post(path, headers=headers, content=body_bytes)
+    assert response.status_code == 200
+    data = response.json()
+    assert "0 ₫" in data["answer_markdown"]
+    assert len(data["cards"]) > 0
+    kpi_card = data["cards"][0]
+    assert kpi_card["type"] == "KPI_CARD"
+    assert kpi_card["data"]["periodRevenueLabel"] == "Doanh thu hôm kia"
+    assert kpi_card["data"]["periodRevenue"] == "0 ₫"
+    assert kpi_card["data"]["periodOrdersLabel"] == "Số đơn hôm kia"
+    assert kpi_card["data"]["periodOrders"] == 0

@@ -1,19 +1,20 @@
 import { AlertTriangle, Plus, RotateCcw, Send, Sparkles, User } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuthStore } from '@/entities/session';
 import {
   useClearAiConversation,
   useSendAiMessage,
   useVendorAiQuota,
+  useVerifyVendorAiPurchase,
 } from '@/features/ai-assistant/api/use-ai-assistant';
 import { EntityCard } from '@/features/ai-assistant/components/entity-card';
 import { FormattedAiContent } from '@/features/ai-assistant/components/formatted-ai-content';
 import { VendorAiPackageModal } from '@/features/ai-assistant/components/vendor-ai-package-modal';
 import type { AiPersona, ChatMessageItem } from '@/features/ai-assistant/types';
 import { cn } from '@/lib/utils';
-import { Spinner } from '@/shared/ui';
+import { Spinner, useToast } from '@/shared/ui';
 
 interface StarterPrompt {
   title: string;
@@ -79,9 +80,73 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
 
   const sendMutation = useSendAiMessage();
   const clearMutation = useClearAiConversation();
+  const navigate = useNavigate();
+  const verifyMutation = useVerifyVendorAiPurchase();
+  const { showToast } = useToast();
+  const processedOrderCodeRef = useRef<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Check URL query parameters upon returning from PayOS
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const paymentStatus = params.get('payment');
+    const orderCode = params.get('orderCode');
+
+    if (!paymentStatus && !orderCode) return;
+
+    if (paymentStatus === 'success' && orderCode) {
+      if (processedOrderCodeRef.current === orderCode) return;
+      processedOrderCodeRef.current = orderCode;
+
+      // Immediately clear URL search params using navigate to prevent repeated execution on re-renders
+      void navigate(location.pathname, { replace: true });
+
+      showToast({
+        type: 'info',
+        title: 'Đang xác thực',
+        message: 'Hệ thống đang kiểm tra trạng thái thanh toán từ PayOS...',
+      });
+
+      verifyMutation.mutate(orderCode, {
+        onSuccess: (res) => {
+          if (res.success) {
+            showToast({
+              type: 'success',
+              title: 'Nạp lượt thành công',
+              message: res.message,
+            });
+          } else {
+            showToast({
+              type: 'info',
+              title: 'Chờ thanh toán',
+              message: res.message,
+            });
+          }
+        },
+        onError: (err) => {
+          showToast({
+            type: 'error',
+            title: 'Lỗi xác thực',
+            message: err.message || 'Không thể xác thực giao dịch với PayOS.',
+          });
+        },
+      });
+    } else if (paymentStatus === 'cancel') {
+      const cancelKey = `cancel_${orderCode ?? 'none'}`;
+      if (processedOrderCodeRef.current === cancelKey) return;
+      processedOrderCodeRef.current = cancelKey;
+
+      void navigate(location.pathname, { replace: true });
+
+      showToast({
+        type: 'info',
+        title: 'Đã hủy',
+        message: 'Giao dịch thanh toán PayOS đã bị hủy.',
+      });
+    }
+  }, [location.pathname, location.search, navigate, showToast, verifyMutation]);
 
   // Auto scroll to bottom on new messages
   useEffect(() => {

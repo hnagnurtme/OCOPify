@@ -104,8 +104,87 @@ export class PaymentWebhookService {
           .limit(1)
           .for('update');
 
-        // Nếu không tìm thấy payment (VD: PayOS Dashboard bắn gói ping test orderCode=123)
+        // Nếu không tìm thấy payment (VD: nạp gói AI vendor_ai_purchases hoặc PayOS Dashboard bắn gói ping test)
         if (!payment) {
+          const [aiPurchase] = await tx
+            .select()
+            .from(schema.vendorAiPurchases)
+            .where(
+              eq(
+                schema.vendorAiPurchases.transferReference,
+                String(verifiedEvent.numericPaymentCode),
+              ),
+            )
+            .limit(1)
+            .for('update');
+
+          if (aiPurchase) {
+            if (aiPurchase.status === 'COMPLETED') {
+              return {
+                acknowledged: true,
+                status: 'ALREADY_PROCESSED',
+                orderCode: aiPurchase.transferReference,
+                message: 'Gói AI đã được thanh toán và kích hoạt trước đó.',
+              };
+            }
+
+            if (verifiedEvent.eventType === 'PAYMENT_SUCCEEDED') {
+              await tx
+                .update(schema.vendorAiPurchases)
+                .set({ status: 'COMPLETED' })
+                .where(eq(schema.vendorAiPurchases.id, aiPurchase.id));
+
+              // Đảm bảo tồn tại bản ghi quota
+              const [existingQuota] = await tx
+                .select()
+                .from(schema.vendorAiQuotas)
+                .where(eq(schema.vendorAiQuotas.vendorId, aiPurchase.vendorId))
+                .limit(1)
+                .for('update');
+
+              if (!existingQuota) {
+                await tx
+                  .insert(schema.vendorAiQuotas)
+                  .values({
+                    vendorId: aiPurchase.vendorId,
+                    currentPlanCode: 'FREE_STARTER',
+                    totalGrantedCredits: 10,
+                    usedCredits: 0,
+                    remainingCredits: 10,
+                  })
+                  .onConflictDoNothing();
+              }
+
+              await tx
+                .update(schema.vendorAiQuotas)
+                .set({
+                  currentPlanCode: aiPurchase.planCode,
+                  totalGrantedCredits: sql`${schema.vendorAiQuotas.totalGrantedCredits} + ${aiPurchase.creditsAdded}`,
+                  remainingCredits: sql`${schema.vendorAiQuotas.remainingCredits} + ${aiPurchase.creditsAdded}`,
+                  updatedAt: new Date(),
+                })
+                .where(eq(schema.vendorAiQuotas.vendorId, aiPurchase.vendorId));
+
+              this.logger.log(
+                `Kích hoạt thành công gói AI ${aiPurchase.planCode} (+${String(aiPurchase.creditsAdded)} lượt) cho gian hàng ${aiPurchase.vendorId}`,
+              );
+
+              return {
+                acknowledged: true,
+                status: 'PROCESSED',
+                orderCode: aiPurchase.transferReference,
+                message: `Kích hoạt thành công gói AI +${String(aiPurchase.creditsAdded)} lượt.`,
+              };
+            }
+
+            return {
+              acknowledged: true,
+              status: 'IGNORED_PING',
+              orderCode: aiPurchase.transferReference,
+              message: `Trạng thái Webhook ${verifiedEvent.eventType} chưa hoàn tất thanh toán.`,
+            };
+          }
+
           this.logger.log(
             `Nhận Webhook ping kiểm tra kết nối từ ${verifiedEvent.provider} (numericPaymentCode=${String(verifiedEvent.numericPaymentCode)})`,
           );

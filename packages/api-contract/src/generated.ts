@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ai-assistant/vendor-quota/verify/{orderCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xác thực trạng thái thanh toán gói AI qua PayOS VietQR
+         * @description Truy vấn đối soát trực tiếp cổng PayOS và tự động kích hoạt lượt hỏi AI nếu giao dịch đã thanh toán.
+         */
+        get: operations["AiAssistantController_verifyVendorQuota_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-assistant/conversations/{id}": {
         parameters: {
             query?: never;
@@ -5300,6 +5320,16 @@ export interface components {
              * @enum {string}
              */
             planCode: "AI_PACK_30" | "AI_PACK_100" | "AI_PACK_300";
+            /**
+             * Format: uri
+             * @description URL quay về sau khi thanh toán thành công
+             */
+            returnUrl?: string;
+            /**
+             * Format: uri
+             * @description URL quay về khi hủy thanh toán
+             */
+            cancelUrl?: string;
         };
         PurchaseVendorAiPackResponseDto: {
             quota: {
@@ -5310,6 +5340,39 @@ export interface components {
                 remainingCredits: number;
             };
             purchase: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                planCode: "AI_PACK_30" | "AI_PACK_100" | "AI_PACK_300";
+                planName: string;
+                creditsAdded: number;
+                priceMinor: number;
+                currencyCode: string;
+                /** @enum {string} */
+                paymentMethod: "VIETQR";
+                transferReference: string;
+                /** @enum {string} */
+                status: "COMPLETED" | "PENDING" | "CANCELLED";
+                createdAt: string;
+            };
+            /** @description Đường link thanh toán PayOS VietQR */
+            checkoutUrl?: string;
+            /** @description Chuỗi mã QR VietQR PayOS */
+            qrCode?: string;
+        };
+        VerifyVendorAiPurchaseResponseDto: {
+            success: boolean;
+            /** @enum {string} */
+            status: "COMPLETED" | "PENDING" | "CANCELLED";
+            message: string;
+            quota?: {
+                /** @enum {string} */
+                currentPlanCode: "FREE_STARTER" | "AI_PACK_30" | "AI_PACK_100" | "AI_PACK_300";
+                totalGrantedCredits: number;
+                usedCredits: number;
+                remainingCredits: number;
+            };
+            purchase?: {
                 /** Format: uuid */
                 id: string;
                 /** @enum {string} */
@@ -10404,6 +10467,134 @@ export interface operations {
             };
             /** @description Authenticated, but not allowed to do this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AiAssistantController_verifyVendorQuota_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Mã số giao dịch thanh toán PayOS (numeric payment code) */
+                orderCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Xác thực trạng thái thanh toán thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyVendorAiPurchaseResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such resource, or the caller may not know it exists */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

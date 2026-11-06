@@ -96,6 +96,15 @@ export function VendorAiPackageModal({
       { planCode },
       {
         onSuccess: (data) => {
+          if (data.checkoutUrl) {
+            showToast({
+              type: 'info',
+              title: 'Chuyển hướng PayOS',
+              message: 'Đang chuyển hướng sang cổng thanh toán PayOS để quét mã VietQR...',
+            });
+            window.location.assign(data.checkoutUrl);
+            return;
+          }
           setPurchasingPlanCode(null);
           showToast({
             type: 'success',
@@ -108,8 +117,9 @@ export function VendorAiPackageModal({
           setPurchasingPlanCode(null);
           showToast({
             type: 'error',
-            title: 'Thanh toán thất bại',
-            message: error.message || 'Có lỗi xảy ra khi xử lý giao dịch. Vui lòng thử lại.',
+            title: 'Khởi tạo thanh toán thất bại',
+            message:
+              error.message || 'Có lỗi xảy ra khi tạo giao dịch thanh toán. Vui lòng thử lại.',
           });
         },
       },
@@ -169,10 +179,10 @@ export function VendorAiPackageModal({
               >
                 {/* Diagonal Corner Ribbon */}
                 {pkg.highlight && (
-                  <div className="pointer-events-none absolute right-0 top-0 z-10 size-32 overflow-hidden">
+                  <div className="pointer-events-none absolute right-0 top-0 z-10 size-36 overflow-hidden">
                     <div
                       className={cn(
-                        'shadow-raised absolute -right-[40px] top-[28px] w-[160px] rotate-45 py-1 text-center text-[9px] font-black uppercase tracking-tight text-white',
+                        'shadow-raised absolute -right-[44px] top-[32px] w-[175px] rotate-45 py-1 text-center text-[10px] font-bold uppercase tracking-wide text-white',
                         isPopular ? 'bg-primary' : 'bg-terracotta',
                       )}
                       style={{

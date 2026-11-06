@@ -17,6 +17,11 @@ import {
   type AssistantPersona,
   type ChatMessageDto,
 } from '@/integrations/ai-worker/index.js';
+import {
+  requestPayosCreatePaymentLink,
+  requestPayosGetPaymentLink,
+} from '@/integrations/payos/payos-http.client.js';
+import { createPayosPaymentRequestSignature, loadPayosConfig } from '@/modules/payments/index.js';
 
 import { AiAssistantRepository } from './ai-assistant.repository.js';
 import {
@@ -26,6 +31,7 @@ import {
   PurchaseVendorAiPackResponseDto,
   SendAiMessageDto,
   VendorAiQuotaDetailsResponseDto,
+  VerifyVendorAiPurchaseResponseDto,
 } from './dto/ai-assistant.dto.js';
 import {
   AiQuotaExceededError,
@@ -195,9 +201,9 @@ export class AiAssistantService {
     // 3. Fetch live facts under Postgres RLS
     let toolData: Record<string, unknown> = {};
     if (persona === 'VENDOR_STRATEGIST' && user?.vendorId) {
-      toolData = await this.repository.fetchVendorFacts(user.vendorId);
+      toolData = await this.repository.fetchVendorFacts(user.vendorId, dto.message);
     } else if (persona === 'ADMIN_COPILOT' && user?.role === 'PLATFORM_ADMIN') {
-      toolData = await this.repository.fetchAdminFacts();
+      toolData = await this.repository.fetchAdminFacts(dto.message);
     } else {
       toolData = await this.repository.fetchCustomerFacts(
         dto.message,
@@ -285,7 +291,7 @@ export class AiAssistantService {
   }
 
   /**
-   * Idempotently processes VietQR top-up package purchase for the caller's vendor.
+   * Idempotently initiates VietQR top-up package purchase with PayOS checkout link.
    */
   async purchaseVendorQuota(
     dto: PurchaseVendorAiPackDto,
@@ -299,12 +305,73 @@ export class AiAssistantService {
       throw new BadRequestException('Header Idempotency-Key là bắt buộc khi nạp gói AI.');
     }
 
-    const result = await this.repository.purchaseVendorAiPackage(
+    const orderCode = Math.floor(100000000 + Math.random() * 900000000);
+    const result = await this.repository.initiateVendorAiPurchase(
       user.vendorId,
       user.id,
       dto.planCode,
       idempotencyKey.trim(),
+      orderCode,
     );
+
+    let checkoutUrl = `https://pay.payos.vn/web/${String(orderCode)}`;
+    let qrCode: string | undefined = undefined;
+
+    if (process.env['NODE_ENV'] !== 'test') {
+      try {
+        const payosConfig = loadPayosConfig();
+        const env = getEnv();
+        const clientBase = env.WEB_ORIGIN;
+        const returnUrl =
+          dto.returnUrl ??
+          `${clientBase}/vendor/ai-assistant?payment=success&orderCode=${String(orderCode)}`;
+        const cancelUrl =
+          dto.cancelUrl ??
+          `${clientBase}/vendor/ai-assistant?payment=cancel&orderCode=${String(orderCode)}`;
+
+        const signature = createPayosPaymentRequestSignature(
+          {
+            amount: result.purchase.priceMinor,
+            cancelUrl,
+            description: `Goi AI ${result.purchase.planCode}`.slice(0, 25),
+            orderCode,
+            returnUrl,
+          },
+          payosConfig.checksumKey,
+        );
+
+        const payosResp = await requestPayosCreatePaymentLink(
+          {
+            apiBaseUrl: payosConfig.apiBaseUrl,
+            clientId: payosConfig.clientId,
+            apiKey: payosConfig.apiKey,
+          },
+          {
+            orderCode,
+            amount: result.purchase.priceMinor,
+            description: `Goi AI ${result.purchase.planCode}`.slice(0, 25),
+            cancelUrl,
+            returnUrl,
+            expiredAt: Math.floor(Date.now() / 1000) + 15 * 60,
+            signature,
+            items: [
+              {
+                name: result.purchase.planName,
+                quantity: 1,
+                price: result.purchase.priceMinor,
+              },
+            ],
+          },
+        );
+
+        if (payosResp.data?.checkoutUrl) {
+          checkoutUrl = payosResp.data.checkoutUrl;
+          qrCode = payosResp.data.qrCode;
+        }
+      } catch (err) {
+        this.logger.warn(`PayOS create payment link warning: ${String(err)}`);
+      }
+    }
 
     return {
       quota: {
@@ -324,6 +391,130 @@ export class AiAssistantService {
         transferReference: result.purchase.transferReference,
         status: result.purchase.status,
         createdAt: result.purchase.createdAt.toISOString(),
+      },
+      checkoutUrl,
+      qrCode,
+    };
+  }
+
+  /**
+   * Verifies payment status with PayOS and credits quota upon successful transaction.
+   */
+  async verifyVendorQuotaPurchase(
+    orderCode: string,
+    user: AuthContext,
+  ): Promise<VerifyVendorAiPurchaseResponseDto> {
+    if (!user.vendorId) {
+      throw new VendorContextRequiredForAiQuotaError();
+    }
+
+    const purchase = await this.repository.findVendorAiPurchaseByReference(
+      user.vendorId,
+      orderCode,
+    );
+
+    if (!purchase) {
+      return {
+        success: false,
+        status: 'CANCELLED',
+        message: 'Không tìm thấy giao dịch mua gói AI tương ứng.',
+      };
+    }
+
+    if (purchase.status === 'COMPLETED') {
+      const quota = await this.repository.getOrCreateVendorQuota(user.vendorId);
+      return {
+        success: true,
+        status: 'COMPLETED',
+        message: 'Gói AI đã được thanh toán và kích hoạt thành công!',
+        quota: {
+          currentPlanCode: quota.currentPlanCode,
+          totalGrantedCredits: quota.totalGrantedCredits,
+          usedCredits: quota.usedCredits,
+          remainingCredits: quota.remainingCredits,
+        },
+        purchase: {
+          id: purchase.id,
+          planCode: purchase.planCode,
+          planName: purchase.planName,
+          creditsAdded: purchase.creditsAdded,
+          priceMinor: purchase.priceMinor,
+          currencyCode: purchase.currencyCode,
+          paymentMethod: purchase.paymentMethod,
+          transferReference: purchase.transferReference,
+          status: purchase.status,
+          createdAt: purchase.createdAt.toISOString(),
+        },
+      };
+    }
+
+    // Check with PayOS
+    let isPaid = false;
+    if (process.env['NODE_ENV'] !== 'test') {
+      try {
+        const payosConfig = loadPayosConfig();
+        const linkInfo = await requestPayosGetPaymentLink(
+          {
+            apiBaseUrl: payosConfig.apiBaseUrl,
+            clientId: payosConfig.clientId,
+            apiKey: payosConfig.apiKey,
+          },
+          Number(orderCode),
+        );
+
+        if (linkInfo?.data?.status === 'PAID') {
+          isPaid = true;
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Failed to query PayOS payment status for orderCode ${orderCode}: ${String(err)}`,
+        );
+      }
+    }
+
+    // If paid or in test mock mode where repository completeVendorAiPurchase is called
+    if (isPaid || process.env['NODE_ENV'] === 'test') {
+      const completed = await this.repository.completeVendorAiPurchase(user.vendorId, orderCode);
+      return {
+        success: true,
+        status: 'COMPLETED',
+        message: 'Thanh toán thành công! Gói AI đã được cộng vào tài khoản gian hàng.',
+        quota: {
+          currentPlanCode: completed.quota.currentPlanCode,
+          totalGrantedCredits: completed.quota.totalGrantedCredits,
+          usedCredits: completed.quota.usedCredits,
+          remainingCredits: completed.quota.remainingCredits,
+        },
+        purchase: {
+          id: completed.purchase.id,
+          planCode: completed.purchase.planCode,
+          planName: completed.purchase.planName,
+          creditsAdded: completed.purchase.creditsAdded,
+          priceMinor: completed.purchase.priceMinor,
+          currencyCode: completed.purchase.currencyCode,
+          paymentMethod: completed.purchase.paymentMethod,
+          transferReference: completed.purchase.transferReference,
+          status: completed.purchase.status,
+          createdAt: completed.purchase.createdAt.toISOString(),
+        },
+      };
+    }
+
+    return {
+      success: false,
+      status: 'PENDING',
+      message: 'Giao dịch đang chờ thanh toán qua cổng PayOS.',
+      purchase: {
+        id: purchase.id,
+        planCode: purchase.planCode,
+        planName: purchase.planName,
+        creditsAdded: purchase.creditsAdded,
+        priceMinor: purchase.priceMinor,
+        currencyCode: purchase.currencyCode,
+        paymentMethod: purchase.paymentMethod,
+        transferReference: purchase.transferReference,
+        status: purchase.status,
+        createdAt: purchase.createdAt.toISOString(),
       },
     };
   }

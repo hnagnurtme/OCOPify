@@ -10,6 +10,8 @@ export type VendorAiQuotaSummary = NonNullable<AiStatusResponse['vendorQuota']>;
 export type VendorAiQuotaDetails = components['schemas']['VendorAiQuotaDetailsResponseDto'];
 export type PurchaseVendorAiPackDto = components['schemas']['PurchaseVendorAiPackDto'];
 export type PurchaseVendorAiPackResponse = components['schemas']['PurchaseVendorAiPackResponseDto'];
+export type VerifyVendorAiPurchaseResponse =
+  components['schemas']['VerifyVendorAiPurchaseResponseDto'];
 export type VendorAiPackageItem = VendorAiQuotaDetails['packages'][number];
 export type VendorAiPurchaseItem = VendorAiQuotaDetails['recentPurchases'][number];
 

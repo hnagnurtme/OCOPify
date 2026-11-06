@@ -99,6 +99,8 @@ export const PurchaseVendorAiPackSchema = z
     planCode: z
       .enum(['AI_PACK_30', 'AI_PACK_100', 'AI_PACK_300'])
       .describe('Mã gói lượt AI cần mua'),
+    returnUrl: z.string().url().optional().describe('URL quay về sau khi thanh toán thành công'),
+    cancelUrl: z.string().url().optional().describe('URL quay về khi hủy thanh toán'),
   })
   .strict();
 
@@ -107,8 +109,22 @@ export class PurchaseVendorAiPackDto extends createZodDto(PurchaseVendorAiPackSc
 export const PurchaseVendorAiPackResponseSchema = z.object({
   quota: VendorAiQuotaSummarySchema,
   purchase: VendorAiPurchaseItemSchema,
+  checkoutUrl: z.string().optional().describe('Đường link thanh toán PayOS VietQR'),
+  qrCode: z.string().optional().describe('Chuỗi mã QR VietQR PayOS'),
 });
 
 export class PurchaseVendorAiPackResponseDto extends createZodDto(
   PurchaseVendorAiPackResponseSchema,
+) {}
+
+export const VerifyVendorAiPurchaseResponseSchema = z.object({
+  success: z.boolean(),
+  status: z.enum(['COMPLETED', 'PENDING', 'CANCELLED']),
+  message: z.string(),
+  quota: VendorAiQuotaSummarySchema.optional(),
+  purchase: VendorAiPurchaseItemSchema.optional(),
+});
+
+export class VerifyVendorAiPurchaseResponseDto extends createZodDto(
+  VerifyVendorAiPurchaseResponseSchema,
 ) {}

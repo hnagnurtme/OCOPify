@@ -17,6 +17,7 @@ import {
   PurchaseVendorAiPackResponseDto,
   SendAiMessageDto,
   VendorAiQuotaDetailsResponseDto,
+  VerifyVendorAiPurchaseResponseDto,
 } from './dto/ai-assistant.dto.js';
 
 export function ApiAiAssistant(): ClassDecorator {
@@ -127,6 +128,32 @@ export function ApiPurchaseVendorAiPack(): MethodDecorator {
     }),
     ApiProblemResponses(
       HttpStatus.BAD_REQUEST,
+      HttpStatus.UNAUTHORIZED,
+      HttpStatus.FORBIDDEN,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+  );
+}
+
+export function ApiVerifyVendorAiPurchase(): MethodDecorator {
+  return applyDecorators(
+    ApiOperation({
+      summary: 'Xác thực trạng thái thanh toán gói AI qua PayOS VietQR',
+      description:
+        'Truy vấn đối soát trực tiếp cổng PayOS và tự động kích hoạt lượt hỏi AI nếu giao dịch đã thanh toán.',
+    }),
+    ApiParam({
+      name: 'orderCode',
+      description: 'Mã số giao dịch thanh toán PayOS (numeric payment code)',
+      type: String,
+    }),
+    ApiOkResponse({
+      description: 'Xác thực trạng thái thanh toán thành công',
+      type: VerifyVendorAiPurchaseResponseDto,
+    }),
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.NOT_FOUND,
       HttpStatus.UNAUTHORIZED,
       HttpStatus.FORBIDDEN,
       HttpStatus.INTERNAL_SERVER_ERROR,

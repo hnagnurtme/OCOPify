@@ -13,6 +13,7 @@ import type {
   PurchaseVendorAiPackResponse,
   SendAiMessageDto,
   VendorAiQuotaDetails,
+  VerifyVendorAiPurchaseResponse,
 } from '@/features/ai-assistant/types';
 import { apiClient, rawRequest, type ApiError } from '@/lib/http/client';
 
@@ -111,18 +112,61 @@ export function usePurchaseVendorAiPack(): UseMutationResult<
       return response;
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(
-        AI_ASSISTANT_QUERY_KEYS.vendorQuota,
-        (old: VendorAiQuotaDetails | undefined) => {
-          if (!old) return old;
-          return {
-            ...old,
-            quota: data.quota,
-            recentPurchases: [data.purchase, ...old.recentPurchases],
-          };
-        },
-      );
-      void queryClient.invalidateQueries({ queryKey: AI_ASSISTANT_QUERY_KEYS.status });
+      if (data.purchase.status === 'COMPLETED') {
+        queryClient.setQueryData(
+          AI_ASSISTANT_QUERY_KEYS.vendorQuota,
+          (old: VendorAiQuotaDetails | undefined) => {
+            if (!old) return old;
+            return {
+              ...old,
+              quota: data.quota,
+              recentPurchases: [data.purchase, ...old.recentPurchases],
+            };
+          },
+        );
+        void queryClient.invalidateQueries({ queryKey: AI_ASSISTANT_QUERY_KEYS.status });
+      }
+    },
+  });
+}
+
+/**
+ * Verify and reconcile VietQR payment link status with PayOS.
+ */
+export function useVerifyVendorAiPurchase(): UseMutationResult<
+  VerifyVendorAiPurchaseResponse,
+  ApiError,
+  string
+> {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (orderCode: string) => {
+      const response = await apiClient.get('/api/v1/ai-assistant/vendor-quota/verify/{orderCode}', {
+        params: { orderCode },
+      });
+      return response;
+    },
+    onSuccess: (data) => {
+      const quota = data.quota;
+      const purchase = data.purchase;
+      if (data.success && quota) {
+        queryClient.setQueryData(
+          AI_ASSISTANT_QUERY_KEYS.vendorQuota,
+          (old: VendorAiQuotaDetails | undefined) => {
+            if (!old) return old;
+            return {
+              ...old,
+              quota,
+              recentPurchases: purchase
+                ? [purchase, ...old.recentPurchases.filter((p) => p.id !== purchase.id)]
+                : old.recentPurchases,
+            };
+          },
+        );
+        void queryClient.invalidateQueries({ queryKey: AI_ASSISTANT_QUERY_KEYS.status });
+        void queryClient.invalidateQueries({ queryKey: AI_ASSISTANT_QUERY_KEYS.vendorQuota });
+      }
     },
   });
 }

@@ -3,6 +3,57 @@ const TAX_ID_REGEX = /\b\d{10}(-\d{3})?\b/g;
 const VN_PHONE_REGEX = /(?:\+84|0)(?:3[2-9]|5[6|8|9]|7[0|6-9]|8[1-9]|9[0-9])\d{7}\b/g;
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 
+const NUMERIC_KEYS = new Set([
+  'net_revenue',
+  'today_net_revenue',
+  'yesterday_net_revenue',
+  'day_before_yesterday_net_revenue',
+  'seven_days_net_revenue',
+  'this_month_net_revenue',
+  'last_month_net_revenue',
+  'today_orders_count',
+  'yesterday_orders_count',
+  'day_before_yesterday_orders_count',
+  'orders_count',
+  'cancellation_rate_pct',
+  'today_gmv',
+  'yesterday_gmv',
+  'day_before_yesterday_gmv',
+  'seven_days_gmv',
+  'this_month_gmv',
+  'last_month_gmv',
+  'escrow_holding_total',
+  'escrow_holding_amount',
+  'unit_price_minor',
+  'line_total_minor',
+  'price_minor',
+  'min_price_minor',
+  'max_price_minor',
+  'quantity',
+  'stock',
+  'sold_count',
+  'orders',
+  'total_minor',
+  'totalMinor',
+  'net_earning',
+  'shipping_fee_minor',
+  'grand_total_minor',
+]);
+
+function isFinancialNumericKey(key: string): boolean {
+  if (NUMERIC_KEYS.has(key)) return true;
+  return (
+    key.endsWith('_revenue') ||
+    key.endsWith('_minor') ||
+    key.endsWith('_count') ||
+    key.endsWith('_amount') ||
+    key.endsWith('_earning') ||
+    key.endsWith('_price') ||
+    key.endsWith('_total') ||
+    key.endsWith('_gmv')
+  );
+}
+
 /**
  * Sanitizes a string by replacing potential PII tokens with redacted placeholders.
  */
@@ -23,8 +74,16 @@ export function sanitizePiiPayload<T>(payload: T): T {
     return payload;
   }
 
+  if (typeof payload === 'number' || typeof payload === 'boolean') {
+    return payload;
+  }
+
   if (typeof payload === 'string') {
     return sanitizePiiString(payload) as unknown as T;
+  }
+
+  if (typeof payload === 'bigint') {
+    return Number(payload) as unknown as T;
   }
 
   if (Array.isArray(payload)) {
@@ -43,6 +102,14 @@ export function sanitizePiiPayload<T>(payload: T): T {
         key === 'legalRepCccd'
       ) {
         result[key] = '[REDACTED_SENSITIVE]';
+      } else if (isFinancialNumericKey(key)) {
+        if (typeof value === 'bigint') {
+          result[key] = Number(value);
+        } else if (typeof value === 'string' && /^\d+$/.test(value)) {
+          result[key] = Number(value);
+        } else {
+          result[key] = value;
+        }
       } else {
         result[key] = sanitizePiiPayload(value);
       }

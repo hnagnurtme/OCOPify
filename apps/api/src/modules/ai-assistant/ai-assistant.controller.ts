@@ -22,6 +22,7 @@ import {
   ApiGetVendorAiQuota,
   ApiPurchaseVendorAiPack,
   ApiSendAiMessage,
+  ApiVerifyVendorAiPurchase,
 } from './ai-assistant.openapi.js';
 import { AiAssistantService } from './ai-assistant.service.js';
 import {
@@ -31,6 +32,7 @@ import {
   PurchaseVendorAiPackResponseDto,
   SendAiMessageDto,
   VendorAiQuotaDetailsResponseDto,
+  VerifyVendorAiPurchaseResponseDto,
 } from './dto/ai-assistant.dto.js';
 
 @ApiAiAssistant()
@@ -73,6 +75,16 @@ export class AiAssistantController {
     @Headers('idempotency-key') idempotencyKey?: string,
   ): Promise<PurchaseVendorAiPackResponseDto> {
     return this.service.purchaseVendorQuota(dto, user, idempotencyKey);
+  }
+
+  @Get('vendor-quota/verify/:orderCode')
+  @HttpCode(HttpStatus.OK)
+  @ApiVerifyVendorAiPurchase()
+  async verifyVendorQuota(
+    @Param('orderCode') orderCode: string,
+    @CurrentUser() user: AuthContext,
+  ): Promise<VerifyVendorAiPurchaseResponseDto> {
+    return this.service.verifyVendorQuotaPurchase(orderCode, user);
   }
 
   @Delete('conversations/:id')

@@ -76,6 +76,91 @@ describe('AiAssistantService - Quota and Monetization', () => {
         },
         recentPurchases: [],
       }),
+      initiateVendorAiPurchase: vi.fn().mockResolvedValue({
+        quota: {
+          id: 'quota-1',
+          vendorId: 'vendor-uuid-1',
+          currentPlanCode: 'FREE_STARTER',
+          totalGrantedCredits: 10,
+          usedCredits: 1,
+          remainingCredits: 9,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        purchase: {
+          id: 'purchase-1',
+          vendorId: 'vendor-uuid-1',
+          purchasedByUserId: 'user-vendor-1',
+          planCode: 'AI_PACK_100',
+          planName: 'Gói Tiêu Chuẩn',
+          creditsAdded: 100,
+          priceMinor: 129000,
+          currencyCode: 'VND',
+          paymentMethod: 'VIETQR',
+          transferReference: '123456789',
+          status: 'PENDING',
+          idempotencyKey: 'idemp-key-1',
+          createdAt: new Date('2026-11-06T12:00:00Z'),
+        },
+        isNew: true,
+      }),
+      findVendorAiPurchaseByReference: vi.fn().mockResolvedValue({
+        id: 'purchase-1',
+        vendorId: 'vendor-uuid-1',
+        purchasedByUserId: 'user-vendor-1',
+        planCode: 'AI_PACK_100',
+        planName: 'Gói Tiêu Chuẩn',
+        creditsAdded: 100,
+        priceMinor: 129000,
+        currencyCode: 'VND',
+        paymentMethod: 'VIETQR',
+        transferReference: '123456789',
+        status: 'PENDING',
+        idempotencyKey: 'idemp-key-1',
+        createdAt: new Date('2026-11-06T12:00:00Z'),
+      }),
+      completeVendorAiPurchase: vi.fn().mockResolvedValue({
+        quota: {
+          id: 'quota-1',
+          vendorId: 'vendor-uuid-1',
+          currentPlanCode: 'AI_PACK_100',
+          totalGrantedCredits: 110,
+          usedCredits: 1,
+          remainingCredits: 109,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        purchase: {
+          id: 'purchase-1',
+          vendorId: 'vendor-uuid-1',
+          purchasedByUserId: 'user-vendor-1',
+          planCode: 'AI_PACK_100',
+          planName: 'Gói Tiêu Chuẩn',
+          creditsAdded: 100,
+          priceMinor: 129000,
+          currencyCode: 'VND',
+          paymentMethod: 'VIETQR',
+          transferReference: '123456789',
+          status: 'COMPLETED',
+          idempotencyKey: 'idemp-key-1',
+          createdAt: new Date('2026-11-06T12:00:00Z'),
+        },
+      }),
+      cancelVendorAiPurchase: vi.fn().mockResolvedValue({
+        id: 'purchase-1',
+        vendorId: 'vendor-uuid-1',
+        purchasedByUserId: 'user-vendor-1',
+        planCode: 'AI_PACK_100',
+        planName: 'Gói Tiêu Chuẩn',
+        creditsAdded: 100,
+        priceMinor: 129000,
+        currencyCode: 'VND',
+        paymentMethod: 'VIETQR',
+        transferReference: '123456789',
+        status: 'CANCELLED',
+        idempotencyKey: 'idemp-key-1',
+        createdAt: new Date('2026-11-06T12:00:00Z'),
+      }),
       purchaseVendorAiPackage: vi.fn().mockResolvedValue({
         quota: {
           id: 'quota-1',
@@ -220,23 +305,37 @@ describe('AiAssistantService - Quota and Monetization', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('successfully purchases package and returns updated quota and purchase details', async () => {
+    it('successfully initiates package purchase and returns pending purchase with PayOS checkout details', async () => {
       const result = await service.purchaseVendorQuota(
         { planCode: 'AI_PACK_100' },
         vendorUser,
         'idemp-key-1',
       );
 
-      expect(repository.purchaseVendorAiPackage).toHaveBeenCalledWith(
+      expect(repository.initiateVendorAiPurchase).toHaveBeenCalledWith(
         'vendor-uuid-1',
         'user-vendor-1',
         'AI_PACK_100',
         'idemp-key-1',
+        expect.any(Number),
       );
-      expect(result.quota.remainingCredits).toBe(109);
       expect(result.purchase.planCode).toBe('AI_PACK_100');
       expect(result.purchase.creditsAdded).toBe(100);
-      expect(result.purchase.paymentMethod).toBe('VIETQR');
+      expect(result.purchase.status).toBe('PENDING');
+      expect(result.checkoutUrl).toBeDefined();
+    });
+
+    it('verifies pending purchase and completes crediting', async () => {
+      const result = await service.verifyVendorQuotaPurchase('123456789', vendorUser);
+
+      expect(repository.findVendorAiPurchaseByReference).toHaveBeenCalledWith(
+        'vendor-uuid-1',
+        '123456789',
+      );
+      expect(result.success).toBe(true);
+      expect(result.status).toBe('COMPLETED');
+      expect(result.quota?.remainingCredits).toBe(109);
+      expect(result.purchase?.status).toBe('COMPLETED');
     });
   });
 });

@@ -15,7 +15,22 @@ from app.services.groq_provider import synthesize_with_groq
 logger = logging.getLogger(__name__)
 
 
-def _build_system_instruction(persona: str) -> str:
+def _build_system_instruction(persona: str, tool_data: dict[str, object] | None = None) -> str:
+    date_info_str = ""
+    if tool_data and "current_time_vn" in tool_data:
+        ct = tool_data["current_time_vn"]
+        if isinstance(ct, dict):
+            date_info_str = (
+                f"\nMỐC THỜI GIAN THỰC TẾ (Việt Nam GMT+7):\n"
+                f"- Thời điểm hiện tại: {ct.get('current_timestamp', '')}\n"
+                f"- Hôm nay: {ct.get('today_formatted', '')} ({ct.get('today_date', '')})\n"
+                f"- Hôm qua: {ct.get('yesterday_formatted', '')} ({ct.get('yesterday_date', '')})\n"
+                f"- Hôm kia: {ct.get('day_before_yesterday_formatted', '')} "
+                f"({ct.get('day_before_yesterday_date', '')})\n"
+                f"- Tháng này: {ct.get('this_month_formatted', '')}\n"
+                f"- Tháng trước: {ct.get('last_month_formatted', '')}\n"
+            )
+
     base_rules = (
         "Bạn là AIPify - Trợ lý AI thông minh, chuẩn mực, ân cần và chuyên nghiệp "
         "của hệ thống OCOPify.\n"
@@ -27,19 +42,31 @@ def _build_system_instruction(persona: str) -> str:
         "(CCCD, MST, tài khoản ngân hàng).\n"
         "3. ĐỊNH DẠNG: Trả lời bằng Markdown tiếng Việt tự nhiên, gãy gọn, "
         "bullet point rõ ràng, đẹp mắt.\n"
+        "4. PHÂN BIỆT RÕ RÀNG MỐC THỜI GIAN (NGÀY, THÁNG, NĂM):\n"
+        "- TUYỆT ĐỐI không đánh đồng 'hôm qua' với 'hôm nay' hay 'hôm kia'.\n"
+        "- Khi người dùng hỏi doanh thu hay đơn hàng của ngày nào (hôm nay, hôm qua, hôm kia,\n"
+        "tháng này, tháng trước, hoặc ngày cụ thể), PHẢI trả lời chính xác số liệu của ngày đó\n"
+        "theo mảng `metrics`, `queried_period` hoặc `daily_breakdown` kèm ngày tháng năm cụ thể.\n"
+        f"{date_info_str}"
     )
 
     if persona == "VENDOR_STRATEGIST":
         return (
             base_rules + "VAI TRÒ: Cố vấn Kinh doanh & Vận hành cho Chủ gian hàng / HTX OCOP.\n"
             "Tập trung phân tích doanh thu, đơn hàng, tồn kho, điểm nghẽn chuyển đổi "
-            "và gợi ý chiến lược thiết thực (khuyến mãi, Flash Sale, danh mục)."
+            "và gợi ý chiến lược thiết thực (khuyến mãi, Flash Sale, danh mục).\n"
+            "KHI VENDOR HỎI DOANH THU & ĐƠN HÀNG CHI TIẾT TỪNG NGÀY / THỜI KỲ:\n"
+            "- Trình bày chi tiết doanh thu và số đơn của đúng thời kỳ được hỏi.\n"
+            "- Nếu có đơn hàng trong kỳ đó (trong `queried_period.orders` hoặc `recent_orders`),\n"
+            "hãy liệt kê rõ từng đơn hàng: Mã đơn, Khách hàng, Tỉnh/thành phố nhận hàng, "
+            "danh sách sản phẩm (tên, số lượng), thực nhận của gian hàng.\n"
+            "- Giải thích ân cần và đưa ra khuyến nghị bán hàng phù hợp."
         )
     elif persona == "ADMIN_COPILOT":
         return (
             base_rules + "VAI TRÒ: Trợ lý Giám sát & Điều hành Toàn sàn cho Ban Quản Trị OCOPify.\n"
             "Tập trung báo cáo GMV, Escrow, rủi ro vi phạm SLA hủy đơn, hồ sơ KYC chờ duyệt "
-            "và tình hình vận hành toàn sàn."
+            "và tình hình vận hành toàn sàn theo đúng mốc thời gian tra cứu."
         )
     else:
         return (
@@ -116,13 +143,15 @@ def _build_system_instruction(persona: str) -> str:
 def _build_user_content(request: AssistantSynthesizeRequest) -> str:
     prompt_payload = {
         "user_question": request.user_message,
+        "current_time_vn": request.tool_data.get("current_time_vn"),
+        "queried_period": request.tool_data.get("queried_period"),
         "tool_data_facts": request.tool_data,
         "role": request.role,
     }
     return (
         "Dưới đây là câu hỏi mới nhất của người dùng và dữ liệu thực tế từ hệ thống OCOPify:\n"
         f"```json\n{json.dumps(prompt_payload, ensure_ascii=False, indent=2)}\n```\n"
-        "Hãy trả lời câu hỏi này một cách tận tâm, ân cần, mềm mỏng và chiều lòng khách hàng."
+        "Hãy trả lời câu hỏi này một cách tận tâm, ân cần, mềm mỏng và chính xác mốc thời gian."
     )
 
 
@@ -195,7 +224,7 @@ async def _try_groq(
 
 
 async def synthesize_response(request: AssistantSynthesizeRequest) -> AssistantSynthesizeResponse:
-    system_instruction = _build_system_instruction(request.persona)
+    system_instruction = _build_system_instruction(request.persona, request.tool_data)
     user_content = _build_user_content(request)
 
     primary_provider = (settings.PRIMARY_AI_PROVIDER or "gemini").lower().strip()

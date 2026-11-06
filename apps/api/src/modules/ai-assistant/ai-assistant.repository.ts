@@ -41,12 +41,200 @@ import {
   vendorAiPurchases,
   vendorAiQuotas,
   vendorApplications,
+  vendors,
   type VendorAiPurchase,
   type VendorAiQuota,
-  vendors,
 } from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { STORAGE_PROVIDER, type StorageProvider } from '@/integrations/storage/index.js';
+
+import type { VendorAiQuotaDetailsResponseDto } from './dto/ai-assistant.dto.js';
+
+export interface VnDateContext {
+  todayIso: string;
+  todayVn: string;
+  yesterdayIso: string;
+  yesterdayVn: string;
+  dayBeforeYesterdayIso: string;
+  dayBeforeYesterdayVn: string;
+  thisMonthIso: string;
+  thisMonthLabel: string;
+  lastMonthIso: string;
+  lastMonthLabel: string;
+  currentYear: string;
+  currentTimeVn: string;
+}
+
+export function getVnDateContext(now = new Date()): VnDateContext {
+  const vnOffsetMs = 7 * 60 * 60 * 1000;
+  const vnDate = new Date(now.getTime() + vnOffsetMs);
+
+  const y = vnDate.getUTCFullYear();
+  const m = vnDate.getUTCMonth();
+  const d = vnDate.getUTCDate();
+  const hh = String(vnDate.getUTCHours()).padStart(2, '0');
+  const mm = String(vnDate.getUTCMinutes()).padStart(2, '0');
+
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+
+  const formatIso = (year: number, month: number, day: number) =>
+    `${String(year)}-${pad2(month + 1)}-${pad2(day)}`;
+  const formatVn = (year: number, month: number, day: number) =>
+    `${pad2(day)}/${pad2(month + 1)}/${String(year)}`;
+
+  const yesterdayObj = new Date(Date.UTC(y, m, d - 1));
+  const dayBeforeYesterdayObj = new Date(Date.UTC(y, m, d - 2));
+
+  const yYesterday = yesterdayObj.getUTCFullYear();
+  const mYesterday = yesterdayObj.getUTCMonth();
+  const dYesterday = yesterdayObj.getUTCDate();
+
+  const yDayBefore = dayBeforeYesterdayObj.getUTCFullYear();
+  const mDayBefore = dayBeforeYesterdayObj.getUTCMonth();
+  const dDayBefore = dayBeforeYesterdayObj.getUTCDate();
+
+  const lastMonthYear = m === 0 ? y - 1 : y;
+  const lastMonthNumber = m === 0 ? 12 : m;
+
+  return {
+    todayIso: formatIso(y, m, d),
+    todayVn: formatVn(y, m, d),
+    yesterdayIso: formatIso(yYesterday, mYesterday, dYesterday),
+    yesterdayVn: formatVn(yYesterday, mYesterday, dYesterday),
+    dayBeforeYesterdayIso: formatIso(yDayBefore, mDayBefore, dDayBefore),
+    dayBeforeYesterdayVn: formatVn(yDayBefore, mDayBefore, dDayBefore),
+    thisMonthIso: `${String(y)}-${pad2(m + 1)}`,
+    thisMonthLabel: `Tháng ${String(m + 1)}/${String(y)}`,
+    lastMonthIso: `${String(lastMonthYear)}-${pad2(lastMonthNumber)}`,
+    lastMonthLabel: `Tháng ${String(lastMonthNumber)}/${String(lastMonthYear)}`,
+    currentYear: String(y),
+    currentTimeVn: `${hh}:${mm} ${formatVn(y, m, d)}`,
+  };
+}
+
+export interface QueriedPeriodResult {
+  detected: boolean;
+  type:
+    | 'TODAY'
+    | 'YESTERDAY'
+    | 'DAY_BEFORE_YESTERDAY'
+    | 'THIS_MONTH'
+    | 'LAST_MONTH'
+    | 'SEVEN_DAYS'
+    | 'SPECIFIC_DATE'
+    | 'GENERAL';
+  label: string;
+  targetIsoDate?: string;
+  targetMonthIso?: string;
+}
+
+export function parsePeriodIntent(userQuery: string, dateCtx: VnDateContext): QueriedPeriodResult {
+  const q = userQuery.toLowerCase().trim();
+
+  // 1. Day before yesterday (hôm kia, hôm kìa, ngày kia)
+  if (/hôm kia|ngày kia|hôm kìa/.test(q)) {
+    return {
+      detected: true,
+      type: 'DAY_BEFORE_YESTERDAY',
+      label: `Hôm kia (${dateCtx.dayBeforeYesterdayVn})`,
+      targetIsoDate: dateCtx.dayBeforeYesterdayIso,
+    };
+  }
+
+  // 2. Yesterday (hôm qua, ngày hôm qua, hôm trc, hôm trước)
+  if (/hôm qua|ngày qua|hôm trc|hôm trước/.test(q)) {
+    return {
+      detected: true,
+      type: 'YESTERDAY',
+      label: `Hôm qua (${dateCtx.yesterdayVn})`,
+      targetIsoDate: dateCtx.yesterdayIso,
+    };
+  }
+
+  // 3. Today (hôm nay, ngày hôm nay, ngày nay, bữa nay, nay)
+  if (/hôm nay|ngày nay|bữa nay|ngày hôm nay|\bnay\b/.test(q)) {
+    return {
+      detected: true,
+      type: 'TODAY',
+      label: `Hôm nay (${dateCtx.todayVn})`,
+      targetIsoDate: dateCtx.todayIso,
+    };
+  }
+
+  // 4. This month (tháng này, tháng hiện tại, trong tháng)
+  if (/tháng này|tháng hiện tại|trong tháng/.test(q)) {
+    return {
+      detected: true,
+      type: 'THIS_MONTH',
+      label: dateCtx.thisMonthLabel,
+      targetMonthIso: dateCtx.thisMonthIso,
+    };
+  }
+
+  // 5. Last month (tháng trước, tháng trc, tháng vừa rồi, tháng qua)
+  if (/tháng trước|tháng trc|tháng vừa rồi|tháng qua/.test(q)) {
+    return {
+      detected: true,
+      type: 'LAST_MONTH',
+      label: dateCtx.lastMonthLabel,
+      targetMonthIso: dateCtx.lastMonthIso,
+    };
+  }
+
+  // 6. Specific date: "ngày 06/11", "ngày 6/11/2026", "06/11/2026", "ngày 6 tháng 11"
+  const datePattern = /(?:ngày\s+)?(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?/;
+  const dateMatch = datePattern.exec(q);
+  if (dateMatch?.[1] && dateMatch[2]) {
+    const day = parseInt(dateMatch[1], 10);
+    const month = parseInt(dateMatch[2], 10);
+    const year = dateMatch[3] ? parseInt(dateMatch[3], 10) : parseInt(dateCtx.currentYear, 10);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      const pad2 = (n: number) => String(n).padStart(2, '0');
+      const iso = `${String(year)}-${pad2(month)}-${pad2(day)}`;
+      const vn = `${pad2(day)}/${pad2(month)}/${String(year)}`;
+      return {
+        detected: true,
+        type: 'SPECIFIC_DATE',
+        label: `Ngày ${vn}`,
+        targetIsoDate: iso,
+      };
+    }
+  }
+
+  const vietnameseDatePattern = /(?:ngày\s+)?(\d{1,2})\s+tháng\s+(\d{1,2})(?:\s+năm\s+(\d{4}))?/;
+  const vnMatch = vietnameseDatePattern.exec(q);
+  if (vnMatch?.[1] && vnMatch[2]) {
+    const day = parseInt(vnMatch[1], 10);
+    const month = parseInt(vnMatch[2], 10);
+    const year = vnMatch[3] ? parseInt(vnMatch[3], 10) : parseInt(dateCtx.currentYear, 10);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      const pad2 = (n: number) => String(n).padStart(2, '0');
+      const iso = `${String(year)}-${pad2(month)}-${pad2(day)}`;
+      const vn = `${pad2(day)}/${pad2(month)}/${String(year)}`;
+      return {
+        detected: true,
+        type: 'SPECIFIC_DATE',
+        label: `Ngày ${vn}`,
+        targetIsoDate: iso,
+      };
+    }
+  }
+
+  // 7. 7 days / weekly
+  if (/7 ngày|tuần qua|tuần này|gần đây/.test(q)) {
+    return {
+      detected: true,
+      type: 'SEVEN_DAYS',
+      label: '7 ngày qua',
+    };
+  }
+
+  return {
+    detected: false,
+    type: 'GENERAL',
+    label: `Hôm nay (${dateCtx.todayVn})`,
+  };
+}
 
 @Injectable()
 export class AiAssistantRepository {
@@ -508,9 +696,33 @@ export class AiAssistantRepository {
             subsByOrderId.set(s.orderId, list);
           }
 
+          const dateCtx = getVnDateContext();
           const mappedOrders = orderRows.map((o) => {
             const items = itemsByOrderId.get(o.id) ?? [];
             const pkgs = subsByOrderId.get(o.id) ?? [];
+
+            const createdAtDate = o.createdAt;
+            const vnOffsetMs = 7 * 60 * 60 * 1000;
+            const vnDate = new Date(createdAtDate.getTime() + vnOffsetMs);
+            const y = vnDate.getUTCFullYear();
+            const m = vnDate.getUTCMonth();
+            const d = vnDate.getUTCDate();
+            const hh = String(vnDate.getUTCHours()).padStart(2, '0');
+            const mm = String(vnDate.getUTCMinutes()).padStart(2, '0');
+            const pad2 = (n: number) => String(n).padStart(2, '0');
+            const orderDateIso = `${String(y)}-${pad2(m + 1)}-${pad2(d)}`;
+            const orderDateVn = `${pad2(d)}/${pad2(m + 1)}/${String(y)}`;
+            const orderTimeVn = `${hh}:${mm}`;
+
+            let relativeDay = orderDateVn;
+            if (orderDateIso === dateCtx.todayIso) {
+              relativeDay = 'Hôm nay';
+            } else if (orderDateIso === dateCtx.yesterdayIso) {
+              relativeDay = 'Hôm qua';
+            } else if (orderDateIso === dateCtx.dayBeforeYesterdayIso) {
+              relativeDay = 'Hôm kia';
+            }
+
             return {
               id: o.id,
               order_code: o.orderCode,
@@ -519,6 +731,10 @@ export class AiAssistantRepository {
               total_minor: o.totalMinor,
               totalMinor: o.totalMinor,
               created_at: o.createdAt,
+              order_date_vn: orderDateVn,
+              order_time_vn: orderTimeVn,
+              relative_day: relativeDay,
+              formatted_date_time_vn: `${orderTimeVn} ngày ${orderDateVn} (${relativeDay})`,
               packages: pkgs.map((p) => ({
                 sub_order_code: p.subOrderCode,
                 vendor_name: p.vendorName,
@@ -658,6 +874,29 @@ export class AiAssistantRepository {
         .leftJoin(shipments, eq(shipments.subOrderId, subOrders.id))
         .where(eq(subOrders.orderId, orderRow.id));
 
+      const dateCtx = getVnDateContext();
+      const createdAtDate = orderRow.createdAt;
+      const vnOffsetMs = 7 * 60 * 60 * 1000;
+      const vnDate = new Date(createdAtDate.getTime() + vnOffsetMs);
+      const y = vnDate.getUTCFullYear();
+      const m = vnDate.getUTCMonth();
+      const d = vnDate.getUTCDate();
+      const hh = String(vnDate.getUTCHours()).padStart(2, '0');
+      const mm = String(vnDate.getUTCMinutes()).padStart(2, '0');
+      const pad2 = (n: number) => String(n).padStart(2, '0');
+      const orderDateIso = `${String(y)}-${pad2(m + 1)}-${pad2(d)}`;
+      const orderDateVn = `${pad2(d)}/${pad2(m + 1)}/${String(y)}`;
+      const orderTimeVn = `${hh}:${mm}`;
+
+      let relativeDay = orderDateVn;
+      if (orderDateIso === dateCtx.todayIso) {
+        relativeDay = 'Hôm nay';
+      } else if (orderDateIso === dateCtx.yesterdayIso) {
+        relativeDay = 'Hôm qua';
+      } else if (orderDateIso === dateCtx.dayBeforeYesterdayIso) {
+        relativeDay = 'Hôm kia';
+      }
+
       return {
         id: orderRow.id,
         order_code: orderRow.orderCode,
@@ -666,6 +905,10 @@ export class AiAssistantRepository {
         total_minor: orderRow.totalMinor,
         totalMinor: orderRow.totalMinor,
         created_at: orderRow.createdAt,
+        order_date_vn: orderDateVn,
+        order_time_vn: orderTimeVn,
+        relative_day: relativeDay,
+        formatted_date_time_vn: `${orderTimeVn} ngày ${orderDateVn} (${relativeDay})`,
         packages: subsList.map((p) => ({
           sub_order_code: p.subOrderCode,
           vendor_name: p.vendorName,
@@ -695,41 +938,251 @@ export class AiAssistantRepository {
    * Fetches vendor operational metrics, sales performance, and bottleneck alerts.
    * Runs under vendor RLS context with vendorId pinned strictly from JWT.
    */
-  async fetchVendorFacts(vendorId: string): Promise<Record<string, unknown>> {
+  async fetchVendorFacts(vendorId: string, userQuery?: string): Promise<Record<string, unknown>> {
     return this.txManager.runInVendorContext(vendorId, async (tx) => {
       await tx.execute(sql`SET TRANSACTION READ ONLY`);
       await tx.execute(sql`SET LOCAL statement_timeout = '5000'`);
 
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const dateCtx = getVnDateContext();
+      const periodIntent = parsePeriodIntent(userQuery ?? '', dateCtx);
 
-      // 1. Metric totals (Today vs 7 Days)
-      const subOrdersResult = await tx
+      // 1. Daily aggregation (last 30 days)
+      const dailyRows = await tx
         .select({
-          todayNetRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${subOrders.createdAt} >= ${startOfToday} AND ${subOrders.status} NOT IN ('CANCELLED', 'REFUNDED') THEN ${subOrders.vendorNetEarningMinor} ELSE 0 END), 0)`,
-          todayOrdersCount: sql<number>`COALESCE(COUNT(CASE WHEN ${subOrders.createdAt} >= ${startOfToday} THEN 1 END), 0)`,
-          sevenDaysNetRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${subOrders.createdAt} >= ${sevenDaysAgo} AND ${subOrders.status} NOT IN ('CANCELLED', 'REFUNDED') THEN ${subOrders.vendorNetEarningMinor} ELSE 0 END), 0)`,
-          totalOrdersCount: sql<number>`COUNT(*)`,
-          cancelledOrdersCount: sql<number>`COUNT(CASE WHEN ${subOrders.status} = 'CANCELLED' THEN 1 END)`,
+          orderDateIso: sql<string>`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`,
+          orderDateVn: sql<string>`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY')`,
+          ordersCount: sql<number>`COUNT(*)::int`,
+          netRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${subOrders.status} NOT IN ('CANCELLED', 'REFUNDED') THEN ${subOrders.vendorNetEarningMinor} ELSE 0 END), 0)::bigint`,
+          cancelledCount: sql<number>`COUNT(CASE WHEN ${subOrders.status} = 'CANCELLED' THEN 1 END)::int`,
         })
         .from(subOrders)
-        .where(eq(subOrders.vendorId, vendorId));
+        .where(
+          and(
+            eq(subOrders.vendorId, vendorId),
+            sql`${subOrders.createdAt} >= NOW() - INTERVAL '30 days'`,
+          ),
+        )
+        .groupBy(
+          sql`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`,
+          sql`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY')`,
+        )
+        .orderBy(
+          desc(sql`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`),
+        );
 
-      const stats = subOrdersResult[0] ?? {
-        todayNetRevenue: 0,
-        todayOrdersCount: 0,
-        sevenDaysNetRevenue: 0,
-        totalOrdersCount: 0,
-        cancelledOrdersCount: 0,
-      };
+      // 2. Monthly aggregation (last 12 months)
+      const monthlyRows = await tx
+        .select({
+          monthIso: sql<string>`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM')`,
+          monthLabel: sql<string>`'Tháng ' || to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'MM/YYYY')`,
+          ordersCount: sql<number>`COUNT(*)::int`,
+          netRevenue: sql<number>`COALESCE(SUM(CASE WHEN ${subOrders.status} NOT IN ('CANCELLED', 'REFUNDED') THEN ${subOrders.vendorNetEarningMinor} ELSE 0 END), 0)::bigint`,
+        })
+        .from(subOrders)
+        .where(
+          and(
+            eq(subOrders.vendorId, vendorId),
+            sql`${subOrders.createdAt} >= NOW() - INTERVAL '12 months'`,
+          ),
+        )
+        .groupBy(
+          sql`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM')`,
+          sql`'Tháng ' || to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'MM/YYYY')`,
+        );
 
-      const totalCount = stats.totalOrdersCount;
-      const cancelledCount = stats.cancelledOrdersCount;
+      // 3. Recent sub-orders with shipments
+      const recentSubOrderRows = await tx
+        .select({
+          id: subOrders.id,
+          subOrderCode: subOrders.subOrderCode,
+          status: subOrders.status,
+          netRevenue: subOrders.vendorNetEarningMinor,
+          orderDateIso: sql<string>`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`,
+          orderDateVn: sql<string>`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY')`,
+          orderTimeVn: sql<string>`to_char(${subOrders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI')`,
+          recipientName: sql<string | null>`${shipments.recipientAddressSnapshot} ->> 'name'`,
+          recipientProvince: sql<
+            string | null
+          >`${shipments.recipientAddressSnapshot} ->> 'provinceName'`,
+          recipientPhone: sql<string | null>`${shipments.recipientAddressSnapshot} ->> 'phone'`,
+          carrierCode: shipments.carrierCode,
+          trackingCode: shipments.trackingCode,
+          shippingStatus: shipments.shippingStatus,
+        })
+        .from(subOrders)
+        .leftJoin(shipments, eq(shipments.subOrderId, subOrders.id))
+        .where(eq(subOrders.vendorId, vendorId))
+        .orderBy(desc(subOrders.createdAt))
+        .limit(15);
+
+      const subOrderIds = recentSubOrderRows.map((r) => r.id);
+      let itemsList: {
+        subOrderId: string | null;
+        name: string;
+        variantName: string | null;
+        quantity: number;
+        unitPriceMinor: number;
+        lineTotalMinor: number;
+      }[] = [];
+
+      if (subOrderIds.length > 0) {
+        itemsList = await tx
+          .select({
+            subOrderId: orderItems.subOrderId,
+            name: orderItems.productNameSnapshot,
+            variantName: orderItems.variantNameSnapshot,
+            quantity: orderItems.quantity,
+            unitPriceMinor: orderItems.unitPriceMinor,
+            lineTotalMinor: orderItems.lineTotalMinor,
+          })
+          .from(orderItems)
+          .where(
+            and(eq(orderItems.vendorId, vendorId), inArray(orderItems.subOrderId, subOrderIds)),
+          );
+      }
+
+      const itemsBySubOrderId = new Map<string, typeof itemsList>();
+      for (const item of itemsList) {
+        if (!item.subOrderId) continue;
+        const list = itemsBySubOrderId.get(item.subOrderId) ?? [];
+        list.push(item);
+        itemsBySubOrderId.set(item.subOrderId, list);
+      }
+
+      const mappedRecentOrders = recentSubOrderRows.map((o) => {
+        let relativeDay = o.orderDateVn;
+        if (o.orderDateIso === dateCtx.todayIso) {
+          relativeDay = 'Hôm nay';
+        } else if (o.orderDateIso === dateCtx.yesterdayIso) {
+          relativeDay = 'Hôm qua';
+        } else if (o.orderDateIso === dateCtx.dayBeforeYesterdayIso) {
+          relativeDay = 'Hôm kia';
+        }
+
+        const phone = o.recipientPhone;
+        const maskedPhone =
+          phone && phone.length >= 7 ? `${phone.slice(0, 4)}***${phone.slice(-3)}` : (phone ?? '');
+
+        const items = itemsBySubOrderId.get(o.id) ?? [];
+
+        return {
+          id: o.id,
+          order_code: o.subOrderCode,
+          sub_order_code: o.subOrderCode,
+          status: o.status,
+          net_revenue: o.netRevenue,
+          order_date_iso: o.orderDateIso,
+          order_date_vn: o.orderDateVn,
+          order_time_vn: o.orderTimeVn,
+          relative_day: relativeDay,
+          formatted_time_vn: `${o.orderTimeVn} ngày ${o.orderDateVn} (${relativeDay})`,
+          recipient_name: o.recipientName ?? 'Khách hàng OCOPify',
+          recipient_province: o.recipientProvince ?? 'Toàn quốc',
+          recipient_phone_masked: maskedPhone,
+          carrier_code: o.carrierCode,
+          tracking_code: o.trackingCode,
+          shipping_status: o.shippingStatus,
+          items: items.map((i) => ({
+            name: i.name,
+            variant_name: i.variantName,
+            quantity: i.quantity,
+            unit_price_minor: i.unitPriceMinor,
+            line_total_minor: i.lineTotalMinor,
+          })),
+        };
+      });
+
+      // 5. Compute metric totals
+      const todayRow = dailyRows.find((r) => r.orderDateIso === dateCtx.todayIso);
+      const yesterdayRow = dailyRows.find((r) => r.orderDateIso === dateCtx.yesterdayIso);
+      const dayBeforeRow = dailyRows.find((r) => r.orderDateIso === dateCtx.dayBeforeYesterdayIso);
+      const thisMonthRow = monthlyRows.find((r) => r.monthIso === dateCtx.thisMonthIso);
+      const lastMonthRow = monthlyRows.find((r) => r.monthIso === dateCtx.lastMonthIso);
+
+      const todayNetRevenue = todayRow?.netRevenue ?? 0;
+      const todayOrdersCount = todayRow?.ordersCount ?? 0;
+      const yesterdayNetRevenue = yesterdayRow?.netRevenue ?? 0;
+      const yesterdayOrdersCount = yesterdayRow?.ordersCount ?? 0;
+      const dayBeforeYesterdayNetRevenue = dayBeforeRow?.netRevenue ?? 0;
+      const dayBeforeYesterdayOrdersCount = dayBeforeRow?.ordersCount ?? 0;
+      const thisMonthNetRevenue = thisMonthRow?.netRevenue ?? 0;
+      const thisMonthOrdersCount = thisMonthRow?.ordersCount ?? 0;
+      const lastMonthNetRevenue = lastMonthRow?.netRevenue ?? 0;
+      const lastMonthOrdersCount = lastMonthRow?.ordersCount ?? 0;
+
+      const sevenDaysRows = dailyRows.slice(0, 7);
+      const sevenDaysNetRevenue = sevenDaysRows.reduce((sum, r) => sum + r.netRevenue, 0);
+
+      const totalOrdersOverall = dailyRows.reduce((sum, r) => sum + r.ordersCount, 0);
+      const cancelledOrdersOverall = dailyRows.reduce((sum, r) => sum + r.cancelledCount, 0);
       const cancellationRatePct =
-        totalCount > 0 ? parseFloat(((cancelledCount / totalCount) * 100).toFixed(1)) : 0;
+        totalOrdersOverall > 0
+          ? parseFloat(((cancelledOrdersOverall / totalOrdersOverall) * 100).toFixed(1))
+          : 0;
 
-      // 2. Top Products Sold
+      // Match queried period
+      let periodRevenue = todayNetRevenue;
+      let periodOrdersCount = todayOrdersCount;
+      let periodMatchingOrders = mappedRecentOrders.filter(
+        (o) => o.order_date_iso === dateCtx.todayIso,
+      );
+
+      if (periodIntent.detected) {
+        switch (periodIntent.type) {
+          case 'YESTERDAY':
+            periodRevenue = yesterdayNetRevenue;
+            periodOrdersCount = yesterdayOrdersCount;
+            periodMatchingOrders = mappedRecentOrders.filter(
+              (o) => o.order_date_iso === dateCtx.yesterdayIso,
+            );
+            break;
+          case 'DAY_BEFORE_YESTERDAY':
+            periodRevenue = dayBeforeYesterdayNetRevenue;
+            periodOrdersCount = dayBeforeYesterdayOrdersCount;
+            periodMatchingOrders = mappedRecentOrders.filter(
+              (o) => o.order_date_iso === dateCtx.dayBeforeYesterdayIso,
+            );
+            break;
+          case 'THIS_MONTH':
+            periodRevenue = thisMonthNetRevenue;
+            periodOrdersCount = thisMonthOrdersCount;
+            periodMatchingOrders = mappedRecentOrders.filter((o) =>
+              o.order_date_iso.startsWith(dateCtx.thisMonthIso),
+            );
+            break;
+          case 'LAST_MONTH':
+            periodRevenue = lastMonthNetRevenue;
+            periodOrdersCount = lastMonthOrdersCount;
+            periodMatchingOrders = mappedRecentOrders.filter((o) =>
+              o.order_date_iso.startsWith(dateCtx.lastMonthIso),
+            );
+            break;
+          case 'SPECIFIC_DATE': {
+            const targetRow = dailyRows.find((r) => r.orderDateIso === periodIntent.targetIsoDate);
+            periodRevenue = targetRow?.netRevenue ?? 0;
+            periodOrdersCount = targetRow?.ordersCount ?? 0;
+            periodMatchingOrders = mappedRecentOrders.filter(
+              (o) => o.order_date_iso === periodIntent.targetIsoDate,
+            );
+            break;
+          }
+          case 'SEVEN_DAYS':
+            periodRevenue = sevenDaysNetRevenue;
+            periodOrdersCount = sevenDaysRows.reduce((sum, r) => sum + r.ordersCount, 0);
+            periodMatchingOrders = mappedRecentOrders.slice(0, 7);
+            break;
+          case 'TODAY':
+          default:
+            periodRevenue = todayNetRevenue;
+            periodOrdersCount = todayOrdersCount;
+            periodMatchingOrders = mappedRecentOrders.filter(
+              (o) => o.order_date_iso === dateCtx.todayIso,
+            );
+            break;
+        }
+      }
+
+      // 6. Top Products Sold
       const topSelling = await tx
         .select({
           name: orderItems.productNameSnapshot,
@@ -741,7 +1194,7 @@ export class AiAssistantRepository {
         .orderBy(desc(sql`SUM(${orderItems.quantity})`))
         .limit(3);
 
-      // 3. Low stock inventory alerts (<= 10 units)
+      // 7. Low stock inventory alerts (<= 10 units)
       const lowStock = await tx
         .select({
           productName: products.name,
@@ -760,12 +1213,49 @@ export class AiAssistantRepository {
         .limit(3);
 
       return {
+        current_time_vn: {
+          current_timestamp: dateCtx.currentTimeVn,
+          today_date: dateCtx.todayIso,
+          today_formatted: dateCtx.todayVn,
+          yesterday_date: dateCtx.yesterdayIso,
+          yesterday_formatted: dateCtx.yesterdayVn,
+          day_before_yesterday_date: dateCtx.dayBeforeYesterdayIso,
+          day_before_yesterday_formatted: dateCtx.dayBeforeYesterdayVn,
+          this_month: dateCtx.thisMonthIso,
+          this_month_formatted: dateCtx.thisMonthLabel,
+          last_month: dateCtx.lastMonthIso,
+          last_month_formatted: dateCtx.lastMonthLabel,
+          current_year: dateCtx.currentYear,
+        },
+        queried_period: {
+          detected: periodIntent.detected,
+          type: periodIntent.type,
+          label: periodIntent.label,
+          net_revenue: periodRevenue,
+          orders_count: periodOrdersCount,
+          orders: periodMatchingOrders,
+        },
         metrics: {
-          today_net_revenue: stats.todayNetRevenue,
-          today_orders_count: stats.todayOrdersCount,
-          seven_days_net_revenue: stats.sevenDaysNetRevenue,
+          today_net_revenue: todayNetRevenue,
+          today_orders_count: todayOrdersCount,
+          yesterday_net_revenue: yesterdayNetRevenue,
+          yesterday_orders_count: yesterdayOrdersCount,
+          day_before_yesterday_net_revenue: dayBeforeYesterdayNetRevenue,
+          day_before_yesterday_orders_count: dayBeforeYesterdayOrdersCount,
+          seven_days_net_revenue: sevenDaysNetRevenue,
+          this_month_net_revenue: thisMonthNetRevenue,
+          this_month_orders_count: thisMonthOrdersCount,
+          last_month_net_revenue: lastMonthNetRevenue,
+          last_month_orders_count: lastMonthOrdersCount,
           cancellation_rate_pct: cancellationRatePct,
         },
+        recent_orders: mappedRecentOrders,
+        daily_breakdown: dailyRows.map((r) => ({
+          date: r.orderDateIso,
+          date_formatted: r.orderDateVn,
+          orders_count: r.ordersCount,
+          net_revenue: r.netRevenue,
+        })),
         top_products: topSelling.map((p) => ({
           name: p.name,
           sold_count: p.soldCount,
@@ -792,28 +1282,87 @@ export class AiAssistantRepository {
    * Fetches platform-wide executive facts for Admin.
    * Runs under admin RLS context with READ ONLY isolation.
    */
-  async fetchAdminFacts(): Promise<Record<string, unknown>> {
+  async fetchAdminFacts(userQuery?: string): Promise<Record<string, unknown>> {
     return this.txManager.runAsAdmin('ai_assistant_admin_copilot', async (tx) => {
       await tx.execute(sql`SET TRANSACTION READ ONLY`);
       await tx.execute(sql`SET LOCAL statement_timeout = '5000'`);
 
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const dateCtx = getVnDateContext();
+      const periodIntent = parsePeriodIntent(userQuery ?? '', dateCtx);
 
-      // 1. Platform GMV & Escrow
-      const gmvResult = await tx
+      // 1. Platform Daily aggregation
+      const dailyGmvRows = await tx
         .select({
-          todayGmv: sql<number>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${startOfToday} AND ${orders.status} NOT IN ('CANCELLED', 'REFUNDED') THEN ${orders.grandTotalMinor} ELSE 0 END), 0)`,
-          todayOrdersCount: sql<number>`COALESCE(COUNT(CASE WHEN ${orders.createdAt} >= ${startOfToday} THEN 1 END), 0)`,
+          orderDateIso: sql<string>`to_char(${orders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`,
+          orderDateVn: sql<string>`to_char(${orders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY')`,
+          ordersCount: sql<number>`COUNT(*)::int`,
+          gmv: sql<number>`COALESCE(SUM(CASE WHEN ${orders.status} NOT IN ('CANCELLED', 'REFUNDED') THEN ${orders.grandTotalMinor} ELSE 0 END), 0)::bigint`,
         })
-        .from(orders);
+        .from(orders)
+        .where(sql`${orders.createdAt} >= NOW() - INTERVAL '30 days'`)
+        .groupBy(
+          sql`to_char(${orders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`,
+          sql`to_char(${orders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'DD/MM/YYYY')`,
+        )
+        .orderBy(
+          desc(sql`to_char(${orders.createdAt} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD')`),
+        );
 
       const escrowResult = await tx
         .select({
-          escrowHoldingTotal: sql<number>`COALESCE(SUM(${subOrders.subOrderValueMinor}), 0)`,
+          escrowHoldingTotal: sql<number>`COALESCE(SUM(${subOrders.subOrderValueMinor}), 0)::bigint`,
         })
         .from(subOrders)
         .where(eq(subOrders.escrowStatus, 'HOLDING'));
+
+      const todayRow = dailyGmvRows.find((r) => r.orderDateIso === dateCtx.todayIso);
+      const yesterdayRow = dailyGmvRows.find((r) => r.orderDateIso === dateCtx.yesterdayIso);
+      const dayBeforeRow = dailyGmvRows.find(
+        (r) => r.orderDateIso === dateCtx.dayBeforeYesterdayIso,
+      );
+
+      const todayGmv = todayRow?.gmv ?? 0;
+      const todayOrdersCount = todayRow?.ordersCount ?? 0;
+      const yesterdayGmv = yesterdayRow?.gmv ?? 0;
+      const yesterdayOrdersCount = yesterdayRow?.ordersCount ?? 0;
+      const dayBeforeYesterdayGmv = dayBeforeRow?.gmv ?? 0;
+      const dayBeforeYesterdayOrdersCount = dayBeforeRow?.ordersCount ?? 0;
+
+      const sevenDaysRows = dailyGmvRows.slice(0, 7);
+      const sevenDaysGmv = sevenDaysRows.reduce((sum, r) => sum + r.gmv, 0);
+
+      let periodGmv = todayGmv;
+      let periodOrdersCount = todayOrdersCount;
+
+      if (periodIntent.detected) {
+        switch (periodIntent.type) {
+          case 'YESTERDAY':
+            periodGmv = yesterdayGmv;
+            periodOrdersCount = yesterdayOrdersCount;
+            break;
+          case 'DAY_BEFORE_YESTERDAY':
+            periodGmv = dayBeforeYesterdayGmv;
+            periodOrdersCount = dayBeforeYesterdayOrdersCount;
+            break;
+          case 'SEVEN_DAYS':
+            periodGmv = sevenDaysGmv;
+            periodOrdersCount = sevenDaysRows.reduce((sum, r) => sum + r.ordersCount, 0);
+            break;
+          case 'SPECIFIC_DATE': {
+            const targetRow = dailyGmvRows.find(
+              (r) => r.orderDateIso === periodIntent.targetIsoDate,
+            );
+            periodGmv = targetRow?.gmv ?? 0;
+            periodOrdersCount = targetRow?.ordersCount ?? 0;
+            break;
+          }
+          case 'TODAY':
+          default:
+            periodGmv = todayGmv;
+            periodOrdersCount = todayOrdersCount;
+            break;
+        }
+      }
 
       // 2. Pending KYC applications
       const pendingApps = await tx
@@ -847,9 +1396,35 @@ export class AiAssistantRepository {
         .limit(3);
 
       return {
+        current_time_vn: {
+          current_timestamp: dateCtx.currentTimeVn,
+          today_date: dateCtx.todayIso,
+          today_formatted: dateCtx.todayVn,
+          yesterday_date: dateCtx.yesterdayIso,
+          yesterday_formatted: dateCtx.yesterdayVn,
+          day_before_yesterday_date: dateCtx.dayBeforeYesterdayIso,
+          day_before_yesterday_formatted: dateCtx.dayBeforeYesterdayVn,
+          this_month: dateCtx.thisMonthIso,
+          this_month_formatted: dateCtx.thisMonthLabel,
+          last_month: dateCtx.lastMonthIso,
+          last_month_formatted: dateCtx.lastMonthLabel,
+          current_year: dateCtx.currentYear,
+        },
+        queried_period: {
+          detected: periodIntent.detected,
+          type: periodIntent.type,
+          label: periodIntent.label,
+          gmv: periodGmv,
+          orders_count: periodOrdersCount,
+        },
         platform_metrics: {
-          today_gmv: gmvResult[0]?.todayGmv ?? 0,
-          today_orders_count: gmvResult[0]?.todayOrdersCount ?? 0,
+          today_gmv: todayGmv,
+          today_orders_count: todayOrdersCount,
+          yesterday_gmv: yesterdayGmv,
+          yesterday_orders_count: yesterdayOrdersCount,
+          day_before_yesterday_gmv: dayBeforeYesterdayGmv,
+          day_before_yesterday_orders_count: dayBeforeYesterdayOrdersCount,
+          seven_days_gmv: sevenDaysGmv,
           escrow_holding_total: escrowResult[0]?.escrowHoldingTotal ?? 0,
         },
         pending_kyc: pendingApps.map((a) => ({
@@ -918,7 +1493,6 @@ export class AiAssistantRepository {
    */
   async deductVendorQuota(vendorId: string): Promise<VendorAiQuota | null> {
     return this.txManager.runInVendorContext(vendorId, async (tx) => {
-      // Ensure row exists first
       const [existing] = await tx
         .select()
         .from(vendorAiQuotas)
@@ -957,36 +1531,7 @@ export class AiAssistantRepository {
   /**
    * Fetches vendor quota details, available purchase packages, and recent purchases.
    */
-  async getVendorQuotaDetails(vendorId: string): Promise<{
-    quota: {
-      currentPlanCode: 'FREE_STARTER' | 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300';
-      totalGrantedCredits: number;
-      usedCredits: number;
-      remainingCredits: number;
-    };
-    packages: {
-      planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300';
-      name: string;
-      description: string;
-      creditsAdded: number;
-      priceMinor: number;
-      currencyCode: 'VND';
-      highlight?: string;
-    }[];
-    bankAccount: typeof OCOPIFY_VIETQR_BANK_ACCOUNT;
-    recentPurchases: {
-      id: string;
-      planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300';
-      planName: string;
-      creditsAdded: number;
-      priceMinor: number;
-      currencyCode: string;
-      paymentMethod: 'VIETQR';
-      transferReference: string;
-      status: 'COMPLETED' | 'PENDING' | 'CANCELLED';
-      createdAt: string;
-    }[];
-  }> {
+  async getVendorQuotaDetails(vendorId: string): Promise<VendorAiQuotaDetailsResponseDto> {
     return this.txManager.runInVendorContext(vendorId, async (tx) => {
       let [quota] = await tx
         .select()
@@ -1051,6 +1596,7 @@ export class AiAssistantRepository {
         bankAccount: OCOPIFY_VIETQR_BANK_ACCOUNT,
         recentPurchases: purchases.map((p) => ({
           ...p,
+          priceMinor: p.priceMinor,
           createdAt: p.createdAt.toISOString(),
         })),
       };
@@ -1058,16 +1604,16 @@ export class AiAssistantRepository {
   }
 
   /**
-   * Idempotently records a VietQR package purchase and credits the vendor's quota.
+   * Initiates a pending package purchase for PayOS checkout.
    */
-  async purchaseVendorAiPackage(
+  async initiateVendorAiPurchase(
     vendorId: string,
     userId: string,
     planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300',
     idempotencyKey: string,
-  ): Promise<{ quota: VendorAiQuota; purchase: VendorAiPurchase }> {
+    orderCode: number,
+  ): Promise<{ quota: VendorAiQuota; purchase: VendorAiPurchase; isNew: boolean }> {
     return this.txManager.runInVendorContext(vendorId, async (tx) => {
-      // 1. Check idempotency
       const [existingPurchase] = await tx
         .select()
         .from(vendorAiPurchases)
@@ -1079,20 +1625,17 @@ export class AiAssistantRepository {
         )
         .limit(1);
 
-      if (existingPurchase) {
-        const [currentQuota] = await tx
-          .select()
-          .from(vendorAiQuotas)
-          .where(eq(vendorAiQuotas.vendorId, vendorId))
-          .limit(1);
+      const [currentQuota] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
 
-        if (!currentQuota) {
-          throw new Error('Không thể tìm thấy thông tin hạn mức AI của gian hàng');
-        }
-
+      if (existingPurchase && currentQuota) {
         return {
           quota: currentQuota,
           purchase: existingPurchase,
+          isNew: false,
         };
       }
 
@@ -1101,11 +1644,8 @@ export class AiAssistantRepository {
         throw new BadRequestException(`Gói dịch vụ AI ${planCode} không tồn tại.`);
       }
 
-      const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const randNum = Math.floor(100000 + Math.random() * 900000);
-      const transferReference = `OCOP-AI-${datePart}-${String(randNum)}`;
+      const transferReference = String(orderCode);
 
-      // 2. Insert purchase record
       const [purchase] = await tx
         .insert(vendorAiPurchases)
         .values({
@@ -1118,7 +1658,7 @@ export class AiAssistantRepository {
           currencyCode: 'VND',
           paymentMethod: 'VIETQR',
           transferReference,
-          status: 'COMPLETED',
+          status: 'PENDING',
           idempotencyKey,
         })
         .returning();
@@ -1127,15 +1667,9 @@ export class AiAssistantRepository {
         throw new Error('Không thể tạo bản ghi thanh toán gói AI');
       }
 
-      // 3. Ensure quota exists
-      const [existingQuota] = await tx
-        .select()
-        .from(vendorAiQuotas)
-        .where(eq(vendorAiQuotas.vendorId, vendorId))
-        .limit(1);
-
-      if (!existingQuota) {
-        await tx
+      let quotaRecord = currentQuota;
+      if (!quotaRecord) {
+        const [createdQuota] = await tx
           .insert(vendorAiQuotas)
           .values({
             vendorId,
@@ -1144,30 +1678,186 @@ export class AiAssistantRepository {
             usedCredits: 0,
             remainingCredits: 10,
           })
-          .onConflictDoNothing();
+          .onConflictDoNothing()
+          .returning();
+        quotaRecord = createdQuota;
       }
 
-      // 4. Atomic add credits
-      const [updatedQuota] = await tx
-        .update(vendorAiQuotas)
-        .set({
-          currentPlanCode: selectedPack.planCode,
-          totalGrantedCredits: sql`${vendorAiQuotas.totalGrantedCredits} + ${selectedPack.creditsAdded}`,
-          remainingCredits: sql`${vendorAiQuotas.remainingCredits} + ${selectedPack.creditsAdded}`,
-          updatedAt: new Date(),
-        })
-        .where(eq(vendorAiQuotas.vendorId, vendorId))
-        .returning();
-
-      if (!updatedQuota) {
-        throw new Error('Không thể cập nhật hạn mức AI của gian hàng');
+      if (!quotaRecord) {
+        const [reFetched] = await tx
+          .select()
+          .from(vendorAiQuotas)
+          .where(eq(vendorAiQuotas.vendorId, vendorId))
+          .limit(1);
+        if (!reFetched) {
+          throw new Error('Failed to find or initialize vendor AI quota record.');
+        }
+        quotaRecord = reFetched;
       }
 
       return {
-        quota: updatedQuota,
+        quota: quotaRecord,
+        purchase,
+        isNew: true,
+      };
+    });
+  }
+
+  /**
+   * Finds a purchase by transfer reference for PayOS verification.
+   */
+  async findVendorAiPurchaseByReference(
+    vendorId: string,
+    reference: string,
+  ): Promise<VendorAiPurchase | null> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      const [purchase] = await tx
+        .select()
+        .from(vendorAiPurchases)
+        .where(
+          and(
+            eq(vendorAiPurchases.vendorId, vendorId),
+            eq(vendorAiPurchases.transferReference, reference),
+          ),
+        )
+        .limit(1);
+
+      return purchase ?? null;
+    });
+  }
+
+  /**
+   * Atomically completes a purchase and credits the quota.
+   */
+  async completeVendorAiPurchase(
+    vendorId: string,
+    reference: string,
+  ): Promise<{ quota: VendorAiQuota; purchase: VendorAiPurchase }> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      const [purchase] = await tx
+        .select()
+        .from(vendorAiPurchases)
+        .where(
+          and(
+            eq(vendorAiPurchases.vendorId, vendorId),
+            eq(vendorAiPurchases.transferReference, reference),
+          ),
+        )
+        .limit(1);
+
+      if (!purchase) {
+        throw new Error('Không tìm thấy bản ghi thanh toán gói AI');
+      }
+
+      if (purchase.status !== 'COMPLETED') {
+        await tx
+          .update(vendorAiPurchases)
+          .set({ status: 'COMPLETED' })
+          .where(eq(vendorAiPurchases.id, purchase.id));
+        purchase.status = 'COMPLETED';
+
+        const [existingQuota] = await tx
+          .select()
+          .from(vendorAiQuotas)
+          .where(eq(vendorAiQuotas.vendorId, vendorId))
+          .limit(1);
+
+        if (!existingQuota) {
+          await tx
+            .insert(vendorAiQuotas)
+            .values({
+              vendorId,
+              currentPlanCode: 'FREE_STARTER',
+              totalGrantedCredits: 10,
+              usedCredits: 0,
+              remainingCredits: 10,
+            })
+            .onConflictDoNothing();
+        }
+
+        const [updatedQuota] = await tx
+          .update(vendorAiQuotas)
+          .set({
+            currentPlanCode: purchase.planCode,
+            totalGrantedCredits: sql`${vendorAiQuotas.totalGrantedCredits} + ${purchase.creditsAdded}`,
+            remainingCredits: sql`${vendorAiQuotas.remainingCredits} + ${purchase.creditsAdded}`,
+            updatedAt: new Date(),
+          })
+          .where(eq(vendorAiQuotas.vendorId, vendorId))
+          .returning();
+
+        if (!updatedQuota) {
+          throw new Error('Failed to update vendor AI quota.');
+        }
+
+        return {
+          quota: updatedQuota,
+          purchase,
+        };
+      }
+
+      const [currentQuota] = await tx
+        .select()
+        .from(vendorAiQuotas)
+        .where(eq(vendorAiQuotas.vendorId, vendorId))
+        .limit(1);
+
+      if (!currentQuota) {
+        throw new Error('Failed to load current vendor AI quota.');
+      }
+
+      return {
+        quota: currentQuota,
         purchase,
       };
     });
+  }
+
+  /**
+   * Marks a pending purchase as cancelled.
+   */
+  async cancelVendorAiPurchase(
+    vendorId: string,
+    reference: string,
+  ): Promise<VendorAiPurchase | null> {
+    return this.txManager.runInVendorContext(vendorId, async (tx) => {
+      const [cancelled] = await tx
+        .update(vendorAiPurchases)
+        .set({ status: 'CANCELLED' })
+        .where(
+          and(
+            eq(vendorAiPurchases.vendorId, vendorId),
+            eq(vendorAiPurchases.transferReference, reference),
+            eq(vendorAiPurchases.status, 'PENDING'),
+          ),
+        )
+        .returning();
+
+      return cancelled ?? null;
+    });
+  }
+
+  /**
+   * Direct purchase fallback.
+   */
+  async purchaseVendorAiPackage(
+    vendorId: string,
+    userId: string,
+    planCode: 'AI_PACK_30' | 'AI_PACK_100' | 'AI_PACK_300',
+    idempotencyKey: string,
+  ): Promise<{ quota: VendorAiQuota; purchase: VendorAiPurchase }> {
+    const numericCode = Math.floor(100000000 + Math.random() * 900000000);
+    const initiated = await this.initiateVendorAiPurchase(
+      vendorId,
+      userId,
+      planCode,
+      idempotencyKey,
+      numericCode,
+    );
+    if (!initiated.isNew) {
+      return { quota: initiated.quota, purchase: initiated.purchase };
+    }
+    return this.completeVendorAiPurchase(vendorId, String(numericCode));
   }
 }
 
