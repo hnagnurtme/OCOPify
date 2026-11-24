@@ -60,3 +60,12 @@ playwright-report/
 .cache/
 
 /*.sql
+
+# Terraform (infra/terraform)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+tfplan
+infra/terraform/backend.hcl
+infra/ansible/.collections/

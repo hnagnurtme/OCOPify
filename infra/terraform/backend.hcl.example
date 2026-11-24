@@ -1,0 +1,21 @@
+# Copy to backend.hcl (git-ignored) and fill in. Used by:
+#   terraform init -backend-config=backend.hcl
+#
+# The token must be an R2 API token with "Object Read & Write" on the
+# ocopify-tfstate bucket only. It is not an AWS credential.
+
+bucket    = "ocopify-tfstate"
+key       = "prod/terraform.tfstate"
+region    = "auto"
+endpoints = { s3 = "https://<cloudflare-account-id>.r2.cloudflarestorage.com" }
+
+access_key = "<r2-access-key-id>"
+secret_key = "<r2-secret-access-key>"
+
+# R2 is not AWS: skip the AWS-only checks the S3 backend runs by default.
+skip_credentials_validation = true
+skip_region_validation      = true
+skip_requesting_account_id  = true
+skip_metadata_api_check     = true
+skip_s3_checksum            = true
+use_path_style              = true
