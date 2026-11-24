@@ -13,9 +13,9 @@ function ToastItem({ toast, onClose }: { toast: ToastMessage; onClose: (id: stri
     <div
       className={`rounded-overlay shadow-floating pointer-events-auto flex items-start gap-3 border p-4 transition-all ${
         toast.type === 'error'
-          ? 'bg-destructive/10 border-destructive text-destructive'
+          ? 'border-destructive/30 bg-card text-destructive'
           : toast.type === 'success'
-            ? 'border-primary-500 bg-primary-50 text-primary-900 dark:bg-primary-950/50 dark:text-primary-200'
+            ? 'border-primary-200 bg-card text-primary-700 dark:border-primary-800 dark:text-primary-300'
             : 'bg-card border-border text-foreground'
       }`}
     >
@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="aria-live-polite pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2"
+        className="aria-live-polite pointer-events-none fixed right-4 top-4 z-50 flex w-full max-w-sm flex-col gap-2"
       >
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onClose={removeToast} />
