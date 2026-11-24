@@ -9,6 +9,7 @@ import {
   AdminProductSummaryPageResponseDto,
   ProductCardPageResponseDto,
   ProductDetailResponseDto,
+  ProductFacetsResponseDto,
   ProductReviewsResponseDto,
   VendorProductCertificationPageResponseDto,
   VendorProductCertificationResponseDto,
@@ -61,6 +62,27 @@ export function ApiGetPublicProducts(): MethodDecorator {
       type: ProductCardPageResponseDto,
       status: 200,
       description: 'Danh sách sản phẩm công khai kèm phân trang',
+    }),
+  );
+}
+
+export function ApiGetPublicProductFacets(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(
+      HttpStatus.BAD_REQUEST,
+      HttpStatus.UNPROCESSABLE_ENTITY,
+      HttpStatus.TOO_MANY_REQUESTS,
+      HttpStatus.INTERNAL_SERVER_ERROR,
+    ),
+    ApiOperation({
+      summary: 'Đếm sản phẩm công khai theo hạng sao OCOP và theo tỉnh cho bộ lọc Storefront',
+      description:
+        'Nhận cùng bộ lọc với GET /products (bỏ qua phân trang và sắp xếp). Mỗi nhóm được đếm với mọi bộ lọc khác, trừ bộ lọc của chính nhóm đó.',
+    }),
+    ApiResponse({
+      type: ProductFacetsResponseDto,
+      status: 200,
+      description: 'Số sản phẩm theo hạng sao và theo mã tỉnh',
     }),
   );
 }

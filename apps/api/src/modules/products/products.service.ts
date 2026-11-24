@@ -46,6 +46,7 @@ import {
 } from './product.mapper.js';
 import { ProductsPublicRepository } from './products-public.repository.js';
 import { ProductsRepository } from './products.repository.js';
+import type { ProductFacets } from './products.response.js';
 import { ReviewsRepository } from './reviews.repository.js';
 
 export interface PaginatedResult<T> {
@@ -203,6 +204,24 @@ export class ProductsService {
         },
       };
     });
+  }
+
+  /** Đếm sản phẩm công khai theo hạng sao và theo tỉnh cho bộ lọc Storefront */
+  async getPublicProductFacets(dto: QueryProductsDto): Promise<ProductFacets> {
+    return this.cache.getOrSet(
+      CACHE_NAMESPACE.publicProductFacets,
+      publicProductsCacheKey(dto),
+      () =>
+        this.txManager.runAsPublic(async (tx) => {
+          const { stars, provinces } = await this.publicRepo.countPublicProductFacets(dto, tx);
+          return {
+            stars: stars
+              .filter((r): r is { value: 3 | 4 | 5; count: number } => [3, 4, 5].includes(r.value))
+              .sort((a, b) => b.value - a.value),
+            provinces,
+          };
+        }),
+    );
   }
 
   /** Xem chi tiết sản phẩm công khai theo Slug */

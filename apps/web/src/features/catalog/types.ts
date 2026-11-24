@@ -2,6 +2,7 @@ import type { components } from '@repo/api-contract';
 
 export type ProductCardPageResponseDto = components['schemas']['ProductCardPageResponseDto'];
 export type ProductCardDto = ProductCardPageResponseDto['data'][number];
+export type ProductFacetsDto = components['schemas']['ProductFacetsResponseDto']['data'];
 
 export type CatalogSortOption =
   'publishedAt' | 'price' | 'featuredOrder' | 'ocopRating' | 'ratingAverage' | 'soldCount';

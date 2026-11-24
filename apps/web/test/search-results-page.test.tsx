@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -52,6 +52,20 @@ describe('SearchResultsPage Feature Slice', () => {
 
     const fetchMock = vi.fn((url: string) => {
       const u = url;
+
+      if (u.includes('/api/v1/products/facets')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              data: {
+                stars: [{ value: 4, count: 7 }],
+                provinces: [{ code: 'YB', count: 9 }],
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
 
       if (u.includes('/api/v1/products')) {
         return Promise.resolve(
@@ -193,6 +207,23 @@ describe('SearchResultsPage Feature Slice', () => {
     expect(screen.getByText('Khoảng Giá (VNĐ)')).toBeInTheDocument();
     expect(screen.getByText('Vùng Miền & Xuất Xứ')).toBeInTheDocument();
     expect(screen.getByText('OCOP 5 Sao')).toBeInTheDocument();
+  });
+
+  it('shows facet counts from the API, with 0 for a value the API does not list', async () => {
+    renderWithProviders('/search?q=Trà+Shan+Tuyết');
+
+    const fourStar = (await screen.findByText('OCOP 4 Sao')).closest('label');
+    const fiveStar = screen.getByText('OCOP 5 Sao').closest('label');
+    // "Yên Bái" also appears outside the filter; take the province checkbox row.
+    const yenBai = (await screen.findAllByText('Yên Bái'))
+      .map((el) => el.closest('label'))
+      .find((label) => label !== null);
+
+    await waitFor(() => {
+      expect(fourStar).toHaveTextContent(/7$/);
+    });
+    expect(fiveStar).toHaveTextContent(/0$/);
+    expect(yenBai).toHaveTextContent(/9$/);
   });
 
   it('triggers add to cart mutation when clicking add to cart button', async () => {

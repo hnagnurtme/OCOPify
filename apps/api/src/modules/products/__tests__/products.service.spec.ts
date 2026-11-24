@@ -34,6 +34,7 @@ describe('ProductsService', () => {
       findPublicVariantsByIds: vi.fn(),
       findPublicVendorBySlug: vi.fn(),
       findPublicProducts: vi.fn(),
+      countPublicProductFacets: vi.fn(),
       findPublicBySlug: vi.fn(),
       countLiveProductsByVendor: vi.fn(),
       findThumbnailsByProductIds: vi.fn(),
@@ -285,5 +286,35 @@ describe('ProductsService', () => {
       dummyTx,
     );
     expect(result.meta.total).toBe(0);
+  });
+
+  it('trả số đếm theo hạng sao (5 → 3) và theo tỉnh cho bộ lọc Storefront', async () => {
+    (mockPublicRepo.countPublicProductFacets as ReturnType<typeof vi.fn>).mockResolvedValue({
+      stars: [
+        { value: 3, count: 7 },
+        { value: 5, count: 2 },
+        { value: 4, count: 4 },
+      ],
+      provinces: [{ code: '01', count: 6 }],
+    });
+
+    const dto = {
+      page: 1,
+      limit: 20,
+      ocopStarRatings: [4] as (3 | 4 | 5)[],
+      sortBy: 'publishedAt' as const,
+      sortOrder: 'desc' as const,
+    };
+    const facets = await service.getPublicProductFacets(dto);
+
+    expect(mockPublicRepo.countPublicProductFacets).toHaveBeenCalledWith(dto, dummyTx);
+    expect(facets).toEqual({
+      stars: [
+        { value: 5, count: 2 },
+        { value: 4, count: 4 },
+        { value: 3, count: 7 },
+      ],
+      provinces: [{ code: '01', count: 6 }],
+    });
   });
 });

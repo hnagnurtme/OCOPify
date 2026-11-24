@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils';
 export interface StarRatingFilterProps {
   selectedStars: (3 | 4 | 5)[];
   onToggleStar: (star: 3 | 4 | 5) => void;
-  facetCounts?: Record<number, number> | undefined;
+  /** Products per star rating; undefined while loading, so no number shows. */
+  facetCounts?: Partial<Record<3 | 4 | 5, number>> | undefined;
 }
 
 const STAR_LEVELS: {
@@ -13,35 +14,31 @@ const STAR_LEVELS: {
   badgeLabel: string;
   levelLabel: string;
   badgeClass: string;
-  defaultCount: number;
 }[] = [
   {
     star: 5,
     badgeLabel: 'OCOP 5 Sao',
     levelLabel: 'Quốc Gia',
     badgeClass: 'bg-ocop-star text-white',
-    defaultCount: 24,
   },
   {
     star: 4,
     badgeLabel: 'OCOP 4 Sao',
     levelLabel: 'Cấp Tỉnh',
     badgeClass: 'bg-primary text-white',
-    defaultCount: 58,
   },
   {
     star: 3,
     badgeLabel: 'OCOP 3 Sao',
     levelLabel: 'Cấp Huyện',
     badgeClass: 'bg-terracotta text-white',
-    defaultCount: 46,
   },
 ];
 
 export function StarRatingFilter({
   selectedStars,
   onToggleStar,
-  facetCounts = {},
+  facetCounts,
 }: StarRatingFilterProps) {
   return (
     <div className="flex flex-col gap-3">
@@ -55,7 +52,7 @@ export function StarRatingFilter({
       <div className="flex flex-col gap-2">
         {STAR_LEVELS.map((item) => {
           const isChecked = selectedStars.includes(item.star);
-          const count = facetCounts[item.star] ?? item.defaultCount;
+          const count = facetCounts ? (facetCounts[item.star] ?? 0) : undefined;
 
           return (
             <label
@@ -90,9 +87,11 @@ export function StarRatingFilter({
                 </span>
               </div>
 
-              <span className="text-muted-foreground text-caption shrink-0 pl-2 font-semibold tabular-nums">
-                {count}
-              </span>
+              {count !== undefined && (
+                <span className="text-muted-foreground text-caption shrink-0 pl-2 font-semibold tabular-nums">
+                  {count}
+                </span>
+              )}
             </label>
           );
         })}

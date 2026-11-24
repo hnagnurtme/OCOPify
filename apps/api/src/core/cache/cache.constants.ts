@@ -17,6 +17,7 @@ export const CACHE_KEY_PREFIX = 'cache:catalog';
  */
 export const CACHE_NAMESPACE = {
   publicProducts: 'public-products',
+  publicProductFacets: 'public-product-facets',
   publicProductDetail: 'public-product-detail',
   vendorPublicProducts: 'vendor-public-products',
   vendorLiveCounts: 'vendor-live-counts',

@@ -1,5 +1,7 @@
 import { Check, Filter, RotateCcw } from 'lucide-react';
+import { useMemo } from 'react';
 
+import { useCatalogFacets } from '@/features/catalog/api';
 import type { CatalogFilterState } from '@/features/catalog/types';
 import { cn } from '@/lib/utils';
 import { Button, Divider } from '@/shared/ui';
@@ -31,6 +33,17 @@ export function FilterSidebar({
   onApplyFilters,
   className,
 }: FilterSidebarProps) {
+  const { data: facets } = useCatalogFacets(filters);
+
+  const starCounts = useMemo(
+    () => (facets ? Object.fromEntries(facets.stars.map((s) => [s.value, s.count])) : undefined),
+    [facets],
+  );
+  const provinceCounts = useMemo(
+    () => (facets ? Object.fromEntries(facets.provinces.map((p) => [p.code, p.count])) : undefined),
+    [facets],
+  );
+
   return (
     <aside
       className={cn(
@@ -56,7 +69,11 @@ export function FilterSidebar({
       </div>
 
       {/* 2. Star Rating Filter */}
-      <StarRatingFilter selectedStars={filters.stars} onToggleStar={onToggleStar} />
+      <StarRatingFilter
+        selectedStars={filters.stars}
+        onToggleStar={onToggleStar}
+        facetCounts={starCounts}
+      />
 
       <Divider />
 
@@ -66,6 +83,7 @@ export function FilterSidebar({
         selectedProvinces={filters.provinces}
         onSelectRegion={onSelectRegion}
         onToggleProvince={onToggleProvince}
+        provinceCounts={provinceCounts}
       />
 
       <Divider />

@@ -89,17 +89,17 @@ export class ProductsPublicRepository {
     ];
   }
 
-  /** Lấy danh sách sản phẩm công khai với bộ lọc và phân trang */
-  async findPublicProducts(
+  /**
+   * Eligibility plus every storefront filter in `dto`. `omit` drops one filter
+   * group so a facet can count its own values against all the *other* filters:
+   * ticking 4 stars must not hide how many 3- and 5-star products there are.
+   */
+  private buildPublicFilterConditions(
     dto: QueryProductsDto,
-    tx: Tx,
-    vendorSlug?: string,
-    selectedProductIds?: string[],
-  ): Promise<{ items: PublicProductRow[]; total: number }> {
-    const now = new Date();
+    now: Date,
+    omit?: 'stars' | 'provinces',
+  ): SQL[] {
     const conditions = this.buildPublicEligibilityConditions(now);
-    if (vendorSlug) conditions.push(eq(vendors.slug, vendorSlug));
-    if (selectedProductIds) conditions.push(inArray(products.id, selectedProductIds));
 
     if (dto.search) {
       const trimmed = dto.search.trim();
@@ -146,14 +146,14 @@ export class ProductsPublicRepository {
     if (dto.regionCode) {
       conditions.push(eq(regions.code, dto.regionCode));
     }
-    if (dto.provinceCodes && dto.provinceCodes.length > 0) {
+    if (omit !== 'provinces' && dto.provinceCodes && dto.provinceCodes.length > 0) {
       conditions.push(inArray(provinces.code, dto.provinceCodes));
-    } else if (dto.provinceCode) {
+    } else if (omit !== 'provinces' && dto.provinceCode) {
       conditions.push(eq(provinces.code, dto.provinceCode));
     }
-    if (dto.ocopStarRatings && dto.ocopStarRatings.length > 0) {
+    if (omit !== 'stars' && dto.ocopStarRatings && dto.ocopStarRatings.length > 0) {
       conditions.push(inArray(productCertifications.starRating, dto.ocopStarRatings));
-    } else if (dto.ocopStarRating) {
+    } else if (omit !== 'stars' && dto.ocopStarRating) {
       conditions.push(eq(productCertifications.starRating, dto.ocopStarRating));
     }
     if (dto.isFeatured !== undefined) {
@@ -165,6 +165,62 @@ export class ProductsPublicRepository {
     if (dto.maxPriceMinor !== undefined) {
       conditions.push(lte(productVariants.priceMinor, BigInt(dto.maxPriceMinor)));
     }
+
+    return conditions;
+  }
+
+  /**
+   * Product counts per OCOP star rating and per origin province for the
+   * storefront filter sidebar. Each group is counted with every other filter
+   * applied and its own filter left out. Eligibility pins one default variant
+   * and one current certification per product, so a joined row is a product.
+   */
+  async countPublicProductFacets(
+    dto: QueryProductsDto,
+    tx: Tx,
+  ): Promise<{
+    stars: { value: number; count: number }[];
+    provinces: { code: string; count: number }[];
+  }> {
+    const now = new Date();
+
+    const starRows = await tx
+      .select({ value: productCertifications.starRating, count: count() })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(and(...this.buildPublicFilterConditions(dto, now, 'stars')))
+      .groupBy(productCertifications.starRating);
+
+    const provinceRows = await tx
+      .select({ code: provinces.code, count: count() })
+      .from(products)
+      .innerJoin(vendors, eq(products.vendorId, vendors.id))
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .innerJoin(provinces, eq(products.originProvinceId, provinces.id))
+      .innerJoin(regions, eq(provinces.regionId, regions.id))
+      .innerJoin(productVariants, eq(products.id, productVariants.productId))
+      .innerJoin(productCertifications, eq(products.id, productCertifications.productId))
+      .where(and(...this.buildPublicFilterConditions(dto, now, 'provinces')))
+      .groupBy(provinces.code);
+
+    return { stars: starRows, provinces: provinceRows };
+  }
+
+  /** Lấy danh sách sản phẩm công khai với bộ lọc và phân trang */
+  async findPublicProducts(
+    dto: QueryProductsDto,
+    tx: Tx,
+    vendorSlug?: string,
+    selectedProductIds?: string[],
+  ): Promise<{ items: PublicProductRow[]; total: number }> {
+    const conditions = this.buildPublicFilterConditions(dto, new Date());
+    if (vendorSlug) conditions.push(eq(vendors.slug, vendorSlug));
+    if (selectedProductIds) conditions.push(inArray(products.id, selectedProductIds));
 
     const whereClause = and(...conditions);
 
