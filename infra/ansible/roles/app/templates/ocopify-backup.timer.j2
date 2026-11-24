@@ -1,0 +1,14 @@
+# Managed by infra/ansible (role app). Do not edit on the host.
+# 02:30 local time (the instance runs in Asia/Ho_Chi_Minh), after the
+# Lightsail automatic snapshot at 02:00.
+[Unit]
+Description=Run the OCOPify Postgres backup daily
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+# Run a missed backup at the next boot.
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

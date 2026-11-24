@@ -85,8 +85,8 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-  deploy-api:
-    name: Deploy api to production VM
+  deploy-backend:
+    name: Deploy backend to production (Lightsail)
     needs: publish-images
     # Only production branch deploys; develop just publishes images.
     # always() keeps the job reachable when publish-images is skipped by skip_build.
@@ -146,24 +146,44 @@ jobs:
           echo "value=$tag" >> "$GITHUB_OUTPUT"
           echo "Deploying tag: $tag"
 
+      # The Lightsail firewall does not open port 22 to the internet (DR-0058).
+      # SSH goes through the Cloudflare Tunnel, authenticated by a Cloudflare
+      # Access service token. VM_HOST is the tunnel hostname (ssh.<domain>).
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \
+            | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+          echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' \
+            | sudo tee /etc/apt/sources.list.d/cloudflared.list >/dev/null
+          sudo apt-get update -q
+          sudo apt-get install -y -q cloudflared
+
       - name: Configure SSH
         env:
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
           VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  StrictHostKeyChecking yes\n' \
-            "${{ secrets.VM_HOST }}" "${{ secrets.VM_USER }}" > ~/.ssh/config
+          {
+            printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  StrictHostKeyChecking yes\n' \
+              "${{ secrets.VM_HOST }}" "${{ secrets.VM_USER }}"
+            printf '  ProxyCommand cloudflared access ssh --hostname %%h --service-token-id %s --service-token-secret %s\n' \
+              "$CF_ACCESS_CLIENT_ID" "$CF_ACCESS_CLIENT_SECRET"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
 
-      - name: Upload compose file and deploy script
+      - name: Upload compose file and scripts
         run: |
-          ssh vm 'mkdir -p ~/ocopify/cloudflared'
-          scp docker-compose.prod.yml scripts/deploy.sh vm:~/ocopify/
+          ssh vm 'mkdir -p ~/ocopify/cloudflared ~/ocopify/postgres/initdb'
+          scp docker-compose.prod.yml scripts/deploy.sh scripts/backup-db.sh scripts/restore-db.sh vm:~/ocopify/
           scp cloudflared/config.yml vm:~/ocopify/cloudflared/
-          ssh vm 'chmod +x ~/ocopify/deploy.sh'
+          scp infra/postgres/initdb/10-roles.sh vm:~/ocopify/postgres/initdb/
+          ssh vm 'chmod +x ~/ocopify/deploy.sh ~/ocopify/backup-db.sh ~/ocopify/restore-db.sh'
 
       - name: Log in to GHCR on the VM
         env:

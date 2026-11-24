@@ -1,0 +1,15 @@
+# Daily Postgres backup to Cloudflare R2 (scripts/backup-db.sh, DR-0058).
+# Managed by infra/ansible (role app). Do not edit on the host.
+[Unit]
+Description=OCOPify Postgres backup to R2
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User={{ app_user }}
+Group={{ app_user }}
+# doppler reads its token from the scope configured for this directory.
+WorkingDirectory={{ app_dir }}
+ExecStart={{ app_dir }}/backup-db.sh
+TimeoutStartSec=30min

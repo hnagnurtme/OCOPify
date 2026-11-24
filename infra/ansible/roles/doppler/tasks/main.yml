@@ -1,0 +1,61 @@
+# scripts/deploy.sh and scripts/backup-db.sh pull production secrets with it.
+- name: Add Doppler's apt repository
+  ansible.builtin.deb822_repository:
+    name: doppler
+    types: deb
+    uris: https://packages.doppler.com/public/cli/deb/debian
+    suites: any-version
+    components: main
+    signed_by: https://packages.doppler.com/public/cli/gpg.DE2A7741A397C129.key
+
+- name: Install the Doppler CLI
+  ansible.builtin.apt:
+    name: doppler
+    state: present
+    update_cache: true
+
+- name: Create the deploy directory
+  ansible.builtin.file:
+    path: '{{ app_dir }}'
+    state: directory
+    owner: '{{ app_user }}'
+    group: '{{ app_user }}'
+    mode: '0750'
+
+# The token is scoped to app_dir: deploy.sh and the backup timer run there.
+- name: Configure the Doppler service token
+  when: doppler_service_token | length > 0
+  become: true
+  become_user: '{{ app_user }}'
+  ansible.builtin.command:
+    argv:
+      [
+        doppler,
+        configure,
+        set,
+        token,
+        '{{ doppler_service_token }}',
+        --scope,
+        '{{ app_dir }}',
+        --silent,
+      ]
+  no_log: true
+  changed_when: true
+
+- name: Check that Doppler can read the prod config
+  become: true
+  become_user: '{{ app_user }}'
+  ansible.builtin.command:
+    cmd: doppler secrets get POSTGRES_DB --plain
+    chdir: '{{ app_dir }}'
+  register: doppler_check
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: Warn when Doppler is not configured yet
+  ansible.builtin.debug:
+    msg: >-
+      Doppler cannot read the prod config from {{ app_dir }} (or POSTGRES_DB is missing).
+      Re-run with DOPPLER_SERVICE_TOKEN set. Deploys and backups fail until then.
+  when: doppler_check.rc != 0

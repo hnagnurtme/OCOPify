@@ -1,0 +1,48 @@
+- name: Add Docker's apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: '{{ ansible_distribution_release }}'
+    components: stable
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+- name: Install Docker Engine and the compose plugin
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+
+# docs/rules/10-infra-devops.md D2: containers log to stdout; rotate on disk.
+- name: Configure the Docker daemon
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      { "log-driver": "json-file", "log-opts": { "max-size": "50m", "max-file": "3" } }
+    mode: '0644'
+  notify: Restart docker
+
+- name: Start Docker on boot
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Let the deploy user run docker
+  ansible.builtin.user:
+    name: '{{ app_user }}'
+    groups: docker
+    append: true
+  register: docker_user_group
+
+# Not a handler: handlers run at the end of the play, and the app role's
+# tasks need the new group membership before that.
+- name: Reconnect so the new group applies to later tasks
+  ansible.builtin.meta: reset_connection
+  when: docker_user_group is changed # noqa: no-handler

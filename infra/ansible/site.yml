@@ -1,0 +1,13 @@
+# Configures the production Lightsail instance (DR-0058). Idempotent: run it
+# after any change under infra/ansible, and on a freshly created instance.
+#   cd infra/ansible
+#   ansible-galaxy collection install -r requirements.yml
+#   ansible-playbook site.yml [--check --diff] [-e bootstrap_ip=<static-ip>]
+- name: Configure the production backend host
+  hosts: ocopify-prod
+  become: true
+  roles:
+    - base
+    - docker
+    - doppler
+    - app
