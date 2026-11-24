@@ -1,5 +1,5 @@
 # Production stack on one AWS Lightsail instance (DR-0058, infra/terraform):
-# api + ai-worker + postgres + redis + cloudflared.
+# api + ai-worker + postgres + redis + cloudflared, plus alloy for monitoring (DR-0059).
 # Secrets come from Doppler through .env.production, written by scripts/deploy.sh.
 # Nothing publishes a host port: public traffic arrives only through the tunnel.
 # Enforces docs/rules/10-infra-devops.md
@@ -99,6 +99,10 @@ services:
       PORT: '3000'
       NODE_ENV: production
       AI_WORKER_URL: http://ai-worker:8000
+      # Traces go to the local Alloy agent, which holds the Grafana Cloud token
+      # (DR-0059). Full URL: the api exporter uses it as-is.
+      OTEL_SERVICE_NAME: api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318/v1/traces
     depends_on:
       postgres:
         condition: service_healthy
@@ -127,6 +131,11 @@ services:
     env_file:
       - path: .env.production
         required: false
+    environment:
+      # Base URL: the Python SDK appends /v1/traces itself. Set here so the
+      # api's full-URL value in the shared env file never reaches this service.
+      OTEL_SERVICE_NAME: ai-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
     depends_on:
       redis:
         condition: service_healthy
@@ -156,7 +165,52 @@ services:
       - internal-net
     logging: *logging
 
+  # Monitoring agent (DR-0059, infra/alloy/config.alloy): host, container,
+  # postgres and redis metrics, container logs, and OTLP traces from api and
+  # ai-worker, all shipped to Grafana Cloud. Publishes no host port.
+  alloy:
+    image: grafana/alloy:v1.21.3@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+    container_name: ocopify-alloy
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      GRAFANA_CLOUD_PROM_URL: ${GRAFANA_CLOUD_PROM_URL:?GRAFANA_CLOUD_PROM_URL is required}
+      GRAFANA_CLOUD_PROM_USER: ${GRAFANA_CLOUD_PROM_USER:?GRAFANA_CLOUD_PROM_USER is required}
+      GRAFANA_CLOUD_LOKI_URL: ${GRAFANA_CLOUD_LOKI_URL:?GRAFANA_CLOUD_LOKI_URL is required}
+      GRAFANA_CLOUD_LOKI_USER: ${GRAFANA_CLOUD_LOKI_USER:?GRAFANA_CLOUD_LOKI_USER is required}
+      GRAFANA_CLOUD_OTLP_URL: ${GRAFANA_CLOUD_OTLP_URL:?GRAFANA_CLOUD_OTLP_URL is required}
+      GRAFANA_CLOUD_OTLP_USER: ${GRAFANA_CLOUD_OTLP_USER:?GRAFANA_CLOUD_OTLP_USER is required}
+      GRAFANA_CLOUD_TOKEN: ${GRAFANA_CLOUD_TOKEN:?GRAFANA_CLOUD_TOKEN is required}
+      MONITOR_DATABASE_URL: postgresql://ocopify_monitor:${MONITOR_DB_PASSWORD:?MONITOR_DB_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-ocopify}?sslmode=disable
+    # cadvisor reads every container's cgroup; a private cgroup namespace
+    # would only show Alloy's own.
+    cgroup: host
+    mem_limit: 192m
+    volumes:
+      - ./alloy:/etc/alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/root:ro,rslave
+      - /run/udev:/run/udev:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # No HEALTHCHECK: the image ships no curl or wget. A dead agent is caught
+    # from outside instead (the AlloyNotReporting rule in infra/alloy/rules/).
+    networks:
+      - internal-net
+    logging: *logging
+
 volumes:
+  alloy-data:
   pg-data:
   redis-data:
 

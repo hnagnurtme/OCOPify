@@ -61,12 +61,36 @@ printf "TUNNEL_CRED_CONTENTS='%s'\n" "$(doppler secrets get TUNNEL_CREDENTIALS_B
 mv .env.tunnel.new .env.tunnel
 
 echo "==> Pulling $IMAGE_REGISTRY/$IMAGE_REPO/{api,ai-worker}:$TAG"
-"${COMPOSE[@]}" pull "${SERVICES[@]}" postgres redis
+"${COMPOSE[@]}" pull "${SERVICES[@]}" postgres redis alloy
 
 # Migrations run with --no-deps, so the database must already be up and healthy.
 # On the first run this also creates the roles (postgres/initdb/10-roles.sh).
 echo "==> Starting postgres + redis"
 "${COMPOSE[@]}" up -d --wait --wait-timeout 120 postgres redis
+
+# Alloy's postgres exporter logs in as ocopify_monitor: pg_monitor only, no
+# access to application tables (DR-0059). Idempotent, so it also covers a
+# volume created before this role existed. The password goes through stdin,
+# never the command line.
+echo "==> Ensuring the monitoring role"
+MONITOR_DB_PASSWORD="$(doppler secrets get MONITOR_DB_PASSWORD --plain)"
+# Generated with `openssl rand -hex 24`; anything else could break out of the
+# SQL string literal below.
+if ! [[ "$MONITOR_DB_PASSWORD" =~ ^[A-Za-z0-9]{24,}$ ]]; then
+  echo "!! MONITOR_DB_PASSWORD must be >= 24 letters or digits (openssl rand -hex 24)" >&2
+  exit 1
+fi
+# shellcheck disable=SC2016 # $POSTGRES_DB expands inside the container.
+{
+  printf "\\set monitor_pw '%s'\n" "$MONITOR_DB_PASSWORD"
+  cat <<'EOSQL'
+SELECT 'CREATE ROLE ocopify_monitor'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ocopify_monitor') \gexec
+ALTER ROLE ocopify_monitor WITH LOGIN NOBYPASSRLS CONNECTION LIMIT 3 PASSWORD :'monitor_pw';
+GRANT pg_monitor TO ocopify_monitor;
+EOSQL
+} | "${COMPOSE[@]}" exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U postgres -d "$POSTGRES_DB"'
+unset MONITOR_DB_PASSWORD
 
 echo "==> Running migrations"
 "${COMPOSE[@]}" run --rm --no-deps api node dist/core/database/migrate.js

@@ -1,0 +1,258 @@
+# Alert and recording rules for Grafana Cloud Mimir (DR-0059, plan/15 pha 4).
+#
+# Load or update (the same command, it replaces the namespace):
+#   mimirtool rules load --address=<GRAFANA_CLOUD_PROM_URL without /api/prom/push> \
+#     --id=<prometheus user id> --key=<token with rules:write> \
+#     infra/alloy/rules/ocopify.rules.yaml
+# Check locally:
+#   docker run --rm -v "$PWD/infra/alloy/rules:/r:ro" --entrypoint promtool \
+#     prom/prometheus:v3.5.0 check rules /r/ocopify.rules.yaml
+#
+# Every alert has a runbook_url into infra/alloy/RUNBOOK.md (rule D4).
+#
+# SLI source: span metrics computed by Alloy (otelcol.connector.spanmetrics in
+# infra/alloy/config.alloy). Only SERVER spans count, so ASGI internals and
+# outgoing calls are left out. A server span is an error when the response is
+# 5xx; a 4xx is the caller's mistake and does not burn the budget.
+#
+# Burn-rate alerts follow the multiwindow pattern of the Google SRE workbook,
+# for a 28-day window:
+#   page    1h and 5m  above 14.4 x budget  (2% of the budget in 1 hour)
+#   ticket  6h and 30m above 6 x budget     (5% of the budget in 6 hours)
+# Each alert also needs a minimum number of requests in the long window: with
+# MVP traffic, one failed request out of three would otherwise page.
+
+groups:
+  # ---------------------------------------------------------------------------
+  # SLI: error ratios per window
+  # ---------------------------------------------------------------------------
+  - name: ocopify-sli
+    interval: 1m
+    rules:
+      # api-availability: share of api requests that returned 5xx.
+      - record: slo:api_availability:error_ratio_rate5m
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER"}[5m]))
+      - record: slo:api_availability:error_ratio_rate30m
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[30m]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER"}[30m]))
+      - record: slo:api_availability:error_ratio_rate1h
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[1h]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER"}[1h]))
+      - record: slo:api_availability:error_ratio_rate6h
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[6h]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER"}[6h]))
+      - record: slo:api_availability:requests_1h
+        expr: sum(increase(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER"}[1h]))
+      - record: slo:api_availability:requests_6h
+        expr: sum(increase(traces_spanmetrics_calls_total{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER"}[6h]))
+
+      # api-checkout-latency: share of checkout and order requests slower than
+      # 800 ms (the 0.8 bucket in config.alloy). Routes come from
+      # apps/api/src/modules/checkout/checkout.controller.ts.
+      - record: slo:api_checkout_latency:error_ratio_rate5m
+        expr: |
+          1 - (
+            sum(rate(traces_spanmetrics_duration_seconds_bucket{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?",le="0.8"}[5m]))
+            /
+            sum(rate(traces_spanmetrics_duration_seconds_count{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?"}[5m]))
+          )
+      - record: slo:api_checkout_latency:error_ratio_rate30m
+        expr: |
+          1 - (
+            sum(rate(traces_spanmetrics_duration_seconds_bucket{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?",le="0.8"}[30m]))
+            /
+            sum(rate(traces_spanmetrics_duration_seconds_count{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?"}[30m]))
+          )
+      - record: slo:api_checkout_latency:error_ratio_rate1h
+        expr: |
+          1 - (
+            sum(rate(traces_spanmetrics_duration_seconds_bucket{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?",le="0.8"}[1h]))
+            /
+            sum(rate(traces_spanmetrics_duration_seconds_count{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?"}[1h]))
+          )
+      - record: slo:api_checkout_latency:error_ratio_rate6h
+        expr: |
+          1 - (
+            sum(rate(traces_spanmetrics_duration_seconds_bucket{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?",le="0.8"}[6h]))
+            /
+            sum(rate(traces_spanmetrics_duration_seconds_count{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?"}[6h]))
+          )
+      - record: slo:api_checkout_latency:requests_1h
+        expr: sum(increase(traces_spanmetrics_duration_seconds_count{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?"}[1h]))
+      - record: slo:api_checkout_latency:requests_6h
+        expr: sum(increase(traces_spanmetrics_duration_seconds_count{env="prod",service_name="api",span_kind="SPAN_KIND_SERVER",http_route=~"/api/v1/(checkout|orders)(/.*)?"}[6h]))
+
+      # ai-worker-availability: share of ai-worker requests that returned 5xx.
+      - record: slo:ai_worker_availability:error_ratio_rate5m
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER"}[5m]))
+      - record: slo:ai_worker_availability:error_ratio_rate30m
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[30m]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER"}[30m]))
+      - record: slo:ai_worker_availability:error_ratio_rate1h
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[1h]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER"}[1h]))
+      - record: slo:ai_worker_availability:error_ratio_rate6h
+        expr: |
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[6h]))
+          /
+          sum(rate(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER"}[6h]))
+      - record: slo:ai_worker_availability:requests_1h
+        expr: sum(increase(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER"}[1h]))
+      - record: slo:ai_worker_availability:requests_6h
+        expr: sum(increase(traces_spanmetrics_calls_total{env="prod",service_name="ai-worker",span_kind="SPAN_KIND_SERVER"}[6h]))
+
+  # ---------------------------------------------------------------------------
+  # SLO burn-rate alerts
+  # ---------------------------------------------------------------------------
+  - name: ocopify-slo
+    rules:
+      # api-availability, target 99.5% -> budget 0.005.
+      - alert: ApiAvailabilityBurnFast
+        expr: |
+          slo:api_availability:error_ratio_rate1h > (14.4 * 0.005)
+          and slo:api_availability:error_ratio_rate5m > (14.4 * 0.005)
+          and slo:api_availability:requests_1h >= 30
+        labels:
+          severity: page
+          slo: api-availability
+        annotations:
+          summary: 'api trả 5xx nhanh: {{ $value | humanizePercentage }} request lỗi trong 1 giờ qua'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#apiavailabilityburn
+      - alert: ApiAvailabilityBurnSlow
+        expr: |
+          slo:api_availability:error_ratio_rate6h > (6 * 0.005)
+          and slo:api_availability:error_ratio_rate30m > (6 * 0.005)
+          and slo:api_availability:requests_6h >= 100
+        labels:
+          severity: ticket
+          slo: api-availability
+        annotations:
+          summary: 'api trả 5xx kéo dài: {{ $value | humanizePercentage }} request lỗi trong 6 giờ qua'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#apiavailabilityburn
+
+      # api-checkout-latency, target 95% under 800 ms -> budget 0.05.
+      # 14.4 x 0.05 = 0.72: the page fires when most checkout calls are slow.
+      - alert: CheckoutLatencyBurnFast
+        expr: |
+          slo:api_checkout_latency:error_ratio_rate1h > (14.4 * 0.05)
+          and slo:api_checkout_latency:error_ratio_rate5m > (14.4 * 0.05)
+          and slo:api_checkout_latency:requests_1h >= 20
+        labels:
+          severity: page
+          slo: api-checkout-latency
+        annotations:
+          summary: 'Checkout và đơn hàng chậm: {{ $value | humanizePercentage }} request quá 800 ms trong 1 giờ qua'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#checkoutlatencyburn
+      - alert: CheckoutLatencyBurnSlow
+        expr: |
+          slo:api_checkout_latency:error_ratio_rate6h > (6 * 0.05)
+          and slo:api_checkout_latency:error_ratio_rate30m > (6 * 0.05)
+          and slo:api_checkout_latency:requests_6h >= 50
+        labels:
+          severity: ticket
+          slo: api-checkout-latency
+        annotations:
+          summary: 'Checkout và đơn hàng chậm kéo dài: {{ $value | humanizePercentage }} request quá 800 ms trong 6 giờ qua'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#checkoutlatencyburn
+
+      # ai-worker-availability, target 99% -> budget 0.01.
+      - alert: AiWorkerAvailabilityBurnFast
+        expr: |
+          slo:ai_worker_availability:error_ratio_rate1h > (14.4 * 0.01)
+          and slo:ai_worker_availability:error_ratio_rate5m > (14.4 * 0.01)
+          and slo:ai_worker_availability:requests_1h >= 20
+        labels:
+          severity: page
+          slo: ai-worker-availability
+        annotations:
+          summary: 'ai-worker trả 5xx nhanh: {{ $value | humanizePercentage }} request lỗi trong 1 giờ qua'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#aiworkeravailabilityburn
+      - alert: AiWorkerAvailabilityBurnSlow
+        expr: |
+          slo:ai_worker_availability:error_ratio_rate6h > (6 * 0.01)
+          and slo:ai_worker_availability:error_ratio_rate30m > (6 * 0.01)
+          and slo:ai_worker_availability:requests_6h >= 50
+        labels:
+          severity: ticket
+          slo: ai-worker-availability
+        annotations:
+          summary: 'ai-worker trả 5xx kéo dài: {{ $value | humanizePercentage }} request lỗi trong 6 giờ qua'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#aiworkeravailabilityburn
+
+  # ---------------------------------------------------------------------------
+  # Resource alerts: only what is sure to become an outage (rule D3, no CPU).
+  # ---------------------------------------------------------------------------
+  - name: ocopify-resources
+    rules:
+      - alert: DiskAlmostFull
+        expr: |
+          1 - (
+            node_filesystem_avail_bytes{env="prod",mountpoint="/"}
+            / node_filesystem_size_bytes{env="prod",mountpoint="/"}
+          ) > 0.8
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: 'Đĩa / của máy Lightsail đã dùng {{ $value | humanizePercentage }}'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#diskalmostfull
+
+      - alert: ContainerRestarting
+        expr: changes(container_start_time_seconds{env="prod",name=~"ocopify-.+"}[15m]) > 3
+        labels:
+          severity: page
+        annotations:
+          summary: 'Container {{ $labels.name }} khởi động lại {{ $value }} lần trong 15 phút'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#containerrestarting
+
+      - alert: ContainerOomKilled
+        expr: increase(container_oom_events_total{env="prod",name=~"ocopify-.+"}[15m]) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: 'Container {{ $labels.name }} bị kill vì hết RAM'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#containeroomkilled
+
+      - alert: PostgresDown
+        expr: pg_up{env="prod"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: 'Alloy không kết nối được Postgres'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#postgresdown
+
+      - alert: RedisDown
+        expr: redis_up{env="prod"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: 'Alloy không kết nối được Redis'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#redisdown
+
+      # Alloy runs on the host it watches. When the host, Docker or Alloy
+      # itself dies, nothing above can fire: this one does, from Mimir.
+      - alert: AlloyNotReporting
+        expr: absent_over_time(node_load1{env="prod",instance="ocopify-backend"}[10m])
+        labels:
+          severity: page
+        annotations:
+          summary: 'Không nhận được metrics từ máy Lightsail trong 10 phút'
+          runbook_url: https://github.com/hnagnurtme/OCOPify/blob/main/infra/alloy/RUNBOOK.md#alloynotreporting

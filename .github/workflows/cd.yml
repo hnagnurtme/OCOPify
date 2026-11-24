@@ -179,9 +179,10 @@ jobs:
 
       - name: Upload compose file and scripts
         run: |
-          ssh vm 'mkdir -p ~/ocopify/cloudflared ~/ocopify/postgres/initdb'
+          ssh vm 'mkdir -p ~/ocopify/cloudflared ~/ocopify/postgres/initdb ~/ocopify/alloy'
           scp docker-compose.prod.yml scripts/deploy.sh scripts/backup-db.sh scripts/restore-db.sh vm:~/ocopify/
           scp cloudflared/config.yml vm:~/ocopify/cloudflared/
+          scp infra/alloy/config.alloy vm:~/ocopify/alloy/
           scp infra/postgres/initdb/10-roles.sh vm:~/ocopify/postgres/initdb/
           ssh vm 'chmod +x ~/ocopify/deploy.sh ~/ocopify/backup-db.sh ~/ocopify/restore-db.sh'
 

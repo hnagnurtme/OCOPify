@@ -22,6 +22,9 @@ const REDACT_PATHS = [
   '*.accessToken',
   '*.refreshToken',
   '*.tokenHash',
+  '*.otp',
+  '*.accountNumber',
+  '*.bankAccountNumber',
 ];
 
 /**

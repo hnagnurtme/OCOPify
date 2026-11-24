@@ -11,6 +11,7 @@
     mode: '0750'
   loop:
     - cloudflared
+    - alloy
 
 # Bind-mounted into the postgres container, whose server runs as uid 70:
 # it must be able to list and read these, so no 0750 here.

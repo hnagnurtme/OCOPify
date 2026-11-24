@@ -105,7 +105,9 @@ export class MailService {
   async sendMail(options: SendMailOptions): Promise<boolean> {
     const { smtp } = this.config;
     const fromAddress = options.from ?? smtp.from;
-    const recipientStr = Array.isArray(options.to) ? options.to.join(', ') : options.to;
+    const recipientStr = (Array.isArray(options.to) ? options.to : [options.to])
+      .map(maskAddress)
+      .join(', ');
 
     if (!this.transporter) {
       this.logger.log(`[Mail DEV MOCK] Send to [${recipientStr}] | Title: "${options.subject}"`);
@@ -537,4 +539,14 @@ function renderFactRows(facts: readonly { label: string; value: string }[]): str
         `<tr><td style="padding: 4px 16px 4px 0; color: #566159">${escapeHtml(fact.label)}</td><td style="padding: 4px 0"><strong>${escapeHtml(fact.value)}</strong></td></tr>`,
     )
     .join('');
+}
+
+/**
+ * `tr*****@gmail.com`. Logs leave the host for Grafana Cloud (DR-0059), so a
+ * full address must never be written to them.
+ */
+function maskAddress(address: string): string {
+  const at = address.lastIndexOf('@');
+  if (at < 1) return '*****';
+  return `${address.slice(0, Math.min(2, at))}*****${address.slice(at)}`;
 }

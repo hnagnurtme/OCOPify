@@ -133,6 +133,10 @@ Only when the production database is lost or corrupted:
 
 If the whole instance is lost: create a new instance from the latest Lightsail snapshot, or `terraform apply` a fresh one, run the playbook, deploy, and restore the dump.
 
+## Monitoring
+
+Grafana Alloy ships metrics, logs and traces to Grafana Cloud (DR-0059). Setup steps, the Lightsail status-check alarm (created with the AWS CLI: the `hashicorp/aws` provider has no Lightsail alarm resource) and one runbook entry per alert live in [`infra/alloy/RUNBOOK.md`](../alloy/RUNBOOK.md).
+
 ## Resize the instance
 
 Terraform cannot resize in place.
