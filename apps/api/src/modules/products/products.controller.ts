@@ -15,11 +15,12 @@ import { type ProductCard, type ProductDetail } from './product.mapper.js';
 import {
   ApiGetProductReviews,
   ApiGetPublicProductBySlug,
+  ApiGetPublicProductFacets,
   ApiGetPublicProducts,
   ApiGetVendorPublicProducts,
   ApiPublicProducts,
 } from './products.openapi.js';
-import type { ProductReviewsResponse } from './products.response.js';
+import type { ProductFacets, ProductReviewsResponse } from './products.response.js';
 import { type PaginatedResult, ProductsService } from './products.service.js';
 import { ReviewsService } from './reviews.service.js';
 
@@ -37,6 +38,14 @@ export class ProductsController {
   @ApiQuery({ type: QueryProductsDto })
   async getProducts(@Query() query: QueryProductsDto): Promise<PaginatedResult<ProductCard>> {
     return this.service.getPublicProducts(query);
+  }
+
+  // Declared before `products/:slug` so "facets" is never read as a slug.
+  @Get('products/facets')
+  @ApiGetPublicProductFacets()
+  @ApiQuery({ type: QueryProductsDto })
+  async getProductFacets(@Query() query: QueryProductsDto): Promise<ProductFacets> {
+    return this.service.getPublicProductFacets(query);
   }
 
   @Get('products/:slug')

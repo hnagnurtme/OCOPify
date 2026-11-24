@@ -223,16 +223,6 @@ export function StorefrontSearchModal({ isOpen, onClose }: StorefrontSearchModal
                   <X className="size-4" />
                 </button>
               )}
-              {/* Integrated OCOP QR Scanner button inside input
-              <Link
-                to="/catalog?verify=qr"
-                onClick={onClose}
-                className="border-border/60 bg-muted/40 hover:bg-primary/10 hover:border-primary/40 hover:text-primary text-foreground rounded-control text-caption flex items-center gap-1.5 border px-2.5 py-1 font-semibold transition-colors"
-                title="Quét mã QR OCOP"
-              >
-                <QrCode className="text-primary size-4" />
-                <span className="hidden sm:inline">Quét QR</span>
-              </Link> */}
             </div>
 
             {/* Close button */}

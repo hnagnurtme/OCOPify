@@ -1,12 +1,12 @@
 import { Check, Filter, RotateCcw } from 'lucide-react';
+import { useMemo } from 'react';
 
+import { useCatalogFacets } from '@/features/catalog/api';
 import type { CatalogFilterState } from '@/features/catalog/types';
 import { cn } from '@/lib/utils';
 import { Button, Divider } from '@/shared/ui';
 
-import { CertificationFilter } from './certification-filter';
 import { PriceRangeFilter } from './price-range-filter';
-import { ProcessingFilter } from './processing-filter';
 import { RegionProvinceFilter } from './region-province-filter';
 import { StarRatingFilter } from './star-rating-filter';
 
@@ -33,6 +33,17 @@ export function FilterSidebar({
   onApplyFilters,
   className,
 }: FilterSidebarProps) {
+  const { data: facets } = useCatalogFacets(filters);
+
+  const starCounts = useMemo(
+    () => (facets ? Object.fromEntries(facets.stars.map((s) => [s.value, s.count])) : undefined),
+    [facets],
+  );
+  const provinceCounts = useMemo(
+    () => (facets ? Object.fromEntries(facets.provinces.map((p) => [p.code, p.count])) : undefined),
+    [facets],
+  );
+
   return (
     <aside
       className={cn(
@@ -58,7 +69,11 @@ export function FilterSidebar({
       </div>
 
       {/* 2. Star Rating Filter */}
-      <StarRatingFilter selectedStars={filters.stars} onToggleStar={onToggleStar} />
+      <StarRatingFilter
+        selectedStars={filters.stars}
+        onToggleStar={onToggleStar}
+        facetCounts={starCounts}
+      />
 
       <Divider />
 
@@ -68,6 +83,7 @@ export function FilterSidebar({
         selectedProvinces={filters.provinces}
         onSelectRegion={onSelectRegion}
         onToggleProvince={onToggleProvince}
+        provinceCounts={provinceCounts}
       />
 
       <Divider />
@@ -79,17 +95,7 @@ export function FilterSidebar({
         onApplyPrice={onApplyPriceRange}
       />
 
-      <Divider />
-
-      {/* 5. Processing & Packaging */}
-      <ProcessingFilter />
-
-      <Divider />
-
-      {/* 6. Certification & Traceability */}
-      <CertificationFilter />
-
-      {/* 7. Action CTA buttons matching Figma Node 306:12670 */}
+      {/* 5. Action CTA buttons matching Figma Node 306:12670 */}
       <div className="flex flex-col gap-2.5 pt-2">
         <Button
           type="button"

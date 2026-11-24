@@ -16,50 +16,33 @@ export interface RegionProvinceFilterProps {
   onToggleProvince: (provinceCode: string) => void;
   onProvincesLoaded?: (provinces: ProvinceItem[]) => void;
   onRegionsLoaded?: (regions: RegionItem[]) => void;
+  /** Products per province code; undefined while loading, so no number shows. */
+  provinceCounts?: Record<string, number> | undefined;
 }
-
-const FALLBACK_PROVINCES = [
-  { code: 'yen-bai', name: 'Yên Bái (Suối Giàng)', regionCode: 'TBN', count: 32 },
-  { code: 'ha-giang', name: 'Hà Giang (Đồng Văn, Hoàng Su Phì)', regionCode: 'TBN', count: 41 },
-  { code: 'son-la', name: 'Sơn La (Mộc Châu)', regionCode: 'TBN', count: 28 },
-  { code: 'lao-cai', name: 'Lào Cai (Bắc Hà, Sa Pa)', regionCode: 'TBN', count: 19 },
-  { code: 'dien-bien', name: 'Điện Biên (Tủa Chùa)', regionCode: 'TBN', count: 8 },
-];
 
 export function RegionProvinceFilter({
   selectedRegion,
   selectedProvinces,
   onSelectRegion,
   onToggleProvince,
+  provinceCounts,
 }: RegionProvinceFilterProps) {
   const [provinceSearch, setProvinceSearch] = useState('');
 
   const { data: dbRegions = [] } = useCatalogRegions();
   const { data: dbProvinces = [] } = useCatalogProvinces(selectedRegion || undefined);
 
-  // Region display list (fallback if DB empty)
-  const regions = useMemo(() => {
-    if (dbRegions.length > 0) return dbRegions;
-    return [
-      { id: '1', code: 'TBN', name: 'Tây Bắc', slug: 'tay-bac' },
-      { id: '2', code: 'DBN', name: 'Đông Bắc', slug: 'dong-bac' },
-      { id: '3', code: 'TNG', name: 'Tây Nguyên', slug: 'tay-nguyen' },
-      { id: '4', code: 'DBSCL', name: 'ĐBSCL', slug: 'dbscl' },
-    ];
-  }, [dbRegions]);
+  const regions = dbRegions;
 
-  // Province display list
-  const provinces = useMemo(() => {
-    if (dbProvinces.length > 0) {
-      return dbProvinces.map((p, idx) => ({
+  const provinces = useMemo(
+    () =>
+      dbProvinces.map((p) => ({
         code: p.code,
         name: p.name,
-        regionCode: p.regionCode,
-        count: Math.max(5, 50 - idx * 7),
-      }));
-    }
-    return FALLBACK_PROVINCES;
-  }, [dbProvinces]);
+        count: provinceCounts ? (provinceCounts[p.code] ?? 0) : undefined,
+      })),
+    [dbProvinces, provinceCounts],
+  );
 
   // Filter provinces by instant search text
   const filteredProvinces = useMemo(() => {
@@ -140,7 +123,11 @@ export function RegionProvinceFilter({
                   <span className="line-clamp-1">{prov.name}</span>
                 </div>
 
-                <span className="text-muted-foreground font-normal tabular-nums">{prov.count}</span>
+                {prov.count !== undefined && (
+                  <span className="text-muted-foreground font-normal tabular-nums">
+                    {prov.count}
+                  </span>
+                )}
               </label>
             );
           })

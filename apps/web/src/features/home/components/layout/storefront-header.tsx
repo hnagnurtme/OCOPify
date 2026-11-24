@@ -6,7 +6,6 @@ import {
   LogOut,
   Map,
   MessageCircle,
-  QrCode,
   Search,
   ShoppingCart,
   Store,
@@ -290,15 +289,6 @@ export function StorefrontHeader() {
           >
             <Search className="size-4.5 xl:size-5" />
           </button>
-
-          {/* QR Code Scanner (OCOP Traceability) */}
-          <Link
-            to="/catalog?verify=qr"
-            className="text-foreground rounded-overlay hover:bg-muted flex size-9 shrink-0 items-center justify-center transition-colors xl:size-10"
-            title={t('header.traceQr')}
-          >
-            <QrCode className="size-4.5 xl:size-5" />
-          </Link>
 
           {/* Messages Link with unread count */}
           <Link

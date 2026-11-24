@@ -247,6 +247,24 @@ export class ProductCardPageResponseDto extends createZodDto(
   }),
 ) {}
 
+export const ProductFacetsSchema = z.object({
+  /** Products per OCOP star rating, counted without the star filter. */
+  stars: z.array(
+    z.object({
+      value: z.union([z.literal(3), z.literal(4), z.literal(5)]),
+      count: z.number().int(),
+    }),
+  ),
+  /** Products per origin province code, counted without the province filter. */
+  provinces: z.array(z.object({ code: z.string(), count: z.number().int() })),
+});
+
+export type ProductFacets = z.infer<typeof ProductFacetsSchema>;
+
+export class ProductFacetsResponseDto extends createZodDto(
+  z.object({ data: ProductFacetsSchema }),
+) {}
+
 export class ProductDetailResponseDto extends createZodDto(
   z.object({ data: ProductDetailSchema }),
 ) {}

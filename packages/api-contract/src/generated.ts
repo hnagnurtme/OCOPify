@@ -2175,6 +2175,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đếm sản phẩm công khai theo hạng sao OCOP và theo tỉnh cho bộ lọc Storefront
+         * @description Nhận cùng bộ lọc với GET /products (bỏ qua phân trang và sắp xếp). Mỗi nhóm được đếm với mọi bộ lọc khác, trừ bộ lọc của chính nhóm đó.
+         */
+        get: operations["ProductsController_getProductFacets_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{slug}": {
         parameters: {
             query?: never;
@@ -4127,6 +4147,23 @@ export interface paths {
         put?: never;
         /** Lấy Cloudflare R2 Presigned URL để upload ảnh đại diện */
         post: operations["UserProfileController_getAvatarPresignedUrl_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/user-profile/refund-evidence/presigned-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lấy Presigned URL để upload ảnh minh chứng cho yêu cầu hoàn tiền */
+        post: operations["UserProfileController_getRefundEvidencePresignedUrl_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7532,6 +7569,18 @@ export interface components {
                 limit: number;
                 total: number;
                 totalPages: number;
+            };
+        };
+        ProductFacetsResponseDto: {
+            data: {
+                stars: {
+                    value: number;
+                    count: number;
+                }[];
+                provinces: {
+                    code: string;
+                    count: number;
+                }[];
             };
         };
         ProductDetailResponseDto: {
@@ -26434,6 +26483,125 @@ export interface operations {
             };
             /** @description The resource is in a state that forbids this change */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ProductsController_getProductFacets_v1: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                search?: string;
+                categorySlug?: string;
+                regionCode?: string;
+                provinceCode?: string;
+                provinceCodes?: string | string[];
+                ocopStarRating?: string;
+                ocopStarRatings?: string | string[];
+                isFeatured?: string;
+                minPriceMinor?: number;
+                maxPriceMinor?: number;
+                sortBy?: string;
+                sortOrder?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Số sản phẩm theo hạng sao và theo mã tỉnh */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductFacetsResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -48157,6 +48325,29 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvatarPresignedUploadResponseDto"];
+                };
+            };
+        };
+    };
+    UserProfileController_getRefundEvidencePresignedUrl_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GetAvatarUploadUrlDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
