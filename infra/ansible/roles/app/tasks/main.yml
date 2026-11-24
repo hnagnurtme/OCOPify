@@ -11,6 +11,17 @@
     mode: '0750'
   loop:
     - cloudflared
+
+# Bind-mounted into the postgres container, whose server runs as uid 70:
+# it must be able to list and read these, so no 0750 here.
+- name: Create the postgres init directories
+  ansible.builtin.file:
+    path: '{{ app_dir }}/{{ item }}'
+    state: directory
+    owner: '{{ app_user }}'
+    group: '{{ app_user }}'
+    mode: '0755'
+  loop:
     - postgres
     - postgres/initdb
 
