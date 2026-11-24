@@ -1,4 +1,4 @@
-import { ChevronRight, Home, QrCode, Search, X } from 'lucide-react';
+import { ChevronRight, Home, Search, X } from 'lucide-react';
 import { type SyntheticEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -90,21 +90,6 @@ export function SearchHeroBar({ query, onSearch, categoryName, className }: Sear
                 <X className="size-4" />
               </button>
             )}
-
-            <div className="bg-border mx-2.5 h-6 w-px shrink-0" />
-
-            <button
-              type="button"
-              onClick={() => {
-                // Future QR scan or open modal
-                alert('Tính năng Quét QR truy xuất nguồn gốc tem OCOP đang được kích hoạt.');
-              }}
-              className="text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-control text-caption flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 py-1 font-medium transition-colors"
-              title="Quét mã QR tem OCOP"
-            >
-              <QrCode className="text-primary size-4" />
-              <span className="hidden sm:inline">Quét QR</span>
-            </button>
           </div>
 
           <Button
