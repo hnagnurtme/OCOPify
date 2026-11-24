@@ -871,10 +871,20 @@ describe('0043 disputes, dispute_evidence, rto_assessments, carrier_call_logs', 
         await failureCode(
           client,
           `INSERT INTO dispute_evidence (dispute_id, kind, submitted_by_side, external_url)
-           VALUES ($1, 'OTHER', 'BUYER', 'http://example.test/a.jpg')`,
+           VALUES ($1, 'OTHER', 'BUYER', 'ftp://example.test/a.jpg')`,
           [disputeId],
         ),
       ).toBe(CHECK_VIOLATION);
+      // 0050 admits http: the local MinIO serves evidence over http, and the
+      // application only lets http through under R2_PUBLIC_DOMAIN.
+      expect(
+        await failureCode(
+          client,
+          `INSERT INTO dispute_evidence (dispute_id, kind, submitted_by_side, external_url)
+           VALUES ($1, 'OTHER', 'BUYER', 'http://example.test/a.jpg')`,
+          [disputeId],
+        ),
+      ).toBe('NO_ERROR');
     });
   });
 

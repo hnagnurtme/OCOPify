@@ -15,6 +15,7 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { MailService } from '@/core/mail/mail.service.js';
 import { STORAGE_PROVIDER } from '@/integrations/storage/storage.interface.js';
 import { ApplicationProductSeeder } from '@/modules/products/index.js';
+import { ApplicationBrandingService } from '@/modules/vendor-applications/application-branding.service.js';
 import { ApplicationProductSeedingService } from '@/modules/vendor-applications/application-product-seeding.service.js';
 import { ApplicationProductsBackfillService } from '@/modules/vendor-applications/scripts/application-products-backfill.service.js';
 import { VendorApplicationReviewService } from '@/modules/vendor-applications/vendor-application-review.service.js';
@@ -120,6 +121,7 @@ beforeAll(async () => {
       VendorApplicationsRepository,
       VendorApplicationReviewService,
       ApplicationProductSeedingService,
+      ApplicationBrandingService,
       ApplicationProductsBackfillService,
       ApplicationProductSeeder,
       { provide: VendorApplicationMapper, useValue: { toResponse: vi.fn().mockResolvedValue({}) } },

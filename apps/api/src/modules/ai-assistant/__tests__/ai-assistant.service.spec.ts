@@ -11,6 +11,19 @@ import {
   VendorContextRequiredForAiQuotaError,
 } from '@/modules/ai-assistant/errors/ai-assistant.errors.js';
 
+/*
+ * The service reads `getEnv()` directly, which validates the whole process
+ * environment. Unit tests run without a .env (CI), so pin the three values the
+ * service reads instead of requiring database URLs and secrets it never uses.
+ */
+vi.mock('@/config/env.schema.js', () => ({
+  getEnv: () => ({
+    AI_ASSISTANT_ENABLED: true,
+    AI_ASSISTANT_ROLES: 'PUBLIC,CUSTOMER,VENDOR_ADMIN,VENDOR_STAFF,PLATFORM_ADMIN',
+    WEB_ORIGIN: 'http://localhost:5173',
+  }),
+}));
+
 describe('AiAssistantService - Quota and Monetization', () => {
   let service: AiAssistantService;
   let repository: Partial<AiAssistantRepository>;
