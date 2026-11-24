@@ -46,7 +46,7 @@
   become: true
   become_user: '{{ app_user }}'
   ansible.builtin.command:
-    cmd: doppler secrets get R2_BACKUP_BUCKET --plain
+    cmd: doppler secrets get POSTGRES_DB --plain
     chdir: '{{ app_dir }}'
   register: doppler_check
   changed_when: false
@@ -56,6 +56,6 @@
 - name: Warn when Doppler is not configured yet
   ansible.builtin.debug:
     msg: >-
-      Doppler cannot read the prod config from {{ app_dir }} (or R2_BACKUP_BUCKET is missing).
+      Doppler cannot read the prod config from {{ app_dir }} (or POSTGRES_DB is missing).
       Re-run with DOPPLER_SERVICE_TOKEN set. Deploys and backups fail until then.
   when: doppler_check.rc != 0
