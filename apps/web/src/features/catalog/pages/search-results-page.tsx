@@ -13,7 +13,12 @@ import {
 } from '@/features/catalog/components';
 import { useCatalogFilters } from '@/features/catalog/hooks';
 import type { ProductCardDto } from '@/features/catalog/types';
-import { StorefrontFooter, StorefrontHeader, useInitBrowsingSession } from '@/features/home';
+import {
+  StorefrontFooter,
+  StorefrontHeader,
+  useCategories,
+  useInitBrowsingSession,
+} from '@/features/home';
 import { Button, EmptyState, ErrorState, Pagination, Skeleton, useToast } from '@/shared/ui';
 
 export function SearchResultsPage() {
@@ -40,6 +45,7 @@ export function SearchResultsPage() {
   const { data: catalogData, isLoading, isError, refetch } = useCatalogProducts(filters, 12);
   const { data: dbRegions = [] } = useCatalogRegions();
   const { data: dbProvinces = [] } = useCatalogProvinces(filters.region || undefined);
+  const { data: categories = [] } = useCategories();
 
   const regionNameMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -56,6 +62,12 @@ export function SearchResultsPage() {
     });
     return map;
   }, [dbProvinces]);
+
+  // The URL carries the slug; show the category's name, falling back to the
+  // slug while categories load or when the slug matches none.
+  const categoryName = filters.category
+    ? (categories.find((c) => c.slug === filters.category)?.name ?? filters.category)
+    : undefined;
 
   const items = catalogData?.data ?? [];
   const meta = catalogData?.meta ?? {
@@ -114,11 +126,7 @@ export function SearchResultsPage() {
       <StorefrontHeader />
 
       {/* 2. Breadcrumbs & Prominent Search Bar */}
-      <SearchHeroBar
-        query={filters.q}
-        onSearch={setQuery}
-        categoryName={filters.category ? filters.category : undefined}
-      />
+      <SearchHeroBar query={filters.q} onSearch={setQuery} categoryName={categoryName} />
 
       {/* 3. Main Search Body */}
       <main className="flex-1">
@@ -158,6 +166,7 @@ export function SearchResultsPage() {
             onClearAll={clearAllFilters}
             regionNameMap={regionNameMap}
             provinceNameMap={provinceNameMap}
+            categoryName={categoryName}
             className="mb-6"
           />
 
