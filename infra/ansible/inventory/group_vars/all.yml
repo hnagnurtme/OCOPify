@@ -1,0 +1,21 @@
+# Deploy directory. .github/workflows/cd.yml uploads the compose file and
+# scripts here, and doppler's token is scoped to it.
+app_user: ubuntu
+app_dir: /home/ubuntu/ocopify
+
+timezone: Asia/Ho_Chi_Minh
+
+# api + ai-worker + postgres + redis sit near 1.4 GB of the 2 GB instance.
+swap_file: /swapfile
+swap_size_mb: 2048
+swappiness: 10
+
+# Doppler service token for the `prod` config. Read from the operator's shell,
+# never stored in the repo:
+#   DOPPLER_SERVICE_TOKEN=dp.st.prod.xxx ansible-playbook site.yml
+# Empty leaves the token already configured on the instance untouched.
+doppler_service_token: "{{ lookup('ansible.builtin.env', 'DOPPLER_SERVICE_TOKEN') }}"
+
+# Public half of the GitHub Actions deploy key (secret VM_SSH_KEY).
+# The file is read on the operator's machine. Missing file skips the task.
+cd_deploy_public_key_file: ~/.ssh/ocopify-cd.pub

@@ -1,0 +1,61 @@
+# The compose file, deploy.sh and cloudflared/config.yml are uploaded by
+# .github/workflows/cd.yml on every deploy. This role only installs what has
+# to exist before the first deploy, plus the backup timer.
+
+- name: Create deploy subdirectories
+  ansible.builtin.file:
+    path: '{{ app_dir }}/{{ item }}'
+    state: directory
+    owner: '{{ app_user }}'
+    group: '{{ app_user }}'
+    mode: '0750'
+  loop:
+    - cloudflared
+    - postgres
+    - postgres/initdb
+
+# Must be in place before postgres starts on an empty volume (DR-0058).
+- name: Install the postgres role bootstrap script
+  ansible.builtin.copy:
+    src: '{{ playbook_dir }}/../postgres/initdb/10-roles.sh'
+    dest: '{{ app_dir }}/postgres/initdb/10-roles.sh'
+    owner: '{{ app_user }}'
+    group: '{{ app_user }}'
+    mode: '0755'
+
+- name: Install the backup and restore scripts
+  ansible.builtin.copy:
+    src: '{{ playbook_dir }}/../../scripts/{{ item }}'
+    dest: '{{ app_dir }}/{{ item }}'
+    owner: '{{ app_user }}'
+    group: '{{ app_user }}'
+    mode: '0755'
+  loop:
+    - backup-db.sh
+    - restore-db.sh
+
+- name: Authorize the GitHub Actions deploy key
+  ansible.posix.authorized_key:
+    user: '{{ app_user }}'
+    key: "{{ lookup('ansible.builtin.file', cd_deploy_public_key_file) }}"
+    comment: github-actions-cd
+  when: cd_deploy_public_key_file | expanduser is file
+
+- name: Install the backup systemd units
+  ansible.builtin.template:
+    src: '{{ item }}.j2'
+    dest: /etc/systemd/system/{{ item }}
+    mode: '0644'
+  loop:
+    - ocopify-backup.service
+    - ocopify-backup.timer
+  notify: Reload systemd
+
+- name: Apply systemd changes before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable the daily backup timer
+  ansible.builtin.systemd_service:
+    name: ocopify-backup.timer
+    state: started
+    enabled: true
