@@ -13,7 +13,8 @@ import { DATABASE } from '@/core/database/drizzle.module.js';
 import type { AppClsStore } from '@/core/database/request-context.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
-import { MockCarrierService } from '@/modules/logistics/index.js';
+import { DisputeRetrievalService } from '@/modules/disputes/index.js';
+import { MockCarrierService, ShipmentReturnsService } from '@/modules/logistics/index.js';
 import { FinancialLedgerService } from '@/modules/payments/index.js';
 import {
   VendorOrderNotFoundError,
@@ -220,6 +221,12 @@ beforeAll(async () => {
       VendorOrdersRepository,
       VendorOrdersService,
       MockCarrierService,
+      ShipmentReturnsService,
+      // No dispute retrieval is open in this suite (DR-0057 B3).
+      {
+        provide: DisputeRetrievalService,
+        useValue: { hasOpenRetrieval: vi.fn().mockResolvedValue(false), receive: vi.fn() },
+      },
       { provide: DATABASE, useValue: drizzle(appPool, { schema, casing: 'snake_case' }) },
       { provide: PinoLogger, useValue: { setContext: vi.fn(), warn: vi.fn() } },
       // The ledger is only reached from the shipment and payout paths, neither
