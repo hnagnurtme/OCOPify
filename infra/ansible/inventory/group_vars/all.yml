@@ -16,6 +16,11 @@ swappiness: 10
 # Empty leaves the token already configured on the instance untouched.
 doppler_service_token: "{{ lookup('ansible.builtin.env', 'DOPPLER_SERVICE_TOKEN') }}"
 
+# Daily pg_dump to R2 (scripts/backup-db.sh). Off until the R2_BACKUP_*
+# secrets exist in Doppler; the Lightsail daily snapshot still runs.
+# Turn on: set to true and re-run the playbook.
+backup_enabled: false
+
 # Public half of the GitHub Actions deploy key (secret VM_SSH_KEY).
 # The file is read on the operator's machine. Missing file skips the task.
 cd_deploy_public_key_file: ~/.ssh/ocopify-cd.pub

@@ -103,7 +103,7 @@ The firewall only allows port 22 from the AWS console's browser SSH (`lightsail-
 
 ## Backups
 
-Ansible installs `backup-db.sh` and enables `ocopify-backup.timer` (daily, 02:30 local). Check it once after the first deploy:
+Ansible installs `backup-db.sh` and `ocopify-backup.timer` (daily, 02:30 local). The timer stays **off** while `backup_enabled: false` in `infra/ansible/inventory/group_vars/all.yml`; set it to `true` once the `R2_BACKUP_*` secrets are in Doppler, re-run the playbook, then check it:
 
 ```bash
 sudo systemctl start ocopify-backup.service && journalctl -u ocopify-backup.service -n 20
