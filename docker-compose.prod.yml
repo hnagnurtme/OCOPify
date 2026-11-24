@@ -1,9 +1,85 @@
-# Production deployment stack: api + cloudflared.
-# Postgres (Neon) and Redis (Redis Cloud) are managed services; URLs come from Doppler.
+# Production stack on one AWS Lightsail instance (DR-0058, infra/terraform):
+# api + ai-worker + postgres + redis + cloudflared.
+# Secrets come from Doppler through .env.production, written by scripts/deploy.sh.
+# Nothing publishes a host port: public traffic arrives only through the tunnel.
 # Enforces docs/rules/10-infra-devops.md
 name: ocopify-prod
 
+x-logging: &logging
+  driver: 'json-file'
+  options:
+    max-size: '50m'
+    max-file: '3'
+
 services:
+  postgres:
+    # Pinned by digest (10-infra-devops.md B3). Tag kept for readability.
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    container_name: ocopify-postgres
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # Only the variables postgres needs, not the whole app env file.
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-ocopify}
+      # Read once, by postgres/initdb/10-roles.sh, when the volume is empty.
+      OWNER_DB_PASSWORD: ${OWNER_DB_PASSWORD:?OWNER_DB_PASSWORD is required}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:?READONLY_DB_PASSWORD is required}
+    # Sized for a 2 GB instance shared with api, ai-worker and redis.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+    mem_limit: 600m
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal-net
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    container_name: ocopify-redis
+    restart: unless-stopped
+    # noeviction: BullMQ jobs must fail loudly, not disappear, when memory is full.
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--maxmemory',
+        '64mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    mem_limit: 128m
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal-net
+    logging: *logging
+
   api:
     image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_REPO:-ocopify}/api:${TAG:-latest}
     build:
@@ -12,7 +88,6 @@ services:
     container_name: ocopify-api
     restart: unless-stopped
     stop_grace_period: 30s # 10-infra-devops.md C5: Graceful shutdown
-    # Not published to the host: only cloudflared (same network) reaches the API.
     expose:
       - '3000'
     env_file:
@@ -23,6 +98,12 @@ services:
     environment:
       PORT: '3000'
       NODE_ENV: production
+      AI_WORKER_URL: http://ai-worker:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/healthz || exit 1']
       interval: 15s
@@ -31,14 +112,32 @@ services:
       retries: 3
     networks:
       - internal-net
-    logging:
-      driver: 'json-file'
-      options:
-        max-size: '50m'
-        max-file: '3'
+    logging: *logging
+
+  ai-worker:
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_REPO:-ocopify}/ai-worker:${TAG:-latest}
+    build:
+      context: apps/ai-worker
+      dockerfile: Dockerfile
+    container_name: ocopify-ai-worker
+    restart: unless-stopped
+    stop_grace_period: 30s
+    expose:
+      - '8000'
+    env_file:
+      - path: .env.production
+        required: false
+    depends_on:
+      redis:
+        condition: service_healthy
+    # The image defines its own HEALTHCHECK on /healthz.
+    networks:
+      - internal-net
+    logging: *logging
 
   # Cloudflare Tunnel: outbound-only connection, Cloudflare terminates TLS.
   # Routing lives in cloudflared/config.yml; credentials in .env.tunnel (written by deploy.sh).
+  # It also carries SSH to the host (Cloudflare Access), so port 22 stays closed (DR-0058).
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: ocopify-cloudflared
@@ -46,6 +145,8 @@ services:
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     env_file:
       - .env.tunnel
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     volumes:
       - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
     depends_on:
@@ -53,11 +154,11 @@ services:
         condition: service_healthy
     networks:
       - internal-net
-    logging:
-      driver: 'json-file'
-      options:
-        max-size: '50m'
-        max-file: '3'
+    logging: *logging
+
+volumes:
+  pg-data:
+  redis-data:
 
 networks:
   internal-net:

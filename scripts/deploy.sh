@@ -12,14 +12,25 @@ cd "$(dirname "$0")"
 export TAG IMAGE_REPO
 export IMAGE_REGISTRY="${IMAGE_REGISTRY:-ghcr.io}"
 
-# The VM has an 8 GB disk and each api image is ~330 MB, so tagged images from
-# past deploys fill it up. `docker image prune` alone only removes dangling
+# Tagged images from past deploys pile up (api is ~330 MB each) and the disk
+# is shared with the postgres volume. `docker image prune` alone only removes dangling
 # layers, so old tags are deleted explicitly. KEEP_IMAGES must stay >= 2: the
 # rollback path below needs the previously deployed tag to still be local.
 KEEP_IMAGES="${KEEP_IMAGES:-3}"
 
+SERVICES=(api ai-worker)
+
 prune_old_images() {
-  local repo_ref="$IMAGE_REGISTRY/$IMAGE_REPO/api"
+  local service
+  for service in "${SERVICES[@]}"; do
+    prune_service_images "$IMAGE_REGISTRY/$IMAGE_REPO/$service"
+  done
+  docker image prune -f >/dev/null
+  docker builder prune -f >/dev/null 2>&1 || true
+}
+
+prune_service_images() {
+  local repo_ref="$1"
   docker images --format '{{.Tag}} {{.CreatedAt}}' "$repo_ref" \
     | sort -rk2 \
     | awk -v keep="$KEEP_IMAGES" 'NR > keep {print $1}' \
@@ -29,8 +40,6 @@ prune_old_images() {
         echo "    removing old image $repo_ref:$old"
         docker rmi "$repo_ref:$old" >/dev/null 2>&1 || true
       done
-  docker image prune -f >/dev/null
-  docker builder prune -f >/dev/null 2>&1 || true
 }
 
 COMPOSE=(docker compose -f docker-compose.prod.yml --env-file .env.production)
@@ -51,19 +60,28 @@ mv .env.production.new .env.production
 printf "TUNNEL_CRED_CONTENTS='%s'\n" "$(doppler secrets get TUNNEL_CREDENTIALS_B64 --plain | base64 -d | tr -d '\n')" > .env.tunnel.new
 mv .env.tunnel.new .env.tunnel
 
-echo "==> Pulling $IMAGE_REGISTRY/$IMAGE_REPO/api:$TAG"
-"${COMPOSE[@]}" pull api
+echo "==> Pulling $IMAGE_REGISTRY/$IMAGE_REPO/{api,ai-worker}:$TAG"
+"${COMPOSE[@]}" pull "${SERVICES[@]}" postgres redis
+
+# Migrations run with --no-deps, so the database must already be up and healthy.
+# On the first run this also creates the roles (postgres/initdb/10-roles.sh).
+echo "==> Starting postgres + redis"
+"${COMPOSE[@]}" up -d --wait --wait-timeout 120 postgres redis
 
 echo "==> Running migrations"
 "${COMPOSE[@]}" run --rm --no-deps api node dist/core/database/migrate.js
 
-echo "==> Starting api + cloudflared"
+echo "==> Starting the stack"
 "${COMPOSE[@]}" up -d --no-build --remove-orphans
 
-echo "==> Waiting for api health"
+container_health() {
+  docker inspect --format '{{.State.Health.Status}}' "$1" 2>/dev/null || echo starting
+}
+
+echo "==> Waiting for api + ai-worker health"
 for _ in $(seq 1 30); do
-  status="$(docker inspect --format '{{.State.Health.Status}}' ocopify-api 2>/dev/null || echo starting)"
-  if [ "$status" = "healthy" ]; then
+  if [ "$(container_health ocopify-api)" = "healthy" ] \
+    && [ "$(container_health ocopify-ai-worker)" = "healthy" ]; then
     echo "$TAG" > "$STATE_FILE"
     prune_old_images
     echo "==> Deploy OK: $TAG"
@@ -72,8 +90,8 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 
-echo "!! api not healthy after 150s" >&2
-"${COMPOSE[@]}" logs --tail=80 api >&2 || true
+echo "!! api or ai-worker not healthy after 150s" >&2
+"${COMPOSE[@]}" logs --tail=80 "${SERVICES[@]}" >&2 || true
 
 if [ -n "$PREVIOUS_TAG" ] && [ "$PREVIOUS_TAG" != "$TAG" ]; then
   echo "==> Rolling back to $PREVIOUS_TAG (DB migrations are NOT reverted)" >&2
