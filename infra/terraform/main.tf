@@ -2,7 +2,9 @@
 # api, ai-worker, postgres, redis, cloudflared. See DR-0058.
 
 resource "aws_lightsail_key_pair" "operator" {
-  name       = var.name
+  # Lightsail names share one namespace per region: the key pair cannot
+  # reuse the instance's name.
+  name       = "${var.name}-key"
   public_key = file(pathexpand(var.ssh_public_key_path))
   tags       = local.tags
 }

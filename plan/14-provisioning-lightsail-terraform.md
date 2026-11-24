@@ -26,7 +26,7 @@ Một máy Lightsail chạy toàn bộ backend bằng Docker Compose:
 
 **Ngoài phạm vi:** web và mobile, multi-AZ, auto scaling, load balancer, quản lý DNS Cloudflare bằng Terraform.
 
-**Máy:** Lightsail bundle 12 USD (2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer, x86), region `us-east-1` (SCP chỉ cho phép Lightsail ở region này, DR-0058 mục 5). Tổng 6 tháng khoảng 72 USD máy cộng 10–15 USD snapshot.
+**Máy:** Lightsail bundle 12 USD (2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer, x86), region `ap-southeast-2` (Sydney; SCP chỉ cho tạo Lightsail ở region này, DR-0058 mục 5). Tổng 6 tháng khoảng 72 USD máy cộng 10–15 USD snapshot.
 
 ---
 
@@ -64,11 +64,11 @@ Viết DR (dùng skill `dr`) cho các quyết định sau:
 
 ### 0b. Kiểm SCP
 
-Region `us-east-1` (đã kiểm 2026-11-24: Lightsail ở Singapore bị SCP chặn):
+Region `ap-southeast-2` (đã kiểm 2026-11-24: Lightsail ở Singapore bị SCP chặn, `us-east-1` chỉ cho đọc):
 
 - Vào Lightsail, bấm _Create instance_ đến bước cuối, không tạo. Không có lỗi `explicit deny` là được.
-- Chạy `aws lightsail get-bundles --region us-east-1 --profile <sso-profile>`. Ghi lại `bundleId` của gói 12 USD.
-- Chạy `aws lightsail get-blueprints --region us-east-1` và ghi lại `blueprintId` của Ubuntu 24.04.
+- Chạy `aws lightsail get-bundles --region ap-southeast-2 --profile <sso-profile>`. Ghi lại `bundleId` của gói 12 USD.
+- Chạy `aws lightsail get-blueprints --region ap-southeast-2` và ghi lại `blueprintId` của Ubuntu 24.04.
 
 Nếu Lightsail bị chặn: dừng plan, hỏi người quản lý Organization.
 
@@ -92,15 +92,15 @@ Người làm: chủ dự án, thao tác tay.
 
 Thư mục mới `infra/terraform/`:
 
-| File                  | Nội dung                                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `versions.tf`         | Terraform `>= 1.6`, provider `hashicorp/aws ~> 5.0`, backend `s3` trỏ R2                                        |
-| `providers.tf`        | `region = "us-east-1"`, `profile = var.aws_profile`, `default_tags` gồm `project=ocopify`, `env=prod` (luật G1) |
-| `variables.tf`        | `aws_profile`, `ssh_public_key_path`, `bundle_id`, `blueprint_id`, `ssh_cidrs` (rỗng nếu chọn 0a-3a)            |
-| `main.tf`             | key pair, instance, static IP, attachment, public ports                                                         |
-| `outputs.tf`          | `static_ip`, `instance_name`                                                                                    |
-| `backend.hcl.example` | Mẫu `access_key`/`secret_key` cho state R2                                                                      |
-| `README.md`           | Cách chạy `init`, `plan`, `apply`, và cách nâng gói thủ công                                                    |
+| File                  | Nội dung                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `versions.tf`         | Terraform `>= 1.6`, provider `hashicorp/aws ~> 5.0`, backend `s3` trỏ R2                                             |
+| `providers.tf`        | `region = "ap-southeast-2"`, `profile = var.aws_profile`, `default_tags` gồm `project=ocopify`, `env=prod` (luật G1) |
+| `variables.tf`        | `aws_profile`, `ssh_public_key_path`, `bundle_id`, `blueprint_id`, `ssh_cidrs` (rỗng nếu chọn 0a-3a)                 |
+| `main.tf`             | key pair, instance, static IP, attachment, public ports                                                              |
+| `outputs.tf`          | `static_ip`, `instance_name`                                                                                         |
+| `backend.hcl.example` | Mẫu `access_key`/`secret_key` cho state R2                                                                           |
+| `README.md`           | Cách chạy `init`, `plan`, `apply`, và cách nâng gói thủ công                                                         |
 
 Resource:
 

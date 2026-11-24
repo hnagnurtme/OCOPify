@@ -8,15 +8,15 @@ Three layers, each owning one thing:
 - **Ansible** (`infra/ansible`): host configuration. Swap, timezone, SSH hardening, unattended upgrades, Docker, Doppler CLI, rclone, deploy directory, postgres role script, backup scripts and timer, CD deploy key. Idempotent; re-run after any change.
 - **CD** (`.github/workflows/cd.yml` + `scripts/deploy.sh`): the containers, on every push to `main`.
 
-| What                                                     | Where                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------- |
-| Instance (12 USD plan, 2 GB, Ubuntu 24.04, `us-east-1a`) | `main.tf`                                                     |
-| Host configuration                                       | `../ansible/site.yml`                                         |
-| Compose stack                                            | `../../docker-compose.prod.yml`                               |
-| Postgres roles with production passwords                 | `../postgres/initdb/10-roles.sh`                              |
-| Daily backup to R2                                       | `../../scripts/backup-db.sh`, timer in `../ansible/roles/app` |
-| Restore drill                                            | `../../scripts/restore-db.sh`                                 |
-| Terraform state                                          | Cloudflare R2 bucket `ocopify-tfstate`                        |
+| What                                                          | Where                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------- |
+| Instance (12 USD plan, 2 GB, Ubuntu 24.04, `ap-southeast-2a`) | `main.tf`                                                     |
+| Host configuration                                            | `../ansible/site.yml`                                         |
+| Compose stack                                                 | `../../docker-compose.prod.yml`                               |
+| Postgres roles with production passwords                      | `../postgres/initdb/10-roles.sh`                              |
+| Daily backup to R2                                            | `../../scripts/backup-db.sh`, timer in `../ansible/roles/app` |
+| Restore drill                                                 | `../../scripts/restore-db.sh`                                 |
+| Terraform state                                               | Cloudflare R2 bucket `ocopify-tfstate`                        |
 
 > **Never let Terraform replace the instance.** Postgres data lives on its disk. Changing `bundle_id`, `blueprint_id` or `availability_zone` forces a replacement; `prevent_destroy` makes such a plan fail. Resize through a snapshot (below).
 
@@ -24,12 +24,12 @@ Three layers, each owning one thing:
 
 1. Terraform `>= 1.6`, AWS CLI v2, `ansible-core >= 2.15`, `cloudflared`.
 2. A named AWS CLI profile for the account: `aws configure sso` for IAM Identity Center, or `aws configure --profile <profile>` with an IAM user's access key. Check it with `aws sts get-caller-identity --profile <profile>` (account `703983100040`).
-3. Check the SCP still allows Lightsail in `us-east-1` (on 2026-11-24 it denied Lightsail in every other region tried, and EC2 everywhere) and the plan IDs still exist:
+3. Check the SCP still allows Lightsail in `ap-southeast-2` (on 2026-11-24 it was the only region where Lightsail writes passed; `us-east-1` allowed reads only) and the plan IDs still exist:
 
    ```bash
-   aws lightsail get-bundles --region us-east-1 --profile <profile> \
+   aws lightsail get-bundles --region ap-southeast-2 --profile <profile> \
      --query "bundles[?price==\`12\`].[bundleId,ramSizeInGb,diskSizeInGb]"
-   aws lightsail get-blueprints --region us-east-1 --profile <profile> \
+   aws lightsail get-blueprints --region ap-southeast-2 --profile <profile> \
      --query "blueprints[?contains(blueprintId,'ubuntu')].blueprintId"
    ```
 

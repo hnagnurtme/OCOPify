@@ -16,11 +16,11 @@ Chủ dự án chốt các đề xuất của plan 14 pha 0 trong phiên 2026-11
 
 ## Quyết định
 
-1. Toàn bộ backend (`api`, `ai-worker`, Postgres 16, Redis 7, `cloudflared`) chạy bằng Docker Compose trên **một** instance Lightsail gói 12 USD (2 GB RAM, 2 vCPU, 60 GB SSD), region `us-east-1`. Instance, static IP, key pair và firewall khai báo bằng Terraform trong `infra/terraform/`, state lưu trên Cloudflare R2.
+1. Toàn bộ backend (`api`, `ai-worker`, Postgres 16, Redis 7, `cloudflared`) chạy bằng Docker Compose trên **một** instance Lightsail gói 12 USD (2 GB RAM, 2 vCPU, 60 GB SSD), region `ap-southeast-2` (Sydney). Instance, static IP, key pair và firewall khai báo bằng Terraform trong `infra/terraform/`, state lưu trên Cloudflare R2.
 2. Backup Postgres bằng `pg_dump -Fc` hằng ngày lên Cloudflare R2, giữ 14 ngày, cộng snapshot tự động của Lightsail. **RPO là 24 giờ.** Đây là ngoại lệ có thời hạn của luật E2 (`docs/rules/10-infra-devops.md:124`), hết hiệu lực khi có khách thanh toán thật; khi đó phải có DR mới chọn PITR (WAL-G lên R2) hoặc DB managed.
 3. Firewall Lightsail chỉ mở cổng 22 cho alias `lightsail-connect` (SSH trên trình duyệt của console AWS, phải đăng nhập AWS mới dùng được), cộng dải IP tạm cho lần bootstrap đầu, xóa sau khi Access chạy. Người và GitHub Actions vào SSH qua Cloudflare Tunnel, xác thực bằng Cloudflare Access (service token cho CD).
 4. Cấu hình máy (swap, timezone, SSH, unattended upgrades, Docker, Doppler CLI, rclone, thư mục deploy, script backup và systemd timer, deploy key của CD) do playbook Ansible trong `infra/ansible/` quản lý. Terraform không chạy `user_data`. CD vẫn chỉ lo container.
-5. Region là `us-east-1`. Kiểm ngày 2026-11-24 bằng lệnh chỉ đọc: SCP `p-dy1f2ln0` của Organization chặn Lightsail ở `ap-southeast-1`, `ap-northeast-1`, `us-east-2`, `us-west-2`, và chặn EC2 ở mọi region đã thử; chỉ Lightsail ở `us-east-1` được phép. Độ trễ từ Việt Nam khoảng 200–250 ms mỗi lượt, chấp nhận trong MVP. Cloudflare đứng trước nên phần TLS và tài nguyên tĩnh vẫn ở edge gần người dùng.
+5. Region là `ap-southeast-2` (Sydney), bundle `small_3_2`. Kiểm ngày 2026-11-24 bằng lệnh đọc và lệnh ghi có tham số cố ý sai (không tạo tài nguyên): SCP `p-dy1f2ln0` của Organization chặn Lightsail ở `ap-southeast-1`, `ap-northeast-1`, `us-east-2`, `us-west-2`; ở `us-east-1` chỉ cho đọc, chặn `CreateInstances`, `ImportKeyPair`, `AllocateStaticIp`. Chỉ `ap-southeast-2` cho cả đọc và ghi. Độ trễ từ Việt Nam khoảng 120–150 ms mỗi lượt, chấp nhận trong MVP; Cloudflare đứng trước nên TLS và tài nguyên tĩnh vẫn ở edge gần người dùng.
 
 ## Vì sao
 
@@ -38,7 +38,7 @@ Chủ dự án chốt các đề xuất của plan 14 pha 0 trong phiên 2026-11
 | Phương án                                              | Vì sao loại                                                                                                            |
 | :----------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
 | Giữ Neon + Redis Cloud, chỉ chạy app trên AWS          | Phải trả hoặc chịu giới hạn gói free của hai bên ngoài credit AWS; chủ dự án muốn gom về một nơi                       |
-| Lightsail hoặc EC2 ở Singapore                         | SCP của Organization chặn (`p-dy1f2ln0`, kiểm 2026-11-24)                                                              |
+| Lightsail ở Singapore hoặc `us-east-1`                 | SCP của Organization chặn (`p-dy1f2ln0`, kiểm 2026-11-24); `us-east-1` chỉ cho đọc                                     |
 | EC2 `t4g.small` (ARM)                                  | Đắt hơn khoảng 75% (126 so với 72 USD/6 tháng) và phải build image arm64, vốn đã crash dưới QEMU (`cd.yml:80`)         |
 | EC2 `t3.small` (x86)                                   | Khoảng 24 USD/tháng, vượt ngân sách 6 tháng                                                                            |
 | Lightsail Managed Database hoặc RDS                    | Từ 15 USD/tháng riêng phần DB; cộng máy app thì vượt 140 USD                                                           |

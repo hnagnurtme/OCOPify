@@ -4,15 +4,15 @@ variable "aws_profile" {
 }
 
 variable "region" {
-  description = "AWS region. The Organization SCP allows Lightsail only in us-east-1 (checked 2026-11-24)."
+  description = "AWS region. The Organization SCP allows Lightsail writes only in ap-southeast-2 (Sydney), checked 2026-11-24."
   type        = string
-  default     = "us-east-1"
+  default     = "ap-southeast-2"
 }
 
 variable "availability_zone" {
   description = "Changing this replaces the instance (and its Postgres data). prevent_destroy blocks that."
   type        = string
-  default     = "us-east-1a"
+  default     = "ap-southeast-2a"
 }
 
 variable "env" {
@@ -28,16 +28,16 @@ variable "name" {
 
 variable "bundle_id" {
   description = <<-EOT
-    Lightsail plan. small_3_0 is the 12 USD plan: 2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer.
-    Verify with: aws lightsail get-bundles --region us-east-1
+    Lightsail plan. small_3_2 is the 12 USD plan in ap-southeast-2: 2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer.
+    Verify with: aws lightsail get-bundles --region ap-southeast-2
     Changing this replaces the instance. Resize through a snapshot instead (README.md).
   EOT
   type        = string
-  default     = "small_3_0"
+  default     = "small_3_2"
 }
 
 variable "blueprint_id" {
-  description = "OS image. Verify with: aws lightsail get-blueprints --region us-east-1"
+  description = "OS image. Verify with: aws lightsail get-blueprints --region ap-southeast-2"
   type        = string
   default     = "ubuntu_24_04"
 }
