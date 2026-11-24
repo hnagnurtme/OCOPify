@@ -32,3 +32,19 @@ export const ReviewVendorCancelSchema = z
   .strict();
 
 export class ReviewVendorCancelDto extends createZodDto(ReviewVendorCancelSchema) {}
+
+/**
+ * "Đã nhận lại hàng" for a parcel that came back to the shop (DR-0057):
+ * a delivery the buyer did not take (RTO), or goods the dispute desk sent a
+ * courier to retrieve. `MISMATCH` — the goods are not what the buyer
+ * complained about — only exists for a retrieval; it sends the case back to
+ * the desk.
+ */
+export const ReturnReceiptSchema = z
+  .object({
+    condition: z.enum(['RESELLABLE', 'DISCARDED', 'MISMATCH']),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export class ReturnReceiptDto extends createZodDto(ReturnReceiptSchema) {}

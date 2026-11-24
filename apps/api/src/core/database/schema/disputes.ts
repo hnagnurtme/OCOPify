@@ -83,6 +83,12 @@ export const disputes = pgTable(
     isFastTrack: boolean('is_fast_track').notNull().default(false),
     isNearExpiryException: boolean('is_near_expiry_exception').notNull().default(false),
     autoResolveAt: timestamp('auto_resolve_at', { withTimezone: true }),
+    /** Spec 7.1: undecided after 7 days, the case approves itself (DR-0057 B7). */
+    decideByAt: timestamp('decide_by_at', { withTimezone: true }),
+    /** The buyer must hand the goods to the courier by then (DR-0057 B6). */
+    retrievalPickByAt: timestamp('retrieval_pick_by_at', { withTimezone: true }),
+    /** The vendor must inspect the returned goods by then (DR-0057 B5). */
+    vendorReviewByAt: timestamp('vendor_review_by_at', { withTimezone: true }),
     returnShipmentId: uuid('return_shipment_id'),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
     decidedByActor: text('decided_by_actor').$type<DisputeDecisionActor>(),
@@ -153,6 +159,12 @@ export const disputes = pgTable(
     index('idx_disputes_auto_resolve')
       .on(table.autoResolveAt)
       .where(sql`${table.status} = 'PENDING' AND ${table.isFastTrack}`),
+    index('idx_disputes_decide_by')
+      .on(table.decideByAt)
+      .where(sql`${table.status} = 'PENDING'`),
+    index('idx_disputes_retrieving_deadlines')
+      .on(table.retrievalPickByAt, table.vendorReviewByAt)
+      .where(sql`${table.status} = 'RETRIEVING'`),
     index('idx_disputes_buyer_created').on(table.buyerId, table.createdAt),
     index('idx_disputes_vendor').on(table.vendorId, table.createdAt),
     index('idx_disputes_return_shipment')
@@ -237,7 +249,10 @@ export const rtoAssessments = pgTable(
     carrierCompensationMinor: bigint('carrier_compensation_minor', { mode: 'number' }),
     currencyCode: char('currency_code', { length: 3 }).notNull().default('VND'),
     note: text('note'),
+    /** Undecided by then, the system rules customer fault (DR-0057 A4). */
+    decideByAt: timestamp('decide_by_at', { withTimezone: true }),
     assessedAt: timestamp('assessed_at', { withTimezone: true }),
+    assessedByActor: text('assessed_by_actor').$type<DisputeDecisionActor>(),
     assessedByUserId: uuid('assessed_by_user_id').references(() => users.id, {
       onDelete: 'restrict',
     }),
@@ -265,7 +280,7 @@ export const rtoAssessments = pgTable(
     ),
     check(
       'ck_rto_assessments_assessment',
-      sql`(${table.assessedAt} IS NULL) = (${table.assessedByUserId} IS NULL) AND ((${table.status} = 'PENDING') = (${table.assessedAt} IS NULL))`,
+      sql`((${table.status} = 'PENDING') = (${table.assessedAt} IS NULL)) AND ((${table.assessedAt} IS NULL) = (${table.assessedByActor} IS NULL)) AND (${table.assessedByActor} IS NULL OR ${table.assessedByActor} IN ('USER', 'SYSTEM_CRON')) AND ((${table.assessedByActor} IS NOT DISTINCT FROM 'USER') = (${table.assessedByUserId} IS NOT NULL))`,
     ),
     check(
       'ck_rto_assessments_customer_fault',
@@ -278,6 +293,9 @@ export const rtoAssessments = pgTable(
     uniqueIndex('uq_rto_assessments_shipment').on(table.shipmentId),
     uniqueIndex('uq_rto_assessments_id_shipment').on(table.id, table.shipmentId),
     index('idx_rto_assessments_status_created').on(table.status, table.createdAt),
+    index('idx_rto_assessments_decide_by')
+      .on(table.decideByAt)
+      .where(sql`${table.status} = 'PENDING'`),
     index('idx_rto_assessments_vendor').on(table.vendorId, table.status),
     index('idx_rto_assessments_sub_order').on(table.subOrderId),
     index('idx_rto_assessments_assessed_by')

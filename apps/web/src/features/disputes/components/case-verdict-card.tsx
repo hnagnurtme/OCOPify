@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatAmount, formatDateTime } from '@/features/disputes/format';
 import type { DisputeCase, DisputeDecision } from '@/features/disputes/types';
-import { Alert, Button, Card, DataList, Textarea } from '@/shared/ui';
+import { Alert, Button, Card, DataList, Input, Textarea } from '@/shared/ui';
 
 /** Matches the API: "Từ chối Khiếu nại" needs a reason of at least five characters. */
 const MIN_REJECT_REASON = 5;
@@ -12,7 +12,7 @@ const MIN_REJECT_REASON = 5;
 export interface CaseVerdictCardProps {
   dispute: DisputeCase;
   pendingDecision: DisputeDecision | null;
-  onDecide: (decision: DisputeDecision, notes: string) => void;
+  onDecide: (decision: DisputeDecision, notes: string, approvedAmountMinor?: number) => void;
 }
 
 /**
@@ -136,6 +136,7 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
   const { t } = useTranslation('disputes');
   const [notes, setNotes] = useState('');
   const [isRejectAttempted, setRejectAttempted] = useState(false);
+  const [approvedAmount, setApprovedAmount] = useState('');
 
   const trimmed = notes.trim();
   const isBusy = pendingDecision !== null;
@@ -143,6 +144,15 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
   const rejectError =
     isRejectAttempted && trimmed.length < MIN_REJECT_REASON
       ? t('cases.verdict.rejectReasonRequired', { min: MIN_REJECT_REASON })
+      : undefined;
+  // DR-0057 B8: empty refunds the whole claim; a number refunds only that much.
+  const parsedAmount = approvedAmount.trim() === '' ? undefined : Number(approvedAmount);
+  const amountError =
+    parsedAmount !== undefined &&
+    (!Number.isInteger(parsedAmount) ||
+      parsedAmount <= 0 ||
+      parsedAmount > dispute.claimedAmountMinor)
+      ? t('cases.verdict.partialAmountInvalid')
       : undefined;
 
   return (
@@ -170,14 +180,26 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
               }}
             />
 
+            <Input
+              label={t('cases.verdict.partialAmount')}
+              hint={t('cases.verdict.partialAmountHint')}
+              inputMode="numeric"
+              value={approvedAmount}
+              error={amountError}
+              disabled={isBusy}
+              onChange={(event) => {
+                setApprovedAmount(event.target.value.replace(/[^0-9]/g, ''));
+              }}
+            />
+
             <div className="flex flex-col gap-3">
               <Button
                 size="lg"
                 isFullWidth
-                disabled={isBusy}
+                disabled={isBusy || amountError !== undefined}
                 isLoading={pendingDecision === 'APPROVE_CUSTOMER_DISPOSES'}
                 onClick={() => {
-                  onDecide('APPROVE_CUSTOMER_DISPOSES', trimmed);
+                  onDecide('APPROVE_CUSTOMER_DISPOSES', trimmed, parsedAmount);
                 }}
               >
                 <Check aria-hidden="true" className="size-4" />

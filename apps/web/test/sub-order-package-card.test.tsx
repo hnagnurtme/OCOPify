@@ -39,6 +39,8 @@ const mockPackageData: SubOrderPackage = {
   status: 'DELIVERED',
   escrowStatus: 'HOLDING',
   payoutStatus: 'HOLDING',
+  // DR-0057 B1: the API keeps the window open for 72 hours after delivery.
+  refundRequestDeadlineAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
   rawSubtotalMinor: 520000,
   vendorVoucherCodeSnapshot: null,
   vendorDiscountMinor: 0,
@@ -143,6 +145,7 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
     const releasedPackage: SubOrderPackage = {
       ...mockPackageData,
       status: 'COMPLETED',
+      refundRequestDeadlineAt: null,
       escrowStatus: 'RELEASED',
     };
 
@@ -157,11 +160,22 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
     const shippingPackage: SubOrderPackage = {
       ...mockPackageData,
       status: 'SHIPPING',
+      refundRequestDeadlineAt: null,
       escrowStatus: 'HOLDING',
     };
 
     renderCard(<SubOrderPackageCard packageData={shippingPackage} totalPackages={3} />);
     expect(screen.queryByTestId('release-escrow-trigger-btn')).not.toBeInTheDocument();
+  });
+
+  it('hides the refund request once the API closed the 72-hour window (DR-0057 B1)', () => {
+    renderCard(
+      <SubOrderPackageCard
+        packageData={{ ...mockPackageData, refundRequestDeadlineAt: null }}
+        totalPackages={3}
+      />,
+    );
+    expect(screen.queryByTestId('request-refund-trigger-btn')).not.toBeInTheDocument();
   });
 
   it('shows Yêu cầu Trả hàng / Hoàn tiền button when DELIVERED, opens modal, and submits refund request', () => {
@@ -203,6 +217,7 @@ describe('SubOrderPackageCard (Figma 196:12169)', () => {
       ...mockPackageData,
       status: 'DISPUTED',
       escrowStatus: 'FROZEN',
+      refundRequestDeadlineAt: null,
     };
 
     renderCard(<SubOrderPackageCard packageData={disputedPackage} totalPackages={3} />);

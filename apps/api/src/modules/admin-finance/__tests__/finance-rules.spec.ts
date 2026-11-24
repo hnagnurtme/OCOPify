@@ -90,17 +90,8 @@ describe('refund allocation (4d)', () => {
 });
 
 describe('RTO liability (4d)', () => {
-  it('charges the shop unless the carrier is at fault or the customer was charged', () => {
-    expect(isVendorLiableForRto({ assessmentStatus: null, customerChargeMinor: null })).toBe(true);
-    expect(isVendorLiableForRto({ assessmentStatus: 'PENDING', customerChargeMinor: null })).toBe(
-      true,
-    );
-    expect(
-      isVendorLiableForRto({ assessmentStatus: 'CARRIER_FAULT', customerChargeMinor: null }),
-    ).toBe(false);
-    expect(
-      isVendorLiableForRto({ assessmentStatus: 'CUSTOMER_FAULT', customerChargeMinor: 30_000 }),
-    ).toBe(false);
+  it('never charges the shop for a parcel the buyer did not take (DR-0057 A6)', () => {
+    expect(isVendorLiableForRto()).toBe(false);
   });
 
   it('charges the assessed return fee, else the outbound fee', () => {

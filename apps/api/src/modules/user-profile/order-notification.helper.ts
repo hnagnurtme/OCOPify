@@ -7,7 +7,10 @@ export type OrderNotificationTriggerEvent =
   | 'ORDER_SHIPPING'
   | 'ORDER_OUT_FOR_DELIVERY'
   | 'ORDER_DELIVERED'
-  | 'ORDER_REFUNDED';
+  | 'ORDER_DELIVERY_FAILED'
+  | 'ORDER_RETURNING'
+  | 'ORDER_REFUNDED'
+  | 'ORDER_DISPUTE_REJECTED';
 
 export interface BuildOrderNotificationInput {
   userId: string;
@@ -18,6 +21,8 @@ export interface BuildOrderNotificationInput {
   refundAmountMinor?: number | null;
   voucherCode?: string | null;
   referenceId?: string | null;
+  /** Carrier's reason for a failed attempt, or the desk's note on a rejected dispute. */
+  reason?: string | null;
 }
 
 export function formatNotificationVnd(amountMinor: number): string {
@@ -98,6 +103,46 @@ export function buildOrderLifecycleNotification(
         referenceId: input.referenceId ?? `${displayCode}:DELIVERED`,
         isRead: false,
       };
+
+    case 'ORDER_DELIVERY_FAILED': {
+      const reasonText = input.reason ? ` Lý do: ${input.reason}.` : '';
+      return {
+        userId: input.userId,
+        category: 'ORDER',
+        title: `Giao hàng chưa thành công đơn #${displayCode}`,
+        content: `Bưu tá chưa giao được kiện hàng #${displayCode}.${reasonText} Đơn vị vận chuyển sẽ giao lại; sau 3 lần không thành công kiện hàng sẽ được chuyển hoàn về cửa hàng.`,
+        actionType: 'VIEW_ORDER',
+        actionLink,
+        referenceId: input.referenceId ?? `${displayCode}:DELIVERY_FAILED`,
+        isRead: false,
+      };
+    }
+
+    case 'ORDER_RETURNING':
+      return {
+        userId: input.userId,
+        category: 'ORDER',
+        title: `Đơn hàng #${displayCode} đang chuyển hoàn`,
+        content: `Kiện hàng #${displayCode} giao không thành công và đang được chuyển hoàn về cửa hàng. Nếu bạn đã thanh toán trước, sàn sẽ hoàn tiền sau khi thẩm định nguyên nhân giao thất bại.`,
+        actionType: 'VIEW_ORDER',
+        actionLink,
+        referenceId: input.referenceId ?? `${displayCode}:RETURNING`,
+        isRead: false,
+      };
+
+    case 'ORDER_DISPUTE_REJECTED': {
+      const reasonText = input.reason ? ` Lý do: ${input.reason}` : '';
+      return {
+        userId: input.userId,
+        category: 'ORDER',
+        title: `Yêu cầu trả hàng / hoàn tiền đơn #${displayCode} không được chấp nhận`,
+        content: `Yêu cầu trả hàng / hoàn tiền cho kiện hàng #${displayCode} đã bị từ chối.${reasonText}`,
+        actionType: 'VIEW_ORDER',
+        actionLink,
+        referenceId: input.referenceId ?? `${displayCode}:DISPUTE_REJECTED`,
+        isRead: false,
+      };
+    }
 
     case 'ORDER_REFUNDED': {
       const amountLabel =

@@ -7,14 +7,19 @@ import type { AuthContext } from '@/common/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
-import { MockCarrierService } from '@/modules/logistics/index.js';
+import { DisputeRetrievalService } from '@/modules/disputes/index.js';
+import { MockCarrierService, ShipmentReturnsService } from '@/modules/logistics/index.js';
 import {
   deriveOrderCodeFromSubOrderCode,
   insertOrderLifecycleNotification,
 } from '@/modules/user-profile/index.js';
 
 import type { QueryVendorOrdersDto } from './dto/query-vendor-orders.dto.js';
-import type { HandoverSubOrderDto, ReviewVendorCancelDto } from './dto/vendor-order-action.dto.js';
+import type {
+  HandoverSubOrderDto,
+  ReturnReceiptDto,
+  ReviewVendorCancelDto,
+} from './dto/vendor-order-action.dto.js';
 import {
   VendorOrderContextRequiredError,
   VendorOrderNotFoundError,
@@ -86,6 +91,8 @@ export class VendorOrdersService {
     @Inject(VendorOrdersRepository) private readonly repo: VendorOrdersRepository,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(MockCarrierService) private readonly carrierService: MockCarrierService,
+    @Inject(ShipmentReturnsService) private readonly returnsService: ShipmentReturnsService,
+    @Inject(DisputeRetrievalService) private readonly retrievals: DisputeRetrievalService,
   ) {}
 
   async listOrders(query: QueryVendorOrdersDto, user: AuthContext): Promise<VendorOrderListResult> {
@@ -297,6 +304,39 @@ export class VendorOrdersService {
     );
   }
 
+  /**
+   * "Đã nhận lại hàng" (DR-0057 A2, B3, B4). Ownership is settled in vendor
+   * mode, then the receipt runs as admin because it writes stock,
+   * reservations, refunds and the master order — rows the vendor policy does
+   * not open for writing. A sub-order with an open dispute retrieval is a
+   * retrieval receipt; otherwise it is the parcel of a failed delivery.
+   */
+  async receiveReturn(
+    subOrderCode: string,
+    dto: ReturnReceiptDto,
+    user: AuthContext,
+  ): Promise<VendorOrderDetail> {
+    const vendorId = requireVendorId(user);
+    const row = await this.loadOwned(subOrderCode, vendorId, user);
+
+    if (await this.retrievals.hasOpenRetrieval(row.subOrder.id)) {
+      await this.retrievals.receive(
+        row.subOrder.id,
+        dto.condition,
+        { kind: 'VENDOR', userId: user.id },
+        dto.note ?? null,
+      );
+    } else if (dto.condition === 'MISMATCH') {
+      throw new VendorOrderTransitionError(row.subOrder.status, 'RETURNED');
+    } else {
+      await this.returnsService.receiveRtoParcel(row.subOrder.id, dto.condition);
+    }
+
+    return this.txManager.runInVendorContext(vendorId, async (tx) =>
+      this.readDetail(subOrderCode, vendorId, user, tx),
+    );
+  }
+
   private async loadOwned(
     subOrderCode: string,
     vendorId: string,
@@ -328,13 +368,14 @@ export class VendorOrdersService {
   ): Promise<VendorOrderDetail> {
     const row = await this.readOwned(subOrderCode, vendorId, user, tx);
 
-    const [items, shipment, history] = await Promise.all([
+    const [items, shipment, history, retrieval] = await Promise.all([
       this.repo.findItems(vendorId, row.subOrder.id, tx),
       this.repo.findShipment(vendorId, row.subOrder.id, tx),
       this.repo.findHistory(vendorId, row.subOrder.id, tx),
+      this.repo.findRetrievalShipment(vendorId, row.subOrder.id, tx),
     ]);
 
-    return toVendorOrderDetail(row, items, shipment, history);
+    return toVendorOrderDetail(row, items, shipment, history, retrieval);
   }
 
   private async recordStep(

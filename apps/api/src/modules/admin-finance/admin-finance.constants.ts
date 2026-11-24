@@ -55,6 +55,7 @@ export const REFUND_REASONS = [
   'PERISHABLE_DAMAGED',
   'GOODS_RETURNED',
   'QUALITY_DISPUTE',
+  'RTO_RETURNED',
 ] as const;
 export type RefundReasonValue = (typeof REFUND_REASONS)[number];
 

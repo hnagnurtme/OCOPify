@@ -201,3 +201,32 @@ export function useReviewVendorOrderCancellation(): UseMutationResult<
     },
   });
 }
+
+export interface ReturnReceiptInput {
+  subOrderCode: string;
+  condition: 'RESELLABLE' | 'DISCARDED' | 'MISMATCH';
+  note?: string | undefined;
+}
+
+/** "Đã nhận lại hàng" for a returned or retrieved parcel (DR-0057). */
+export function useReceiveVendorOrderReturn(): UseMutationResult<
+  VendorOrderDetail,
+  ApiError,
+  ReturnReceiptInput
+> {
+  const invalidate = useInvalidateOrders();
+
+  return useMutation<VendorOrderDetail, ApiError, ReturnReceiptInput>({
+    mutationFn: async ({ subOrderCode, condition, note }) =>
+      toOrderDetail(
+        await apiClient.post(
+          VENDOR_ORDERS_ENDPOINTS.ORDER_RETURN_RECEIPT,
+          { condition, ...(note === undefined || note === '' ? {} : { note }) },
+          { params: { subOrderCode } },
+        ),
+      ),
+    onSuccess: async (detail) => {
+      await invalidate(detail);
+    },
+  });
+}

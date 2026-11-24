@@ -108,6 +108,11 @@ export const VendorOrderDetailSchema = VendorOrderSummarySchema.extend({
   items: z.array(VendorOrderItemSchema),
   shipment: z.union([VendorOrderShipmentSchema, z.null()]),
   history: z.array(VendorOrderHistoryEntrySchema),
+  /**
+   * DR-0057: goods back at the shop waiting for "Đã nhận lại hàng" — `RTO` a
+   * parcel the buyer did not take, `RETRIEVAL` goods fetched for a dispute.
+   */
+  pendingReturnReceipt: z.union([z.enum(['RTO', 'RETRIEVAL']), z.null()]),
 });
 
 /**

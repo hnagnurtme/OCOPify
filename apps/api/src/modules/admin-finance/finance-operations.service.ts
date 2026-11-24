@@ -460,18 +460,13 @@ export function splitRefund(input: {
 }
 
 /**
- * Who bears a returned parcel's return leg.
- * TODO(plan10-finance-rto-liability): the shop by default; not when the
- * dispute desk found the carrier at fault, nor when it charged the customer
- * (that charge is netted from the customer's refund, Pha 4f).
+ * Who bears a returned parcel's return leg: never the shop (spec 7.2,
+ * DR-0057 A6). The customer pays it out of a prepaid refund, the carrier pays
+ * a fake RTO, and the platform absorbs what a COD customer cannot be charged.
+ * Kept as a function so the finance list still answers the question per row.
  */
-export function isVendorLiableForRto(row: {
-  assessmentStatus: string | null;
-  customerChargeMinor: number | null;
-}): boolean {
-  if (row.assessmentStatus === 'CARRIER_FAULT') return false;
-  if (row.assessmentStatus === 'CUSTOMER_FAULT' && (row.customerChargeMinor ?? 0) > 0) return false;
-  return true;
+export function isVendorLiableForRto(): boolean {
+  return false;
 }
 
 export function toRtoRow(row: RtoChargeDbRow): RtoChargeRow {
@@ -487,7 +482,7 @@ export function toRtoRow(row: RtoChargeDbRow): RtoChargeRow {
     returnFeeMinor: returnFee,
     chargeMinor: returnFee > 0 ? returnFee : row.shippingFeeMinor,
     assessmentStatus: row.assessmentStatus,
-    isVendorLiable: isVendorLiableForRto(row),
+    isVendorLiable: isVendorLiableForRto(),
     debtRecordedAt: row.debtRecordedAt?.toISOString() ?? null,
     debtAmountMinor: row.debtAmountMinor,
     returnedAt: row.returnedAt.toISOString(),

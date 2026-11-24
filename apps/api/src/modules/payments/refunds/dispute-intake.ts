@@ -25,6 +25,9 @@ export const SMALL_CLAIM_THRESHOLD_MINOR = 150_000;
 /** Q51: a fast-track case is refunded by the system two hours after filing. TODO(Q51). */
 export const FAST_TRACK_AUTO_RESOLVE_MS = 2 * 60 * 60 * 1000;
 
+/** Spec 7.1 (DR-0057 B7): undecided after 7 days, a case approves itself. */
+export const DISPUTE_DECIDE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 /**
  * Q52: at most two fast refunds (no return) per customer in a rolling twelve
  * months, counted by `buyer_id` (Q52's `customer_user_id`, DR-0047).
@@ -192,6 +195,7 @@ export async function openDisputeForRefund(
       autoResolveAt: assessment.isFastTrack
         ? new Date(now.getTime() + FAST_TRACK_AUTO_RESOLVE_MS)
         : null,
+      decideByAt: new Date(now.getTime() + DISPUTE_DECIDE_WINDOW_MS),
       createdAt: now,
       updatedAt: now,
     })

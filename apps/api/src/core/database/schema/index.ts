@@ -265,6 +265,8 @@ export type {
   NewShipment,
   Shipment,
   ShipmentAddressSnapshot,
+  ShipmentDirection,
+  ShipmentReturnCondition,
   ShippingStatus,
 } from './shipments.js';
 

@@ -661,7 +661,10 @@ export class AiAssistantRepository {
             })
             .from(subOrders)
             .leftJoin(vendors, eq(subOrders.vendorId, vendors.id))
-            .leftJoin(shipments, eq(shipments.subOrderId, subOrders.id))
+            .leftJoin(
+              shipments,
+              and(eq(shipments.subOrderId, subOrders.id), eq(shipments.direction, 'FORWARD')),
+            )
             .where(inArray(subOrders.orderId, orderIds));
 
           const itemsList = await tx
@@ -871,7 +874,10 @@ export class AiAssistantRepository {
         })
         .from(subOrders)
         .leftJoin(vendors, eq(subOrders.vendorId, vendors.id))
-        .leftJoin(shipments, eq(shipments.subOrderId, subOrders.id))
+        .leftJoin(
+          shipments,
+          and(eq(shipments.subOrderId, subOrders.id), eq(shipments.direction, 'FORWARD')),
+        )
         .where(eq(subOrders.orderId, orderRow.id));
 
       const dateCtx = getVnDateContext();
@@ -1010,7 +1016,10 @@ export class AiAssistantRepository {
           shippingStatus: shipments.shippingStatus,
         })
         .from(subOrders)
-        .leftJoin(shipments, eq(shipments.subOrderId, subOrders.id))
+        .leftJoin(
+          shipments,
+          and(eq(shipments.subOrderId, subOrders.id), eq(shipments.direction, 'FORWARD')),
+        )
         .where(eq(subOrders.vendorId, vendorId))
         .orderBy(desc(subOrders.createdAt))
         .limit(15);

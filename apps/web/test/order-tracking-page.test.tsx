@@ -109,6 +109,7 @@ const sampleOrder: OrderDetailResponse = {
       status: 'PENDING_PAYMENT',
       escrowStatus: 'HOLDING',
       payoutStatus: 'HOLDING',
+      refundRequestDeadlineAt: null,
       rawSubtotalMinor: 1500000,
       vendorVoucherCodeSnapshot: null,
       vendorDiscountMinor: 0,

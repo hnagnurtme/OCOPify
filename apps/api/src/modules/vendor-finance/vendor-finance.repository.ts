@@ -27,6 +27,13 @@ import { type RevenueSeriesGranularity } from './dto/index.js';
 /** Statuses whose money never becomes revenue, so they stay out of every sum. */
 const VOID_SUB_ORDER_STATUSES = ['PENDING_PAYMENT', 'CANCELLED', 'RETURNED'] as const;
 
+/**
+ * Escrow states whose money went back to the buyer. A refund approved without
+ * a return leaves the sub-order `COMPLETED` with escrow `REFUNDED` (DR-0057),
+ * so the status filter alone would still count it as revenue.
+ */
+const VOID_ESCROW_STATUSES = ['REFUNDED'] as const;
+
 /** Payout states where the money is earned but still inside the escrow. */
 const HELD_PAYOUT_STATUSES = ['HOLDING', 'ELIGIBLE', 'PROCESSING', 'ON_HOLD'] as const;
 
@@ -99,12 +106,16 @@ export class VendorFinanceRepository {
   /** Money the shop has earned on delivered work that escrow still holds. */
   async sumHeldEarningsMinor(vendorId: string, tx: Tx): Promise<number> {
     const rows = await tx
-      .select({ total: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor}), 0)` })
+      .select({
+        // A partial refund (DR-0057 B8) leaves the package payable minus the shop's share.
+        total: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - COALESCE((SELECT SUM(r.vendor_borne_minor) FROM refunds r WHERE r.sub_order_id = ${subOrders.id} AND r.status = 'SUCCEEDED'), 0)), 0)`,
+      })
       .from(subOrders)
       .where(
         and(
           eq(subOrders.vendorId, vendorId),
           notInArray(subOrders.status, [...VOID_SUB_ORDER_STATUSES]),
+          notInArray(subOrders.escrowStatus, [...VOID_ESCROW_STATUSES]),
           inArray(subOrders.payoutStatus, [...HELD_PAYOUT_STATUSES]),
         ),
       );
@@ -339,6 +350,7 @@ export class VendorFinanceRepository {
     return and(
       eq(subOrders.vendorId, vendorId),
       notInArray(subOrders.status, [...VOID_SUB_ORDER_STATUSES]),
+      notInArray(subOrders.escrowStatus, [...VOID_ESCROW_STATUSES]),
       gte(subOrders.createdAt, period.from),
       lt(subOrders.createdAt, period.to),
     );

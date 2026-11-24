@@ -89,6 +89,7 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       subOrderCode: 'OCOP-SUB-FRESH-01',
       status: 'DELIVERED',
       escrowStatus: 'HOLDING',
+      deliveredAt: new Date(),
       payableMinor: 150000,
     };
 
@@ -151,6 +152,7 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       subOrderCode: 'OCOP-SUB-DRY-01',
       status: 'DELIVERED',
       escrowStatus: 'HOLDING',
+      deliveredAt: new Date(),
       payableMinor: 200000,
     };
 
@@ -232,6 +234,7 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       subOrderCode: 'OCOP-SUB-TEST-03',
       status: 'DELIVERED',
       escrowStatus: 'HOLDING',
+      deliveredAt: new Date(),
       payableMinor: 200000,
     };
 

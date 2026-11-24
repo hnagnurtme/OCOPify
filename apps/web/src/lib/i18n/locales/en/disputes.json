@@ -135,7 +135,10 @@
         "returnShipmentValue": "{{code}} ({{status}})",
         "note": "Ruling note",
         "none": "None"
-      }
+      },
+      "partialAmount": "Approved refund amount (VND)",
+      "partialAmountHint": "Leave empty to refund the whole claim. Only when the buyer keeps the goods; the rest is still paid to the shop.",
+      "partialAmountInvalid": "Enter a positive whole amount no larger than the claim."
     },
     "toast": {
       "APPROVE_CUSTOMER_DISPOSES": "Refund approved for order {{code}}.",

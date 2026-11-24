@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { DisputesModule } from '@/modules/disputes/index.js';
 import { LogisticsModule } from '@/modules/logistics/index.js';
 
 import { AdminVendorOrdersController } from './admin-vendor-orders.controller.js';
@@ -14,7 +15,7 @@ import { VendorOrdersService } from './vendor-orders.service.js';
  * (plan/08 §4.1). Nothing in this module writes to `logistics`.
  */
 @Module({
-  imports: [LogisticsModule],
+  imports: [LogisticsModule, DisputesModule],
   controllers: [VendorOrdersController, AdminVendorOrdersController],
   providers: [VendorOrdersRepository, VendorOrdersService],
   exports: [VendorOrdersService],

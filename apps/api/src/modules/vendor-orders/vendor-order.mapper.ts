@@ -104,6 +104,7 @@ export function toVendorOrderDetail(
   items: schema.OrderItem[],
   shipment: schema.Shipment | null,
   history: schema.OrderStateHistory[],
+  retrieval: schema.Shipment | null = null,
 ): VendorOrderDetail {
   const { subOrder } = row;
 
@@ -123,5 +124,29 @@ export function toVendorOrderDetail(
     items: items.map(toVendorOrderItem),
     shipment: shipment === null ? null : toVendorOrderShipment(shipment),
     history: history.map(toVendorOrderHistoryEntry),
+    pendingReturnReceipt: pendingReturnReceipt(subOrder, shipment, retrieval),
   };
+}
+
+/** Which "Đã nhận lại hàng" the shop owes, if any (DR-0057 A2, B3). */
+export function pendingReturnReceipt(
+  subOrder: Pick<schema.SubOrder, 'status'>,
+  forward: Pick<schema.Shipment, 'shippingStatus' | 'returnReceivedAt'> | null,
+  retrieval: Pick<schema.Shipment, 'shippingStatus' | 'returnReceivedAt'> | null,
+): 'RTO' | 'RETRIEVAL' | null {
+  if (
+    subOrder.status === 'DISPUTED' &&
+    retrieval?.shippingStatus === 'DELIVERED' &&
+    retrieval.returnReceivedAt === null
+  ) {
+    return 'RETRIEVAL';
+  }
+  if (
+    subOrder.status !== 'RETURNED' &&
+    forward?.shippingStatus === 'RETURNED' &&
+    forward.returnReceivedAt === null
+  ) {
+    return 'RTO';
+  }
+  return null;
 }

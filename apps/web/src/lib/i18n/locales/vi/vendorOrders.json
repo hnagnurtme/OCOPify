@@ -126,7 +126,10 @@
     "handover": "Bàn giao vận chuyển",
     "detail": "Chi tiết",
     "approveCancel": "Đồng ý huỷ đơn",
-    "rejectCancel": "Từ chối huỷ đơn"
+    "rejectCancel": "Từ chối huỷ đơn",
+    "receiveResellable": "Đã nhận, còn bán được",
+    "receiveDiscarded": "Đã nhận, phải huỷ bỏ",
+    "receiveMismatch": "Hàng không khớp khiếu nại"
   },
   "toast": {
     "confirmation": "Đã xác nhận đơn {{code}}.",
@@ -135,7 +138,9 @@
     "cancelApproved": "Đã đồng ý huỷ đơn {{code}}.",
     "cancelRejected": "Đã từ chối yêu cầu huỷ đơn {{code}}.",
     "failed": "Không thực hiện được thao tác. Vui lòng thử lại.",
-    "cancelledByShop": "Đã huỷ đơn {{code}}."
+    "cancelledByShop": "Đã huỷ đơn {{code}}.",
+    "returnReceived": "Đã xác nhận nhận lại hàng đơn {{code}}.",
+    "returnMismatch": "Đã báo hàng không khớp, khiếu nại đơn {{code}} trở lại bàn phân xử."
   },
   "detail": {
     "title": "Chi tiết đơn hàng {{code}}",
@@ -172,7 +177,12 @@
     "cancelOrderConfirmMessage": "Đơn sẽ bị huỷ, tồn kho được hoàn lại và khách được hoàn tiền nếu đã thanh toán. Không thể hoàn tác.",
     "cancelOrderConfirm": "Huỷ đơn",
     "cancelOrderBack": "Giữ đơn",
-    "close": "Đóng"
+    "close": "Đóng",
+    "returnReceiptRto": "Kiện chuyển hoàn đã về",
+    "returnReceiptRtoHint": "Khách không nhận hàng và kiện đã được đơn vị vận chuyển trả về. Kiểm tra hàng rồi xác nhận: còn bán được thì tồn kho được cộng lại.",
+    "returnReceiptRetrieval": "Hàng thu hồi theo khiếu nại đã về",
+    "returnReceiptRetrievalHint": "Kiểm tra hàng trong 48 giờ. Xác nhận nhận hàng sẽ hoàn tiền cho khách; nếu hàng không đúng như khách mô tả, báo không khớp để bàn phân xử xem lại. Quá 48 giờ hệ thống tự xác nhận hàng phải huỷ bỏ.",
+    "returnReceiptNote": "Ghi chú (không bắt buộc)"
   },
   "money": {
     "rawSubtotal": "Tiền hàng ({{quantity}} sản phẩm)",

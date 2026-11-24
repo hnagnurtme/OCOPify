@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { PaymentsModule } from '@/modules/payments/index.js';
 
+import { DisputeRetrievalService } from './dispute-retrieval.service.js';
 import { DisputesController } from './disputes.controller.js';
 import { DisputesJob } from './disputes.job.js';
 import { DisputesRepository } from './disputes.repository.js';
@@ -17,6 +18,13 @@ import { RtoAssessmentsService } from './rto-assessments.service.js';
 @Module({
   imports: [PaymentsModule],
   controllers: [DisputesController],
-  providers: [DisputesRepository, DisputesService, RtoAssessmentsService, DisputesJob],
+  providers: [
+    DisputesRepository,
+    DisputesService,
+    RtoAssessmentsService,
+    DisputeRetrievalService,
+    DisputesJob,
+  ],
+  exports: [DisputeRetrievalService],
 })
 export class DisputesModule {}

@@ -50,6 +50,7 @@ export {
 } from './providers/zalopay/zalopay-signature.util.js';
 export { loadZalopayConfig } from './providers/zalopay/zalopay.config.js';
 export {
+  DISPUTE_DECIDE_WINDOW_MS,
   DISPUTE_INTAKE_REASONS,
   FAST_REFUND_QUOTA,
   FAST_REFUND_WINDOW_MONTHS,
@@ -62,6 +63,15 @@ export {
 } from './refunds/dispute-intake.js';
 export type { DisputeAssessment, DisputeIntakeReason } from './refunds/dispute-intake.js';
 export { RequestRefundDto, ResolveDisputeDto } from './refunds/dto/refund.dto.js';
+export {
+  REFUND_INELIGIBILITY_MESSAGES,
+  REFUND_REQUEST_WINDOW_MS,
+  checkRefundRequestable,
+  refundRequestDeadline,
+} from './refunds/refund-eligibility.js';
+export type { RefundIneligibility } from './refunds/refund-eligibility.js';
+export { openRtoRefund, rtoCustomerCharge, settleRtoRefund } from './refunds/rto-refund.js';
+export type { RtoRefundSettlement, RtoVerdict } from './refunds/rto-refund.js';
 export { RefundService } from './refunds/refund.service.js';
 export type { ResolveDisputeInTxInput } from './refunds/refund.service.js';
 export { PaymentGatewayRegistry } from './registry/payment-gateway.registry.js';

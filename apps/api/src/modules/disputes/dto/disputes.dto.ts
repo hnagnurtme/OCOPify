@@ -30,12 +30,26 @@ export const DisputeDecisionSchema = z
   .object({
     decision: z.enum(DISPUTE_DECISIONS),
     notes: z.string().trim().min(1).max(1000).optional(),
+    /**
+     * Spec 7.1 / DR-0057 B8: approve less than claimed. Only with
+     * `APPROVE_CUSTOMER_DISPOSES` (the buyer keeps the goods); omitted, the
+     * whole claim is refunded.
+     */
+    approvedAmountMinor: z.number().int().positive().optional(),
   })
   .strict()
   .refine((value) => value.decision !== 'REJECT' || (value.notes ?? '').length >= 5, {
     message: 'Từ chối khiếu nại cần lý do ít nhất 5 ký tự',
     path: ['notes'],
-  });
+  })
+  .refine(
+    (value) =>
+      value.approvedAmountMinor === undefined || value.decision === 'APPROVE_CUSTOMER_DISPOSES',
+    {
+      message: 'Chỉ duyệt hoàn một phần được khi khách giữ lại hàng',
+      path: ['approvedAmountMinor'],
+    },
+  );
 export class DisputeDecisionDto extends createZodDto(DisputeDecisionSchema) {}
 
 /** Return shipments to assess. `q` matches the tracking code ("Mã vận đơn..."). */

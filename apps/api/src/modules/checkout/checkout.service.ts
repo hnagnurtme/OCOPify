@@ -15,12 +15,19 @@ import type { ClientInfo } from '@/common/types/index.js';
 import { AppConfig } from '@/config/index.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
-import { CartFinancialCalculator, CartRepository } from '@/modules/cart/index.js';
+import {
+  CartFinancialCalculator,
+  CartRepository,
+  codBlockReason,
+  codRefusalWindowStart,
+} from '@/modules/cart/index.js';
 import { BUYER_CANCEL_REQUEST_PREFIX } from '@/modules/logistics/index.js';
 import {
+  checkRefundRequestable,
   FinancialLedgerService,
   PaymentGatewayRegistry,
   type PaymentNextAction,
+  refundRequestDeadline,
   settleCancelRefund,
 } from '@/modules/payments/index.js';
 
@@ -234,8 +241,20 @@ export class CheckoutService {
           cart.appliedPlatformVoucherId,
         );
 
+        const buyerCodBlockReason =
+          dto.paymentMethod === 'COD'
+            ? codBlockReason(
+                await this.cartRepo.countCustomerFaultRtos(
+                  tx,
+                  userId,
+                  codRefusalWindowStart(new Date()),
+                ),
+              )
+            : null;
+
         const calculated = CartFinancialCalculator.calculate({
           items: selectedRawItems,
+          buyerCodBlockReason,
           vendorVouchersMap,
           platformVoucher,
           deliveryAddress: {
@@ -790,7 +809,9 @@ export class CheckoutService {
       const shipmentRows = await tx
         .select()
         .from(schema.shipments)
-        .where(eq(schema.shipments.orderId, order.id));
+        .where(
+          and(eq(schema.shipments.orderId, order.id), eq(schema.shipments.direction, 'FORWARD')),
+        );
       const shipmentBySubOrderId = new Map(shipmentRows.map((s) => [s.subOrderId, s]));
 
       const historyRows = await tx
@@ -878,6 +899,10 @@ export class CheckoutService {
             status: subOrder.status,
             escrowStatus: subOrder.escrowStatus,
             payoutStatus: subOrder.payoutStatus,
+            refundRequestDeadlineAt:
+              checkRefundRequestable(subOrder, new Date()) === null
+                ? (refundRequestDeadline(subOrder)?.toISOString() ?? null)
+                : null,
             shipment: shipmentRow
               ? {
                   id: shipmentRow.id,

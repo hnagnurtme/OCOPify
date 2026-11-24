@@ -358,6 +358,13 @@
       "when": 1793700000001,
       "tag": "0050_vendor_ai_quotas",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1793700000002,
+      "tag": "0051_order_lifecycle_returns",
+      "breakpoints": true
     }
   ]
 }

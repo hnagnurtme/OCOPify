@@ -37,11 +37,11 @@ export function DisputeCasesPage() {
   const pendingDecision: DisputeDecision | null =
     decide.isPending && decide.variables.id === selected?.id ? decide.variables.decision : null;
 
-  function submit(decision: DisputeDecision, notes: string) {
+  function submit(decision: DisputeDecision, notes: string, approvedAmountMinor?: number) {
     if (selected === undefined) return;
     const code = selected.subOrder.code;
     decide.mutate(
-      { id: selected.id, decision, notes },
+      { id: selected.id, decision, notes, approvedAmountMinor },
       {
         onSuccess: () => {
           showToast({ type: 'success', message: t(`cases.toast.${decision}`, { code }) });

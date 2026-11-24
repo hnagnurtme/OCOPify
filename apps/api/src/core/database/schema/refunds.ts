@@ -27,7 +27,9 @@ export type RefundReasonCode =
   | 'DISPUTE_WON'
   | 'PERISHABLE_DAMAGED'
   | 'GOODS_RETURNED'
-  | 'QUALITY_DISPUTE';
+  | 'QUALITY_DISPUTE'
+  /** The carrier brought an undelivered parcel back (DR-0057 A3). */
+  | 'RTO_RETURNED';
 
 /** FULL or PARTIAL (migration 0041). A partial refund is always against one sub-order. */
 export type RefundScope = 'FULL' | 'PARTIAL';
@@ -106,7 +108,7 @@ export const refunds = pgTable(
   (table) => [
     check(
       'ck_refunds_reason',
-      sql`${table.reason} IN ('USER_CANCEL', 'VENDOR_REJECT', 'SLA_TIMEOUT', 'LATE_IPN_NO_STOCK', 'DISPUTE_WON', 'PERISHABLE_DAMAGED', 'GOODS_RETURNED', 'QUALITY_DISPUTE')`,
+      sql`${table.reason} IN ('USER_CANCEL', 'VENDOR_REJECT', 'SLA_TIMEOUT', 'LATE_IPN_NO_STOCK', 'DISPUTE_WON', 'PERISHABLE_DAMAGED', 'GOODS_RETURNED', 'QUALITY_DISPUTE', 'RTO_RETURNED')`,
     ),
     check(
       'ck_refunds_status',

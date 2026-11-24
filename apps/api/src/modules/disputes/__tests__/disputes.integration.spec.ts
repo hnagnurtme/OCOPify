@@ -452,7 +452,7 @@ describe('RTO assessments', () => {
       if (shipment === undefined) throw new Error('missing shipment');
       const id = await repo.insertRtoAssessment(
         shipment,
-        { deliveryAttempts: 1, outboundFeeMinor: 35_000, returnFeeMinor: 35_000 },
+        { deliveryAttempts: 1, outboundFeeMinor: 35_000, returnFeeMinor: 35_000, decideByAt: null },
         tx,
       );
       if (id === null) throw new Error('not opened');
@@ -473,7 +473,7 @@ describe('RTO assessments', () => {
       expect(
         await repo.insertRtoAssessment(
           shipment,
-          { deliveryAttempts: 1, outboundFeeMinor: 0, returnFeeMinor: 0 },
+          { deliveryAttempts: 1, outboundFeeMinor: 0, returnFeeMinor: 0, decideByAt: null },
           tx,
         ),
       ).toBeNull();

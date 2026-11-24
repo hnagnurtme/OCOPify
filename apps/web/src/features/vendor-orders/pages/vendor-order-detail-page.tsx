@@ -8,6 +8,7 @@ import {
   useConfirmVendorOrder,
   useHandOverVendorOrder,
   usePackVendorOrder,
+  useReceiveVendorOrderReturn,
   useReviewVendorOrderCancellation,
   useVendorOrderDetail,
 } from '@/features/vendor-orders/api/use-vendor-orders';
@@ -74,14 +75,20 @@ export function VendorOrderDetailPage() {
   const packOrder = usePackVendorOrder();
   const handOver = useHandOverVendorOrder();
   const reviewCancel = useReviewVendorOrderCancellation();
+  const receiveReturn = useReceiveVendorOrderReturn();
 
   const [carrierNotes, setCarrierNotes] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [ownCancelReason, setOwnCancelReason] = useState('');
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false);
+  const [returnNote, setReturnNote] = useState('');
 
   const isStepping =
-    confirmOrder.isPending || packOrder.isPending || handOver.isPending || reviewCancel.isPending;
+    confirmOrder.isPending ||
+    packOrder.isPending ||
+    handOver.isPending ||
+    reviewCancel.isPending ||
+    receiveReturn.isPending;
 
   if (order.isPending) return <PageLoader />;
   if (order.isError) {
@@ -132,6 +139,25 @@ export function VendorOrderDetailPage() {
       return;
     }
     handOver.mutate({ subOrderCode: code, carrierNotes }, toastFor('toast.handover'));
+  }
+
+  function confirmReturn(condition: 'RESELLABLE' | 'DISCARDED' | 'MISMATCH'): void {
+    if (isStepping) return;
+    receiveReturn.mutate(
+      { subOrderCode: code, condition, note: returnNote },
+      {
+        ...toastFor(condition === 'MISMATCH' ? 'toast.returnMismatch' : 'toast.returnReceived'),
+        onSuccess: () => {
+          setReturnNote('');
+          showToast({
+            type: 'success',
+            message: t(condition === 'MISMATCH' ? 'toast.returnMismatch' : 'toast.returnReceived', {
+              code,
+            }),
+          });
+        },
+      },
+    );
   }
 
   function reviewCancellation(approved: boolean): void {
@@ -339,6 +365,65 @@ export function VendorOrderDetailPage() {
           <SectionCard title={t('detail.recipient')}>
             <DataList fallback={t('common.none')} entries={recipientEntries(detail, t)} />
           </SectionCard>
+
+          {/* DR-0057: goods back at the shop. A retrieval may also be reported
+              as not matching the claim; a returned delivery may not. */}
+          {detail.pendingReturnReceipt === null ? null : (
+            <SectionCard
+              title={t(
+                detail.pendingReturnReceipt === 'RTO'
+                  ? 'detail.returnReceiptRto'
+                  : 'detail.returnReceiptRetrieval',
+              )}
+              description={t(
+                detail.pendingReturnReceipt === 'RTO'
+                  ? 'detail.returnReceiptRtoHint'
+                  : 'detail.returnReceiptRetrievalHint',
+              )}
+            >
+              <Stack gap="snug">
+                <Textarea
+                  id="return-note"
+                  label={t('detail.returnReceiptNote')}
+                  value={returnNote}
+                  maxLength={500}
+                  onChange={(event) => {
+                    setReturnNote(event.target.value);
+                  }}
+                />
+                <Stack direction="row" gap="snug">
+                  <Button
+                    isLoading={receiveReturn.isPending}
+                    onClick={() => {
+                      confirmReturn('RESELLABLE');
+                    }}
+                  >
+                    {t('actions.receiveResellable')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    isLoading={receiveReturn.isPending}
+                    onClick={() => {
+                      confirmReturn('DISCARDED');
+                    }}
+                  >
+                    {t('actions.receiveDiscarded')}
+                  </Button>
+                  {detail.pendingReturnReceipt === 'RETRIEVAL' ? (
+                    <Button
+                      variant="destructive"
+                      isLoading={receiveReturn.isPending}
+                      onClick={() => {
+                        confirmReturn('MISMATCH');
+                      }}
+                    >
+                      {t('actions.receiveMismatch')}
+                    </Button>
+                  ) : null}
+                </Stack>
+              </Stack>
+            </SectionCard>
+          )}
 
           {/* The cancellation desk, shown only while the buyer's request is
               waiting for an answer. Without a request there is nothing to

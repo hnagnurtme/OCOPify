@@ -82,6 +82,40 @@ export const SYSTEM_CRON_DECISION_NOTE =
  */
 export const RETRIEVAL_OVERDUE_MS = 48 * 60 * 60 * 1000;
 
+/** DR-0057 A4: the desk has three days from the parcel's return to rule; then the system rules customer fault. */
+export const RTO_DECIDE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * DR-0057 A5 (spec 7.2): the return leg is billed at half the outbound fee
+ * until the carrier reports its own (`Fee` of the GHN webhook, DR-0050).
+ */
+export const RTO_RETURN_FEE_RATIO_BPS = 5000;
+
+/** What the job writes as the note of an RTO it rules after the deadline. */
+export const SYSTEM_RTO_VERDICT_NOTE =
+  'Hệ thống tự kết luận lỗi khách: quá 3 ngày kể từ khi hàng hoàn về mà chưa có thẩm định (DR-0057 A4).';
+
+/** DR-0057 B6: the buyer hands the goods to the courier within 48 hours of approval. */
+export const RETRIEVAL_PICKUP_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/** DR-0057 B5: the vendor inspects the retrieved goods within 48 hours of arrival. */
+export const VENDOR_REVIEW_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/** Spec 7.1 (DR-0057 B7): a case undecided after 7 days approves itself. */
+export { DISPUTE_DECIDE_WINDOW_MS } from '@/modules/payments/index.js';
+
+export const SYSTEM_RETRIEVAL_NOT_PICKED_NOTE =
+  'Hệ thống bác khiếu nại: quá 48 giờ khách chưa giao hàng cho bưu tá thu hồi (DR-0057 B6).';
+
+export const SYSTEM_VENDOR_REVIEW_NOTE =
+  'Hệ thống xác nhận thay cửa hàng: quá 48 giờ kể từ khi hàng thu hồi về tới cửa hàng mà chưa có phản hồi (DR-0057 B5).';
+
+export const SYSTEM_DECIDE_DEADLINE_NOTE =
+  'Hệ thống tự duyệt: quá 7 ngày kể từ khi mở khiếu nại mà chưa có phán quyết (spec 7.1, DR-0057 B7).';
+
+/** Audit action of the vendor's (or the job's) receipt of retrieved goods. */
+export const RETRIEVAL_AUDIT_ACTION = 'DISPUTE_RETRIEVAL_RECEIVED';
+
 /** Shipments that come back to the vendor and need a "Thẩm định chuyển hoàn". */
 export const RTO_SHIPPING_STATUSES = ['RETURNING', 'RETURNED'] as const;
 

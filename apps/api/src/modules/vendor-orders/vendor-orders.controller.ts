@@ -15,7 +15,12 @@ import { ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { CurrentUser, type AuthContext } from '@/common/index.js';
 import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 
-import { HandoverSubOrderDto, QueryVendorOrdersDto, ReviewVendorCancelDto } from './dto/index.js';
+import {
+  HandoverSubOrderDto,
+  QueryVendorOrdersDto,
+  ReturnReceiptDto,
+  ReviewVendorCancelDto,
+} from './dto/index.js';
 import {
   ApiConfirmVendorOrder,
   ApiGetVendorOrder,
@@ -23,6 +28,7 @@ import {
   ApiHandOverVendorOrder,
   ApiListVendorOrders,
   ApiPackVendorOrder,
+  ApiReceiveVendorOrderReturn,
   ApiReviewVendorOrderCancellation,
   ApiVendorOrders,
 } from './vendor-orders.openapi.js';
@@ -128,5 +134,18 @@ export class VendorOrdersController {
     @CurrentUser() user: AuthContext,
   ): Promise<VendorOrderDetail> {
     return this.service.reviewCancellation(subOrderCode, dto, user);
+  }
+
+  @Post(':subOrderCode/return-receipt')
+  @HttpCode(HttpStatus.OK)
+  @ApiReceiveVendorOrderReturn()
+  @ApiBody({ type: ReturnReceiptDto })
+  @ApiParam({ name: 'subOrderCode', type: String, required: true })
+  async receiveReturn(
+    @Param('subOrderCode') subOrderCode: string,
+    @Body() dto: ReturnReceiptDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<VendorOrderDetail> {
+    return this.service.receiveReturn(subOrderCode, dto, user);
   }
 }

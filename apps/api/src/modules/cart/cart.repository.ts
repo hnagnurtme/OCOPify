@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, sql } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
@@ -149,6 +149,25 @@ export class CartRepository {
   }
 
   /** Lấy các voucher HTX đang gắn trong giỏ hàng */
+  /**
+   * Parcels this buyer did not take, ruled their fault by the dispute desk
+   * (or by the system after the deadline), since `since` (DR-0057 A7).
+   */
+  async countCustomerFaultRtos(tx: Tx, buyerId: string, since: Date): Promise<number> {
+    const rows = await tx
+      .select({ total: count() })
+      .from(schema.rtoAssessments)
+      .innerJoin(schema.subOrders, eq(schema.subOrders.id, schema.rtoAssessments.subOrderId))
+      .where(
+        and(
+          eq(schema.subOrders.buyerId, buyerId),
+          eq(schema.rtoAssessments.status, 'CUSTOMER_FAULT'),
+          gte(schema.rtoAssessments.assessedAt, since),
+        ),
+      );
+    return rows[0]?.total ?? 0;
+  }
+
   async findAppliedVendorVouchers(
     tx: Tx,
     cartId: string,

@@ -41,7 +41,13 @@ export class EscrowSchedulerService {
         })
         .from(schema.subOrders)
         .innerJoin(schema.orders, eq(schema.subOrders.orderId, schema.orders.id))
-        .leftJoin(schema.shipments, eq(schema.subOrders.id, schema.shipments.subOrderId))
+        .leftJoin(
+          schema.shipments,
+          and(
+            eq(schema.subOrders.id, schema.shipments.subOrderId),
+            eq(schema.shipments.direction, 'FORWARD'),
+          ),
+        )
         .leftJoin(
           schema.carrierReconciliations,
           eq(schema.shipments.reconciliationId, schema.carrierReconciliations.id),
