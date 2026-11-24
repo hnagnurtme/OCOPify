@@ -99,14 +99,13 @@ Thư mục mới `infra/terraform/`:
 | `variables.tf`        | `aws_profile`, `ssh_public_key_path`, `bundle_id`, `blueprint_id`, `ssh_cidrs` (rỗng nếu chọn 0a-3a)                 |
 | `main.tf`             | key pair, instance, static IP, attachment, public ports                                                              |
 | `outputs.tf`          | `static_ip`, `instance_name`                                                                                         |
-| `launch.sh`           | swap 2 GB, timezone, `unattended-upgrades`, `fail2ban`, Docker, log rotation, `rclone`, Doppler CLI                  |
 | `backend.hcl.example` | Mẫu `access_key`/`secret_key` cho state R2                                                                           |
 | `README.md`           | Cách chạy `init`, `plan`, `apply`, và cách nâng gói thủ công                                                         |
 
 Resource:
 
 - `aws_lightsail_key_pair` dùng public key có sẵn.
-- `aws_lightsail_instance`: `ip_address_type = "dualstack"`, `add_on` AutoSnapshot lúc `19:00` UTC, `lifecycle { prevent_destroy = true, ignore_changes = [user_data] }`.
+- `aws_lightsail_instance`: `ip_address_type = "dualstack"`, `add_on` AutoSnapshot lúc `19:00` UTC, `lifecycle { prevent_destroy = true }`. Không dùng `user_data`.
 - `aws_lightsail_static_ip` + `aws_lightsail_static_ip_attachment`.
 - `aws_lightsail_instance_public_ports`: chỉ cổng 22 cho `ssh_cidrs`. Nếu `ssh_cidrs` rỗng thì không mở cổng nào. Không có rule IPv6.
 
@@ -114,7 +113,18 @@ Resource:
 
 `.gitignore` thêm: `infra/terraform/.terraform/`, `backend.hcl`, `*.tfvars`, `*.tfstate*`.
 
-CI thêm job `terraform fmt -check` và `terraform validate` (không `apply` trong CI).
+Cấu hình máy nằm ở `infra/ansible/` (DR-0058 mục 4), không ở `user_data`:
+
+| Role      | Nội dung                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| `base`    | gói nền, timezone, `unattended-upgrades`, swap 2 GB, `vm.swappiness`, SSH chỉ key, `fail2ban`                 |
+| `docker`  | repo apt của Docker, Docker Engine + compose plugin, log rotation, user `ubuntu` vào nhóm `docker`            |
+| `doppler` | Doppler CLI, token service lấy từ biến môi trường `DOPPLER_SERVICE_TOKEN` của người chạy                      |
+| `app`     | thư mục deploy, `postgres/initdb/10-roles.sh`, script backup/restore, systemd timer backup, deploy key của CD |
+
+Lần chạy đầu đi qua IP tĩnh (`-e bootstrap_ip=...`), các lần sau qua Cloudflare Access.
+
+CI thêm job `infra`: `terraform fmt -check`, `terraform validate`, `shellcheck`, `ansible-playbook --syntax-check`, `docker compose config`. CI không `apply` và không chạy playbook vào máy.
 
 ---
 
