@@ -4,9 +4,7 @@ import type { CatalogFilterState } from '@/features/catalog/types';
 import { cn } from '@/lib/utils';
 import { Button, Divider } from '@/shared/ui';
 
-import { CertificationFilter } from './certification-filter';
 import { PriceRangeFilter } from './price-range-filter';
-import { ProcessingFilter } from './processing-filter';
 import { RegionProvinceFilter } from './region-province-filter';
 import { StarRatingFilter } from './star-rating-filter';
 
@@ -79,17 +77,7 @@ export function FilterSidebar({
         onApplyPrice={onApplyPriceRange}
       />
 
-      <Divider />
-
-      {/* 5. Processing & Packaging */}
-      <ProcessingFilter />
-
-      <Divider />
-
-      {/* 6. Certification & Traceability */}
-      <CertificationFilter />
-
-      {/* 7. Action CTA buttons matching Figma Node 306:12670 */}
+      {/* 5. Action CTA buttons matching Figma Node 306:12670 */}
       <div className="flex flex-col gap-2.5 pt-2">
         <Button
           type="button"
