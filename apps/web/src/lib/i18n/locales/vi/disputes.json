@@ -136,7 +136,10 @@
         "returnShipmentValue": "{{code}} ({{status}})",
         "note": "Ghi chú phán quyết",
         "none": "Không có"
-      }
+      },
+      "partialAmount": "Số tiền duyệt hoàn (đ)",
+      "partialAmountHint": "Để trống để hoàn toàn bộ. Chỉ áp dụng khi khách giữ lại hàng; phần còn lại vẫn trả cho gian hàng.",
+      "partialAmountInvalid": "Số tiền phải là số nguyên dương, không vượt quá số tiền khách yêu cầu."
     },
     "toast": {
       "APPROVE_CUSTOMER_DISPOSES": "Đã duyệt hoàn tiền cho đơn {{code}}.",

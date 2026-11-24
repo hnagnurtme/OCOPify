@@ -18,4 +18,5 @@ export const VENDOR_ORDERS_ENDPOINTS = {
   ORDER_PACKING: '/api/v1/vendor/orders/{subOrderCode}/packing',
   ORDER_HANDOVER: '/api/v1/vendor/orders/{subOrderCode}/handover',
   ORDER_CANCEL_REVIEW: '/api/v1/vendor/orders/{subOrderCode}/cancel-review',
+  ORDER_RETURN_RECEIPT: '/api/v1/vendor/orders/{subOrderCode}/return-receipt',
 } as const satisfies Record<string, keyof paths>;

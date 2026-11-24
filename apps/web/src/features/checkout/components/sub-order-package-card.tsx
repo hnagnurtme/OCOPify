@@ -84,11 +84,8 @@ export function SubOrderPackageCard({
     !isDisputedOrFrozen &&
     !isRefunded;
 
-  const canRequestRefund =
-    packageData.status === 'DELIVERED' &&
-    packageData.escrowStatus !== 'RELEASED' &&
-    !isDisputedOrFrozen &&
-    !isRefunded;
+  // The API computes the 72-hour window (DR-0057 B1); null means the request is closed.
+  const canRequestRefund = packageData.refundRequestDeadlineAt !== null;
 
   const isEscrowReleased = packageData.escrowStatus === 'RELEASED';
 

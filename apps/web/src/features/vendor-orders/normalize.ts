@@ -196,5 +196,9 @@ export function toOrderDetail(value: unknown): VendorOrderDetail {
     items: items.map(toItem),
     shipment: toShipment(row['shipment']),
     history: history.map(toHistoryEntry),
+    pendingReturnReceipt:
+      row['pendingReturnReceipt'] === 'RTO' || row['pendingReturnReceipt'] === 'RETRIEVAL'
+        ? row['pendingReturnReceipt']
+        : null,
   };
 }

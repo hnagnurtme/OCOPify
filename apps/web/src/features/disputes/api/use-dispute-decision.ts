@@ -10,6 +10,8 @@ export interface DecideDisputeVariables {
   id: string;
   decision: DisputeDecision;
   notes?: string | undefined;
+  /** Spec 7.1 / DR-0057 B8: approve less than claimed (buyer keeps the goods). */
+  approvedAmountMinor?: number | undefined;
 }
 
 /** One of the three Figma buttons: `POST disputes/cases/:id/decision`. */
@@ -21,10 +23,14 @@ export function useDecideDispute(): UseMutationResult<
   const queryClient = useQueryClient();
 
   return useMutation<DisputeCase, ApiError, DecideDisputeVariables>({
-    mutationFn: async ({ id, decision, notes }) =>
+    mutationFn: async ({ id, decision, notes, approvedAmountMinor }) =>
       apiClient.post(
         DISPUTE_ENDPOINTS.DECISION,
-        { decision, ...(notes === undefined || notes === '' ? {} : { notes }) },
+        {
+          decision,
+          ...(notes === undefined || notes === '' ? {} : { notes }),
+          ...(approvedAmountMinor === undefined ? {} : { approvedAmountMinor }),
+        },
         { params: { id } },
       ),
     onSuccess: async () => {
