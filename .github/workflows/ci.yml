@@ -49,6 +49,7 @@ jobs:
       ts_any: ${{ steps.evaluate.outputs.ts_any }}
       api_any: ${{ steps.evaluate.outputs.api_any }}
       worker_any: ${{ steps.evaluate.outputs.worker_any }}
+      infra_any: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@v6
       - id: branch
@@ -87,6 +88,11 @@ jobs:
               - 'apps/web/**'
             worker:
               - 'apps/ai-worker/**'
+            infra:
+              - 'infra/**'
+              - 'scripts/*.sh'
+              - 'docker-compose.prod.yml'
+              - 'cloudflared/**'
       - id: evaluate
         run: |
           is_main="${{ steps.branch.outputs.is_main }}"
@@ -327,6 +333,38 @@ jobs:
             exit 1
           fi
 
+  # Production infrastructure (DR-0058). Static checks only: CI never applies
+  # Terraform and never runs the playbook against the host.
+  infra:
+    name: Infra (Terraform, shell, compose)
+    needs: changes
+    if: needs.changes.outputs.infra_any == 'true' || needs.changes.outputs.is_main == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Terraform fmt
+        working-directory: infra/terraform
+        run: terraform fmt -check -recursive
+      - name: Terraform validate
+        working-directory: infra/terraform
+        run: terraform init -backend=false -input=false && terraform validate
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh infra/postgres/initdb/*.sh
+      - name: Ansible syntax check
+        working-directory: infra/ansible
+        run: |
+          pipx install ansible-core
+          ansible-galaxy collection install -r requirements.yml
+          ansible-playbook site.yml --syntax-check
+      - name: Compose config
+        run: |
+          touch .env.tunnel
+          printf '%s\n' POSTGRES_PASSWORD=x OWNER_DB_PASSWORD=x APP_DB_PASSWORD=x READONLY_DB_PASSWORD=x > ci.env
+          docker compose -f docker-compose.prod.yml --env-file ci.env config -q
+
   # Aggregator Gate: Single required check for GitHub Branch Protection
   ci-gate:
     name: CI Gate
@@ -340,6 +378,7 @@ jobs:
       - openapi-drift
       - integration
       - python
+      - infra
     if: always()
     runs-on: ubuntu-latest
     steps:
