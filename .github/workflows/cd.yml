@@ -90,8 +90,12 @@ jobs:
     needs: publish-images
     # Only production branch deploys; develop just publishes images.
     # always() keeps the job reachable when publish-images is skipped by skip_build.
+    # Paused: the VM deploy runs only when the repository variable
+    # DEPLOY_VM_ENABLED is 'true'. Images are still built and published.
+    # Resume: gh variable set DEPLOY_VM_ENABLED --body true
     if: |
       always()
+      && vars.DEPLOY_VM_ENABLED == 'true'
       && github.ref == 'refs/heads/main'
       && needs.publish-images.result != 'failure'
       && needs.publish-images.result != 'cancelled'
