@@ -8,7 +8,11 @@ import {
   ReviewCancelRequestDto,
   UpdateShipmentStatusDto,
 } from '@/modules/logistics/dto/logistics.dto.js';
-import { FinancialLedgerService, settleCancelRefund } from '@/modules/payments/index.js';
+import {
+  FinancialLedgerService,
+  openRtoRefund,
+  settleCancelRefund,
+} from '@/modules/payments/index.js';
 import {
   deriveOrderCodeFromSubOrderCode,
   insertOrderLifecycleNotification,
@@ -35,6 +39,13 @@ export interface ReviewCancelResult {
   approved: boolean;
   message: string;
 }
+
+/**
+ * Spec 7.2 (DR-0057 A1): the third failed attempt sends the parcel back. GHN
+ * does this itself; the simulator has to as well, or a parcel can bounce
+ * between `OUT_FOR_DELIVERY` and `DELIVERY_FAILED` forever.
+ */
+export const MAX_DELIVERY_ATTEMPTS = 3;
 
 const VALID_TRANSITIONS: Record<schema.ShippingStatus, schema.ShippingStatus[]> = {
   READY_TO_PICK: ['PICKED', 'CANCELLED'],
@@ -76,14 +87,14 @@ export class MockCarrierService {
       }
 
       const currentStatus = shipment.shippingStatus;
-      const targetStatus = dto.shippingStatus;
+      const requestedStatus = dto.shippingStatus;
 
       // Kiểm tra chuyển đổi trạng thái hợp lệ
-      if (currentStatus !== targetStatus) {
+      if (currentStatus !== requestedStatus) {
         const allowed = VALID_TRANSITIONS[currentStatus];
-        if (!allowed.includes(targetStatus)) {
+        if (!allowed.includes(requestedStatus)) {
           throw new BadRequestException(
-            `Không thể chuyển trạng thái vận chuyển từ "${currentStatus}" sang "${targetStatus}". Các trạng thái hợp lệ: ${allowed.join(', ') || 'Không có'}`,
+            `Không thể chuyển trạng thái vận chuyển từ "${currentStatus}" sang "${requestedStatus}". Các trạng thái hợp lệ: ${allowed.join(', ') || 'Không có'}`,
           );
         }
       }
@@ -109,9 +120,8 @@ export class MockCarrierService {
       }
 
       const now = new Date();
-      const isDelivered = targetStatus === 'DELIVERED';
-      const isFailed = targetStatus === 'DELIVERY_FAILED';
-      const isReturned = targetStatus === 'RETURNED';
+      const isForward = shipment.direction === 'FORWARD';
+      const isFailed = requestedStatus === 'DELIVERY_FAILED';
 
       const attempts = [...(shipment.deliveryAttempts ?? [])];
       if (isFailed) {
@@ -121,6 +131,12 @@ export class MockCarrierService {
           reason: dto.failureReason ?? 'Giao hàng không thành công',
         });
       }
+      const targetStatus: schema.ShippingStatus =
+        isFailed && isForward && attempts.length >= MAX_DELIVERY_ATTEMPTS
+          ? 'RETURNING'
+          : requestedStatus;
+      const isDelivered = targetStatus === 'DELIVERED';
+      const isReturned = targetStatus === 'RETURNED';
 
       let nextCodStatus = shipment.codStatus;
       let codCollectedAt = shipment.codCollectedAt;
@@ -144,6 +160,7 @@ export class MockCarrierService {
           codStatus: nextCodStatus,
           codCollectedAt,
           deliveredAt: isDelivered ? now : shipment.deliveredAt,
+          returnedAt: isReturned ? now : shipment.returnedAt,
           deliveryAttempts: attempts,
           carrierNotes: dto.notes ?? shipment.carrierNotes,
           updatedAt: now,
@@ -153,6 +170,12 @@ export class MockCarrierService {
 
       if (!updatedShipment) {
         throw new Error('Không thể cập nhật vận đơn.');
+      }
+
+      // A retrieval waybill (DR-0057 B2) moves goods back to the vendor; the
+      // dispute desk follows it (`DisputesJob`). It never drives the sub-order.
+      if (!isForward) {
+        return updatedShipment;
       }
 
       // Nếu DELIVERED và đã thu tiền COD -> Ghi nhận bút toán Sổ cái Carrier Receivable -> COD Clearing
@@ -176,16 +199,10 @@ export class MockCarrierService {
           })
           .where(eq(schema.subOrders.id, subOrder.id));
       } else if (isReturned) {
-        // No cancel_initiator here on purpose: a shipment the carrier returned is
-        // nobody's cancellation decision, and the cancellation rate must not
-        // charge it to the vendor (Q33).
-        await tx
-          .update(schema.subOrders)
-          .set({
-            status: 'CANCELLED',
-            updatedAt: now,
-          })
-          .where(eq(schema.subOrders.id, subOrder.id));
+        // DR-0057 A2/A3: the parcel is back, but the sub-order closes only when
+        // the vendor confirms receipt (`ShipmentReturnsService`). A prepaid
+        // parcel's refund opens now and waits for the RTO verdict.
+        await openRtoRefund(tx, { order, subOrder, now });
       } else if (targetStatus === 'IN_TRANSIT' || targetStatus === 'OUT_FOR_DELIVERY') {
         if (
           subOrder.status === 'AWAITING_CONFIRMATION' ||
@@ -209,13 +226,7 @@ export class MockCarrierService {
         .where(eq(schema.subOrders.orderId, order.id));
 
       const statuses = siblingSubOrders.map((s) =>
-        s.id === subOrder.id
-          ? isDelivered
-            ? 'DELIVERED'
-            : isReturned
-              ? 'CANCELLED'
-              : s.status
-          : s.status,
+        s.id === subOrder.id && isDelivered ? 'DELIVERED' : s.status,
       );
       const allCompleted = statuses.every((s) => s === 'COMPLETED');
       const allCancelled = statuses.every((s) => s === 'CANCELLED');
@@ -264,6 +275,22 @@ export class MockCarrierService {
           subOrderCode: subOrder.subOrderCode,
           event: 'ORDER_DELIVERED',
           trackingCode: updatedShipment.trackingCode,
+        });
+      } else if (targetStatus === 'DELIVERY_FAILED') {
+        await insertOrderLifecycleNotification(tx, {
+          userId: subOrder.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_DELIVERY_FAILED',
+          reason: dto.failureReason ?? null,
+          referenceId: `${subOrder.subOrderCode}:DELIVERY_FAILED:${String(attempts.length)}`,
+        });
+      } else if (targetStatus === 'RETURNING' && currentStatus !== 'RETURNING') {
+        await insertOrderLifecycleNotification(tx, {
+          userId: subOrder.buyerId,
+          orderCode: order.orderCode,
+          subOrderCode: subOrder.subOrderCode,
+          event: 'ORDER_RETURNING',
         });
       }
 
@@ -519,7 +546,12 @@ export class MockCarrierService {
           shippingStatus: 'CANCELLED',
           updatedAt: now,
         })
-        .where(eq(schema.shipments.subOrderId, subOrder.id));
+        .where(
+          and(
+            eq(schema.shipments.subOrderId, subOrder.id),
+            eq(schema.shipments.direction, 'FORWARD'),
+          ),
+        );
 
       const cancelReason = hasBuyerRequest
         ? 'Người bán đã đồng ý yêu cầu hủy đơn hàng'

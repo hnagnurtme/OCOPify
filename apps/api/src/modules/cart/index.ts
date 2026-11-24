@@ -7,6 +7,12 @@ export type {
   CalculatedVendorGroup,
 } from './cart.calculator.js';
 export { CartModule } from './cart.module.js';
+export {
+  COD_BLOCKED_REASON,
+  COD_REFUSAL_LIMIT,
+  codBlockReason,
+  codRefusalWindowStart,
+} from './cod-restriction.js';
 export { CartRepository } from './cart.repository.js';
 export { CartService } from './cart.service.js';
 export type {

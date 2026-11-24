@@ -138,3 +138,19 @@ export function ApiReviewVendorOrderCancellation(): MethodDecorator {
     }),
   );
 }
+
+export function ApiReceiveVendorOrderReturn(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...VENDOR_ORDER_PROBLEMS),
+    ApiOperation({
+      summary: 'Gian hàng xác nhận đã nhận lại kiện hàng hoàn về',
+      description:
+        'Kiện chuyển hoàn (giao thất bại): đơn con sang `RETURNED`, `RESELLABLE` cộng lại tồn kho, `DISCARDED` không cộng. Kiện thu hồi theo khiếu nại: `RESELLABLE`/`DISCARDED` chốt hoàn tiền cho khách, `MISMATCH` trả ca về bàn phân xử.',
+    }),
+    ApiResponse({
+      type: VendorOrderDetailResponseDto,
+      status: 200,
+      description: 'Đơn hàng con sau khi xác nhận',
+    }),
+  );
+}

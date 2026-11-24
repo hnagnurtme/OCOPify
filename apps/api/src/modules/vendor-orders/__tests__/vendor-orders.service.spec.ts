@@ -4,7 +4,8 @@ import type { AuthContext } from '@/common/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
-import type { MockCarrierService } from '@/modules/logistics/index.js';
+import type { DisputeRetrievalService } from '@/modules/disputes/index.js';
+import type { MockCarrierService, ShipmentReturnsService } from '@/modules/logistics/index.js';
 import {
   VendorOrderContextRequiredError,
   VendorOrderNotFoundError,
@@ -84,6 +85,7 @@ function shipment(overrides: Partial<schema.Shipment> = {}): schema.Shipment {
     orderId: ORDER_ID,
     vendorId: VENDOR_A,
     carrierCode: 'GHTK',
+    direction: 'FORWARD',
     trackingCode: 'GHTK-OCOP-20260601-123456-01',
     shippingStatus: 'READY_TO_PICK',
     codStatus: 'UNCOLLECTED',
@@ -93,6 +95,9 @@ function shipment(overrides: Partial<schema.Shipment> = {}): schema.Shipment {
     reconciliationId: null,
     codCollectedAt: null,
     deliveredAt: null,
+    returnedAt: null,
+    returnReceivedAt: null,
+    returnCondition: null,
     senderAddressSnapshot: {
       name: 'HTX A',
       phone: '19001000',
@@ -133,12 +138,15 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
   let repo: Partial<VendorOrdersRepository>;
   let txManager: Partial<TransactionManager>;
   let carrier: Partial<MockCarrierService>;
+  let returns: Partial<ShipmentReturnsService>;
+  let retrievals: Partial<DisputeRetrievalService>;
 
   beforeEach(() => {
     repo = {
       findOneByCode: vi.fn().mockResolvedValue(row()),
       findItems: vi.fn().mockResolvedValue([]),
       findShipment: vi.fn().mockResolvedValue(shipment()),
+      findRetrievalShipment: vi.fn().mockResolvedValue(null),
       findHistory: vi.fn().mockResolvedValue([]),
       advanceStatus: vi.fn().mockResolvedValue(subOrder()),
       markShipmentPicked: vi.fn().mockResolvedValue(shipment({ shippingStatus: 'PICKED' })),
@@ -155,6 +163,15 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
         ),
     };
 
+    retrievals = {
+      hasOpenRetrieval: vi.fn().mockResolvedValue(false),
+      receive: vi.fn().mockResolvedValue(undefined),
+    };
+
+    returns = {
+      receiveRtoParcel: vi.fn().mockResolvedValue(subOrder({ status: 'RETURNED' })),
+    };
+
     carrier = {
       confirmSubOrder: vi.fn().mockResolvedValue(subOrder({ status: 'CONFIRMED' })),
       reviewCancelRequest: vi.fn().mockResolvedValue({
@@ -169,6 +186,8 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
       repo as VendorOrdersRepository,
       txManager as TransactionManager,
       carrier as MockCarrierService,
+      returns as ShipmentReturnsService,
+      retrievals as DisputeRetrievalService,
     );
   });
 
@@ -368,6 +387,34 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
       expect(Object.keys(stats.byStatus)).toHaveLength(10);
       expect(stats.total).toBe(6);
       expect(stats.overdueConfirmationCount).toBe(1);
+    });
+  });
+
+  describe('receiveReturn (DR-0057)', () => {
+    it('routes a sub-order with an open retrieval to the dispute desk', async () => {
+      vi.mocked(retrievals.hasOpenRetrieval as never as () => Promise<boolean>).mockResolvedValue(
+        true,
+      );
+      await service.receiveReturn(CODE, { condition: 'MISMATCH', note: 'Sai hàng' }, staff);
+      expect(retrievals.receive).toHaveBeenCalledWith(
+        SUB_ORDER_ID,
+        'MISMATCH',
+        { kind: 'VENDOR', userId: staff.id },
+        'Sai hàng',
+      );
+      expect(returns.receiveRtoParcel).not.toHaveBeenCalled();
+    });
+
+    it('treats any other return as a failed-delivery parcel', async () => {
+      await service.receiveReturn(CODE, { condition: 'RESELLABLE' }, staff);
+      expect(returns.receiveRtoParcel).toHaveBeenCalledWith(SUB_ORDER_ID, 'RESELLABLE');
+      expect(retrievals.receive).not.toHaveBeenCalled();
+    });
+
+    it('refuses a mismatch on a failed-delivery parcel', async () => {
+      await expect(
+        service.receiveReturn(CODE, { condition: 'MISMATCH' }, staff),
+      ).rejects.toBeInstanceOf(VendorOrderTransitionError);
     });
   });
 });

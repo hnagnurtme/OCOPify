@@ -8,11 +8,12 @@ import type { AuthContext } from '@/common/index.js';
 import type { Tx } from '@/core/database/drizzle.module.js';
 import type { DisputeStatus } from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
-import { RefundService } from '@/modules/payments/index.js';
+import { FinancialLedgerService, RefundService } from '@/modules/payments/index.js';
 
 import {
   CURRENCY_CODE,
   DISPUTE_AUDIT_ACTION,
+  RETRIEVAL_PICKUP_WINDOW_MS,
   SMALL_CLAIM_THRESHOLD_MINOR,
   type DisputeDecision,
 } from './disputes.constants.js';
@@ -27,11 +28,13 @@ import { DisputesRepository, type DisputeCaseRow } from './disputes.repository.j
 import type { DisputeCase, DisputeSummary } from './disputes.response.js';
 import type { DisputeDecisionDto, QueryDisputeCasesDto } from './dto/index.js';
 import {
+  DisputeApprovedAmountTooHighError,
   DisputeCaseNotFoundError,
   DisputeCaseNotOpenError,
   DisputeRefundMissingError,
   DisputeReturnShipmentMissingError,
 } from './errors/disputes.errors.js';
+import { postRetrievalDebt } from './retrieval-debt.js';
 
 export interface DisputeCasePage {
   items: DisputeCase[];
@@ -40,14 +43,12 @@ export interface DisputeCasePage {
 
 const OPEN_REFUND_STATUSES: readonly string[] = ['PENDING', 'PROCESSING'];
 
-/** What each Figma button does to the dispute row (DR-0046 §6). */
-const DECISION_STATUS: Record<DisputeDecision, DisputeStatus> = {
-  APPROVE_CUSTOMER_DISPOSES: 'APPROVED_NO_RETURN',
-  // The return waybill is created in the same transaction, so the case moves
-  // straight past APPROVED_WITH_RETURN to RETRIEVING.
-  APPROVE_WITH_RETURN: 'RETRIEVING',
-  REJECT: 'REJECTED',
-};
+/** Where a verdict leaves the case (DR-0046 §6, DR-0057 B2). */
+export interface DecisionOutcome {
+  status: DisputeStatus;
+  returnShipmentId: string | null;
+  retrievalPickByAt: Date | null;
+}
 
 /**
  * Cán bộ Phân xử (`plan/10-platform-staff-roles.md` §2.3, DR-0046). The
@@ -62,6 +63,7 @@ export class DisputesService {
     @Inject(DisputesRepository) private readonly repo: DisputesRepository,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
     @Inject(RefundService) private readonly refunds: RefundService,
+    @Inject(FinancialLedgerService) private readonly ledger: FinancialLedgerService,
   ) {}
 
   async getSummary(user: AuthContext, now: Date = new Date()): Promise<DisputeSummary> {
@@ -118,36 +120,34 @@ export class DisputesService {
 
       const now = new Date();
       const refundId = before.refundId ?? '';
-      let returnShipmentId: string | null = null;
-
-      if (dto.decision === 'APPROVE_WITH_RETURN') {
-        const forward = await this.repo.findForwardShipment(before.subOrderId, tx);
-        if (forward === null) throw new DisputeReturnShipmentMissingError(id, before.subOrderId);
-        const created = await this.repo.insertReturnShipment(
-          forward,
-          returnTrackingCode(forward.trackingCode),
-          tx,
+      const approvedAmountMinor = dto.approvedAmountMinor ?? before.claimedAmountMinor;
+      if (approvedAmountMinor > before.claimedAmountMinor) {
+        throw new DisputeApprovedAmountTooHighError(
+          id,
+          approvedAmountMinor,
+          before.claimedAmountMinor,
         );
-        returnShipmentId = created.id;
       }
+      const outcome = await this.applyDecision(
+        tx,
+        before,
+        dto.decision,
+        dto.notes,
+        now,
+        approvedAmountMinor,
+      );
 
-      await this.refunds.resolveDisputeInTx(tx, refundId, {
-        approved: dto.decision !== 'REJECT',
-        returnGoods: dto.decision === 'APPROVE_WITH_RETURN',
-        ...(dto.notes === undefined ? {} : { notes: dto.notes }),
-      });
-
-      const status = DECISION_STATUS[dto.decision];
       await this.repo.updateDecision(
         id,
         {
-          status,
-          approvedAmountMinor: dto.decision === 'REJECT' ? null : before.claimedAmountMinor,
+          status: outcome.status,
+          approvedAmountMinor: dto.decision === 'REJECT' ? null : approvedAmountMinor,
           decidedAt: now,
           decidedByActor: 'USER',
           decidedByUserId: user.id,
           decisionNote: dto.notes ?? null,
-          returnShipmentId,
+          returnShipmentId: outcome.returnShipmentId,
+          retrievalPickByAt: outcome.retrievalPickByAt,
         },
         tx,
       );
@@ -165,11 +165,11 @@ export class DisputesService {
             escrowStatus: before.escrowStatus,
           },
           afterState: {
-            status,
+            status: outcome.status,
             decision: dto.decision,
             notes: dto.notes ?? null,
             refundId,
-            returnShipmentId,
+            returnShipmentId: outcome.returnShipmentId,
           },
         },
         tx,
@@ -181,6 +181,63 @@ export class DisputesService {
       if (view === undefined) throw new DisputeCaseNotFoundError(id);
       return view;
     });
+  }
+
+  /**
+   * Moves the money and the goods for one verdict, in the caller's
+   * transaction. Shared by the desk and the 7-day auto-approval (B7).
+   *
+   * - "Duyệt & Thu hồi hàng": only the retrieval waybill is created and the
+   *   refund stays open; it settles when the goods reach the vendor (B2, B3).
+   * - A case the vendor sent back as "not matching" (B4) already has its goods
+   *   at the vendor: approving it refunds at once and closes it as returned.
+   */
+  async applyDecision(
+    tx: Tx,
+    before: DisputeCaseRow,
+    decision: DisputeDecision,
+    notes: string | undefined,
+    now: Date,
+    approvedAmountMinor: number = before.claimedAmountMinor,
+  ): Promise<DecisionOutcome> {
+    const refundId = before.refundId ?? '';
+    const goodsBack = before.returnReceivedAt !== null;
+
+    if (decision === 'APPROVE_WITH_RETURN' && !goodsBack) {
+      const forward = await this.repo.findForwardShipment(before.subOrderId, tx);
+      if (forward === null)
+        throw new DisputeReturnShipmentMissingError(before.id, before.subOrderId);
+      const created = await this.repo.insertReturnShipment(
+        forward,
+        returnTrackingCode(forward.trackingCode),
+        tx,
+      );
+      await this.refunds.markReturnRequiredInTx(tx, refundId);
+      return {
+        status: 'RETRIEVING',
+        returnShipmentId: created.id,
+        retrievalPickByAt: new Date(now.getTime() + RETRIEVAL_PICKUP_WINDOW_MS),
+      };
+    }
+
+    const approved = decision !== 'REJECT';
+    await this.refunds.resolveDisputeInTx(tx, refundId, {
+      approved,
+      returnGoods: goodsBack,
+      ...(notes === undefined ? {} : { notes }),
+      ...(decision === 'APPROVE_CUSTOMER_DISPOSES' &&
+      approvedAmountMinor < before.claimedAmountMinor
+        ? { amountMinor: approvedAmountMinor }
+        : {}),
+    });
+    if (approved && goodsBack && before.returnShipmentId !== null) {
+      await postRetrievalDebt(tx, this.ledger, this.repo, before.returnShipmentId);
+    }
+    return {
+      status: !approved ? 'REJECTED' : goodsBack ? 'APPROVED_WITH_RETURN' : 'APPROVED_NO_RETURN',
+      returnShipmentId: before.returnShipmentId,
+      retrievalPickByAt: null,
+    };
   }
 
   private async toCases(rows: DisputeCaseRow[], tx: Tx): Promise<DisputeCase[]> {

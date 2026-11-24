@@ -117,6 +117,8 @@ export class CartFinancialCalculator {
     vendorVouchersMap: Map<string, AppliedVendorVoucherRecord>;
     platformVoucher: AppliedPlatformVoucherRecord | null;
     deliveryAddress: SelectedDeliveryAddressRecord | null;
+    /** Set when the buyer lost COD for refusing parcels (DR-0057 A7). */
+    buyerCodBlockReason?: string | null;
   }): CalculatedCartResult {
     const { items, vendorVouchersMap, platformVoucher, deliveryAddress } = params;
 
@@ -451,10 +453,13 @@ export class CartFinancialCalculator {
     const firstCodIneligibleGroup = vendorGroups.find(
       (g) => g.items.some((i) => i.isSelected) && !g.subOrderQuote.isCodEligible,
     );
-    const isCartCodEligible = !firstCodIneligibleGroup;
-    const cartCodIneligibilityReason = firstCodIneligibleGroup
-      ? firstCodIneligibleGroup.subOrderQuote.codIneligibilityReason
-      : null;
+    const buyerCodBlockReason = params.buyerCodBlockReason ?? null;
+    const isCartCodEligible = !firstCodIneligibleGroup && buyerCodBlockReason === null;
+    const cartCodIneligibilityReason =
+      buyerCodBlockReason ??
+      (firstCodIneligibleGroup
+        ? firstCodIneligibleGroup.subOrderQuote.codIneligibilityReason
+        : null);
 
     return {
       vendorGroups,

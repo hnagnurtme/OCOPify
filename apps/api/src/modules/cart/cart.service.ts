@@ -15,6 +15,7 @@ import type {
   PlatformVoucherItemResponseDto,
   VendorVoucherItemResponseDto,
 } from './cart.response.js';
+import { codBlockReason, codRefusalWindowStart } from './cod-restriction.js';
 import type {
   AddToCartDto,
   ApplyVoucherDto,
@@ -112,12 +113,22 @@ export class CartService {
         cart.appliedPlatformVoucherId,
       );
       const deliveryAddress = await this.cartRepo.findSelectedAddress(tx, cart.selectedAddressId);
+      const buyerCodBlockReason = actor?.id
+        ? codBlockReason(
+            await this.cartRepo.countCustomerFaultRtos(
+              tx,
+              actor.id,
+              codRefusalWindowStart(new Date()),
+            ),
+          )
+        : null;
 
       const calculated = CartFinancialCalculator.calculate({
         items,
         vendorVouchersMap,
         platformVoucher,
         deliveryAddress,
+        buyerCodBlockReason,
       });
 
       return {

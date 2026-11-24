@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuthContext } from '@/common/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -11,7 +11,14 @@ import {
   RtoAssessmentNotPendingError,
 } from '@/modules/disputes/errors/disputes.errors.js';
 import { RtoAssessmentsService } from '@/modules/disputes/rto-assessments.service.js';
-import type { FinancialLedgerService } from '@/modules/payments/index.js';
+import { settleRtoRefund, type FinancialLedgerService } from '@/modules/payments/index.js';
+
+vi.mock('@/modules/payments/index.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  settleRtoRefund: vi.fn(),
+}));
+
+const settle = vi.mocked(settleRtoRefund);
 
 /**
  * "Phân xử Cước phí RTO" without a database: the amounts each verdict writes
@@ -36,6 +43,7 @@ function rtoRow(overrides: Partial<RtoAssessmentRow> = {}): RtoAssessmentRow {
     carrierCompensationMinor: null,
     note: null,
     assessedAt: null,
+    decideByAt: new Date('2026-11-08T03:00:00.000Z'),
     createdAt: new Date('2026-11-05T03:00:00.000Z'),
     shipmentId: 'ship-1',
     trackingCode: 'VNPOST-8812A',
@@ -79,43 +87,52 @@ function build(row: RtoAssessmentRow | null = rtoRow()) {
 }
 
 describe('RtoAssessmentsService.assess', () => {
-  it('records the charge for a prepaid order in escrow but posts nothing until a refund nets it', async () => {
+  beforeEach(() => {
+    settle.mockReset();
+  });
+
+  it('settles a prepaid refund net of both legs on customer fault (DR-0057 A3)', async () => {
+    settle.mockResolvedValue({ refundId: 'rf-1', chargedMinor: 65_000, refundedMinor: 135_000 });
     const { service, repo, ledger, tx } = build();
     await service.assess('rto-1', { verdict: 'CUSTOMER_FAULT' }, OFFICER);
 
     expect(repo.findRtoById).toHaveBeenCalledWith('rto-1', tx, true);
+    expect(settle).toHaveBeenCalledWith(
+      tx,
+      ledger,
+      expect.objectContaining({ subOrderId: 'sub-1', verdict: 'CUSTOMER_FAULT', feeMinor: 65_000 }),
+    );
     expect(repo.updateRtoAssessment).toHaveBeenCalledWith(
       'rto-1',
       expect.objectContaining({
         status: 'CUSTOMER_FAULT',
         customerChargeMinor: 65_000,
         carrierCompensationMinor: null,
+        assessedByActor: 'USER',
         assessedByUserId: OFFICER.id,
       }),
       tx,
     );
-    // The ledger only moves the fee when the reduced refund is paid (TODO(plan10-4d)).
+    // The charge moves inside settleRtoRefund; the service posts no carrier receivable.
     expect(ledger.appendFinancialEntry).not.toHaveBeenCalled();
     expect(repo.insertAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'RTO_ASSESSED',
         resourceId: 'rto-1',
         afterState: expect.objectContaining({
-          ledgerPosted: false,
-          customerChargeCollectible: true,
-          uncollectibleFeeMinor: 0,
+          refundId: 'rf-1',
+          refundedMinor: 135_000,
+          customerChargeMinor: 65_000,
+          platformBorneFeeMinor: 0,
         }),
       }),
       tx,
     );
   });
 
-  it.each([
-    ['a COD order', rtoRow({ paymentMethod: 'COD' })],
-    ['released escrow', rtoRow({ subOrderEscrowStatus: 'RELEASED' })],
-    ['refunded escrow', rtoRow({ subOrderEscrowStatus: 'REFUNDED' })],
-  ])('charges 0 and flags the fee uncollectible for %s', async (_label, row) => {
-    const { service, ledger, repo } = build(row);
+  it('leaves the fee with the platform when there is no refund to net it from (COD, A6)', async () => {
+    settle.mockResolvedValue(null);
+    const { service, ledger, repo } = build(rtoRow({ paymentMethod: 'COD' }));
     await service.assess('rto-1', { verdict: 'CUSTOMER_FAULT' }, OFFICER);
     expect(ledger.appendFinancialEntry).not.toHaveBeenCalled();
     expect(repo.updateRtoAssessment).toHaveBeenCalledWith(
@@ -125,17 +142,32 @@ describe('RtoAssessmentsService.assess', () => {
     );
     expect(repo.insertAudit).toHaveBeenCalledWith(
       expect.objectContaining({
-        afterState: expect.objectContaining({
-          ledgerPosted: false,
-          customerChargeCollectible: false,
-          uncollectibleFeeMinor: 65_000,
-        }),
+        afterState: expect.objectContaining({ refundId: null, platformBorneFeeMinor: 65_000 }),
       }),
       expect.anything(),
     );
   });
 
-  it('books the carrier compensation as a receivable', async () => {
+  it('records a system ruling without a user (A4)', async () => {
+    settle.mockResolvedValue(null);
+    const { service, repo, tx } = build();
+    await service.applyVerdict(
+      tx as never,
+      rtoRow(),
+      'CUSTOMER_FAULT',
+      { kind: 'SYSTEM_CRON' },
+      'quá hạn',
+    );
+    expect(repo.updateRtoAssessment).toHaveBeenCalledWith(
+      'rto-1',
+      expect.objectContaining({ assessedByActor: 'SYSTEM_CRON', assessedByUserId: null }),
+      tx,
+    );
+    expect(repo.insertAudit).toHaveBeenCalledWith(expect.objectContaining({ actorId: null }), tx);
+  });
+
+  it('books the carrier compensation as a receivable and refunds in full', async () => {
+    settle.mockResolvedValue({ refundId: 'rf-1', chargedMinor: 0, refundedMinor: 200_000 });
     const { service, ledger, repo } = build();
     await service.assess('rto-1', { verdict: 'CARRIER_FAULT', note: 'Bưu tá báo sai' }, OFFICER);
     expect(ledger.appendFinancialEntry).toHaveBeenCalledWith(
@@ -151,8 +183,8 @@ describe('RtoAssessmentsService.assess', () => {
       expect.objectContaining({
         afterState: expect.objectContaining({
           ledgerPosted: true,
-          customerChargeCollectible: null,
-          uncollectibleFeeMinor: null,
+          refundedMinor: 200_000,
+          platformBorneFeeMinor: null,
         }),
       }),
       expect.anything(),

@@ -46,3 +46,28 @@ export class RtoAssessmentNotPendingError extends ResourceConflictError {
     super('Bưu kiện chuyển hoàn đã được thẩm định', { id, status });
   }
 }
+
+/** No retrieval is open on this sub-order: nothing for the vendor to receive. */
+export class DisputeRetrievalNotFoundError extends ResourceNotFoundError {
+  constructor(subOrderId: string) {
+    super('DisputeRetrieval', subOrderId);
+  }
+}
+
+/** The courier has not brought the goods back yet (DR-0057 B3). */
+export class DisputeRetrievalNotArrivedError extends ResourceConflictError {
+  constructor(id: string, shippingStatus: string | null) {
+    super('Hàng thu hồi chưa về tới cửa hàng', { id, shippingStatus });
+  }
+}
+
+/** B8: a partial approval cannot exceed what the buyer claimed. */
+export class DisputeApprovedAmountTooHighError extends ResourceConflictError {
+  constructor(id: string, approvedAmountMinor: number, claimedAmountMinor: number) {
+    super('Số tiền duyệt lớn hơn số tiền khách yêu cầu', {
+      id,
+      approvedAmountMinor,
+      claimedAmountMinor,
+    });
+  }
+}

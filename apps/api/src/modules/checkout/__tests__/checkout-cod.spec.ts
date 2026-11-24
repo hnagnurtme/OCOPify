@@ -101,6 +101,7 @@ describe('CheckoutService - COD Checkout Flow (TDD)', () => {
         appliedPlatformVoucherId: null,
       }),
       findAppliedVendorVouchers: vi.fn().mockResolvedValue(new Map()),
+      countCustomerFaultRtos: vi.fn().mockResolvedValue(0),
       findAppliedPlatformVoucher: vi.fn().mockResolvedValue(null),
     };
 

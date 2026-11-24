@@ -237,9 +237,32 @@ export class FinancePayoutsService {
       );
     }
 
-    for (const { subOrder, order } of lines) {
+    const shares = await this.repo.findRefundShares(
+      lines.map(({ subOrder }) => subOrder.id),
+      tx,
+    );
+    for (const { subOrder: fullSubOrder, order } of lines) {
+      const share = shares.get(fullSubOrder.id);
+      const subOrder = share === undefined ? fullSubOrder : netOfRefund(fullSubOrder, share);
       await this.repo.markSubOrderPaid(subOrder.id, tx);
       await this.ledger.recordSubOrderEscrowRelease(tx, { order, subOrder });
+      if (share !== undefined) {
+        const refundedMinor = share.vendorBorneMinor + share.platformBorneMinor;
+        if (refundedMinor > 0) {
+          // The sale was booked whole; the partial refund comes off the shop's balance.
+          await this.ledger.appendVendorEntry(tx, {
+            vendorId: subOrder.vendorId,
+            orderId: subOrder.orderId,
+            subOrderId: subOrder.id,
+            entryType: 'REFUND',
+            direction: 'DEBIT',
+            amountMinor: refundedMinor,
+            dedupeKey: `VENDOR_REFUND:SUB_ORDER:${subOrder.id}`,
+            description: `Hoàn tiền một phần cho khách đơn ${subOrder.subOrderCode} (đã trả lại hoa hồng ${String(share.platformBorneMinor)}₫)`,
+            metadata: { ...share },
+          });
+        }
+      }
       await this.ledger.recordVendorPayout(tx, {
         subOrder,
         bankTransferRef: paymentOrderCode,
@@ -495,6 +518,26 @@ export function isBeneficiaryComplete(item: {
     item.beneficiaryAccountNumber,
     item.beneficiaryAccountHolder,
   ].every((value) => value !== null && value.trim() !== '');
+}
+
+/**
+ * A package after a partial refund (DR-0057 B8, C1): escrow releases only
+ * what is left, the shop's net loses its share and the commission the
+ * platform's. The sale itself stays whole so the shop's ledger shows the refund.
+ */
+export function netOfRefund<
+  T extends {
+    payableMinor: number;
+    vendorNetEarningMinor: number;
+    commissionAmountMinor: number;
+  },
+>(subOrder: T, share: { vendorBorneMinor: number; platformBorneMinor: number }): T {
+  return {
+    ...subOrder,
+    payableMinor: subOrder.payableMinor - share.vendorBorneMinor - share.platformBorneMinor,
+    vendorNetEarningMinor: subOrder.vendorNetEarningMinor - share.vendorBorneMinor,
+    commissionAmountMinor: subOrder.commissionAmountMinor - share.platformBorneMinor,
+  };
 }
 
 /** `KCT-20261031-3F9A`: period end plus four random hex digits. */

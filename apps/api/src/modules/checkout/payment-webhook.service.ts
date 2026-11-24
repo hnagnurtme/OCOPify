@@ -337,6 +337,7 @@ export class PaymentWebhookService {
           return this.handleLatePaymentOnCancelledOrder(tx, {
             order,
             payment: updatedPayment,
+            previousPaymentStatus: payment.status,
             webhookEventId: webhookRecordId,
             verifiedEvent,
             ipAddress,
@@ -419,56 +420,14 @@ export class PaymentWebhookService {
           },
         ]);
 
-        // 12. Lấy thông tin email của người mua để đưa vào hàng đợi Outbox
-        const [buyer] = await tx
-          .select({
-            email: schema.users.email,
-            fullName: schema.users.fullName,
-          })
-          .from(schema.users)
-          .where(eq(schema.users.id, order.buyerId))
-          .limit(1);
-
-        if (buyer?.email) {
-          await tx
-            .insert(schema.outboxEvents)
-            .values({
-              eventType: 'ORDER_PAID_BUYER_RECEIPT_EMAIL',
-              aggregateType: 'ORDER',
-              aggregateId: order.id,
-              dedupeKey: `OUTBOX:ORDER_PAID_RECEIPT:${order.id}`,
-              payload: {
-                buyerEmail: buyer.email,
-                buyerName: buyer.fullName,
-                orderCode: order.orderCode,
-                amountMinor: updatedPayment.amountMinor,
-                provider: updatedPayment.provider,
-                providerTxnId: verifiedEvent.providerTxnId,
-                ledgerTransactionRef: ledgerEntry.transactionRef,
-              },
-            })
-            .onConflictDoNothing();
-        }
-
-        for (const subOrder of updatedSubOrders) {
-          await tx
-            .insert(schema.outboxEvents)
-            .values({
-              eventType: 'SUB_ORDER_NEW_VENDOR_EMAIL',
-              aggregateType: 'SUB_ORDER',
-              aggregateId: subOrder.id,
-              dedupeKey: `OUTBOX:SUB_ORDER_VENDOR_NOTIFY:${subOrder.id}`,
-              payload: {
-                vendorId: subOrder.vendorId,
-                subOrderId: subOrder.id,
-                subOrderCode: subOrder.subOrderCode,
-                orderCode: order.orderCode,
-                subOrderValueMinor: subOrder.subOrderValueMinor,
-                vendorNetEarningMinor: subOrder.vendorNetEarningMinor,
-              },
-            })
-            .onConflictDoNothing();
-        }
+        // 12. Email biên nhận cho khách và email đơn mới cho từng HTX (Outbox)
+        await this.enqueuePaidEmails(tx, {
+          order,
+          payment: updatedPayment,
+          subOrders: updatedSubOrders,
+          providerTxnId: verifiedEvent.providerTxnId,
+          ledgerTransactionRef: ledgerEntry.transactionRef,
+        });
 
         await tx
           .update(schema.webhookEvents)
@@ -506,6 +465,7 @@ export class PaymentWebhookService {
     params: {
       order: schema.Order;
       payment: schema.Payment;
+      previousPaymentStatus: schema.Payment['status'];
       webhookEventId: string;
       verifiedEvent: VerifiedWebhookEvent;
       ipAddress: string | undefined;
@@ -516,7 +476,7 @@ export class PaymentWebhookService {
     const now = new Date();
 
     // 1. Luôn ghi nhận bút toán tiền thực tế đã vào quỹ Escrow
-    await this.ledgerService.recordOrderPaymentInEscrow(tx, {
+    const ledgerEntry = await this.ledgerService.recordOrderPaymentInEscrow(tx, {
       order,
       payment,
       webhookEventId,
@@ -549,7 +509,24 @@ export class PaymentWebhookService {
       return v !== undefined && v.isActive && v.stockQuantity >= item.quantity;
     });
 
-    if (canRestoreStock) {
+    const cancelledSubOrders = await tx
+      .select()
+      .from(schema.subOrders)
+      .where(eq(schema.subOrders.orderId, order.id))
+      .for('update');
+
+    // A buyer who cancelled changed their mind; reviving the order would ship
+    // goods they declined. Only an order the payment timer cancelled comes back.
+    const cancelledByBuyer = cancelledSubOrders.some((s) => s.cancelInitiator === 'BUYER');
+    const refundCause: LateRefundCause | null = cancelledByBuyer
+      ? 'BUYER_CANCELLED'
+      : !canRestoreStock
+        ? 'OUT_OF_STOCK'
+        : (await this.reclaimVouchers(tx, order, cancelledSubOrders, now))
+          ? null
+          : 'VOUCHER_EXHAUSTED';
+
+    if (refundCause === null) {
       // Khôi phục đơn hàng: trừ lại kho và chuyển sang PAID
       for (const item of items) {
         await tx
@@ -583,7 +560,7 @@ export class PaymentWebhookService {
         })
         .where(eq(schema.orders.id, order.id));
 
-      await tx
+      const revivedSubOrders = await tx
         .update(schema.subOrders)
         .set({
           status: 'AWAITING_CONFIRMATION',
@@ -594,19 +571,57 @@ export class PaymentWebhookService {
           cancelInitiator: null,
           updatedAt: now,
         })
-        .where(eq(schema.subOrders.orderId, order.id));
+        .where(eq(schema.subOrders.orderId, order.id))
+        .returning();
 
-      await tx.insert(schema.orderStateHistory).values({
-        orderId: order.id,
-        buyerId: order.buyerId,
-        entityType: 'MASTER_ORDER',
-        fromStatus: 'CANCELLED',
-        toStatus: 'PAID',
-        actorType: 'SYSTEM_WEBHOOK',
-        ipAddress: ipAddress ?? null,
-        userAgent: userAgent ?? null,
-        reason:
-          'Khôi phục đơn hàng tự động do nhận được thanh toán hợp lệ (Late IPN) khi kho vẫn còn đủ hàng',
+      // The vendor hands over against a READY_TO_PICK waybill; a cancelled one
+      // would leave the revived order stuck before shipping.
+      await tx
+        .update(schema.shipments)
+        .set({ shippingStatus: 'READY_TO_PICK', updatedAt: now })
+        .where(
+          and(
+            eq(schema.shipments.orderId, order.id),
+            eq(schema.shipments.shippingStatus, 'CANCELLED'),
+          ),
+        );
+
+      await tx.insert(schema.orderStateHistory).values([
+        {
+          orderId: order.id,
+          buyerId: order.buyerId,
+          entityType: 'PAYMENT',
+          fromStatus: params.previousPaymentStatus,
+          toStatus: 'SUCCEEDED',
+          actorType: 'SYSTEM_WEBHOOK',
+          ipAddress: ipAddress ?? null,
+          userAgent: userAgent ?? null,
+          reason: `Xác nhận thanh toán đến muộn qua ${verifiedEvent.provider} (Mã GD: ${verifiedEvent.providerTxnId})`,
+          metadata: {
+            ledgerTransactionRef: ledgerEntry.transactionRef,
+            entryHash: ledgerEntry.entryHash,
+          },
+        },
+        {
+          orderId: order.id,
+          buyerId: order.buyerId,
+          entityType: 'MASTER_ORDER',
+          fromStatus: 'CANCELLED',
+          toStatus: 'PAID',
+          actorType: 'SYSTEM_WEBHOOK',
+          ipAddress: ipAddress ?? null,
+          userAgent: userAgent ?? null,
+          reason:
+            'Khôi phục đơn hàng tự động do nhận được thanh toán hợp lệ (Late IPN) khi kho và mã giảm giá vẫn còn',
+        },
+      ]);
+
+      await this.enqueuePaidEmails(tx, {
+        order,
+        payment,
+        subOrders: revivedSubOrders,
+        providerTxnId: verifiedEvent.providerTxnId,
+        ledgerTransactionRef: ledgerEntry.transactionRef,
       });
 
       await tx
@@ -646,8 +661,7 @@ export class PaymentWebhookService {
                 verifiedEvent.bankStatementDetails.counterAccountName ?? 'Khách hàng OCOPify',
             }
           : null,
-        notes:
-          'Hoàn tiền tự động do thanh toán đến sau khi đơn hết hạn giữ kho 15 phút và sản phẩm đã hết tồn kho.',
+        notes: LATE_REFUND_NOTES[refundCause],
         processedAt: now,
       })
       .returning();
@@ -686,7 +700,7 @@ export class PaymentWebhookService {
       actorType: 'SYSTEM_WEBHOOK',
       ipAddress: ipAddress ?? null,
       userAgent: userAgent ?? null,
-      reason: `Thanh toán đến muộn khi sản phẩm đã hết tồn kho. Đã hoàn tiền tự động mã ${refundCode}`,
+      reason: `${LATE_REFUND_NOTES[refundCause]} Mã hoàn tiền ${refundCode}`,
     });
 
     await tx
@@ -698,7 +712,139 @@ export class PaymentWebhookService {
       acknowledged: true,
       status: 'REFUND_QUEUED',
       orderCode: order.orderCode,
-      message: `Đơn hàng đã hết kho khi thanh toán đến muộn. Đã hoàn tiền mã ${refundCode}.`,
+      message: `${LATE_REFUND_NOTES[refundCause]} Mã hoàn tiền ${refundCode}.`,
     };
   }
+
+  /**
+   * Takes back the voucher uses that the cancellation released. All-or-nothing:
+   * if any voucher is inactive or spent, nothing is claimed and the caller
+   * refunds instead of reviving the order at a price it can no longer honour.
+   */
+  private async reclaimVouchers(
+    tx: Parameters<Parameters<TransactionManager['runAsAdmin']>[1]>[0],
+    order: schema.Order,
+    subOrders: schema.SubOrder[],
+    now: Date,
+  ): Promise<boolean> {
+    const vendorVoucherIds = [
+      ...new Set(subOrders.flatMap((s) => (s.vendorVoucherId ? [s.vendorVoucherId] : []))),
+    ].sort((a, b) => a.localeCompare(b));
+
+    const lockedVendorVouchers =
+      vendorVoucherIds.length > 0
+        ? await tx
+            .select()
+            .from(schema.vendorVouchers)
+            .where(inArray(schema.vendorVouchers.id, vendorVoucherIds))
+            .orderBy(asc(schema.vendorVouchers.id))
+            .for('update')
+        : [];
+
+    const [lockedPlatformVoucher] = order.appliedPlatformVoucherId
+      ? await tx
+          .select()
+          .from(schema.platformVouchers)
+          .where(eq(schema.platformVouchers.id, order.appliedPlatformVoucherId))
+          .limit(1)
+          .for('update')
+      : [];
+
+    const hasRoom = (v: { isActive: boolean; usageLimit: number | null; usedCount: number }) =>
+      v.isActive && (v.usageLimit === null || v.usedCount < v.usageLimit);
+
+    if (lockedVendorVouchers.length !== vendorVoucherIds.length) return false;
+    if (!lockedVendorVouchers.every(hasRoom)) return false;
+    if (order.appliedPlatformVoucherId) {
+      if (lockedPlatformVoucher === undefined || !hasRoom(lockedPlatformVoucher)) return false;
+    }
+
+    for (const voucher of lockedVendorVouchers) {
+      await tx
+        .update(schema.vendorVouchers)
+        .set({ usedCount: sql`${schema.vendorVouchers.usedCount} + 1`, updatedAt: now })
+        .where(eq(schema.vendorVouchers.id, voucher.id));
+    }
+    if (lockedPlatformVoucher !== undefined) {
+      await tx
+        .update(schema.platformVouchers)
+        .set({ usedCount: sql`${schema.platformVouchers.usedCount} + 1`, updatedAt: now })
+        .where(eq(schema.platformVouchers.id, lockedPlatformVoucher.id));
+    }
+    return true;
+  }
+
+  /** Receipt e-mail to the buyer and a new-order e-mail to every vendor of the order. */
+  private async enqueuePaidEmails(
+    tx: Parameters<Parameters<TransactionManager['runAsAdmin']>[1]>[0],
+    params: {
+      order: schema.Order;
+      payment: schema.Payment;
+      subOrders: schema.SubOrder[];
+      providerTxnId: string;
+      ledgerTransactionRef: string;
+    },
+  ): Promise<void> {
+    const { order, payment, subOrders } = params;
+    const [buyer] = await tx
+      .select({
+        email: schema.users.email,
+        fullName: schema.users.fullName,
+      })
+      .from(schema.users)
+      .where(eq(schema.users.id, order.buyerId))
+      .limit(1);
+
+    if (buyer?.email) {
+      await tx
+        .insert(schema.outboxEvents)
+        .values({
+          eventType: 'ORDER_PAID_BUYER_RECEIPT_EMAIL',
+          aggregateType: 'ORDER',
+          aggregateId: order.id,
+          dedupeKey: `OUTBOX:ORDER_PAID_RECEIPT:${order.id}`,
+          payload: {
+            buyerEmail: buyer.email,
+            buyerName: buyer.fullName,
+            orderCode: order.orderCode,
+            amountMinor: payment.amountMinor,
+            provider: payment.provider,
+            providerTxnId: params.providerTxnId,
+            ledgerTransactionRef: params.ledgerTransactionRef,
+          },
+        })
+        .onConflictDoNothing();
+    }
+
+    for (const subOrder of subOrders) {
+      await tx
+        .insert(schema.outboxEvents)
+        .values({
+          eventType: 'SUB_ORDER_NEW_VENDOR_EMAIL',
+          aggregateType: 'SUB_ORDER',
+          aggregateId: subOrder.id,
+          dedupeKey: `OUTBOX:SUB_ORDER_VENDOR_NOTIFY:${subOrder.id}`,
+          payload: {
+            vendorId: subOrder.vendorId,
+            subOrderId: subOrder.id,
+            subOrderCode: subOrder.subOrderCode,
+            orderCode: order.orderCode,
+            subOrderValueMinor: subOrder.subOrderValueMinor,
+            vendorNetEarningMinor: subOrder.vendorNetEarningMinor,
+          },
+        })
+        .onConflictDoNothing();
+    }
+  }
 }
+
+/** Why a late payment is refunded instead of reviving the cancelled order. */
+type LateRefundCause = 'BUYER_CANCELLED' | 'OUT_OF_STOCK' | 'VOUCHER_EXHAUSTED';
+
+const LATE_REFUND_NOTES: Record<LateRefundCause, string> = {
+  BUYER_CANCELLED: 'Hoàn tiền tự động do thanh toán đến sau khi khách đã chủ động huỷ đơn.',
+  OUT_OF_STOCK:
+    'Hoàn tiền tự động do thanh toán đến sau khi đơn hết hạn giữ kho 15 phút và sản phẩm đã hết tồn kho.',
+  VOUCHER_EXHAUSTED:
+    'Hoàn tiền tự động do thanh toán đến sau khi đơn hết hạn và mã giảm giá đã hết lượt hoặc ngừng áp dụng.',
+};

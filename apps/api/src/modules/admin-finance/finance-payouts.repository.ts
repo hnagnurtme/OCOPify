@@ -5,6 +5,7 @@ import { type Tx } from '@/core/database/drizzle.module.js';
 import {
   orders,
   payoutBatches,
+  refunds,
   payoutItemSubOrders,
   payoutItems,
   subOrders,
@@ -143,6 +144,10 @@ function withTotals(
   return { ...batch, paidNetMinor: Number(paidNet), pendingItemCount: pending };
 }
 
+/** Shares of refunds already paid on the package (DR-0057 C1): off the shop's net and the commission. */
+const REFUND_VENDOR_SHARE: SQL = sql`COALESCE((SELECT SUM(r.vendor_borne_minor) FROM refunds r WHERE r.sub_order_id = ${subOrders.id} AND r.status = 'SUCCEEDED'), 0)`;
+const REFUND_PLATFORM_SHARE: SQL = sql`COALESCE((SELECT SUM(r.platform_borne_minor) FROM refunds r WHERE r.sub_order_id = ${subOrders.id} AND r.status = 'SUCCEEDED'), 0)`;
+
 @Injectable()
 export class FinancePayoutsRepository {
   async findBatchPage(
@@ -211,6 +216,42 @@ export class FinancePayoutsRepository {
    * paid, money actually in — online paid, or COD collected and settled with
    * the carrier — no open refund, and never drawn before.
    */
+  /**
+   * The shop's and the platform's shares of the refunds already paid on a
+   * package (DR-0057 C1, B8). Only a partial refund leaves a package payable;
+   * its shares come off the shop's net and the platform's commission.
+   */
+  async findRefundShares(
+    subOrderIds: readonly string[],
+    tx: Tx,
+  ): Promise<Map<string, { vendorBorneMinor: number; platformBorneMinor: number }>> {
+    if (subOrderIds.length === 0) return new Map();
+    const rows = await tx
+      .select({
+        subOrderId: refunds.subOrderId,
+        vendorBorneMinor: sql<string>`COALESCE(SUM(${refunds.vendorBorneMinor}), 0)`,
+        platformBorneMinor: sql<string>`COALESCE(SUM(${refunds.platformBorneMinor}), 0)`,
+      })
+      .from(refunds)
+      .where(and(inArray(refunds.subOrderId, [...subOrderIds]), eq(refunds.status, 'SUCCEEDED')))
+      .groupBy(refunds.subOrderId);
+    return new Map(
+      rows.flatMap((row) =>
+        row.subOrderId === null
+          ? []
+          : [
+              [
+                row.subOrderId,
+                {
+                  vendorBorneMinor: Number(row.vendorBorneMinor),
+                  platformBorneMinor: Number(row.platformBorneMinor),
+                },
+              ] as const,
+            ],
+      ),
+    );
+  }
+
   async findEligibleSubOrders(
     window: Window,
     holdCutoff: Date,
@@ -224,7 +265,7 @@ export class FinancePayoutsRepository {
       lt(subOrders.deliveredAt, window.to),
       // `COMPLETED` = the buyer confirmed receipt, which waives the 72-hour hold.
       or(eq(subOrders.status, 'COMPLETED'), lte(subOrders.deliveredAt, holdCutoff)) ?? sql`true`,
-      sql`${subOrders.vendorNetEarningMinor} > 0`,
+      sql`${subOrders.vendorNetEarningMinor} - ${REFUND_VENDOR_SHARE} > 0`,
       sql`(
         (${orders.selectedPaymentMethod} <> 'COD' AND ${orders.paidAt} IS NOT NULL)
         OR (${orders.selectedPaymentMethod} = 'COD' AND EXISTS (
@@ -250,8 +291,12 @@ export class FinancePayoutsRepository {
         subOrderId: subOrders.id,
         vendorId: subOrders.vendorId,
         subOrderValueMinor: subOrders.subOrderValueMinor,
-        commissionAmountMinor: subOrders.commissionAmountMinor,
-        vendorNetEarningMinor: subOrders.vendorNetEarningMinor,
+        commissionAmountMinor:
+          sql<number>`${subOrders.commissionAmountMinor} - ${REFUND_PLATFORM_SHARE}`.mapWith(
+            Number,
+          ),
+        vendorNetEarningMinor:
+          sql<number>`${subOrders.vendorNetEarningMinor} - ${REFUND_VENDOR_SHARE}`.mapWith(Number),
       })
       .from(subOrders)
       .innerJoin(orders, eq(orders.id, subOrders.orderId))

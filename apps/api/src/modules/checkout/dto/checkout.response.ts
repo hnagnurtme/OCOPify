@@ -67,6 +67,8 @@ export const SubOrderSummarySchema = z.object({
   ]),
   escrowStatus: z.enum(['HOLDING', 'FROZEN', 'RELEASED', 'REFUNDED']),
   payoutStatus: z.enum(['HOLDING', 'ELIGIBLE', 'PROCESSING', 'PAID', 'ON_HOLD']).default('HOLDING'),
+  /** Last instant the buyer may open a return / refund request; null when it is not open (DR-0057 B1). */
+  refundRequestDeadlineAt: z.string().nullable(),
   shipment: z
     .object({
       id: z.string().uuid(),

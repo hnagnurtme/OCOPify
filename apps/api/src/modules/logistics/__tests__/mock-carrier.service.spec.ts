@@ -102,6 +102,7 @@ describe('MockCarrierService (TDD)', () => {
       orderId,
       trackingCode: 'GHTK-OCOP-TEST-01',
       carrierCode: 'GHTK',
+      direction: 'FORWARD',
       shippingStatus: 'OUT_FOR_DELIVERY',
       codStatus: 'UNCOLLECTED',
       codAmountMinor: 150000,
@@ -230,6 +231,56 @@ describe('MockCarrierService (TDD)', () => {
     expect(updatedSet.shippingStatus).toBe('DELIVERY_FAILED');
     expect(updatedSet.deliveryAttempts).toHaveLength(1);
     expect(updatedSet.deliveryAttempts[0].reason).toBe('Khách không nghe máy lần 1');
+  });
+
+  it('lần giao thất bại thứ 3 tự chuyển vận đơn sang RETURNING (DR-0057 A1)', async () => {
+    const mockShipment = {
+      id: shipmentId,
+      subOrderId,
+      orderId,
+      trackingCode: 'GHTK-OCOP-TEST-03',
+      direction: 'FORWARD',
+      shippingStatus: 'OUT_FOR_DELIVERY',
+      codStatus: 'UNCOLLECTED',
+      codAmountMinor: 150000,
+      deliveryAttempts: [
+        { attemptNo: 1, occurredAt: '2026-11-20T01:00:00.000Z', reason: 'Không nghe máy' },
+        { attemptNo: 2, occurredAt: '2026-11-21T01:00:00.000Z', reason: 'Không nghe máy' },
+      ],
+    };
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockShipment]));
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([
+        { id: subOrderId, orderId, subOrderCode: 'OCOP-TEST-03', status: 'SHIPPING' },
+      ]),
+    );
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([{ id: orderId, orderCode: 'OCOP-TEST-03', status: 'PAID' }]),
+    );
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([{ id: subOrderId, status: 'SHIPPING' }]),
+    );
+
+    let updatedSet: any = null;
+    mockTx.update.mockImplementation(() => ({
+      set: vi.fn().mockImplementation((val) => {
+        updatedSet ??= val;
+        return {
+          where: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ ...mockShipment, ...val }]),
+            execute: vi.fn().mockResolvedValue([]),
+          }),
+        };
+      }),
+    }));
+
+    await service.updateShipmentStatus(shipmentId, {
+      shippingStatus: 'DELIVERY_FAILED',
+      failureReason: 'Khách từ chối nhận',
+    });
+
+    expect(updatedSet.shippingStatus).toBe('RETURNING');
+    expect(updatedSet.deliveryAttempts).toHaveLength(3);
   });
 
   it('HTX từ chối yêu cầu hủy đơn: cập nhật lý do từ chối [TỪ CHỐI HỦY] và giữ nguyên trạng thái', async () => {

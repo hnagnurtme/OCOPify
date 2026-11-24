@@ -653,7 +653,12 @@ export class UserProfileService {
             shippingStatus: schema.shipments.shippingStatus,
           })
           .from(schema.shipments)
-          .where(inArray(schema.shipments.orderId, orderIds));
+          .where(
+            and(
+              inArray(schema.shipments.orderId, orderIds),
+              eq(schema.shipments.direction, 'FORWARD'),
+            ),
+          );
 
         const refundsList = await tx
           .select({

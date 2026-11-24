@@ -287,7 +287,10 @@ export class FinanceOperationsRepository {
   }
 
   async findRtoPage(query: RtoQuery, tx: Tx): Promise<{ rows: RtoChargeDbRow[]; total: number }> {
-    const conditions: (SQL | undefined)[] = [eq(shipments.shippingStatus, 'RETURNED')];
+    const conditions: (SQL | undefined)[] = [
+      eq(shipments.shippingStatus, 'RETURNED'),
+      eq(shipments.direction, 'FORWARD'),
+    ];
     if (query.recorded === true) conditions.push(sql`${RTO_DEBT_RECORDED_AT} IS NOT NULL`);
     if (query.recorded === false) conditions.push(sql`${RTO_DEBT_RECORDED_AT} IS NULL`);
     if (query.q !== undefined) {

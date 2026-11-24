@@ -99,7 +99,13 @@ export class VendorOrdersRepository {
           >`${schema.shipments.recipientAddressSnapshot} ->> 'name'`,
         })
         .from(schema.subOrders)
-        .leftJoin(schema.shipments, eq(schema.shipments.subOrderId, schema.subOrders.id))
+        .leftJoin(
+          schema.shipments,
+          and(
+            eq(schema.shipments.subOrderId, schema.subOrders.id),
+            eq(schema.shipments.direction, 'FORWARD'),
+          ),
+        )
         .where(where)
         .orderBy(order(schema.subOrders.createdAt))
         .limit(query.limit)
@@ -124,7 +130,13 @@ export class VendorOrdersRepository {
         recipientName: sql<string | null>`${schema.shipments.recipientAddressSnapshot} ->> 'name'`,
       })
       .from(schema.subOrders)
-      .leftJoin(schema.shipments, eq(schema.shipments.subOrderId, schema.subOrders.id))
+      .leftJoin(
+        schema.shipments,
+        and(
+          eq(schema.shipments.subOrderId, schema.subOrders.id),
+          eq(schema.shipments.direction, 'FORWARD'),
+        ),
+      )
       .where(
         and(
           eq(schema.subOrders.vendorId, vendorId),
@@ -155,10 +167,35 @@ export class VendorOrdersRepository {
       .select()
       .from(schema.shipments)
       .where(
-        and(eq(schema.shipments.vendorId, vendorId), eq(schema.shipments.subOrderId, subOrderId)),
+        and(
+          eq(schema.shipments.vendorId, vendorId),
+          eq(schema.shipments.subOrderId, subOrderId),
+          eq(schema.shipments.direction, 'FORWARD'),
+        ),
       )
       .limit(1);
 
+    return row ?? null;
+  }
+
+  /** The latest dispute retrieval waybill of a sub-order (DR-0057 B2), if any. */
+  async findRetrievalShipment(
+    vendorId: string,
+    subOrderId: string,
+    tx: Tx,
+  ): Promise<schema.Shipment | null> {
+    const [row] = await tx
+      .select()
+      .from(schema.shipments)
+      .where(
+        and(
+          eq(schema.shipments.vendorId, vendorId),
+          eq(schema.shipments.subOrderId, subOrderId),
+          eq(schema.shipments.direction, 'RETURN'),
+        ),
+      )
+      .orderBy(desc(schema.shipments.createdAt))
+      .limit(1);
     return row ?? null;
   }
 

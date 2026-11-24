@@ -41,6 +41,7 @@ describe('CarrierReconciliationService (TDD)', () => {
               id: reconciliationId,
               reconciliationCode: 'REC-GHTK-20261023-01',
               carrierCode: 'GHTK',
+              direction: 'FORWARD',
               totalShipmentsCount: 2,
               totalCodCollectedMinor: 450000,
               totalShippingFeeDeductedMinor: 50000,
@@ -81,6 +82,7 @@ describe('CarrierReconciliationService (TDD)', () => {
       {
         id: 'ship-1',
         carrierCode: 'GHTK',
+        direction: 'FORWARD',
         shippingStatus: 'DELIVERED',
         codStatus: 'COLLECTED',
         codAmountMinor: 200000,
@@ -90,6 +92,7 @@ describe('CarrierReconciliationService (TDD)', () => {
       {
         id: 'ship-2',
         carrierCode: 'GHTK',
+        direction: 'FORWARD',
         shippingStatus: 'DELIVERED',
         codStatus: 'COLLECTED',
         codAmountMinor: 250000,
@@ -114,6 +117,7 @@ describe('CarrierReconciliationService (TDD)', () => {
       id: reconciliationId,
       reconciliationCode: 'REC-GHTK-20261023-01',
       carrierCode: 'GHTK',
+      direction: 'FORWARD',
       totalShipmentsCount: 2,
       totalCodCollectedMinor: 450000,
       totalShippingFeeDeductedMinor: 50000,

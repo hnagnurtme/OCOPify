@@ -6,6 +6,8 @@ export {
 export {
   HandoverSubOrderDto,
   HandoverSubOrderSchema,
+  ReturnReceiptDto,
+  ReturnReceiptSchema,
   ReviewVendorCancelDto,
   ReviewVendorCancelSchema,
 } from './vendor-order-action.dto.js';

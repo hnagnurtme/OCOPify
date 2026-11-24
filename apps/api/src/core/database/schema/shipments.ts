@@ -30,6 +30,16 @@ export type ShippingStatus =
 
 export type CodCollectionStatus = 'UNCOLLECTED' | 'COLLECTED' | 'FAILED';
 
+/**
+ * FORWARD carries the goods to the buyer; RETURN is the dispute desk's
+ * retrieval waybill back to the vendor (DR-0057, migration 0051). A forward
+ * waybill that fails delivery stays FORWARD while it travels back (RTO).
+ */
+export type ShipmentDirection = 'FORWARD' | 'RETURN';
+
+/** What the vendor found when the goods came back (DR-0057 A2, B3, B4). */
+export type ShipmentReturnCondition = 'RESELLABLE' | 'DISCARDED' | 'MISMATCH';
+
 export interface ShipmentAddressSnapshot {
   name: string;
   phone: string;
@@ -59,6 +69,8 @@ export const shipments = pgTable(
 
     carrierCode: text('carrier_code').notNull(),
 
+    direction: text('direction').$type<ShipmentDirection>().notNull().default('FORWARD'),
+
     trackingCode: text('tracking_code').notNull(),
 
     shippingStatus: text('shipping_status')
@@ -81,6 +93,14 @@ export const shipments = pgTable(
     codCollectedAt: timestamp('cod_collected_at', { withTimezone: true }),
 
     deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+
+    /** The carrier finished bringing the parcel back to the vendor. */
+    returnedAt: timestamp('returned_at', { withTimezone: true }),
+
+    /** The vendor confirmed receipt of the returned parcel. */
+    returnReceivedAt: timestamp('return_received_at', { withTimezone: true }),
+
+    returnCondition: text('return_condition').$type<ShipmentReturnCondition>(),
 
     senderAddressSnapshot: jsonb('sender_address_snapshot')
       .$type<ShipmentAddressSnapshot>()
@@ -113,7 +133,19 @@ export const shipments = pgTable(
       'ck_shipments_amounts_non_negative',
       sql`${table.codAmountMinor} >= 0 AND ${table.shippingFeeMinor} >= 0 AND ${table.weightGrams} >= 0`,
     ),
+    check('ck_shipments_direction', sql`${table.direction} IN ('FORWARD', 'RETURN')`),
+    check(
+      'ck_shipments_return_condition',
+      sql`${table.returnCondition} IS NULL OR ${table.returnCondition} IN ('RESELLABLE', 'DISCARDED', 'MISMATCH')`,
+    ),
+    check(
+      'ck_shipments_return_received',
+      sql`(${table.returnReceivedAt} IS NULL) = (${table.returnCondition} IS NULL)`,
+    ),
     uniqueIndex('uq_shipments_tracking_code').on(table.trackingCode),
+    uniqueIndex('uq_shipments_forward_sub_order')
+      .on(table.subOrderId)
+      .where(sql`${table.direction} = 'FORWARD'`),
     // Target of composite FKs that pin a row to the shipment's vendor (0041).
     uniqueIndex('uq_shipments_id_vendor').on(table.id, table.vendorId),
     index('idx_shipments_sub_order_id').on(table.subOrderId),

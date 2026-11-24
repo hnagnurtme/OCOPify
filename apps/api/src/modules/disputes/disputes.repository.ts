@@ -10,6 +10,7 @@ import {
   isNull,
   lte,
   notExists,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -45,6 +46,7 @@ import {
 import { fastRefundInWindow } from '@/modules/payments/index.js';
 
 import {
+  DISPUTE_DECIDE_WINDOW_MS,
   DISPUTE_REASONS,
   RETRIEVAL_OVERDUE_MS,
   RTO_SHIPPING_STATUSES,
@@ -92,6 +94,11 @@ export interface DisputeCaseRow {
   returnShipmentId: string | null;
   returnTrackingCode: string | null;
   returnShippingStatus: string | null;
+  returnDeliveredAt: Date | null;
+  returnReceivedAt: Date | null;
+  decideByAt: Date | null;
+  retrievalPickByAt: Date | null;
+  vendorReviewByAt: Date | null;
 }
 
 export interface PageQuery<TStatus extends string> {
@@ -151,6 +158,7 @@ export interface DecisionUpdate {
   decidedByUserId: string | null;
   decisionNote: string | null;
   returnShipmentId: string | null;
+  retrievalPickByAt?: Date | null;
 }
 
 export interface RtoAssessmentRow {
@@ -163,6 +171,7 @@ export interface RtoAssessmentRow {
   carrierCompensationMinor: number | null;
   note: string | null;
   assessedAt: Date | null;
+  decideByAt: Date | null;
   createdAt: Date;
   shipmentId: string;
   trackingCode: string;
@@ -206,7 +215,8 @@ export interface RtoAssessmentUpdate {
   carrierCompensationMinor: number | null;
   note: string | null;
   assessedAt: Date;
-  assessedByUserId: string;
+  assessedByActor: 'USER' | 'SYSTEM_CRON';
+  assessedByUserId: string | null;
 }
 
 /** `ILIKE` metacharacters in user input are literals, not wildcards. */
@@ -261,6 +271,11 @@ const CASE_COLUMNS = {
   returnShipmentId: returnShipments.id,
   returnTrackingCode: returnShipments.trackingCode,
   returnShippingStatus: returnShipments.shippingStatus,
+  returnDeliveredAt: returnShipments.deliveredAt,
+  returnReceivedAt: returnShipments.returnReceivedAt,
+  decideByAt: disputes.decideByAt,
+  retrievalPickByAt: disputes.retrievalPickByAt,
+  vendorReviewByAt: disputes.vendorReviewByAt,
 };
 
 const RTO_COLUMNS = {
@@ -273,6 +288,7 @@ const RTO_COLUMNS = {
   carrierCompensationMinor: rtoAssessments.carrierCompensationMinor,
   note: rtoAssessments.note,
   assessedAt: rtoAssessments.assessedAt,
+  decideByAt: rtoAssessments.decideByAt,
   createdAt: rtoAssessments.createdAt,
   shipmentId: shipments.id,
   trackingCode: shipments.trackingCode,
@@ -292,9 +308,6 @@ const RTO_COLUMNS = {
 };
 
 /** The shipment is some dispute's return waybill, not a forward delivery. */
-function isReturnWaybill(shipmentId: typeof shipments.id): SQL {
-  return sql`EXISTS (SELECT 1 FROM ${disputes} WHERE ${disputes.returnShipmentId} = ${shipmentId})`;
-}
 
 @Injectable()
 export class DisputesRepository {
@@ -362,6 +375,113 @@ export class DisputesRepository {
     const counts = new Map<string, number>();
     for (const row of rows) counts.set(row.buyerId, (counts.get(row.buyerId) ?? 0) + 1);
     return { counts, counted: new Set(rows.map((row) => row.id)) };
+  }
+
+  /** The case goes back to the desk (DR-0057 B4): no decision on it any more. */
+  async reopenCase(id: string, decideByAt: Date, now: Date, tx: Tx): Promise<void> {
+    await tx
+      .update(disputes)
+      .set({
+        status: 'PENDING',
+        approvedAmountMinor: null,
+        decidedAt: null,
+        decidedByActor: null,
+        decidedByUserId: null,
+        decisionNote: null,
+        decideByAt,
+        retrievalPickByAt: null,
+        vendorReviewByAt: null,
+        updatedAt: now,
+      })
+      .where(eq(disputes.id, id));
+  }
+
+  async setVendorReviewDeadline(id: string, at: Date, tx: Tx): Promise<void> {
+    await tx
+      .update(disputes)
+      .set({ vendorReviewByAt: at, updatedAt: new Date() })
+      .where(eq(disputes.id, id));
+  }
+
+  /** The vendor (or the job for it) has the goods back: the case closes. */
+  async closeRetrieval(id: string, now: Date, tx: Tx): Promise<void> {
+    await tx
+      .update(disputes)
+      .set({ status: 'APPROVED_WITH_RETURN', updatedAt: now })
+      .where(eq(disputes.id, id));
+  }
+
+  /** Cases still `PENDING` past their 7-day deadline (DR-0057 B7), oldest first. */
+  async findDueDecisions(now: Date, limit: number, tx: Tx): Promise<string[]> {
+    const rows = await tx
+      .select({ id: disputes.id })
+      .from(disputes)
+      .where(and(eq(disputes.status, 'PENDING'), lte(disputes.decideByAt, now)))
+      .orderBy(asc(disputes.decideByAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
+  }
+
+  /** The open retrieval of a sub-order, if any. */
+  async findRetrievingCaseId(subOrderId: string, tx: Tx): Promise<string | null> {
+    const rows = await tx
+      .select({ id: disputes.id })
+      .from(disputes)
+      .where(and(eq(disputes.subOrderId, subOrderId), eq(disputes.status, 'RETRIEVING')))
+      .limit(1);
+    return rows[0]?.id ?? null;
+  }
+
+  /**
+   * Retrievals the job must move on (DR-0057 B5, B6): the courier never
+   * picked up past `retrieval_pick_by_at`, the goods reached the vendor and
+   * need a review deadline, or the vendor's review deadline passed.
+   */
+  async findRetrievalsToSweep(now: Date, limit: number, tx: Tx): Promise<string[]> {
+    const rows = await tx
+      .select({ id: disputes.id })
+      .from(disputes)
+      .innerJoin(shipments, eq(shipments.id, disputes.returnShipmentId))
+      .where(
+        and(
+          eq(disputes.status, 'RETRIEVING'),
+          or(
+            and(
+              eq(shipments.shippingStatus, 'READY_TO_PICK'),
+              lte(disputes.retrievalPickByAt, now),
+            ),
+            and(eq(shipments.shippingStatus, 'DELIVERED'), isNull(disputes.vendorReviewByAt)),
+            lte(disputes.vendorReviewByAt, now),
+          ),
+        ),
+      )
+      .orderBy(asc(disputes.updatedAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
+  }
+
+  async findShipmentById(id: string, tx: Tx): Promise<Shipment | null> {
+    const rows = await tx.select().from(shipments).where(eq(shipments.id, id)).limit(1);
+    return rows[0] ?? null;
+  }
+
+  async cancelShipment(shipmentId: string, now: Date, tx: Tx): Promise<void> {
+    await tx
+      .update(shipments)
+      .set({ shippingStatus: 'CANCELLED', updatedAt: now })
+      .where(eq(shipments.id, shipmentId));
+  }
+
+  async markShipmentReceived(
+    shipmentId: string,
+    condition: 'RESELLABLE' | 'DISCARDED' | 'MISMATCH',
+    now: Date,
+    tx: Tx,
+  ): Promise<void> {
+    await tx
+      .update(shipments)
+      .set({ returnReceivedAt: now, returnCondition: condition, updatedAt: now })
+      .where(eq(shipments.id, shipmentId));
   }
 
   async updateDecision(id: string, update: DecisionUpdate, tx: Tx): Promise<void> {
@@ -445,7 +565,7 @@ export class DisputesRepository {
     const rows = await tx
       .select()
       .from(shipments)
-      .where(and(eq(shipments.subOrderId, subOrderId), sql`NOT ${isReturnWaybill(shipments.id)}`))
+      .where(and(eq(shipments.subOrderId, subOrderId), eq(shipments.direction, 'FORWARD')))
       .orderBy(asc(shipments.createdAt))
       .limit(1);
     return rows[0] ?? null;
@@ -453,8 +573,8 @@ export class DisputesRepository {
 
   /**
    * "Vận đơn thu hồi": a new shipment from the customer back to the vendor,
-   * same carrier, no COD. TODO(plan10-4f-return-direction): `shipments` has no
-   * direction column, so the mock carrier treats it like a forward delivery.
+   * same carrier, no COD, `direction = 'RETURN'` (migration 0051) so the
+   * carrier events never move the sub-order along the forward path.
    */
   async insertReturnShipment(forward: Shipment, trackingCode: string, tx: Tx): Promise<Shipment> {
     const [created] = await tx
@@ -465,9 +585,11 @@ export class DisputesRepository {
         vendorId: forward.vendorId,
         carrierCode: forward.carrierCode,
         trackingCode,
+        direction: 'RETURN',
         shippingStatus: 'READY_TO_PICK',
         codAmountMinor: 0,
-        shippingFeeMinor: 0,
+        // DR-0057 C3: one leg at the forward tariff until the carrier quotes its own.
+        shippingFeeMinor: forward.shippingFeeMinor,
         weightGrams: forward.weightGrams,
         senderAddressSnapshot: forward.recipientAddressSnapshot,
         recipientAddressSnapshot: forward.senderAddressSnapshot,
@@ -545,6 +667,7 @@ export class DisputesRepository {
           reasonCode: 'QUALITY_ISSUE' as const,
           description: row.notes,
           claimedAmountMinor: row.amountMinor,
+          decideByAt: new Date(row.createdAt.getTime() + DISPUTE_DECIDE_WINDOW_MS),
           createdAt: row.createdAt,
         })),
       )
@@ -642,7 +765,7 @@ export class DisputesRepository {
               .from(rtoAssessments)
               .where(eq(rtoAssessments.shipmentId, shipments.id)),
           ),
-          sql`NOT ${isReturnWaybill(shipments.id)}`,
+          eq(shipments.direction, 'FORWARD'),
         ),
       )
       .orderBy(asc(shipments.updatedAt))
@@ -652,7 +775,12 @@ export class DisputesRepository {
   /** `null` when another sweep opened it first (`uq_rto_assessments_shipment`). */
   async insertRtoAssessment(
     shipment: Shipment,
-    values: { deliveryAttempts: number; outboundFeeMinor: number; returnFeeMinor: number },
+    values: {
+      deliveryAttempts: number;
+      outboundFeeMinor: number;
+      returnFeeMinor: number;
+      decideByAt: Date | null;
+    },
     tx: Tx,
   ): Promise<string | null> {
     const rows = await tx
@@ -666,6 +794,32 @@ export class DisputesRepository {
       .onConflictDoNothing()
       .returning({ id: rtoAssessments.id });
     return rows[0]?.id ?? null;
+  }
+
+  /**
+   * Assessments still `PENDING` past their deadline. A row opened while the
+   * parcel was still `RETURNING` has no `decide_by_at`; its clock starts when
+   * the parcel reaches the vendor.
+   */
+  async findDueRtoVerdicts(now: Date, windowMs: number, limit: number, tx: Tx): Promise<string[]> {
+    const due = new Date(now.getTime() - windowMs);
+    const rows = await tx
+      .select({ id: rtoAssessments.id })
+      .from(rtoAssessments)
+      .innerJoin(shipments, eq(shipments.id, rtoAssessments.shipmentId))
+      .where(
+        and(
+          eq(rtoAssessments.status, 'PENDING'),
+          eq(shipments.shippingStatus, 'RETURNED'),
+          or(
+            lte(rtoAssessments.decideByAt, now),
+            and(isNull(rtoAssessments.decideByAt), lte(shipments.returnedAt, due)),
+          ),
+        ),
+      )
+      .orderBy(asc(rtoAssessments.createdAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
   }
 
   async insertCarrierCalls(calls: NewCarrierCall[], tx: Tx): Promise<void> {

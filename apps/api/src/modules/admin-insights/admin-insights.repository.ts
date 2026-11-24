@@ -170,8 +170,12 @@ const PAID_SCOPE: SQL = sql`(
 /** The instant a sub-order entered the paid population. */
 const PAID_AT: SQL = sql`COALESCE(${orders.paidAt}, ${subOrders.createdAt})`;
 
-/** Q40 proposal: cancelled and returned sub-orders carry no GMV. */
-const REVENUE_BEARING: SQL = sql`${subOrders.status} NOT IN ('CANCELLED', 'RETURNED')`;
+/**
+ * Q40 proposal: cancelled and returned sub-orders carry no GMV. Neither does a
+ * sub-order whose escrow went back to the buyer: a refund approved without a
+ * return ends `COMPLETED` + `REFUNDED` (DR-0057).
+ */
+const REVENUE_BEARING: SQL = sql`${subOrders.status} NOT IN ('CANCELLED', 'RETURNED') AND ${subOrders.escrowStatus} <> 'REFUNDED'`;
 
 /*
  * "Giao hàng thành công" of the dashboard chart (DR-0042, chốt 2026-11-01).

@@ -28,9 +28,10 @@ import {
   DisputeCaseNotFoundError,
   DisputeCaseNotOpenError,
   DisputeRefundMissingError,
+  DisputeApprovedAmountTooHighError,
   DisputeReturnShipmentMissingError,
 } from '@/modules/disputes/errors/disputes.errors.js';
-import { RefundService } from '@/modules/payments/index.js';
+import { FinancialLedgerService, RefundService } from '@/modules/payments/index.js';
 
 /**
  * No database: the repository and `RefundService` are mocks, so these tests
@@ -80,6 +81,11 @@ function caseRow(overrides: Partial<DisputeCaseRow> = {}): DisputeCaseRow {
     returnShipmentId: null,
     returnTrackingCode: null,
     returnShippingStatus: null,
+    returnDeliveredAt: null,
+    returnReceivedAt: null,
+    decideByAt: null,
+    retrievalPickByAt: null,
+    vendorReviewByAt: null,
     ...overrides,
   };
 }
@@ -126,6 +132,7 @@ async function build(repoOverrides: Record<string, unknown> = {}) {
     insertReturnShipment: vi.fn().mockResolvedValue({ ...FORWARD, id: 'return-1' }),
     updateDecision: vi.fn().mockResolvedValue(undefined),
     insertAudit: vi.fn().mockResolvedValue(undefined),
+    findShipmentById: vi.fn().mockResolvedValue(null),
     ...repoOverrides,
   };
   const reasons: string[] = [];
@@ -136,7 +143,11 @@ async function build(repoOverrides: Record<string, unknown> = {}) {
       reasons.push(reason);
       return fn(tx);
     });
-  const refunds = { resolveDisputeInTx: vi.fn().mockResolvedValue({}) };
+  const refunds = {
+    resolveDisputeInTx: vi.fn().mockResolvedValue({}),
+    markReturnRequiredInTx: vi.fn().mockResolvedValue(undefined),
+  };
+  const ledger = { appendVendorEntry: vi.fn().mockResolvedValue({}) };
 
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -144,6 +155,7 @@ async function build(repoOverrides: Record<string, unknown> = {}) {
       { provide: DisputesRepository, useValue: repo },
       { provide: TransactionManager, useValue: { runAsAdmin } },
       { provide: RefundService, useValue: refunds },
+      { provide: FinancialLedgerService, useValue: ledger },
     ],
   }).compile();
 
@@ -264,6 +276,7 @@ describe('toRtoView', () => {
       carrierCompensationMinor: null,
       note: null,
       assessedAt: null,
+      decideByAt: null,
       createdAt: new Date('2026-11-05T03:00:00.000Z'),
       shipmentId: 'ship-1',
       trackingCode: 'VNPOST-8812A',
@@ -423,13 +436,39 @@ describe('DisputesService', () => {
       expect.stringMatching(/^TH-VNPOST-8812A-\d{4}$/),
       tx,
     );
+    // DR-0057 B2: the refund waits for the goods; only the return flag moves now.
+    expect(refunds.resolveDisputeInTx).not.toHaveBeenCalled();
+    expect(refunds.markReturnRequiredInTx).toHaveBeenCalledWith(tx, 'refund-1');
+    expect(repo.updateDecision).toHaveBeenCalledWith(
+      caseRow().id,
+      expect.objectContaining({
+        status: 'RETRIEVING',
+        returnShipmentId: 'return-1',
+        retrievalPickByAt: expect.any(Date),
+      }),
+      tx,
+    );
+  });
+
+  it('approves a case the vendor sent back as not matching without a second waybill (B4)', async () => {
+    const { service, repo, refunds, tx } = await build({
+      findCaseById: vi.fn().mockResolvedValue(
+        caseRow({
+          returnShipmentId: 'return-1',
+          returnReceivedAt: new Date('2026-11-20T00:00:00.000Z'),
+        }),
+      ),
+    });
+    await service.decide(caseRow().id, { decision: 'APPROVE_WITH_RETURN' }, OFFICER);
+
+    expect(repo.insertReturnShipment).not.toHaveBeenCalled();
     expect(refunds.resolveDisputeInTx).toHaveBeenCalledWith(tx, 'refund-1', {
       approved: true,
       returnGoods: true,
     });
     expect(repo.updateDecision).toHaveBeenCalledWith(
       caseRow().id,
-      expect.objectContaining({ status: 'RETRIEVING', returnShipmentId: 'return-1' }),
+      expect.objectContaining({ status: 'APPROVED_WITH_RETURN', returnShipmentId: 'return-1' }),
       tx,
     );
   });
@@ -441,6 +480,40 @@ describe('DisputesService', () => {
     await expect(
       service.decide(caseRow().id, { decision: 'APPROVE_WITH_RETURN' }, OFFICER),
     ).rejects.toBeInstanceOf(DisputeReturnShipmentMissingError);
+    expect(refunds.resolveDisputeInTx).not.toHaveBeenCalled();
+  });
+
+  it('approves part of the claim and keeps the rest for the shop (B8)', async () => {
+    const { service, repo, refunds, tx } = await build();
+    await service.decide(
+      caseRow().id,
+      { decision: 'APPROVE_CUSTOMER_DISPOSES', approvedAmountMinor: 50_000 },
+      OFFICER,
+    );
+    expect(refunds.resolveDisputeInTx).toHaveBeenCalledWith(tx, 'refund-1', {
+      approved: true,
+      returnGoods: false,
+      amountMinor: 50_000,
+    });
+    expect(repo.updateDecision).toHaveBeenCalledWith(
+      caseRow().id,
+      expect.objectContaining({ status: 'APPROVED_NO_RETURN', approvedAmountMinor: 50_000 }),
+      tx,
+    );
+  });
+
+  it('refuses to approve more than claimed', async () => {
+    const { service, refunds } = await build();
+    await expect(
+      service.decide(
+        caseRow().id,
+        {
+          decision: 'APPROVE_CUSTOMER_DISPOSES',
+          approvedAmountMinor: caseRow().claimedAmountMinor + 1,
+        },
+        OFFICER,
+      ),
+    ).rejects.toBeInstanceOf(DisputeApprovedAmountTooHighError);
     expect(refunds.resolveDisputeInTx).not.toHaveBeenCalled();
   });
 

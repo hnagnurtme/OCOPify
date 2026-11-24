@@ -19,6 +19,8 @@ import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.j
 
 import { isDisputeIntakeReason, openDisputeForRefund } from './dispute-intake.js';
 import type { RequestRefundDto, ResolveDisputeDto } from './dto/refund.dto.js';
+import { REFUND_INELIGIBILITY_MESSAGES, checkRefundRequestable } from './refund-eligibility.js';
+import { refundShare } from './refund-share.js';
 
 /**
  * A decision applied inside the caller's transaction (the dispute desk,
@@ -27,6 +29,12 @@ import type { RequestRefundDto, ResolveDisputeDto } from './dto/refund.dto.js';
  */
 export interface ResolveDisputeInTxInput extends ResolveDisputeDto {
   returnGoods?: boolean | undefined;
+  /**
+   * Spec 7.1 / DR-0057 B8: the officer may approve less than claimed. A
+   * smaller amount refunds only that part; the rest of the package's money
+   * stays in escrow and is paid to the shop as usual.
+   */
+  amountMinor?: number | undefined;
 }
 
 function maskAccountNumber(acc: string): { masked: string; last4: string } {
@@ -91,18 +99,12 @@ export class RefundService {
         );
       }
 
-      if (
-        subOrder.status === 'DISPUTED' ||
-        subOrder.status === 'RETURNED' ||
-        subOrder.status === 'CANCELLED' ||
-        subOrder.escrowStatus === 'REFUNDED'
-      ) {
-        throw new BadRequestException(
-          'Đơn hàng không ở trạng thái hợp lệ để tạo yêu cầu trả hàng / hoàn tiền.',
-        );
+      const now = new Date();
+      const ineligibility = checkRefundRequestable(subOrder, now);
+      if (ineligibility !== null) {
+        throw new BadRequestException(REFUND_INELIGIBILITY_MESSAGES[ineligibility]);
       }
 
-      const now = new Date();
       const randSuffix = randomInt(1000, 9999);
       const refundCode = `RFD-${subOrder.subOrderCode}-${String(randSuffix)}`;
 
@@ -275,6 +277,21 @@ export class RefundService {
   }
 
   /**
+   * "Duyệt & Thu hồi hàng" (DR-0057 B2): the refund stays open until the
+   * goods reach the vendor; only the return flag is fixed now.
+   */
+  async markReturnRequiredInTx(tx: Tx, refundId: string, notes?: string): Promise<void> {
+    await tx
+      .update(schema.refunds)
+      .set({
+        isReturnRequired: true,
+        ...(notes === undefined ? {} : { notes }),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.refunds.id, refundId));
+  }
+
+  /**
    * The body of `resolveDispute`, in the caller's transaction, so the dispute
    * desk can move the refund, the dispute row and its audit row together.
    */
@@ -319,6 +336,15 @@ export class RefundService {
 
     const now = new Date();
     const returnGoods = dto.returnGoods ?? refund.isReturnRequired;
+    const amountMinor = Math.min(dto.amountMinor ?? refund.amountMinor, refund.amountMinor);
+    if (amountMinor <= 0) {
+      throw new BadRequestException('Số tiền hoàn phải lớn hơn 0.');
+    }
+    const isPartial = amountMinor < refund.amountMinor;
+    if (isPartial && returnGoods) {
+      throw new BadRequestException('Chỉ hoàn một phần được khi khách giữ lại hàng.');
+    }
+    const share = refundShare(amountMinor, subOrder.commissionRateBps);
 
     if (dto.approved) {
       let resolvedVoucherCode: string | null = null;
@@ -332,13 +358,13 @@ export class RefundService {
           .insert(schema.platformVouchers)
           .values({
             code: resolvedVoucherCode,
-            title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(refund.amountMinor)}₫`,
+            title: `Voucher hoàn tiền ${new Intl.NumberFormat('vi-VN').format(amountMinor)}₫`,
             description: `Voucher bồi hoàn cho đơn hàng #${subOrder.subOrderCode}. Áp dụng cho mọi đơn hàng trên OCOPify.`,
             voucherScope: 'ORDER_DISCOUNT',
             discountType: 'FIXED_AMOUNT',
-            discountValue: refund.amountMinor,
+            discountValue: amountMinor,
             minOrderValueMinor: 0n,
-            maxDiscountMinor: BigInt(refund.amountMinor),
+            maxDiscountMinor: BigInt(amountMinor),
             usageLimit: 1,
             usedCount: 0,
             startsAt: now,
@@ -355,6 +381,11 @@ export class RefundService {
         .update(schema.refunds)
         .set({
           status: 'SUCCEEDED',
+          amountMinor,
+          refundScope: isPartial ? 'PARTIAL' : 'FULL',
+          prorataBasisMinor: subOrder.payableMinor,
+          vendorBorneMinor: share.vendorBorneMinor,
+          platformBorneMinor: share.platformBorneMinor,
           isReturnRequired: returnGoods,
           voucherId: resolvedVoucherId,
           notes: dto.notes ?? refund.notes,
@@ -374,11 +405,12 @@ export class RefundService {
         refund: updatedRefund,
       });
 
+      // A partial refund leaves the rest of the money in escrow for the shop.
       await tx
         .update(schema.subOrders)
         .set({
           status: returnGoods ? 'RETURNED' : 'COMPLETED',
-          escrowStatus: 'REFUNDED',
+          escrowStatus: isPartial ? 'HOLDING' : 'REFUNDED',
           updatedAt: now,
         })
         .where(eq(schema.subOrders.id, subOrder.id));
@@ -436,6 +468,14 @@ export class RefundService {
           updatedAt: now,
         })
         .where(eq(schema.subOrders.id, subOrder.id));
+
+      await insertOrderLifecycleNotification(tx, {
+        userId: refund.buyerId,
+        orderCode: order.orderCode,
+        subOrderCode: subOrder.subOrderCode,
+        event: 'ORDER_DISPUTE_REJECTED',
+        reason: dto.notes ?? null,
+      });
 
       return updatedRefund;
     }

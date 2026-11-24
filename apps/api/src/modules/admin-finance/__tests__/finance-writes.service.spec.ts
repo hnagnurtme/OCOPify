@@ -157,25 +157,14 @@ describe('RTO debt (4d)', () => {
     returnedAt: new Date('2026-11-01T00:00:00.000Z'),
   };
 
-  it('books SHIPPING_DEBT_RETURN through the ledger service, keyed by shipment', async () => {
-    const { service, ledger } = operations({
-      findRtoCharge: vi
-        .fn()
-        .mockResolvedValueOnce(charge)
-        .mockResolvedValueOnce({ ...charge, debtRecordedAt: new Date(), debtAmountMinor: 25_000 }),
-    });
-    const row = await service.recordRtoDebt('sh1', ACTOR);
-    expect(ledger.appendVendorEntry).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        vendorId: 'v1',
-        entryType: 'SHIPPING_DEBT_RETURN',
-        direction: 'DEBIT',
-        amountMinor: 25_000,
-        dedupeKey: 'SHIPPING_DEBT_RETURN:SHIPMENT:sh1',
-      }),
-    );
-    expect(row.debtAmountMinor).toBe(25_000);
+  it('never books an RTO debt on the shop, whatever the verdict (DR-0057 A6)', async () => {
+    for (const assessmentStatus of [null, 'CUSTOMER_FAULT']) {
+      const { service, ledger } = operations({
+        findRtoCharge: vi.fn().mockResolvedValue({ ...charge, assessmentStatus }),
+      });
+      await expect(service.recordRtoDebt('sh1', ACTOR)).rejects.toThrow(/không ghi nợ gian hàng/);
+      expect(ledger.appendVendorEntry).not.toHaveBeenCalled();
+    }
   });
 
   it('does not charge the shop when the carrier was at fault', async () => {
@@ -235,6 +224,7 @@ describe('payout approval (4c)', () => {
       findBatch: vi.fn().mockResolvedValue(batch),
       findItems: vi.fn().mockResolvedValue([item]),
       lockItems: vi.fn().mockResolvedValue([item]),
+      findRefundShares: vi.fn().mockResolvedValue(new Map()),
       lockLineSubOrders: vi.fn().mockResolvedValue([
         {
           subOrder: {
@@ -300,6 +290,7 @@ describe('payout approval (4c)', () => {
 
   it('refuses to pay a line whose sub-order was frozen after drawing', async () => {
     const { service, ledger } = payouts({
+      findRefundShares: vi.fn().mockResolvedValue(new Map()),
       lockLineSubOrders: vi.fn().mockResolvedValue([
         {
           subOrder: {
