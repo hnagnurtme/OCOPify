@@ -1,18 +1,18 @@
 variable "aws_profile" {
-  description = "AWS CLI profile (IAM Identity Center / SSO) used to call the Lightsail API."
+  description = "AWS CLI profile used to call the Lightsail API (SSO or an IAM user's access key)."
   type        = string
 }
 
 variable "region" {
-  description = "AWS region. Singapore is the closest Lightsail region to Vietnam."
+  description = "AWS region. The Organization SCP allows Lightsail only in us-east-1 (checked 2026-11-24)."
   type        = string
-  default     = "ap-southeast-1"
+  default     = "us-east-1"
 }
 
 variable "availability_zone" {
   description = "Changing this replaces the instance (and its Postgres data). prevent_destroy blocks that."
   type        = string
-  default     = "ap-southeast-1a"
+  default     = "us-east-1a"
 }
 
 variable "env" {
@@ -29,7 +29,7 @@ variable "name" {
 variable "bundle_id" {
   description = <<-EOT
     Lightsail plan. small_3_0 is the 12 USD plan: 2 GB RAM, 2 vCPU, 60 GB SSD, 3 TB transfer.
-    Verify with: aws lightsail get-bundles --region ap-southeast-1
+    Verify with: aws lightsail get-bundles --region us-east-1
     Changing this replaces the instance. Resize through a snapshot instead (README.md).
   EOT
   type        = string
@@ -37,7 +37,7 @@ variable "bundle_id" {
 }
 
 variable "blueprint_id" {
-  description = "OS image. Verify with: aws lightsail get-blueprints --region ap-southeast-1"
+  description = "OS image. Verify with: aws lightsail get-blueprints --region us-east-1"
   type        = string
   default     = "ubuntu_24_04"
 }

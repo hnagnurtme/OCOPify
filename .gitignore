@@ -68,4 +68,5 @@ playwright-report/
 *.tfvars
 tfplan
 infra/terraform/backend.hcl
+infra/terraform/*_override.tf
 infra/ansible/.collections/

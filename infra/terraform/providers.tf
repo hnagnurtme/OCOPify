@@ -1,7 +1,6 @@
 provider "aws" {
   region = var.region
-  # An IAM Identity Center (SSO) profile. The account sits in an AWS
-  # Organization whose SCP blocks IAM users, so there are no access keys.
+  # A named AWS CLI profile from ~/.aws: never inline credentials here.
   profile = var.aws_profile
 }
 
