@@ -242,11 +242,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      - name: Generate throwaway JWT secrets
+      - name: Generate throwaway secrets
         run: |
           {
             echo "JWT_ACCESS_SECRET=$(openssl rand -hex 32)"
             echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)"
+            echo "INTERNAL_HMAC_SECRET=$(openssl rand -hex 32)"
           } >> "$GITHUB_ENV"
 
       - name: Check if SQL migrations exist
