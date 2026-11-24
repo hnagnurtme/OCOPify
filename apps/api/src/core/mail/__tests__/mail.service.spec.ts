@@ -298,3 +298,26 @@ describe('MailService', () => {
     });
   });
 });
+
+describe('MailService logging', () => {
+  /**
+   * Logs are shipped to Grafana Cloud (DR-0059), so a recipient address must
+   * never appear in them whole.
+   */
+  it('masks every recipient address it logs', async () => {
+    const service = new MailService(makeConfig());
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+    await service.sendMail({
+      to: ['tranvana@gmail.com', 'b@ocopify.vn'],
+      subject: 'Hi',
+      html: '<p>Hi</p>',
+    });
+
+    const line = String(log.mock.calls[0]?.[0]);
+    expect(line).toContain('tr*****@gmail.com');
+    expect(line).toContain('b*****@ocopify.vn');
+    expect(line).not.toContain('tranvana');
+    log.mockRestore();
+  });
+});

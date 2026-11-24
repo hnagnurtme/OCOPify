@@ -1,0 +1,337 @@
+// Grafana Alloy on the production Lightsail host (DR-0059, plan/15).
+//
+// One agent ships everything to Grafana Cloud:
+//   metrics  host, containers, postgres, redis, span metrics  -> Mimir
+//   logs     every container of the ocopify-prod compose project -> Loki
+//   traces   OTLP from api and ai-worker                        -> Tempo
+//
+// Uploaded by .github/workflows/cd.yml next to docker-compose.prod.yml.
+// Secrets come from the container environment (Doppler -> .env.production).
+// Check locally: docker run --rm -v "$PWD/infra/alloy:/etc/alloy:ro" grafana/alloy:v1.21.3 fmt /etc/alloy/config.alloy
+
+logging {
+  level  = "warn"
+  format = "logfmt"
+}
+
+// =============================================================================
+// Metrics
+// =============================================================================
+
+// Host. /proc, /sys and / of the host are bind-mounted read-only under /host.
+// netdev is left out: inside a container /proc/net shows Alloy's own network
+// namespace, not the host's. Lightsail's own metrics cover network traffic.
+prometheus.exporter.unix "host" {
+  procfs_path    = "/host/proc"
+  sysfs_path     = "/host/sys"
+  rootfs_path    = "/host/root"
+  set_collectors = ["cpu", "diskstats", "filesystem", "loadavg", "meminfo", "pressure", "uname", "vmstat", "time"]
+
+  filesystem {
+    mount_points_exclude = "^/(dev|proc|run|sys|var/lib/docker/.+)($|/)"
+    fs_types_exclude     = "^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|tmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$"
+  }
+}
+
+// Containers. Needs the docker socket and `cgroup: host` (docker-compose.prod.yml).
+prometheus.exporter.cadvisor "containers" {
+  docker_host      = "unix:///var/run/docker.sock"
+  docker_only      = true
+  storage_duration = "2m"
+}
+
+// Postgres, through the ocopify_monitor role (pg_monitor only), created by
+// scripts/deploy.sh. It cannot read application tables.
+prometheus.exporter.postgres "db" {
+  data_source_names = [sys.env("MONITOR_DATABASE_URL")]
+}
+
+prometheus.exporter.redis "cache" {
+  redis_addr = "redis:6379"
+}
+
+prometheus.exporter.self "alloy" { }
+
+// 60s instead of the default 15s keeps the active series well inside the
+// Grafana Cloud Free tier (plan/15 section 8).
+prometheus.scrape "exporters" {
+  targets = array.concat(
+    prometheus.exporter.unix.host.targets,
+    prometheus.exporter.postgres.db.targets,
+    prometheus.exporter.redis.cache.targets,
+    prometheus.exporter.self.alloy.targets,
+  )
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.common.receiver]
+}
+
+prometheus.scrape "containers" {
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.containers.receiver]
+}
+
+// cadvisor exposes hundreds of series per container. Keep only what the
+// dashboard and the restart alert read, and only named containers.
+prometheus.relabel "containers" {
+  forward_to = [prometheus.relabel.common.receiver]
+
+  rule {
+    source_labels = ["__name__"]
+    regex         = "container_(cpu_usage_seconds_total|memory_working_set_bytes|spec_memory_limit_bytes|start_time_seconds|oom_events_total|last_seen)"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["name"]
+    regex         = ""
+    action        = "drop"
+  }
+
+  rule {
+    regex  = "id|image"
+    action = "labeldrop"
+  }
+}
+
+// Every series carries the same env and instance, so dashboards and alert
+// rules (infra/alloy/rules/) can filter on them.
+prometheus.relabel "common" {
+  forward_to = [prometheus.remote_write.grafana_cloud.receiver]
+
+  rule {
+    target_label = "env"
+    replacement  = "prod"
+  }
+
+  rule {
+    target_label = "instance"
+    replacement  = "ocopify-backend"
+  }
+}
+
+prometheus.remote_write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_PROM_URL")
+
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_PROM_USER")
+      password = sys.env("GRAFANA_CLOUD_TOKEN")
+    }
+  }
+}
+
+// =============================================================================
+// Logs
+// =============================================================================
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=ocopify-prod"]
+  }
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.process.containers.receiver]
+}
+
+loki.process "containers" {
+  forward_to = [loki.write.grafana_cloud.receiver]
+
+  stage.static_labels {
+    values = {
+      env = "prod",
+    }
+  }
+
+  // Docker healthchecks hit /healthz every 15-30s; those lines cost Loki
+  // quota and say nothing. pino-http writes "url":"/healthz", uvicorn
+  // writes "GET /healthz HTTP/1.1".
+  stage.drop {
+    expression = "(\"url\":\"/(healthz|readyz)\"|\"GET /(healthz|readyz) HTTP)"
+  }
+
+  // api: Pino JSON. Numeric level -> name. traceId stays out of the labels
+  // (one value per request) and goes to structured metadata instead, which is
+  // enough to jump from a trace to its logs.
+  stage.match {
+    selector = "{service=\"api\"}"
+
+    stage.json {
+      expressions = {
+        level   = "level",
+        traceId = "traceId",
+      }
+    }
+
+    stage.template {
+      source   = "level"
+      template = "{{ if eq .Value \"10\" }}trace{{ else if eq .Value \"20\" }}debug{{ else if eq .Value \"30\" }}info{{ else if eq .Value \"40\" }}warn{{ else if eq .Value \"50\" }}error{{ else if eq .Value \"60\" }}fatal{{ else }}{{ .Value }}{{ end }}"
+    }
+  }
+
+  // ai-worker: logfmt written by app/core/telemetry.py.
+  stage.match {
+    selector = "{service=\"ai-worker\"}"
+
+    stage.logfmt {
+      mapping = {
+        level   = "level",
+        traceId = "traceId",
+      }
+    }
+
+    stage.template {
+      source   = "level"
+      template = "{{ ToLower .Value }}"
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      traceId = "",
+    }
+  }
+}
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = sys.env("GRAFANA_CLOUD_LOKI_URL")
+
+    basic_auth {
+      username = sys.env("GRAFANA_CLOUD_LOKI_USER")
+      password = sys.env("GRAFANA_CLOUD_TOKEN")
+    }
+  }
+}
+
+// =============================================================================
+// Traces and span metrics (RED)
+// =============================================================================
+
+// Only reachable inside internal-net: the port is not published on the host.
+otelcol.receiver.otlp "apps" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.processor.memory_limiter.apps.input]
+  }
+}
+
+// Stays under the container's mem_limit (192m) with room for the exporters.
+otelcol.processor.memory_limiter "apps" {
+  check_interval = "1s"
+  limit          = "96MiB"
+  spike_limit    = "24MiB"
+
+  output {
+    traces = [otelcol.processor.filter.probes.input]
+  }
+}
+
+// Docker healthchecks would otherwise be most of the server spans and pull
+// the latency and availability SLIs toward "always fine".
+otelcol.processor.filter "probes" {
+  error_mode = "ignore"
+
+  traces {
+    span = [
+      "attributes[\"http.route\"] == \"/healthz\"",
+      "attributes[\"http.route\"] == \"/readyz\"",
+      "IsMatch(attributes[\"http.target\"], \"^/(healthz|readyz)\")",
+      "IsMatch(attributes[\"url.path\"], \"^/(healthz|readyz)\")",
+    ]
+  }
+
+  output {
+    traces = [
+      otelcol.connector.spanmetrics.red.input,
+      otelcol.connector.servicegraph.deps.input,
+      otelcol.processor.batch.traces.input,
+    ]
+  }
+}
+
+// RED is computed here, not in Grafana Cloud (DR-0059 point 6): the metric
+// and label names are then fixed by this file, and the SLO rules in
+// infra/alloy/rules/ can depend on them. Do NOT also turn on metrics
+// generation in Grafana Cloud Application Observability: every call would be
+// counted twice.
+//
+// Resulting series (after otelcol.exporter.prometheus):
+//   traces_spanmetrics_calls_total{service_name, span_name, span_kind, status_code, http_route}
+//   traces_spanmetrics_duration_seconds_bucket{..., le}
+otelcol.connector.spanmetrics "red" {
+  namespace = "traces.spanmetrics"
+
+  // The route template ("/api/v1/orders/:id"), never the raw URL: one series
+  // per order id would blow the Free tier series limit.
+  dimension {
+    name = "http.route"
+  }
+
+  histogram {
+    unit = "s"
+
+    explicit {
+      buckets = ["50ms", "100ms", "250ms", "500ms", "800ms", "1500ms", "3s", "10s"]
+    }
+  }
+
+  output {
+    metrics = [otelcol.exporter.prometheus.span_metrics.input]
+  }
+}
+
+// Edges api -> ai-worker, api -> postgres, api -> redis for the service map.
+otelcol.connector.servicegraph "deps" {
+
+  output {
+    metrics = [otelcol.exporter.prometheus.span_metrics.input]
+  }
+}
+
+otelcol.exporter.prometheus "span_metrics" {
+  forward_to = [prometheus.relabel.common.receiver]
+}
+
+otelcol.processor.batch "traces" {
+  output {
+    traces = [otelcol.exporter.otlphttp.grafana_cloud.input]
+  }
+}
+
+otelcol.auth.basic "grafana_cloud" {
+  username = sys.env("GRAFANA_CLOUD_OTLP_USER")
+  password = sys.env("GRAFANA_CLOUD_TOKEN")
+}
+
+otelcol.exporter.otlphttp "grafana_cloud" {
+  client {
+    endpoint = sys.env("GRAFANA_CLOUD_OTLP_URL")
+    auth     = otelcol.auth.basic.grafana_cloud.handler
+  }
+}
