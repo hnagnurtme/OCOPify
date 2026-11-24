@@ -5,7 +5,7 @@
 #
 # Requires: docker, rclone, doppler CLI configured like deploy.sh, and these
 # Doppler secrets: R2_BACKUP_BUCKET, R2_BACKUP_ACCESS_KEY_ID,
-# R2_BACKUP_SECRET_ACCESS_KEY, R2_ACCOUNT_ID. Optional: BACKUP_HEALTHCHECK_URL,
+# R2_BACKUP_SECRET_ACCESS_KEY, R2_BACKUP_ACCOUNT_ID. Optional: BACKUP_HEALTHCHECK_URL,
 # pinged only after a successful upload so a missed backup raises an alert.
 #
 # docs/rules/10-infra-devops.md E1; RPO 24h accepted for the MVP in DR-0058.
@@ -27,9 +27,10 @@ RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(secret R2_BACKUP_ACCESS_KEY_ID)"
 export RCLONE_CONFIG_R2_ACCESS_KEY_ID
 RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(secret R2_BACKUP_SECRET_ACCESS_KEY)"
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
-# Same Cloudflare account as media storage; R2_ENDPOINT stays unset in production.
-R2_ACCOUNT_ID="$(secret R2_ACCOUNT_ID)"
-export RCLONE_CONFIG_R2_ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+# A separate Cloudflare account from media storage (R2_ACCOUNT_ID), so losing
+# or compromising the app's account does not take the backups with it.
+R2_BACKUP_ACCOUNT_ID="$(secret R2_BACKUP_ACCOUNT_ID)"
+export RCLONE_CONFIG_R2_ENDPOINT="https://${R2_BACKUP_ACCOUNT_ID}.r2.cloudflarestorage.com"
 # The token is scoped to one bucket and cannot list or create buckets.
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 

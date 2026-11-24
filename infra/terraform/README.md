@@ -38,7 +38,7 @@ Three layers, each owning one thing:
 4. Operator SSH key, generated locally: `ssh-keygen -t ed25519 -f ~/.ssh/ocopify-prod -C ocopify-prod`.
 5. In Cloudflare R2:
    - Bucket `ocopify-tfstate`, private.
-   - Bucket `ocopify-db-backup`, private, with an object lifecycle rule deleting objects after 14 days.
+   - Bucket `ocopify-db-backup` in a **separate Cloudflare account** from the media buckets, private, with an object lifecycle rule deleting objects after 14 days. Its account ID goes in `R2_BACKUP_ACCOUNT_ID`.
    - One API token per bucket, each with _Object Read & Write_ on that bucket only.
 6. Copy `backend.hcl.example` to `backend.hcl` (git-ignored) and fill in the state bucket token.
 
@@ -63,7 +63,7 @@ Then, by hand in the Lightsail console (the provider has no resource for these),
 
 ## Configure the host (Ansible)
 
-1. Add the new secrets to Doppler `prod` (see `.env.production.example`): `POSTGRES_DB`, `POSTGRES_PASSWORD`, `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD`, `READONLY_DB_PASSWORD`, the new `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `REDIS_URL`, `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, optionally `BACKUP_HEALTHCHECK_URL`. Generate each password with `openssl rand -hex 24`.
+1. Add the new secrets to Doppler `prod` (see `.env.production.example`): `POSTGRES_DB`, `POSTGRES_PASSWORD`, `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD`, `READONLY_DB_PASSWORD`, the new `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `REDIS_URL`, `R2_BACKUP_ACCOUNT_ID`, `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, optionally `BACKUP_HEALTHCHECK_URL`. Generate each password with `openssl rand -hex 24`.
 2. Create a Doppler service token for `prod`, and a separate CD deploy key: `ssh-keygen -t ed25519 -f ~/.ssh/ocopify-cd -C github-actions-cd`.
 3. First run, over the bootstrap SSH hole (the tunnel does not exist yet):
 
