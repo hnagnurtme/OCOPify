@@ -14,6 +14,8 @@ export const UserProfileResponseSchema = z.object({
   avatarUrl: z.string().nullable(),
   role: z.string(),
   vendorId: z.string().uuid().nullable().optional(),
+  hasPassword: z.boolean(),
+  linkedProviders: z.array(z.enum(['GOOGLE'])),
 });
 
 export const UserBankAccountResponseSchema = z.object({

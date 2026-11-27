@@ -4,6 +4,12 @@ export { sessions } from './sessions.js';
 export type { NewSession, Session } from './sessions.js';
 export { users } from './users.js';
 export type { NewUser, User } from './users.js';
+export { OAUTH_PROVIDERS, userOauthAccounts } from './user-oauth-accounts.js';
+export type {
+  NewUserOauthAccount,
+  OAuthProvider,
+  UserOauthAccount,
+} from './user-oauth-accounts.js';
 export { vendors } from './vendors.js';
 export type { NewVendor, Vendor } from './vendors.js';
 export { vendorMemberships } from './vendor-memberships.js';

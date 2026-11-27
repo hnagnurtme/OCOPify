@@ -1,43 +1,23 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import type { PlatformDesk } from '@repo/shared-types';
-
 import { useLogin } from '@/features/auth/api/use-login';
 import { createLoginSchema } from '@/features/auth/schemas/login.schema';
 import type { LoginFormValues } from '@/features/auth/types';
+import { resolvePostAuthDestination } from '@/features/auth/utils/post-auth-redirect';
 import { ApiError } from '@/lib/http/client';
 import { useToast } from '@/shared/ui';
-
-/** Where each platform desk starts (plan/10 Q46). */
-const DESK_HOME: Record<PlatformDesk, string> = {
-  COMPLIANCE: '/compliance',
-  FINANCE: '/finance',
-  DISPUTE: '/disputes',
-};
 
 export interface UseLoginFormReturn {
   form: UseFormReturn<LoginFormValues>;
   showPassword: boolean;
   togglePasswordVisibility: () => void;
   isSubmitting: boolean;
+  showOAuthHint: boolean;
   onSubmit: (e?: React.BaseSyntheticEvent) => Promise<void>;
-}
-
-/**
- * Where `?next=` may point.
- *
- * A relative path inside this app and nothing else: taking the parameter as
- * given would turn the login page into an open redirect, and `//evil.test` is
- * a path a browser reads as another origin.
- */
-function safeNextPath(raw: string | null): string | undefined {
-  if (raw === null || raw === '') return undefined;
-  if (!raw.startsWith('/') || raw.startsWith('//')) return undefined;
-  return raw;
 }
 
 export function useLoginForm(): UseLoginFormReturn {
@@ -46,6 +26,7 @@ export function useLoginForm(): UseLoginFormReturn {
   const [params] = useSearchParams();
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
+  const [showOAuthHint, setShowOAuthHint] = useState(false);
 
   const schema = useMemo(() => createLoginSchema(t), [t]);
 
@@ -57,47 +38,25 @@ export function useLoginForm(): UseLoginFormReturn {
   const loginMutation = useLogin();
 
   const handleFormSubmit = form.handleSubmit((data) => {
+    setShowOAuthHint(false);
+
     loginMutation.mutate(
       { email: data.email, password: data.password },
       {
         onSuccess: ({ user, context }) => {
-          /*
-           * An explicit destination wins over the role default: somebody who
-           * came here from "Đăng ký bán hàng OCOP" is mid-application, and
-           * dropping them on the storefront loses the thread.
-           */
-          const next = safeNextPath(params.get('next'));
-          if (next !== undefined) {
-            void navigate(next, { replace: true });
-            return;
-          }
-
-          const role = (user as typeof user | undefined)?.role;
-          if (role === 'PLATFORM_ADMIN') {
-            // Desk staff land on their desk (DR-0043); the full admin on the
-            // platform overview (DR-0041).
-            const desk = (context as typeof context | undefined)?.platformDesk ?? null;
-            void navigate(desk === null ? '/admin' : DESK_HOME[desk], { replace: true });
-            return;
-          }
-
-          /*
-           * The membership decides, not the role column: an applicant keeps
-           * `CUSTOMER` after approval, and a `VENDOR_ADMIN` row with no ACTIVE
-           * membership holds no vendor ability — sending either one to
-           * `/vendor` on the strength of the role let `RouteGuard` bounce them
-           * straight back to `/`, which read as a failed login.
-           */
-          const activeVendorId = (context as typeof context | undefined)?.activeVendorId;
-          if (activeVendorId !== null && activeVendorId !== undefined) {
-            void navigate('/vendor', { replace: true });
-            return;
-          }
-
-          void navigate('/', { replace: true });
+          const destination = resolvePostAuthDestination({
+            user,
+            context,
+            next: params.get('next'),
+          });
+          void navigate(destination, { replace: true });
         },
         onError: (error) => {
           if (error instanceof ApiError) {
+            if (error.status === 401 || error.code === 'INVALID_CREDENTIALS') {
+              setShowOAuthHint(true);
+            }
+
             if (error.invalidParams && error.invalidParams.length > 0) {
               error.invalidParams.forEach((param) => {
                 if (param.name === 'email' || param.name === 'password') {
@@ -124,6 +83,7 @@ export function useLoginForm(): UseLoginFormReturn {
     showPassword,
     togglePasswordVisibility,
     isSubmitting: loginMutation.isPending,
+    showOAuthHint,
     onSubmit: handleFormSubmit,
   };
 }

@@ -45,6 +45,10 @@ const LoginPage = lazy(() =>
   import('@/features/auth').then((module) => ({ default: module.LoginPage })),
 );
 
+const OAuthCallbackPage = lazy(() =>
+  import('@/features/auth').then((module) => ({ default: module.OAuthCallbackPage })),
+);
+
 const RegisterPage = lazy(() =>
   import('@/features/auth').then((module) => ({ default: module.RegisterPage })),
 );
@@ -410,6 +414,7 @@ export function AppRouter() {
             element={<VendorCollectionDetailPage />}
           />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/auth/oauth/callback" element={<OAuthCallbackPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="/dev/shipper-simulator" element={<ShipperSimulatorPage />} />

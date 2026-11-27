@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 
 import { Header } from '@/app/navigation/header';
 import { Sidebar } from '@/app/navigation/sidebar';
+import { useWorkspaceTheme } from '@/app/theme/use-theme';
 import { cn } from '@/lib/utils';
 import { Drawer } from '@/shared/ui';
 
@@ -18,6 +19,7 @@ const CONTENT_ID = 'main-content';
  * real case.
  */
 export function AppLayout() {
+  useWorkspaceTheme();
   const { t } = useTranslation('nav');
   const location = useLocation();
   const { isCollapsed, toggle } = useSidebarCollapsed();
@@ -25,11 +27,13 @@ export function AppLayout() {
 
   return (
     /*
-      `h-dvh` with the scroll inside `main`, not `min-h-screen` with the scroll
-      on the body: it keeps the app bar in place on every long page instead of
-      relying on `sticky`, and it lets a page divide the height it is given.
+      `relative h-dvh overflow-hidden` with scroll contained inside `main`:
+      `relative` is required so `position: absolute` descendants (such as
+      `.sr-only` chart tables and headings) stay within this containing block
+      instead of escaping into `<html>` and making the whole viewport scroll
+      past `100dvh`.
     */
-    <div className="bg-background h-dvh overflow-hidden">
+    <div className="bg-background relative h-dvh overflow-hidden">
       {/* First tab stop on every page: skipping a repeated sidebar is a WCAG requirement. */}
       <a
         href={`#${CONTENT_ID}`}
@@ -80,7 +84,7 @@ export function AppLayout() {
           <main
             id={CONTENT_ID}
             key={location.pathname}
-            className="grid min-h-0 min-w-0 flex-1 overflow-y-auto"
+            className="relative grid min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain"
           >
             <Outlet />
           </main>

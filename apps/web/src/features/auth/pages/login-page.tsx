@@ -1,12 +1,43 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import { AuthHeader } from '@/features/auth/components/auth-header';
 import { ForgotPasswordModal } from '@/features/auth/components/forgot-password-modal';
 import { LoginForm } from '@/features/auth/components/login-form';
 import { LoginHeroBanner } from '@/features/auth/components/login-hero-banner';
+import { useToast } from '@/shared/ui';
+
+const KNOWN_OAUTH_ERRORS = new Set([
+  'cancelled',
+  'not_configured',
+  'state_invalid',
+  'email_not_verified',
+  'account_disabled',
+  'admin_auto_link_denied',
+  'provider_error',
+  'exchange_failed',
+]);
 
 export function LoginPage() {
+  const { t } = useTranslation('auth');
+  const { showToast } = useToast();
+  const [params, setParams] = useSearchParams();
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
+  const handledErrorRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const oauthError = params.get('oauthError');
+    if (oauthError === null || handledErrorRef.current === oauthError) return;
+    handledErrorRef.current = oauthError;
+
+    const key = KNOWN_OAUTH_ERRORS.has(oauthError) ? oauthError : 'provider_error';
+    showToast({ type: 'error', message: t(`oauth.errors.${key}`) });
+
+    const cleaned = new URLSearchParams(params);
+    cleaned.delete('oauthError');
+    setParams(cleaned, { replace: true });
+  }, [params, setParams, showToast, t]);
 
   return (
     <div className="bg-card text-foreground selection:bg-primary-light selection:text-primary flex h-dvh flex-col overflow-hidden">

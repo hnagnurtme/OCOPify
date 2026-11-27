@@ -15,7 +15,8 @@ interface LoginFormProps {
 
 export function LoginForm({ onForgotPassword }: LoginFormProps) {
   const { t } = useTranslation('auth');
-  const { form, showPassword, togglePasswordVisibility, isSubmitting, onSubmit } = useLoginForm();
+  const { form, showPassword, togglePasswordVisibility, isSubmitting, showOAuthHint, onSubmit } =
+    useLoginForm();
 
   return (
     <div className="max-w-form mx-auto w-full space-y-6">
@@ -32,6 +33,23 @@ export function LoginForm({ onForgotPassword }: LoginFormProps) {
         />
 
         <LoginSubmitButton isSubmitting={isSubmitting} />
+
+        {showOAuthHint ? (
+          <p
+            role="status"
+            className="bg-muted/60 border-border text-muted-foreground text-label rounded-card border px-3 py-2.5 leading-relaxed"
+          >
+            {t('form.oauthLoginHintPrefix')}
+            <button
+              type="button"
+              onClick={onForgotPassword}
+              className="text-primary font-semibold hover:underline"
+            >
+              {t('form.oauthLoginHintAction')}
+            </button>
+            {t('form.oauthLoginHintSuffix')}
+          </p>
+        ) : null}
       </form>
 
       <FastAuthButtons />

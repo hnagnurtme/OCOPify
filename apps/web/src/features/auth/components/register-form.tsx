@@ -1,9 +1,11 @@
 import { ArrowRight, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { RegisterFormHeader } from '@/features/auth/components/register-form-header';
 import { useRegisterForm } from '@/features/auth/hooks/use-register-form';
+import { buildGoogleOAuthStartUrl } from '@/features/auth/utils/post-auth-redirect';
 import { GoogleIcon } from '@/shared/icons';
 import { Button, CheckboxField, DividerLabel, IconButton, Input } from '@/shared/ui';
 
@@ -13,9 +15,17 @@ export interface RegisterFormProps {
 
 export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
   const { t } = useTranslation('auth');
+  const [params] = useSearchParams();
+  const [isRedirectingGoogle, setIsRedirectingGoogle] = useState(false);
   const { form, showPassword, togglePasswordVisibility, isSubmitting, onSubmit } = useRegisterForm({
     onRegisterSuccess,
   });
+
+  const handleGoogleSignUp = (): void => {
+    if (isRedirectingGoogle) return;
+    setIsRedirectingGoogle(true);
+    window.location.assign(buildGoogleOAuthStartUrl(params.get('next')));
+  };
 
   const {
     register,
@@ -156,9 +166,16 @@ export function RegisterForm({ onRegisterSuccess }: RegisterFormProps) {
       {/* Google Auth Button */}
       {/* White with a border, as Figma draws it: the green secondary fill made
           a second sign-in path read as the form's main action. */}
-      <Button type="button" variant="outline" size="lg" isFullWidth>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        isFullWidth
+        isLoading={isRedirectingGoogle}
+        onClick={handleGoogleSignUp}
+      >
         <GoogleIcon className="size-4" />
-        <span>Đăng nhập bằng Google</span>
+        <span>{isRedirectingGoogle ? t('form.googleRedirecting') : t('form.googleAuth')}</span>
       </Button>
 
       {/* Bottom Link */}

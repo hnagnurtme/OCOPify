@@ -19,8 +19,11 @@ import {
   type ChangePasswordResponse,
   type MeBody,
   type ForgotPasswordResponse,
+  type OAuthExchangeBody,
+  type OAuthRedirectTarget,
   type PublicUser,
   type RegisterResponse,
+  type RequestSetPasswordOtpResponse,
   type ResendOtpResponse,
   type ResetPasswordResponse,
   type VerifyEmailResponse,
@@ -28,12 +31,16 @@ import {
 import type {
   ChangePasswordDto,
   ForgotPasswordDto,
+  GoogleOAuthCallbackQueryDto,
   LoginDto,
+  OAuthExchangeDto,
   RegisterDto,
   ResendOtpDto,
   ResetPasswordDto,
+  SetPasswordDto,
   VerifyEmailDto,
 } from './dto/index.js';
+import { OAuthService } from './oauth.service.js';
 import { OtpService } from './otp.service.js';
 import { SessionService, type IssuedSession } from './session.service.js';
 import { UserDirectory } from './user-directory.service.js';
@@ -41,7 +48,8 @@ import { UserDirectory } from './user-directory.service.js';
 /**
  * Orchestrates the auth endpoints. Deliberately thin: every decision of
  * substance lives in `UserDirectory` (who you are), `SessionService` (what your
- * login is worth) or `AuthCookieFactory` (how the browser is told).
+ * login is worth), `OAuthService` (external identity) or `AuthCookieFactory`
+ * (how the browser is told).
  */
 @Injectable()
 export class AuthService {
@@ -54,6 +62,7 @@ export class AuthService {
     @Inject(BrowsingSessionsService) private readonly browsingSessions: BrowsingSessionsService,
     @Inject(AuthorizationContextService)
     private readonly authorizationContext: AuthorizationContextService,
+    @Inject(OAuthService) private readonly oauth: OAuthService,
   ) {}
 
   async login(
@@ -61,7 +70,9 @@ export class AuthService {
     client: ClientInfo,
     visitorToken?: string,
   ): Promise<AuthResult<AuthBody>> {
-    const user = await this.users.authenticate(dto);
+    const user = await this.users.authenticate(dto, ({ email, fullName }) => {
+      void this.oauth.sendOAuthOnlyLoginHint(email, fullName);
+    });
     const issued = await this.sessions.issue({ user, client });
 
     if (visitorToken) {
@@ -69,6 +80,41 @@ export class AuthService {
     }
 
     return this.deliver(user, issued, client);
+  }
+
+  async initiateGoogleOAuth(redirectTo?: string): Promise<AuthResult<OAuthRedirectTarget>> {
+    return this.oauth.initiateGoogle(redirectTo);
+  }
+
+  async handleGoogleOAuthCallback(
+    query: GoogleOAuthCallbackQueryDto,
+    cookieStateHash: string | undefined,
+    client: ClientInfo,
+  ): Promise<AuthResult<OAuthRedirectTarget>> {
+    return this.oauth.handleGoogleCallback(query, cookieStateHash, client);
+  }
+
+  async exchangeOAuthCode(
+    dto: OAuthExchangeDto,
+    client: ClientInfo,
+    visitorToken?: string,
+  ): Promise<AuthResult<OAuthExchangeBody>> {
+    const { userId, redirectTo } = await this.oauth.consumeExchangeCode(dto.code);
+    const user = await this.users.findActive(userId);
+    if (user === undefined) throw new UnauthenticatedError('Account is no longer active');
+
+    const issued = await this.sessions.issue({ user, client });
+
+    if (visitorToken) {
+      await this.browsingSessions.revokeSessionByToken(visitorToken);
+    }
+
+    const base = await this.deliver(user, issued, client);
+    return new AuthResult<OAuthExchangeBody>(
+      { ...base.body, redirectTo },
+      base.cookies,
+      base.clearCookies,
+    );
   }
 
   async register(dto: RegisterDto): Promise<RegisterResponse> {
@@ -170,6 +216,51 @@ export class AuthService {
     await this.sessions.revokeEverySession(userId);
 
     return { message: 'Password changed successfully.' };
+  }
+
+  /**
+   * Sends a 6-digit OTP to authorize initial password setup on an OAuth-only
+   * account (docs/rules/07-security.md D7).
+   */
+  async requestSetPasswordOtp(userId: string): Promise<RequestSetPasswordOtpResponse> {
+    const user = await this.users.findPasswordlessActive(userId);
+    const otp = await this.otpService.generateSetPasswordOtp(user.email);
+
+    void this.mailService.sendSetPasswordOtpMail({
+      toEmail: user.email,
+      recipientName: user.fullName,
+      otp,
+      ttlMinutes: 5,
+    });
+
+    return {
+      email: user.email,
+      message: 'Verification code sent to your email. Valid for 5 minutes.',
+      expiresInSeconds: 300,
+      cooldownSeconds: 60,
+    };
+  }
+
+  /**
+   * Sets the initial password on an OAuth-only account after OTP verification.
+   * Revokes all existing sessions and issues a fresh session for the caller so
+   * this device stays logged in with `hasPassword: true`.
+   */
+  async setPassword(
+    userId: string,
+    dto: SetPasswordDto,
+    client: ClientInfo,
+  ): Promise<AuthResult<AuthBody>> {
+    const current = await this.users.findPasswordlessActive(userId);
+    await this.otpService.verifySetPasswordOtp(current.email, dto.otp);
+
+    const updated = await this.users.setInitialPassword(userId, dto.newPassword, client);
+    await this.sessions.revokeEverySession(userId);
+
+    const issued = await this.sessions.issue({ user: updated, client });
+    void this.oauth.sendInitialPasswordSetNotice(updated.email, updated.fullName, client);
+
+    return this.deliver(updated, issued, client);
   }
 
   async refresh(

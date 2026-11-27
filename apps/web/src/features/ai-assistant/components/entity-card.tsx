@@ -68,8 +68,8 @@ export function EntityCard({ card }: EntityCardProps) {
               className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
             />
           ) : (
-            <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center bg-emerald-50/50 text-[11px] font-bold text-emerald-800">
-              <span className="text-sm">🌾</span>
+            <div className="bg-primary-subtle text-primary flex h-full w-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold">
+              <Store className="size-4" aria-hidden="true" />
               <span className="text-[10px]">OCOP</span>
             </div>
           )}
@@ -82,8 +82,8 @@ export function EntityCard({ card }: EntityCardProps) {
                 {title}
               </h4>
               {stars > 0 ? (
-                <div className="rounded-pill flex shrink-0 items-center gap-0.5 bg-amber-100 px-1.5 py-0.5 text-amber-800">
-                  <Star className="size-3 fill-amber-500 text-amber-500" />
+                <div className="rounded-pill bg-ocop-star-light text-ocop-star-foreground flex shrink-0 items-center gap-0.5 px-1.5 py-0.5">
+                  <Star className="fill-ocop-star text-ocop-star size-3" aria-hidden="true" />
                   <span className="text-[11px] font-bold">{stars}★</span>
                 </div>
               ) : null}
@@ -230,7 +230,7 @@ export function EntityCard({ card }: EntityCardProps) {
             {pendingKycCount !== undefined && (
               <div className="bg-muted/40 rounded-lg p-2">
                 <span className="text-muted-foreground block text-[11px]">Hồ sơ chờ duyệt</span>
-                <span className="text-sm font-bold text-amber-600">
+                <span className="text-warning text-sm font-bold">
                   {formatMetricValue(pendingKycCount)} hồ sơ
                 </span>
               </div>

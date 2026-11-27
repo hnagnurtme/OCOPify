@@ -158,3 +158,75 @@ export class AccountNotVerifiedError extends AppError {
     super('Account not activated. Please verify your email to log in.');
   }
 }
+
+export class OAuthNotConfiguredError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_NOT_CONFIGURED;
+  readonly status = HttpStatus.SERVICE_UNAVAILABLE;
+
+  constructor(provider = 'Google') {
+    super(`${provider} OAuth2 sign-in is not configured on this server`, { provider });
+  }
+}
+
+export class OAuthStateInvalidError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_STATE_INVALID;
+  readonly status = HttpStatus.BAD_REQUEST;
+
+  constructor(message = 'OAuth2 state is invalid or expired') {
+    super(message);
+  }
+}
+
+export class OAuthExchangeInvalidError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_EXCHANGE_INVALID;
+  readonly status = HttpStatus.UNAUTHORIZED;
+
+  constructor() {
+    super('OAuth2 exchange code is invalid or expired');
+  }
+}
+
+export class OAuthEmailNotVerifiedError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_EMAIL_NOT_VERIFIED;
+  readonly status = HttpStatus.FORBIDDEN;
+
+  constructor() {
+    super('Google account email is not verified');
+  }
+}
+
+export class OAuthAccountDisabledError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_ACCOUNT_DISABLED;
+  readonly status = HttpStatus.FORBIDDEN;
+
+  constructor() {
+    super('This account is disabled or no longer active');
+  }
+}
+
+export class OAuthAdminAutoLinkDeniedError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_ADMIN_AUTO_LINK_DENIED;
+  readonly status = HttpStatus.FORBIDDEN;
+
+  constructor() {
+    super('Platform administrator accounts cannot be auto-linked via OAuth2');
+  }
+}
+
+export class OAuthProviderError extends AppError {
+  readonly code = ERROR_CODES.OAUTH_PROVIDER_ERROR;
+  readonly status = HttpStatus.BAD_GATEWAY;
+
+  constructor(message = 'Unable to verify identity with Google') {
+    super(message);
+  }
+}
+
+export class PasswordAlreadySetError extends AppError {
+  readonly code = ERROR_CODES.PASSWORD_ALREADY_SET;
+  readonly status = HttpStatus.CONFLICT;
+
+  constructor() {
+    super('This account already has a password configured. Use change-password instead.');
+  }
+}

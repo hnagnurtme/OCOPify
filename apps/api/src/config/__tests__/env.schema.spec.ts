@@ -77,4 +77,26 @@ describe('envSchema', () => {
   it('refuses an Argon2 memory cost below the OWASP minimum', () => {
     expect(issuePaths({ ...base, ARGON2_MEMORY_COST: '1024' })).toContain('ARGON2_MEMORY_COST');
   });
+
+  it('allows blank Google OAuth env vars to mean disabled', () => {
+    const result = envSchema.safeParse({
+      ...base,
+      GOOGLE_CLIENT_ID: '',
+      GOOGLE_CLIENT_SECRET: '',
+      GOOGLE_OAUTH_CALLBACK_URL: '',
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.GOOGLE_CLIENT_ID).toBeUndefined();
+  });
+
+  it('requires all three Google OAuth env vars together when any is configured', () => {
+    const paths = issuePaths({
+      ...base,
+      GOOGLE_CLIENT_ID: 'test-client-id.apps.googleusercontent.com',
+    });
+
+    expect(paths).toContain('GOOGLE_CLIENT_SECRET');
+    expect(paths).toContain('GOOGLE_OAUTH_CALLBACK_URL');
+  });
 });

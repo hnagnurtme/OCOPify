@@ -174,7 +174,7 @@ export function AiCopilotDrawer() {
           onClick={() => {
             setIsOpen(true);
           }}
-          className="border-primary/25 fixed bottom-6 right-6 z-40 flex size-14 items-center justify-center rounded-full border bg-white shadow-lg transition-all duration-200 hover:scale-105 hover:shadow-xl active:scale-95"
+          className="border-primary/25 bg-card shadow-floating hover:shadow-overlay fixed bottom-6 right-6 z-40 flex size-14 items-center justify-center rounded-full border transition-all duration-200 hover:scale-105 active:scale-95"
           aria-label={t('openCopilot')}
           title="AIPify - Trợ lý ảo OCOPify"
         >
@@ -205,7 +205,7 @@ export function AiCopilotDrawer() {
               <div className="min-w-0">
                 <h3 className="text-label text-foreground flex items-center gap-1.5 font-bold">
                   AIPify
-                  <span className="inline-block size-1.5 rounded-full bg-emerald-500" />
+                  <span className="bg-success inline-block size-1.5 rounded-full" />
                 </h3>
                 <p className="text-caption text-muted-foreground line-clamp-1">{currentSubtitle}</p>
               </div>
@@ -258,7 +258,7 @@ export function AiCopilotDrawer() {
           <div className="bg-background flex flex-1 flex-col gap-3 overflow-y-auto p-4">
             {messages.length === 0 ? (
               <div className="my-auto flex flex-col items-center justify-center p-4 text-center">
-                <div className="border-primary/20 shadow-xs mb-3 flex size-14 items-center justify-center rounded-2xl border bg-white p-2.5">
+                <div className="border-primary/20 bg-card shadow-raised mb-3 flex size-14 items-center justify-center rounded-2xl border p-2.5">
                   <img
                     src="/logo-ocopify-emblem.svg"
                     alt="AIPify"

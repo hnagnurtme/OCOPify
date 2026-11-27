@@ -164,8 +164,41 @@ export const envSchema = z
       .default('PUBLIC,CUSTOMER,VENDOR_ADMIN,VENDOR_STAFF,PLATFORM_ADMIN'),
     AI_WORKER_URL: z.string().url().default('http://localhost:8000'),
     INTERNAL_HMAC_SECRET: z.string().min(MIN_SECRET_LENGTH),
+
+    // Google OAuth2 (Hybrid Auth) — optional as a group; all three must be set together.
+    GOOGLE_CLIENT_ID: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(1).optional(),
+    ),
+    GOOGLE_CLIENT_SECRET: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(1).optional(),
+    ),
+    GOOGLE_OAUTH_CALLBACK_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
   })
   .superRefine((env, ctx) => {
+    const googleFields = [
+      ['GOOGLE_CLIENT_ID', env.GOOGLE_CLIENT_ID],
+      ['GOOGLE_CLIENT_SECRET', env.GOOGLE_CLIENT_SECRET],
+      ['GOOGLE_OAUTH_CALLBACK_URL', env.GOOGLE_OAUTH_CALLBACK_URL],
+    ] as const;
+    const configuredGoogleCount = googleFields.filter(([, val]) => val !== undefined).length;
+    if (configuredGoogleCount > 0 && configuredGoogleCount < googleFields.length) {
+      for (const [key, val] of googleFields) {
+        if (val === undefined) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message:
+              'Must be set when any GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_OAUTH_CALLBACK_URL is configured',
+          });
+        }
+      }
+    }
+
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

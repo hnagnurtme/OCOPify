@@ -135,7 +135,7 @@ export function VendorAiPackageModal({
     >
       <div className="text-foreground space-y-6">
         {/* Current Quota Status Bar */}
-        <div className="border-border/80 flex items-center justify-between rounded-xl border bg-slate-50/70 p-3.5 text-xs">
+        <div className="border-border/80 bg-muted/60 flex items-center justify-between rounded-xl border p-3.5 text-xs">
           <div className="flex items-center gap-2.5">
             <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-lg">
               <Coins className="size-4" />
@@ -173,8 +173,8 @@ export function VendorAiPackageModal({
                 className={cn(
                   'relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all',
                   isPopular
-                    ? 'border-primary bg-primary/[0.02] ring-primary/20 scale-[1.02] shadow-lg ring-2'
-                    : 'border-border/80 hover:border-primary/40 bg-white hover:shadow-md',
+                    ? 'border-primary bg-primary/[0.04] ring-primary/20 shadow-floating scale-[1.02] ring-2'
+                    : 'border-border/80 bg-card hover:border-primary/40 hover:shadow-floating',
                 )}
               >
                 {/* Diagonal Corner Ribbon */}
@@ -207,7 +207,7 @@ export function VendorAiPackageModal({
                   </p>
 
                   {/* Highlighted Credit Box */}
-                  <div className="border-border/60 my-5 rounded-xl border bg-slate-50/80 p-4 text-center">
+                  <div className="border-border/60 bg-muted/60 my-5 rounded-xl border p-4 text-center">
                     <span className="text-primary block text-4xl font-black tracking-tight">
                       +{pkg.creditsAdded}
                     </span>

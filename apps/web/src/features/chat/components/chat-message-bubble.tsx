@@ -165,7 +165,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
             <div
               className={cn(
                 'whitespace-pre-wrap break-words px-3.5 py-2 text-[13.5px] leading-relaxed',
-                isSelf ? 'text-white' : 'text-foreground',
+                isSelf ? 'text-primary-foreground' : 'text-foreground',
               )}
             >
               {message.content}
@@ -185,7 +185,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
             {isSelf && (
               <span title={message.isRead ? 'Đã xem' : 'Đã gửi'}>
                 {message.isRead ? (
-                  <CheckCheck className="h-3.5 w-3.5 text-white" />
+                  <CheckCheck className="text-primary-foreground h-3.5 w-3.5" />
                 ) : (
                   <Check className="text-primary-foreground/70 h-3.5 w-3.5" />
                 )}
@@ -217,7 +217,7 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
             {showPicker && (
               <div
                 className={cn(
-                  'dark:bg-card border-border/80 animate-in fade-in zoom-in-95 absolute bottom-full z-30 mb-1.5 flex items-center gap-1 rounded-full border bg-white p-1 shadow-lg duration-150',
+                  'bg-card border-border/80 shadow-floating animate-in fade-in zoom-in-95 absolute bottom-full z-30 mb-1.5 flex items-center gap-1 rounded-full border p-1 duration-150',
                   isSelf ? 'right-0' : 'left-0',
                 )}
                 role="toolbar"
@@ -265,10 +265,10 @@ export const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
               type="button"
               onClick={() => onReact?.(message.id, emoji)}
               className={cn(
-                'shadow-2xs inline-flex cursor-pointer select-none items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-all',
+                'shadow-raised inline-flex cursor-pointer select-none items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-all',
                 group.hasReacted
                   ? 'bg-primary/10 border-primary/40 text-primary hover:bg-primary/20 font-semibold'
-                  : 'border-border/80 hover:bg-muted/70 text-foreground bg-white',
+                  : 'border-border/80 bg-card hover:bg-muted/70 text-foreground',
               )}
               title={group.users.join(', ')}
               aria-label={`Cảm xúc ${emoji}: ${String(group.count)} (${group.users.join(', ')})`}
@@ -328,9 +328,9 @@ export const ChatProductCard: React.FC<{
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'group/product hover:shadow-xs flex max-w-[280px] cursor-pointer items-center gap-2.5 rounded-xl border p-2 text-left transition-all',
+        'group/product hover:shadow-raised flex max-w-[280px] cursor-pointer items-center gap-2.5 rounded-xl border p-2 text-left transition-all',
         isSelf
-          ? 'border-white/20 bg-white/15 text-white hover:bg-white/25'
+          ? 'border-primary-foreground/20 bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
           : 'bg-muted/40 border-border/80 text-foreground hover:bg-muted/70',
       )}
     >
@@ -353,12 +353,21 @@ export const ChatProductCard: React.FC<{
           {product.name}
         </p>
         <div className="mt-0.5 flex items-center gap-1.5">
-          <span className="text-xs font-bold text-amber-500">{formatVnd(product.priceMinor)}</span>
+          <span
+            className={cn(
+              'text-xs font-bold',
+              isSelf ? 'text-primary-foreground' : 'text-ocop-star',
+            )}
+          >
+            {formatVnd(product.priceMinor)}
+          </span>
           {Boolean(product.ocopStarRating) && (
             <span
               className={cn(
                 'py-0.2 inline-flex items-center gap-0.5 rounded-sm px-1 text-[10px] font-bold',
-                isSelf ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800',
+                isSelf
+                  ? 'bg-primary-foreground/20 text-primary-foreground'
+                  : 'bg-ocop-star-light text-ocop-star-foreground',
               )}
             >
               <Star className="h-2.5 w-2.5 fill-current" />
@@ -370,7 +379,7 @@ export const ChatProductCard: React.FC<{
         <div
           className={cn(
             'mt-1 inline-flex items-center gap-1 text-[11px] font-medium',
-            isSelf ? 'text-white/90' : 'text-primary font-semibold',
+            isSelf ? 'text-primary-foreground/90' : 'text-primary font-semibold',
           )}
         >
           <span>Xem chi tiết</span>

@@ -13,6 +13,8 @@ import type { CookieInstruction } from './auth.types.js';
  */
 export const REFRESH_COOKIE_PATH = '/api/v1/auth';
 export const REFRESH_COOKIE_NAME = 'refresh_token';
+export const OAUTH_STATE_COOKIE_PATH = '/api/v1/auth/oauth';
+export const OAUTH_STATE_COOKIE_NAME = 'oauth_state';
 
 @Injectable()
 export class AuthCookieFactory {
@@ -40,6 +42,17 @@ export class AuthCookieFactory {
       maxAgeMs,
       httpOnly: false,
       path: '/',
+    };
+  }
+
+  /** Binds an OAuth2 redirect state to the originating browser (anti Login-CSRF). */
+  oauthState(value: string, maxAgeMs: number): CookieInstruction {
+    return {
+      name: OAUTH_STATE_COOKIE_NAME,
+      value,
+      maxAgeMs,
+      httpOnly: true,
+      path: OAUTH_STATE_COOKIE_PATH,
     };
   }
 

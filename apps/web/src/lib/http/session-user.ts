@@ -12,4 +12,5 @@ export interface SessionUser {
   role: 'PLATFORM_ADMIN' | 'VENDOR_ADMIN' | 'VENDOR_STAFF' | 'CUSTOMER';
   vendorId?: string | null;
   avatarUrl?: string | null;
+  hasPassword?: boolean;
 }

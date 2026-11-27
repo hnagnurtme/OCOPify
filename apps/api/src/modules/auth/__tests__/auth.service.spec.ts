@@ -6,6 +6,7 @@ import type { MailService } from '@/core/mail/index.js';
 import type { AuthCookieFactory } from '@/modules/auth/auth-cookie.factory.js';
 import { AuthService } from '@/modules/auth/auth.service.js';
 import type { PublicUser } from '@/modules/auth/auth.types.js';
+import type { OAuthService } from '@/modules/auth/oauth.service.js';
 import type { OtpService } from '@/modules/auth/otp.service.js';
 import type { SessionService } from '@/modules/auth/session.service.js';
 import type { UserDirectory } from '@/modules/auth/user-directory.service.js';
@@ -17,8 +18,10 @@ interface MockUsers {
   activateEmail: Mock;
   findByEmail: Mock;
   findActive: Mock;
+  findPasswordlessActive: Mock;
   resetPassword: Mock;
   changePassword: Mock;
+  setInitialPassword: Mock;
 }
 
 interface MockSessions {
@@ -36,12 +39,23 @@ interface MockOtpService {
   assertCanResend: Mock;
   generateResetPasswordOtp: Mock;
   verifyResetPasswordOtp: Mock;
+  generateSetPasswordOtp: Mock;
+  verifySetPasswordOtp: Mock;
 }
 
 interface MockMailService {
   sendOtpMail: Mock;
   sendResetPasswordMail: Mock;
+  sendSetPasswordOtpMail: Mock;
   sendMail: Mock;
+}
+
+interface MockOAuthService {
+  initiateGoogle: Mock;
+  handleGoogleCallback: Mock;
+  consumeExchangeCode: Mock;
+  sendOAuthOnlyLoginHint: Mock;
+  sendInitialPasswordSetNotice: Mock;
 }
 
 describe('AuthService', () => {
@@ -50,6 +64,7 @@ describe('AuthService', () => {
   let mockSessions: MockSessions;
   let mockOtpService: MockOtpService;
   let mockMailService: MockMailService;
+  let mockOAuthService: MockOAuthService;
   let mockBrowsingSessions: { revokeSessionByToken: Mock };
   let mockCookies: Partial<AuthCookieFactory>;
   let mockAuthorizationContext: { resolveUserContext: Mock };
@@ -60,6 +75,7 @@ describe('AuthService', () => {
     fullName: 'Nguyễn Văn A',
     role: 'CUSTOMER',
     vendorId: undefined,
+    hasPassword: true,
   };
 
   beforeEach(() => {
@@ -69,8 +85,10 @@ describe('AuthService', () => {
       activateEmail: vi.fn(),
       findByEmail: vi.fn(),
       findActive: vi.fn(),
+      findPasswordlessActive: vi.fn(),
       resetPassword: vi.fn(),
       changePassword: vi.fn(),
+      setInitialPassword: vi.fn(),
     };
 
     mockSessions = {
@@ -88,12 +106,23 @@ describe('AuthService', () => {
       assertCanResend: vi.fn(),
       generateResetPasswordOtp: vi.fn(),
       verifyResetPasswordOtp: vi.fn(),
+      generateSetPasswordOtp: vi.fn(),
+      verifySetPasswordOtp: vi.fn(),
     };
 
     mockMailService = {
       sendOtpMail: vi.fn(),
       sendResetPasswordMail: vi.fn(),
+      sendSetPasswordOtpMail: vi.fn(),
       sendMail: vi.fn(),
+    };
+
+    mockOAuthService = {
+      initiateGoogle: vi.fn(),
+      handleGoogleCallback: vi.fn(),
+      consumeExchangeCode: vi.fn(),
+      sendOAuthOnlyLoginHint: vi.fn().mockResolvedValue(undefined),
+      sendInitialPasswordSetNotice: vi.fn().mockResolvedValue(undefined),
     };
 
     mockBrowsingSessions = {
@@ -141,6 +170,7 @@ describe('AuthService', () => {
       mockMailService as unknown as MailService,
       mockBrowsingSessions as unknown as BrowsingSessionsService,
       mockAuthorizationContext as unknown as AuthorizationContextService,
+      mockOAuthService as unknown as OAuthService,
     );
   });
 
@@ -480,6 +510,94 @@ describe('AuthService', () => {
 
       expect(mockBrowsingSessions.revokeSessionByToken).toHaveBeenCalledWith('visitor-token-789');
       expect(res.clearCookies).toEqual(['refresh_token', 'csrf_token', 'visitor_session']);
+    });
+  });
+
+  describe('OAuth2 exchange & initial password setup (B1)', () => {
+    const client = { userAgent: 'test-agent', ipAddress: '127.0.0.1', isMobile: false };
+
+    it('exchangeOAuthCode đổi one-time code thành session và trả redirectTo', async () => {
+      mockOAuthService.consumeExchangeCode.mockResolvedValue({
+        userId: mockPublicUser.id,
+        redirectTo: '/profile/password',
+      });
+      mockUsers.findActive.mockResolvedValue({ ...mockPublicUser, hasPassword: false });
+      mockSessions.issue.mockResolvedValue({
+        accessToken: 'oauth-access',
+        refreshToken: 'oauth-refresh',
+        refreshTtlMs: 604800000,
+        user: { ...mockPublicUser, hasPassword: false },
+      });
+      mockSessions.issueCsrfToken.mockReturnValue('csrf-oauth');
+
+      const res = await authService.exchangeOAuthCode(
+        { code: 'valid-exchange-code-123456' },
+        client,
+        'visitor-tok',
+      );
+
+      expect(res.body.accessToken).toBe('oauth-access');
+      expect(res.body.user.hasPassword).toBe(false);
+      expect(res.body.redirectTo).toBe('/profile/password');
+      expect(mockBrowsingSessions.revokeSessionByToken).toHaveBeenCalledWith('visitor-tok');
+    });
+
+    it('requestSetPasswordOtp sinh OTP và gửi mail xác thực cho tài khoản chưa có mật khẩu', async () => {
+      mockUsers.findPasswordlessActive.mockResolvedValue({ ...mockPublicUser, hasPassword: false });
+      mockOtpService.generateSetPasswordOtp.mockResolvedValue('654321');
+      mockMailService.sendSetPasswordOtpMail.mockResolvedValue(undefined);
+
+      const res = await authService.requestSetPasswordOtp(mockPublicUser.id);
+
+      expect(mockOtpService.generateSetPasswordOtp).toHaveBeenCalledWith(mockPublicUser.email);
+      expect(mockMailService.sendSetPasswordOtpMail).toHaveBeenCalledWith({
+        toEmail: mockPublicUser.email,
+        recipientName: mockPublicUser.fullName,
+        otp: '654321',
+        ttlMinutes: 5,
+      });
+      expect(res.expiresInSeconds).toBe(300);
+      expect(res.cooldownSeconds).toBe(60);
+    });
+
+    it('setPassword xác thực OTP -> lưu mật khẩu -> thu hồi session cũ -> cấp session mới', async () => {
+      const passwordlessUser = { ...mockPublicUser, hasPassword: false };
+      const hybridUser = { ...mockPublicUser, hasPassword: true };
+      mockUsers.findPasswordlessActive.mockResolvedValue(passwordlessUser);
+      mockOtpService.verifySetPasswordOtp.mockResolvedValue(true);
+      mockUsers.setInitialPassword.mockResolvedValue(hybridUser);
+      mockSessions.revokeEverySession.mockResolvedValue(undefined);
+      mockSessions.issue.mockResolvedValue({
+        accessToken: 'fresh-access',
+        refreshToken: 'fresh-refresh',
+        refreshTtlMs: 604800000,
+        user: hybridUser,
+      });
+      mockSessions.issueCsrfToken.mockReturnValue('csrf-fresh');
+
+      const res = await authService.setPassword(
+        mockPublicUser.id,
+        { otp: '654321', newPassword: 'NewHybridPassword123!' },
+        client,
+      );
+
+      expect(mockOtpService.verifySetPasswordOtp).toHaveBeenCalledWith(
+        passwordlessUser.email,
+        '654321',
+      );
+      expect(mockUsers.setInitialPassword).toHaveBeenCalledWith(
+        mockPublicUser.id,
+        'NewHybridPassword123!',
+        client,
+      );
+      expect(mockSessions.revokeEverySession).toHaveBeenCalledWith(mockPublicUser.id);
+      expect(mockOAuthService.sendInitialPasswordSetNotice).toHaveBeenCalledWith(
+        hybridUser.email,
+        hybridUser.fullName,
+        client,
+      );
+      expect(res.body.accessToken).toBe('fresh-access');
+      expect(res.body.user.hasPassword).toBe(true);
     });
   });
 });

@@ -900,6 +900,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/oauth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Initiate Google OAuth2 authorization code flow with PKCE */
+        get: operations["AuthController_initiateGoogleOAuth_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handle Google OAuth2 callback and issue a one-time exchange code */
+        get: operations["AuthController_googleOAuthCallback_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/oauth/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange a one-time OAuth2 code for a session token pair */
+        post: operations["AuthController_exchangeOAuthCode_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -1013,6 +1064,40 @@ export interface paths {
         put?: never;
         /** Change password for currently authenticated user */
         post: operations["AuthController_changePassword_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/set-password/request-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request an email OTP to authorize setting an initial password on an OAuth-only account */
+        post: operations["AuthController_requestSetPasswordOtp_v1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/set-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set an initial password on an OAuth-only account using email OTP */
+        post: operations["AuthController_setPassword_v1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6243,6 +6328,9 @@ export interface components {
             email: string;
             password: string;
         };
+        OAuthExchangeDto: {
+            code: string;
+        };
         RegisterDto: {
             fullName: string;
             /** Format: email */
@@ -6275,6 +6363,10 @@ export interface components {
         };
         ChangePasswordDto: {
             currentPassword: string;
+            newPassword: string;
+        };
+        SetPasswordDto: {
+            otp: string;
             newPassword: string;
         };
         CartDetailResponseDto: {
@@ -9656,6 +9748,8 @@ export interface components {
             role: string;
             /** Format: uuid */
             vendorId?: string | null;
+            hasPassword: boolean;
+            linkedProviders: "GOOGLE"[];
         };
         UpdateProfileDto: {
             fullName: string;
@@ -16463,6 +16557,7 @@ export interface operations {
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
                                 avatarUrl?: string | null;
+                                hasPassword: boolean;
                             };
                             context: {
                                 /** Format: uuid */
@@ -16482,6 +16577,247 @@ export interface operations {
                             };
                             refreshToken?: string;
                             csrfToken?: string;
+                        };
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AuthController_initiateGoogleOAuth_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to Google OAuth consent screen */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AuthController_googleOAuthCallback_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect back to SPA OAuth callback with a one-time exchange code or error */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AuthController_exchangeOAuthCode_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OAuthExchangeDto"];
+            };
+        };
+        responses: {
+            /** @description Authenticated via OAuth2 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            accessToken: string;
+                            user: {
+                                id: string;
+                                /** Format: email */
+                                email: string;
+                                fullName: string;
+                                /** @enum {string} */
+                                role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
+                                vendorId?: string;
+                                avatarUrl?: string | null;
+                                hasPassword: boolean;
+                            };
+                            context: {
+                                /** Format: uuid */
+                                activeVendorId: string | null;
+                                /** @enum {string|null} */
+                                activeVendorRole: "OWNER" | "ADMIN" | "STAFF" | null;
+                                memberships: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    /** @enum {string} */
+                                    role: "OWNER" | "ADMIN" | "STAFF";
+                                    /** @enum {string} */
+                                    status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+                                }[];
+                                /** @enum {string|null} */
+                                platformDesk: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
+                            };
+                            refreshToken?: string;
+                            csrfToken?: string;
+                            redirectTo: string | null;
                         };
                     };
                 };
@@ -16696,6 +17032,7 @@ export interface operations {
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
                                 avatarUrl?: string | null;
+                                hasPassword: boolean;
                             };
                             message: string;
                         };
@@ -16819,6 +17156,7 @@ export interface operations {
                                 role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                                 vendorId?: string;
                                 avatarUrl?: string | null;
+                                hasPassword: boolean;
                             };
                             context: {
                                 /** Format: uuid */
@@ -17321,6 +17659,261 @@ export interface operations {
             };
         };
     };
+    AuthController_requestSetPasswordOtp_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verification code sent to email */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: email */
+                            email: string;
+                            message: string;
+                            /** @example 300 */
+                            expiresInSeconds: number;
+                            /** @example 60 */
+                            cooldownSeconds: number;
+                        };
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AuthController_setPassword_v1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPasswordDto"];
+            };
+        };
+        responses: {
+            /** @description Initial password set and fresh session issued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            accessToken: string;
+                            user: {
+                                id: string;
+                                /** Format: email */
+                                email: string;
+                                fullName: string;
+                                /** @enum {string} */
+                                role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
+                                vendorId?: string;
+                                avatarUrl?: string | null;
+                                hasPassword: boolean;
+                            };
+                            context: {
+                                /** Format: uuid */
+                                activeVendorId: string | null;
+                                /** @enum {string|null} */
+                                activeVendorRole: "OWNER" | "ADMIN" | "STAFF" | null;
+                                memberships: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    /** @enum {string} */
+                                    role: "OWNER" | "ADMIN" | "STAFF";
+                                    /** @enum {string} */
+                                    status: "ACTIVE" | "SUSPENDED" | "REVOKED";
+                                }[];
+                                /** @enum {string|null} */
+                                platformDesk: "COMPLIANCE" | "FINANCE" | "DISPUTE" | null;
+                            };
+                            refreshToken?: string;
+                            csrfToken?: string;
+                        };
+                    };
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The resource is in a state that forbids this change */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The payload failed validation */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     AuthController_logout_v1: {
         parameters: {
             query?: never;
@@ -17470,6 +18063,7 @@ export interface operations {
                             role: "PLATFORM_ADMIN" | "VENDOR_ADMIN" | "VENDOR_STAFF" | "CUSTOMER";
                             vendorId?: string;
                             avatarUrl?: string | null;
+                            hasPassword: boolean;
                             context: {
                                 /** Format: uuid */
                                 activeVendorId: string | null;

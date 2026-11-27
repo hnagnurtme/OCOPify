@@ -7,6 +7,8 @@ export type ResendOtpDto = components['schemas']['ResendOtpDto'];
 export type ForgotPasswordDto = components['schemas']['ForgotPasswordDto'];
 export type ResetPasswordDto = components['schemas']['ResetPasswordDto'];
 export type ChangePasswordDto = components['schemas']['ChangePasswordDto'];
+export type OAuthExchangeDto = components['schemas']['OAuthExchangeDto'];
+export type SetPasswordDto = components['schemas']['SetPasswordDto'];
 
 type ExtractResponseData<T> = T extends {
   content?: { 'application/json': { data: infer D } };
@@ -34,6 +36,15 @@ export type ResetPasswordResponse = ExtractResponseData<
 >;
 export type ChangePasswordResponse = ExtractResponseData<
   operations['AuthController_changePassword_v1']['responses'][200]
+>;
+export type OAuthExchangeResponse = ExtractResponseData<
+  operations['AuthController_exchangeOAuthCode_v1']['responses'][200]
+>;
+export type RequestSetPasswordOtpResponse = ExtractResponseData<
+  operations['AuthController_requestSetPasswordOtp_v1']['responses'][200]
+>;
+export type SetPasswordResponse = ExtractResponseData<
+  operations['AuthController_setPassword_v1']['responses'][200]
 >;
 
 export interface LoginFormValues {

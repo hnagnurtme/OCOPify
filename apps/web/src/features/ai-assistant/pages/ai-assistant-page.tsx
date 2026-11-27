@@ -249,9 +249,9 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full flex-col bg-slate-50/50">
+    <div className="bg-background flex h-full min-h-0 w-full flex-col">
       {/* ── Top Header ── */}
-      <header className="border-border/60 flex h-14 shrink-0 items-center justify-between border-b bg-white px-4 sm:px-8">
+      <header className="border-border/60 bg-card flex h-14 shrink-0 items-center justify-between border-b px-4 sm:px-8">
         <div className="flex items-center gap-3">
           <div className="border-primary/20 bg-primary/5 flex size-9 shrink-0 items-center justify-center rounded-full border p-1">
             <img src="/logo-ocopify-emblem.svg" alt="AIPify" className="size-6 object-contain" />
@@ -268,10 +268,10 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
                   (remainingCredits ?? 0) > 3
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    ? 'border-success-border bg-success-light text-success'
                     : (remainingCredits ?? 0) > 0
-                      ? 'border-amber-200 bg-amber-50 text-amber-700'
-                      : 'border-rose-200 bg-rose-50 text-rose-700',
+                      ? 'border-warning-border bg-warning-light text-warning'
+                      : 'border-destructive-border bg-destructive-light text-destructive',
                 )}
               >
                 <Sparkles className="size-3.5" />
@@ -310,7 +310,7 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
         <div className="mx-auto max-w-3xl space-y-4">
           {messages.length === 0 ? (
             <div className="my-10 flex flex-col items-center justify-center text-center">
-              <div className="border-primary/20 shadow-xs mb-4 flex size-16 items-center justify-center rounded-2xl border bg-white p-3">
+              <div className="border-primary/20 bg-card shadow-raised mb-4 flex size-16 items-center justify-center rounded-2xl border p-3">
                 <img
                   src="/logo-ocopify-emblem.svg"
                   alt="AIPify"
@@ -333,7 +333,7 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
                     onClick={() => {
                       handleSendMessage(item.query);
                     }}
-                    className="border-border/70 hover:border-primary/50 hover:shadow-2xs flex flex-col items-start gap-1 rounded-xl border bg-white p-3 text-left transition-all active:scale-[0.98]"
+                    className="border-border/70 bg-card hover:border-primary/50 hover:shadow-raised flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all active:scale-[0.98]"
                   >
                     <span className="text-foreground line-clamp-1 text-xs font-semibold">
                       {item.title}
@@ -374,10 +374,10 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
                   >
                     <div
                       className={cn(
-                        'shadow-2xs rounded-2xl p-4 text-xs',
+                        'shadow-raised rounded-2xl p-4 text-xs',
                         isUser
-                          ? 'rounded-tr-xs bg-primary font-medium text-white'
-                          : 'border-border/70 rounded-tl-xs text-foreground border bg-white',
+                          ? 'rounded-tr-xs bg-primary text-primary-foreground font-medium'
+                          : 'border-border/70 rounded-tl-xs bg-card text-foreground border',
                       )}
                     >
                       {isUser ? (
@@ -430,7 +430,7 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
                   className="size-5 object-contain"
                 />
               </div>
-              <div className="border-border/70 shadow-2xs flex items-center gap-2 rounded-2xl border bg-white px-4 py-3 text-xs">
+              <div className="border-border/70 bg-card shadow-raised flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs">
                 <Spinner className="text-primary size-3.5" />
                 <span className="text-muted-foreground font-medium">AIPify đang trả lời...</span>
               </div>
@@ -442,7 +442,7 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
       </div>
 
       {/* ── Bottom Composer (Centered Max-w-3xl) ── */}
-      <div className="border-border/60 border-t bg-white p-3 sm:p-4">
+      <div className="border-border/60 bg-card border-t p-3 sm:p-4">
         <div className="mx-auto max-w-3xl">
           {isQuotaExceeded && (
             <div className="border-destructive/30 bg-destructive/5 text-destructive mb-2.5 flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs">
@@ -470,7 +470,7 @@ export function AiAssistantPage({ persona: propPersona }: AiAssistantPageProps) 
               e.preventDefault();
               handleSendMessage();
             }}
-            className="border-border/80 focus-within:border-primary/80 focus-within:ring-primary/20 relative flex items-end gap-2 rounded-2xl border bg-slate-50/50 p-2 transition-all focus-within:bg-white focus-within:ring-2"
+            className="border-border/80 bg-muted/50 focus-within:border-primary/80 focus-within:bg-card focus-within:ring-primary/20 relative flex items-end gap-2 rounded-2xl border p-2 transition-all focus-within:ring-2"
           >
             <textarea
               ref={textareaRef}
