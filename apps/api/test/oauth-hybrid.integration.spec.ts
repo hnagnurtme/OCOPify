@@ -9,7 +9,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { AppModule } from '../src/app.module.js';
-import { getEnv } from '../src/config/index.js';
+import { getEnv, resetEnvCache } from '../src/config/index.js';
 import { MailService } from '../src/core/mail/mail.service.js';
 import { RedisService } from '../src/core/redis/index.js';
 import {
@@ -43,6 +43,11 @@ describe('Google OAuth2 Hybrid HTTP Lifecycle Integration', () => {
   const createdEmails: string[] = [];
   let nextProfile: GoogleIdentityProfile;
   let lastSentOtp: string | undefined;
+  const previousGoogleEnv = {
+    clientId: process.env['GOOGLE_CLIENT_ID'],
+    clientSecret: process.env['GOOGLE_CLIENT_SECRET'],
+    callbackUrl: process.env['GOOGLE_OAUTH_CALLBACK_URL'],
+  };
 
   const stubGoogleClient = {
     buildAuthorizationUrl: vi.fn((params: { state: string }) => {
@@ -53,10 +58,20 @@ describe('Google OAuth2 Hybrid HTTP Lifecycle Integration', () => {
   };
 
   beforeAll(async () => {
-    process.env['GOOGLE_CLIENT_ID'] ??= 'integration-google-client-id';
-    process.env['GOOGLE_CLIENT_SECRET'] ??= 'integration-google-client-secret';
-    process.env['GOOGLE_OAUTH_CALLBACK_URL'] ??=
-      'http://localhost:3000/api/v1/auth/oauth/google/callback';
+    // `tracer.js` calls `getEnv()` at import time, which caches `undefined` for
+    // `GOOGLE_*` on CI where no `.env` file exists. Populate defaults and clear
+    // the memoized env cache so `AppConfig.googleOauth` resolves reliably.
+    if (!process.env['GOOGLE_CLIENT_ID']) {
+      process.env['GOOGLE_CLIENT_ID'] = 'integration-google-client-id';
+    }
+    if (!process.env['GOOGLE_CLIENT_SECRET']) {
+      process.env['GOOGLE_CLIENT_SECRET'] = 'integration-google-client-secret';
+    }
+    if (!process.env['GOOGLE_OAUTH_CALLBACK_URL']) {
+      process.env['GOOGLE_OAUTH_CALLBACK_URL'] =
+        'http://localhost:3000/api/v1/auth/oauth/google/callback';
+    }
+    resetEnvCache();
 
     ownerPool = new Pool({ connectionString: getEnv().MIGRATION_DATABASE_URL, max: 1 });
 
@@ -88,6 +103,19 @@ describe('Google OAuth2 Hybrid HTTP Lifecycle Integration', () => {
     }
     await app.close();
     await ownerPool.end();
+
+    for (const [key, value] of [
+      ['GOOGLE_CLIENT_ID', previousGoogleEnv.clientId],
+      ['GOOGLE_CLIENT_SECRET', previousGoogleEnv.clientSecret],
+      ['GOOGLE_OAUTH_CALLBACK_URL', previousGoogleEnv.callbackUrl],
+    ] as const) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+    resetEnvCache();
   });
 
   async function completeGoogleLogin(
