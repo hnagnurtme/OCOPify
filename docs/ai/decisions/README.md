@@ -74,5 +74,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0055](0055-chung-nhan-tu-ho-so-anh-va-chung-nhan-cho-duyet.md) | Duyệt hồ sơ HTX chuyển mỗi sản phẩm sơ bộ thành sản phẩm `DRAFT` + chứng nhận `VERIFIED`; gian hàng tự tải ảnh và tự khai chứng nhận, cả hai chờ sàn duyệt; Q63–Q69 còn mở | `contract` + `api-catalog` + `api-onboarding` + `api-compliance` + ba lane web | Đã chốt | 2026-11-06 |
 | [DR-0058](0058-tu-host-postgres-redis-tren-lightsail-dung-bang-terraform.md) | Backend production chạy trên một máy Lightsail dựng bằng Terraform, tự host Postgres và Redis, RPO 24 giờ trong MVP, SSH qua Cloudflare Access | `infra` | Đã chốt | 2026-11-24 |
 | [DR-0059](0059-giam-sat-bang-grafana-alloy-va-grafana-cloud.md) | Giám sát production bằng một agent Grafana Alloy đẩy metrics, logs, traces lên Grafana Cloud; RED từ span metrics, cảnh báo chính là SLO burn rate | `infra` | Đã chốt | 2026-11-24 |
+| [DR-0060](0060-bucket-backup-chung-tai-khoan-cloudflare-voi-media-token-rieng.md) | Trong MVP, bucket backup `ocopify-db-backup` chung tài khoản Cloudflare với media, tạm dùng chung token media qua Doppler reference; token riêng là việc còn nợ; sửa yêu cầu tài khoản riêng đi kèm DR-0058 | `infra` | Đã chốt | 2026-11-28 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
