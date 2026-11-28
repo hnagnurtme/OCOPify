@@ -1,5 +1,5 @@
 ---
-id: DR-0060
+id: DR-0061
 title: Trong MVP, bucket backup `ocopify-db-backup` nằm chung tài khoản Cloudflare với media và tạm dùng chung token R2 của media qua Doppler reference; token riêng cho backup là việc còn nợ
 status: Đã chốt
 date: 2026-11-28

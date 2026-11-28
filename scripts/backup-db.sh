@@ -29,7 +29,7 @@ RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(secret R2_BACKUP_SECRET_ACCESS_KEY)"
 export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
 # Separate variables from the media keys so the backup can get its own token,
 # scoped to this bucket, without a code change. MVP: same account as media, and
-# for now the same token (DR-0060).
+# for now the same token (DR-0061).
 R2_BACKUP_ACCOUNT_ID="$(secret R2_BACKUP_ACCOUNT_ID)"
 export RCLONE_CONFIG_R2_ENDPOINT="https://${R2_BACKUP_ACCOUNT_ID}.r2.cloudflarestorage.com"
 # The token is scoped to one bucket and cannot list or create buckets.

@@ -17,7 +17,7 @@ swappiness: 10
 doppler_service_token: "{{ lookup('ansible.builtin.env', 'DOPPLER_SERVICE_TOKEN') }}"
 
 # Daily pg_dump to R2 (scripts/backup-db.sh), on since 2026-11-28. Needs the
-# R2_BACKUP_* secrets and BACKUP_HEALTHCHECK_URL in Doppler prod (DR-0060).
+# R2_BACKUP_* secrets and BACKUP_HEALTHCHECK_URL in Doppler prod (DR-0061).
 # The Lightsail daily snapshot runs either way.
 backup_enabled: true
 

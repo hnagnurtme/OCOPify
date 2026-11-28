@@ -38,7 +38,7 @@ Three layers, each owning one thing:
 4. Operator SSH key, generated locally: `ssh-keygen -t ed25519 -f ~/.ssh/ocopify-prod -C ocopify-prod`.
 5. In Cloudflare R2:
    - Bucket `ocopify-tfstate`, private.
-   - Bucket `ocopify-db-backup`, private, with an object lifecycle rule deleting objects after 14 days. During the MVP it lives in the **same Cloudflare account** as the media buckets (DR-0060), so `R2_BACKUP_ACCOUNT_ID` is the Doppler reference `${R2_ACCOUNT_ID}`. For now `R2_BACKUP_ACCESS_KEY_ID` and `R2_BACKUP_SECRET_ACCESS_KEY` are references to the media keys too. Still owed: a token with _Object Read & Write_ on this bucket only, and a media token narrowed to the media buckets.
+   - Bucket `ocopify-db-backup`, private, with an object lifecycle rule deleting objects after 14 days. During the MVP it lives in the **same Cloudflare account** as the media buckets (DR-0061), so `R2_BACKUP_ACCOUNT_ID` is the Doppler reference `${R2_ACCOUNT_ID}`. For now `R2_BACKUP_ACCESS_KEY_ID` and `R2_BACKUP_SECRET_ACCESS_KEY` are references to the media keys too. Still owed: a token with _Object Read & Write_ on this bucket only, and a media token narrowed to the media buckets.
    - One API token per bucket, each with _Object Read & Write_ on that bucket only.
 6. Copy `backend.hcl.example` to `backend.hcl` (git-ignored) and fill in the state bucket token.
 
