@@ -3,7 +3,7 @@ output "instance_name" {
 }
 
 output "static_ip" {
-  description = "Use for the bootstrap SSH session and the Cloudflare Access SSH target."
+  description = "Use for the bootstrap SSH session, before the host joins the tailnet (DR-0060)."
   value       = aws_lightsail_static_ip.backend.ip_address
 }
 
