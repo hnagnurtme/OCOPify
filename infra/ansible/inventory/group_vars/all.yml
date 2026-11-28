@@ -24,3 +24,10 @@ backup_enabled: false
 # Public half of the GitHub Actions deploy key (secret VM_SSH_KEY).
 # The file is read on the operator's machine. Missing file skips the task.
 cd_deploy_public_key_file: ~/.ssh/ocopify-cd.pub
+
+# Tailscale (DR-0060). The auth key is read from the operator's shell and
+# only needed for the first join:
+#   TAILSCALE_AUTHKEY=tskey-auth-xxx ansible-playbook site.yml -e bootstrap_ip=<static-ip>
+tailscale_authkey: "{{ lookup('ansible.builtin.env', 'TAILSCALE_AUTHKEY') }}"
+tailscale_hostname: ocopify-prod
+tailscale_tags: tag:ocopify-prod

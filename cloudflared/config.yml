@@ -1,10 +1,7 @@
 # Named tunnel "ocopify". Credentials come from TUNNEL_CRED_CONTENTS (.env.tunnel), not a file.
+# Public HTTP only: SSH goes over Tailscale, not this tunnel (DR-0060).
 tunnel: c6fad6c1-ee51-4f90-81c6-a643da85e0f1
 ingress:
   - hostname: api.trunganh.tech
     service: http://api:3000
-  # SSH to the Lightsail host, behind a Cloudflare Access application (DR-0058).
-  # Clients connect with `cloudflared access ssh`; the Lightsail firewall keeps port 22 closed.
-  - hostname: ssh.trunganh.tech
-    service: ssh://host.docker.internal:22
   - service: http_status:404

@@ -1,0 +1,59 @@
+# SSH path for the operator and for CD (DR-0060): the host joins the tailnet
+# as `ocopify-prod`, so port 22 never has to open to the internet.
+- name: Add Tailscale's apt repository
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types: deb
+    uris: https://pkgs.tailscale.com/stable/ubuntu
+    suites: '{{ ansible_distribution_release }}'
+    components: main
+    signed_by: https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_distribution_release }}.noarmor.gpg
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+    update_cache: true
+
+- name: Start tailscaled on boot
+  ansible.builtin.systemd_service:
+    name: tailscaled
+    state: started
+    enabled: true
+
+- name: Read the Tailscale login state
+  ansible.builtin.command:
+    cmd: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+
+# Only the first run needs a key: once logged in, the node stays in the
+# tailnet across reboots. Node key expiry is turned off in the admin console
+# for this machine (infra/terraform/README.md), so it never needs a new one.
+- name: Join the tailnet
+  when: >-
+    tailscale_authkey | length > 0
+    and (tailscale_status.rc != 0
+         or (tailscale_status.stdout | from_json).BackendState != 'Running')
+  ansible.builtin.command:
+    argv:
+      - tailscale
+      - up
+      - --authkey={{ tailscale_authkey }}
+      - --hostname={{ tailscale_hostname }}
+      - --advertise-tags={{ tailscale_tags }}
+      - --accept-dns=false
+  no_log: true
+  changed_when: true
+
+- name: Warn when the host is not in the tailnet yet
+  ansible.builtin.debug:
+    msg: >-
+      This host is not logged in to Tailscale. Re-run with TAILSCALE_AUTHKEY
+      set (a pre-approved key tagged {{ tailscale_tags }}). CD cannot reach
+      the host until then.
+  when: >-
+    tailscale_authkey | length == 0
+    and (tailscale_status.rc != 0
+         or (tailscale_status.stdout | from_json).BackendState != 'Running')
