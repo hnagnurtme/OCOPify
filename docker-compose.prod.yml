@@ -146,6 +146,7 @@ services:
 
   # Cloudflare Tunnel: outbound-only connection, Cloudflare terminates TLS.
   # Routing lives in cloudflared/config.yml; credentials in .env.tunnel (written by deploy.sh).
+  # It also carries SSH to the host (Cloudflare Access), so port 22 stays closed (DR-0058).
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: ocopify-cloudflared
@@ -153,6 +154,8 @@ services:
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
     env_file:
       - .env.tunnel
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     volumes:
       - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
     depends_on:

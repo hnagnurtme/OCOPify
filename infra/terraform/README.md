@@ -65,61 +65,41 @@ Then, by hand in the Lightsail console (the provider has no resource for these),
 
 1. Add the new secrets to Doppler `prod` (see `.env.production.example`): `POSTGRES_DB`, `POSTGRES_PASSWORD`, `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD`, `READONLY_DB_PASSWORD`, the new `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `REDIS_URL`, `R2_BACKUP_ACCOUNT_ID`, `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, optionally `BACKUP_HEALTHCHECK_URL`. Generate each password with `openssl rand -hex 24`.
 2. Create a Doppler service token for `prod`, and a separate CD deploy key: `ssh-keygen -t ed25519 -f ~/.ssh/ocopify-cd -C github-actions-cd`.
-3. First run, over the bootstrap SSH hole (the host is not in the tailnet yet; see _SSH over Tailscale_ for the auth key):
+3. First run, over the bootstrap SSH hole (the tunnel does not exist yet):
 
    ```bash
    cd infra/ansible
    ansible-galaxy collection install -r requirements.yml
-   DOPPLER_SERVICE_TOKEN=<token> TAILSCALE_AUTHKEY=<key> ansible-playbook site.yml \
+   DOPPLER_SERVICE_TOKEN=<token> ansible-playbook site.yml \
      -e bootstrap_ip=$(terraform -chdir=../terraform output -raw static_ip)
    ```
 
-4. Later runs go over the tailnet to `ocopify-prod`: `ansible-playbook site.yml --check --diff`, then without `--check`. `DOPPLER_SERVICE_TOKEN` and `TAILSCALE_AUTHKEY` are only needed the first time.
+4. Later runs go through Cloudflare Access (after the next section): `ansible-playbook site.yml --check --diff`, then without `--check`. `DOPPLER_SERVICE_TOKEN` is only needed to change the token.
 
-## SSH over Tailscale
+## SSH through Cloudflare Access
 
-Cloudflare Access needs a payment method on file, so SSH goes over a Tailscale tailnet instead (DR-0060). The Lightsail firewall opens no port for it: `tailscaled` only connects out.
+The firewall only allows port 22 from the AWS console's browser SSH (`lightsail-connect`) and from `bootstrap_ssh_cidrs`. Steady-state access goes through the tunnel:
 
-1. **Tailnet policy** (Tailscale admin console → _Access controls_). Replace the default allow-all policy with:
-
-   ```json
-   {
-     "tagOwners": {
-       "tag:ocopify-prod": ["autogroup:admin"],
-       "tag:ci": ["autogroup:admin"]
-     },
-     "acls": [{ "action": "accept", "src": ["autogroup:member", "tag:ci"], "dst": ["tag:ocopify-prod:22"] }]
-   }
-   ```
-
-   Keep any rules your other devices need. With this policy the production host can reach nothing else in the tailnet.
-
-2. **Join the host.** _Settings → Keys → Generate auth key_: reusable off, pre-approved, tag `tag:ocopify-prod`. Then, over the bootstrap SSH hole:
-
-   ```bash
-   cd infra/ansible
-   TAILSCALE_AUTHKEY=tskey-auth-xxx ansible-playbook site.yml \
-     -e bootstrap_ip=$(terraform -chdir=../terraform output -raw static_ip)
-   ```
-
-   In _Machines_, open `ocopify-prod` and **Disable key expiry**, or the host drops out of the tailnet after 180 days.
-
-3. **Operator SSH.** Log this machine in to the same tailnet, then:
+1. Route the hostname to the tunnel: `cloudflared tunnel route dns ocopify ssh.trunganh.tech`. `cloudflared/config.yml` already maps it to `ssh://host.docker.internal:22`.
+2. Zero Trust → Access → Applications → _Self-hosted_, domain `ssh.trunganh.tech`:
+   - Policy _Allow_ for the operator's email.
+   - Policy _Service Auth_ for a new service token named `github-actions-cd`.
+3. Operator `~/.ssh/config`:
 
    ```
    Host ocopify-prod
-     HostName ocopify-prod
+     HostName ssh.trunganh.tech
      User ubuntu
      IdentityFile ~/.ssh/ocopify-prod
+     ProxyCommand cloudflared access ssh --hostname %h
    ```
 
-4. **CD.** _Settings → OAuth clients → Generate_: scope _Auth Keys: Write_, tag `tag:ci`. GitHub repository, environment `production`, secrets:
-   - `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`: the OAuth client
-   - `VM_HOST=ocopify-prod`, `VM_USER=ubuntu`
+4. GitHub repository, environment `production`, secrets:
+   - `VM_HOST=ssh.trunganh.tech`, `VM_USER=ubuntu`
    - `VM_SSH_KEY`: the private half of `~/.ssh/ocopify-cd` (Ansible authorizes the public half)
-   - `VM_KNOWN_HOSTS`: after `ssh ocopify-prod` works once, `ssh-keygen -F ocopify-prod | grep -v '^#'`
-
-5. Once a deploy succeeds over the tailnet, close the bootstrap hole: `terraform apply -var aws_profile=<profile>` (empty `bootstrap_ssh_cidrs`). Break-glass access stays: the AWS console's browser SSH (`lightsail-connect`).
+   - `VM_KNOWN_HOSTS`: output of `ssh-keyscan -t ed25519 <static-ip>` with the IP replaced by `ssh.trunganh.tech`
+   - `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`: the service token
+5. Once `ssh ocopify-prod` works, close the bootstrap hole: `terraform apply -var aws_profile=<profile>` (empty `bootstrap_ssh_cidrs`).
 
 ## Backups
 

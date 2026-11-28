@@ -4,7 +4,7 @@
 
 Mỗi cảnh báo trong [`rules/ocopify.rules.yaml`](rules/ocopify.rules.yaml) có `runbook_url` trỏ vào một mục dưới đây. Thêm cảnh báo thì thêm mục ở đây trong cùng commit.
 
-Mọi lệnh trên máy chạy trong `~/ocopify`, SSH qua Tailscale tới `ocopify-prod` (DR-0060):
+Mọi lệnh trên máy chạy trong `~/ocopify`, SSH qua Cloudflare Access (DR-0058):
 
 ```bash
 alias dc='docker compose -f docker-compose.prod.yml --env-file .env.production'

@@ -146,28 +146,35 @@ jobs:
           echo "value=$tag" >> "$GITHUB_OUTPUT"
           echo "Deploying tag: $tag"
 
-      # The Lightsail firewall does not open port 22 to the internet. The
-      # runner joins the tailnet as an ephemeral tag:ci node and reaches the
-      # host as `ocopify-prod` (DR-0060). The tailnet policy only lets tag:ci
-      # reach tag:ocopify-prod on port 22.
-      - name: Join the tailnet
-        uses: tailscale/github-action@v3
-        with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:ci
+      # The Lightsail firewall does not open port 22 to the internet (DR-0058).
+      # SSH goes through the Cloudflare Tunnel, authenticated by a Cloudflare
+      # Access service token. VM_HOST is the tunnel hostname (ssh.<domain>).
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \
+            | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+          echo 'deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main' \
+            | sudo tee /etc/apt/sources.list.d/cloudflared.list >/dev/null
+          sudo apt-get update -q
+          sudo apt-get install -y -q cloudflared
 
       - name: Configure SSH
         env:
           VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
           VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  StrictHostKeyChecking yes\n  ConnectTimeout 30\n' \
-            "${{ secrets.VM_HOST }}" "${{ secrets.VM_USER }}" > ~/.ssh/config
+          {
+            printf 'Host vm\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  StrictHostKeyChecking yes\n' \
+              "${{ secrets.VM_HOST }}" "${{ secrets.VM_USER }}"
+            printf '  ProxyCommand cloudflared access ssh --hostname %%h --service-token-id %s --service-token-secret %s\n' \
+              "$CF_ACCESS_CLIENT_ID" "$CF_ACCESS_CLIENT_SECRET"
+          } > ~/.ssh/config
           chmod 600 ~/.ssh/config
 
       - name: Upload compose file and scripts

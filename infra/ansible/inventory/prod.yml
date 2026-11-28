@@ -1,14 +1,15 @@
 # One host: the Lightsail instance from infra/terraform (DR-0058).
 #
-# Steady state: SSH over the tailnet to `ocopify-prod` (DR-0060); this
-# machine must be logged in to the same tailnet.
-# First run, before the host has joined: pass the static IP, which Terraform
+# Steady state: SSH through the Cloudflare Tunnel with Cloudflare Access.
+# First run, before the tunnel exists: pass the static IP, which Terraform
 # opens on port 22 through bootstrap_ssh_cidrs:
-#   TAILSCALE_AUTHKEY=tskey-auth-xxx ansible-playbook site.yml \
-#     -e bootstrap_ip=$(terraform -chdir=../terraform output -raw static_ip)
+#   ansible-playbook site.yml -e bootstrap_ip=$(terraform -chdir=../terraform output -raw static_ip)
 all:
   hosts:
     ocopify-prod:
       ansible_user: ubuntu
       ansible_ssh_private_key_file: ~/.ssh/ocopify-prod
-      ansible_host: "{{ bootstrap_ip | default('ocopify-prod') }}"
+      ansible_host: "{{ bootstrap_ip | default('ssh.trunganh.tech') }}"
+      ansible_ssh_common_args: >-
+        {{ '' if bootstrap_ip is defined
+           else '-o ProxyCommand="cloudflared access ssh --hostname %h"' }}
