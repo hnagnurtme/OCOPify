@@ -6,6 +6,20 @@ on:
   push:
     branches: [main, develop]
     tags: ['v*']
+    # A branch push builds images only when something they COPY changed (keep
+    # in sync with apps/api/Dockerfile and apps/ai-worker/Dockerfile). GitHub
+    # does not evaluate path filters for tag pushes, so a release tag always
+    # builds and deploys. A commit that changed none of these has no sha-<commit>
+    # image: dispatch a deploy of it with an explicit `tag`.
+    paths:
+      - 'apps/api/**'
+      - 'apps/ai-worker/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - '.github/workflows/cd.yml'
   workflow_dispatch:
     inputs:
       tag:

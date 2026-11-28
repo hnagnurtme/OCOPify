@@ -16,10 +16,15 @@ swappiness: 10
 # Empty leaves the token already configured on the instance untouched.
 doppler_service_token: "{{ lookup('ansible.builtin.env', 'DOPPLER_SERVICE_TOKEN') }}"
 
-# Daily pg_dump to R2 (scripts/backup-db.sh). Off until the R2_BACKUP_*
-# secrets exist in Doppler; the Lightsail daily snapshot still runs.
-# Turn on: set to true and re-run the playbook.
-backup_enabled: false
+# Daily pg_dump to R2 (scripts/backup-db.sh), on since 2026-11-28. Needs the
+# R2_BACKUP_* secrets and BACKUP_HEALTHCHECK_URL in Doppler prod (DR-0061).
+# The Lightsail daily snapshot runs either way.
+backup_enabled: true
+
+# Upstream rclone for the R2 backups (roles/base). SHA-256 of the
+# linux-amd64 .deb, from https://downloads.rclone.org/v<version>/SHA256SUMS.
+rclone_version: 1.76.0
+rclone_deb_sha256: 9db7ee9b725bce7cdd195b9183449a4c6fb93cad3e6578e70b87c0bc7f6062e9
 
 # Public half of the GitHub Actions deploy key (secret VM_SSH_KEY).
 # The file is read on the operator's machine. Missing file skips the task.

@@ -6,10 +6,38 @@
       - gnupg
       - unattended-upgrades
       - fail2ban
-      - rclone
     state: present
     update_cache: true
     cache_valid_time: 3600
+
+# Ubuntu 24.04 ships rclone 1.60, which follows each R2 upload with a
+# HEAD ?versionId=... that R2 answers 501 Not Implemented, so every backup
+# fails. Install the pinned upstream .deb instead. Its version is
+# higher than the distro package, so unattended-upgrades leaves it alone.
+- name: Read the installed rclone version
+  ansible.builtin.command: rclone version
+  register: base_rclone_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install rclone {{ rclone_version }} from rclone.org
+  when: >-
+    base_rclone_version.rc != 0 or
+    not base_rclone_version.stdout_lines[0] == 'rclone v' ~ rclone_version
+  block:
+    - name: Download the rclone .deb
+      ansible.builtin.get_url:
+        url: https://downloads.rclone.org/v{{ rclone_version }}/rclone-v{{ rclone_version }}-linux-amd64.deb
+        dest: /var/cache/apt/archives/rclone-v{{ rclone_version }}-linux-amd64.deb
+        checksum: sha256:{{ rclone_deb_sha256 }}
+        mode: '0644'
+
+    # In check mode the .deb is not downloaded, so apt cannot read it.
+    - name: Install the rclone .deb
+      ansible.builtin.apt:
+        deb: /var/cache/apt/archives/rclone-v{{ rclone_version }}-linux-amd64.deb
+      when: not ansible_check_mode
 
 - name: Read the current timezone
   ansible.builtin.command: timedatectl show --property=Timezone --value

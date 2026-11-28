@@ -52,9 +52,12 @@ jobs:
       infra_any: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: actions/checkout@v6
+      # Full run only on a push to main: it is the backstop after merge, and the
+      # release gate of cd.yml reads the CI Gate of that commit. A pull request,
+      # whatever its base, runs only the jobs its changed paths need.
       - id: branch
         run: |
-          if [ "${{ github.base_ref }}" = "main" ] || [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             echo "is_main=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_main=false" >> "$GITHUB_OUTPUT"
