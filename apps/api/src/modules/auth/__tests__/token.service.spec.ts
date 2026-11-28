@@ -22,6 +22,7 @@ const user: PublicUser = {
   fullName: 'A',
   role: 'VENDOR_ADMIN',
   vendorId: 'v-1',
+  hasPassword: true,
 };
 
 /** Redis only backs the revocation denylist, which these tests do not exercise. */

@@ -1,12 +1,24 @@
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 
 export type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'ocopify_theme';
 
+/**
+ * Workspace routes rendered inside `AppLayout` (Admin, Vendor portal, Compliance,
+ * Finance, Disputes). Kept out of Customer Storefront (`/`, `/vendors/:slug`,
+ * `/vendor/apply`, `/cart`, ...) so dark mode never leaks to the public shop.
+ */
+const WORKSPACE_PATH_PATTERN =
+  /^\/(admin|compliance|finance|disputes)(\/|$)|^\/vendor(\/(?!apply(\/|$)).*|$)/;
+
 const listeners = new Set<() => void>();
 
 let current: Theme = readInitial();
+
+export function isWorkspacePath(pathname: string): boolean {
+  return WORKSPACE_PATH_PATTERN.test(pathname);
+}
 
 function readInitial(): Theme {
   try {
@@ -33,12 +45,16 @@ function applyTheme(theme: Theme): void {
   globalThis.document.documentElement.classList.toggle('dark', theme === 'dark');
 }
 
-/* Paint before the first render so no page flashes the other theme. */
-applyTheme(current);
+function notify(): void {
+  for (const listener of listeners) listener();
+}
 
 export function setTheme(theme: Theme): void {
-  if (theme === current) return;
-  current = theme;
+  if (theme !== current) {
+    current = theme;
+    notify();
+  }
+
   applyTheme(theme);
 
   try {
@@ -46,8 +62,6 @@ export function setTheme(theme: Theme): void {
   } catch {
     // A forgotten preference is not worth failing a click over.
   }
-
-  for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -62,12 +76,42 @@ function getSnapshot(): Theme {
 }
 
 /**
+ * Scopes the `.dark` class on `<html>` to the signed-in Admin/Vendor workspace
+ * (`AppLayout`). Applying on `<html>` keeps portals outside `AppLayout`
+ * (`ToastProvider`, `Dialog`, `SidePanel`, `AiCopilotDrawer`) in sync, while
+ * removing `.dark` on unmount ensures navigating back to the Customer
+ * Storefront always restores light mode.
+ */
+export function useWorkspaceTheme(): void {
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+  useLayoutEffect(() => {
+    applyTheme(theme);
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      if (event.newValue !== 'light' && event.newValue !== 'dark') return;
+      if (event.newValue === current) return;
+      current = event.newValue;
+      applyTheme(current);
+      notify();
+    };
+
+    globalThis.window.addEventListener('storage', handleStorage);
+
+    return () => {
+      globalThis.window.removeEventListener('storage', handleStorage);
+      applyTheme('light');
+    };
+  }, [theme]);
+}
+
+/**
  * The light/dark choice, held outside React.
  *
  * A module-level store rather than a context: the class lives on `<html>`,
- * which no provider owns, and the value has to be applied once at import time
- * so the first paint is already correct. `useSyncExternalStore` is what keeps
- * every reader — the app bar toggle today, a settings page later — in step.
+ * which no provider owns. `useSyncExternalStore` keeps every reader in step,
+ * and `useWorkspaceTheme` activates it only while inside `AppLayout`.
  */
 export function useTheme(): { theme: Theme; toggle: () => void } {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

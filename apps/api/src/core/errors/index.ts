@@ -13,4 +13,12 @@ export {
   InvalidOtpError,
   OtpCooldownActiveError,
   AccountNotVerifiedError,
+  OAuthNotConfiguredError,
+  OAuthStateInvalidError,
+  OAuthExchangeInvalidError,
+  OAuthEmailNotVerifiedError,
+  OAuthAccountDisabledError,
+  OAuthAdminAutoLinkDeniedError,
+  OAuthProviderError,
+  PasswordAlreadySetError,
 } from './app.error.js';

@@ -74,6 +74,12 @@ export class UserProfileService {
 
       if (!u) throw new NotFoundException('Không tìm thấy tài khoản');
 
+      const oauthRows = await tx
+        .select({ provider: schema.userOauthAccounts.provider })
+        .from(schema.userOauthAccounts)
+        .where(eq(schema.userOauthAccounts.userId, userId));
+      const linkedProviders = oauthRows.map((row) => row.provider as schema.OAuthProvider);
+
       const username = u.email.split('@')[0] ?? 'user';
 
       return {
@@ -89,6 +95,8 @@ export class UserProfileService {
         avatarUrl: u.avatarUrl,
         role: u.role,
         vendorId: u.vendorId,
+        hasPassword: u.passwordHash !== null,
+        linkedProviders,
       };
     });
   }
@@ -113,6 +121,12 @@ export class UserProfileService {
 
         if (!updated) throw new NotFoundException('Không tìm thấy tài khoản để cập nhật');
 
+        const oauthRows = await tx
+          .select({ provider: schema.userOauthAccounts.provider })
+          .from(schema.userOauthAccounts)
+          .where(eq(schema.userOauthAccounts.userId, userId));
+        const linkedProviders = oauthRows.map((row) => row.provider as schema.OAuthProvider);
+
         const username = updated.email.split('@')[0] ?? 'user';
 
         return {
@@ -128,6 +142,8 @@ export class UserProfileService {
           avatarUrl: updated.avatarUrl,
           role: updated.role,
           vendorId: updated.vendorId,
+          hasPassword: updated.passwordHash !== null,
+          linkedProviders,
         };
       },
     );

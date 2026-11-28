@@ -8,6 +8,7 @@ export { RegisterForm, type RegisterFormProps } from './components/register-form
 export { RegisterFormHeader } from './components/register-form-header';
 export { OtpModal, type OtpModalProps } from './components/otp-modal';
 export { LoginPage } from './pages/login-page';
+export { OAuthCallbackPage } from './pages/oauth-callback-page';
 export { RegisterPage } from './pages/register-page';
 export {
   useRegisterForm,
@@ -28,12 +29,14 @@ export {
 
 export { useInitAuthSession } from './api/use-init-auth-session';
 export { useLogin } from './api/use-login';
+export { useOAuthExchange } from './api/use-oauth-exchange';
 export { useRegister } from './api/use-register';
 export { useVerifyEmail } from './api/use-verify-email';
 export { useResendOtp } from './api/use-resend-otp';
 export { useForgotPassword } from './api/use-forgot-password';
 export { useResetPassword } from './api/use-reset-password';
 export { useChangePassword } from './api/use-change-password';
+export { useRequestSetPasswordOtp, useSetPassword } from './api/use-set-password';
 
 export { createLoginSchema } from './schemas/login.schema';
 export { createRegisterSchema, registerSchema, PHONE_REGEX } from './schemas/register.schema';
@@ -55,7 +58,12 @@ export type {
   ForgotPasswordDto,
   ResetPasswordDto,
   ChangePasswordDto,
+  OAuthExchangeDto,
+  SetPasswordDto,
   AuthResponse,
+  OAuthExchangeResponse,
+  RequestSetPasswordOtpResponse,
+  SetPasswordResponse,
   RegisterResponse,
   VerifyEmailResponse,
   ResendOtpResponse,

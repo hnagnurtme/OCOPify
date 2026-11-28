@@ -23,6 +23,10 @@ const REDACT_PATHS = [
   '*.refreshToken',
   '*.tokenHash',
   '*.otp',
+  '*.idToken',
+  '*.code',
+  '*.codeVerifier',
+  '*.clientSecret',
   '*.accountNumber',
   '*.bankAccountNumber',
 ];

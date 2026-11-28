@@ -1,30 +1,47 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
+import { buildGoogleOAuthStartUrl } from '@/features/auth/utils/post-auth-redirect';
 import { GoogleIcon } from '@/shared/icons';
-import { Button } from '@/shared/ui';
+import { Button, DividerLabel } from '@/shared/ui';
 
-export function FastAuthButtons() {
+export interface FastAuthButtonsProps {
+  labelKey?: 'form.googleAuth' | 'register.googleAuth';
+  redirectTo?: string | null;
+}
+
+export function FastAuthButtons({
+  labelKey = 'form.googleAuth',
+  redirectTo,
+}: FastAuthButtonsProps) {
   const { t } = useTranslation('auth');
+  const [params] = useSearchParams();
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  const handleGoogleAuth = (): void => {
+    if (isRedirecting) return;
+    setIsRedirecting(true);
+    const targetNext = redirectTo ?? params.get('next');
+    window.location.assign(buildGoogleOAuthStartUrl(targetNext));
+  };
 
   return (
-    <div className="space-y-4">
-      {/* Divider Hoặc */}
-      <div className="relative my-2 flex items-center justify-center">
-        <div className="border-border w-full border-t" />
-        <span className="bg-card text-muted-foreground text-label absolute px-3 font-medium uppercase">
-          {t('form.orDivider')}
-        </span>
-      </div>
+    <div className="space-y-6">
+      <DividerLabel label={t('form.orDivider')} />
 
       {/* Nút Đăng nhập Google */}
       <Button
         type="button"
         variant="outline"
         size="lg"
-        className="hover:bg-primary-subtle w-full gap-3 font-medium"
+        isFullWidth
+        isLoading={isRedirecting}
+        onClick={handleGoogleAuth}
+        className="hover:bg-primary-subtle gap-3 font-medium"
       >
         <GoogleIcon className="size-4" />
-        <span>{t('form.googleAuth')}</span>
+        <span>{isRedirecting ? t('form.googleRedirecting') : t(labelKey)}</span>
       </Button>
     </div>
   );

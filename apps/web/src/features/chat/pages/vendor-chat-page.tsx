@@ -146,9 +146,9 @@ export const VendorChatPage: React.FC = () => {
   return (
     <div className="bg-background flex h-full min-h-0 w-full flex-row overflow-hidden">
       {/* Left Column: Conversations List */}
-      <div className="sm:w-88 border-border/60 flex w-80 shrink-0 flex-col border-r bg-white">
+      <div className="sm:w-88 border-border/60 bg-card flex w-80 shrink-0 flex-col border-r">
         {/* Search & Filter Bar */}
-        <div className="border-border/40 space-y-2 border-b bg-white p-3">
+        <div className="border-border/40 bg-card space-y-2 border-b p-3">
           <div className="relative">
             <Search className="text-muted-foreground absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
             <input
@@ -158,7 +158,7 @@ export const VendorChatPage: React.FC = () => {
               onChange={(e) => {
                 setSearch(e.target.value);
               }}
-              className="border-border/60 bg-muted/30 placeholder:text-muted-foreground focus:ring-primary w-full rounded-xl border py-2 pl-9 pr-8 text-xs transition-colors focus:bg-white focus:outline-none focus:ring-1"
+              className="border-border/60 bg-muted/40 text-foreground placeholder:text-muted-foreground focus:bg-card focus:ring-primary w-full rounded-xl border py-2 pl-9 pr-8 text-xs transition-colors focus:outline-none focus:ring-1"
             />
             {search && (
               <button
@@ -174,7 +174,7 @@ export const VendorChatPage: React.FC = () => {
           </div>
 
           {/* Segmented Control */}
-          <div className="bg-muted/40 flex gap-1 rounded-xl p-1">
+          <div className="bg-muted/50 flex gap-1 rounded-xl p-1">
             <button
               type="button"
               onClick={() => {
@@ -183,7 +183,7 @@ export const VendorChatPage: React.FC = () => {
               className={cn(
                 'flex-1 rounded-md px-2 py-1.5 text-center text-xs font-medium transition-all',
                 filter === 'all'
-                  ? 'text-foreground shadow-2xs bg-white font-semibold'
+                  ? 'bg-card text-foreground shadow-raised font-semibold'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -197,13 +197,13 @@ export const VendorChatPage: React.FC = () => {
               className={cn(
                 'flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-center text-xs font-medium transition-all',
                 filter === 'unread'
-                  ? 'text-foreground shadow-2xs bg-white font-semibold'
+                  ? 'bg-card text-foreground shadow-raised font-semibold'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <span>Chưa đọc</span>
               {totalUnread > 0 && (
-                <span className="py-0.2 rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                <span className="py-0.2 bg-destructive text-destructive-foreground rounded-full px-1.5 text-[10px] font-bold">
                   {totalUnread}
                 </span>
               )}
@@ -212,7 +212,7 @@ export const VendorChatPage: React.FC = () => {
         </div>
 
         {/* List of Customer Conversations */}
-        <div className="flex-1 space-y-1 overflow-y-auto bg-white p-2">
+        <div className="bg-card flex-1 space-y-1 overflow-y-auto p-2">
           {isLoadingConvs ? (
             <div className="text-muted-foreground p-8 text-center text-xs">
               Đang tải danh sách cuộc trò chuyện...
@@ -242,7 +242,7 @@ export const VendorChatPage: React.FC = () => {
                     'flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left transition-all',
                     isActive
                       ? 'bg-primary/10 text-foreground font-medium'
-                      : 'hover:bg-primary/[0.04] text-foreground bg-white',
+                      : 'bg-card text-foreground hover:bg-muted/60',
                   )}
                 >
                   <div
@@ -277,7 +277,7 @@ export const VendorChatPage: React.FC = () => {
                         {conv.lastMessagePreview || 'Bắt đầu cuộc trò chuyện'}
                       </p>
                       {conv.vendorUnreadCount > 0 && (
-                        <span className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                        <span className="bg-destructive text-destructive-foreground flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold">
                           {conv.vendorUnreadCount}
                         </span>
                       )}
@@ -295,7 +295,7 @@ export const VendorChatPage: React.FC = () => {
         {selectedConversationId ? (
           <>
             {/* Customer Info Header */}
-            <div className="border-border/60 flex h-14 shrink-0 items-center justify-between border-b bg-white px-5">
+            <div className="border-border/60 bg-card flex h-14 shrink-0 items-center justify-between border-b px-5">
               <div className="flex items-center gap-3">
                 <div className="bg-muted border-border flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border">
                   {activeConv?.customer?.avatarUrl ? (
@@ -388,7 +388,7 @@ export const VendorChatPage: React.FC = () => {
                   onClick={scrollToBottom}
                   aria-label="Cuộn xuống tin nhắn mới nhất"
                   title="Cuộn xuống tin nhắn mới nhất"
-                  className="dark:bg-card text-foreground border-border hover:bg-muted/80 animate-in fade-in zoom-in-90 group absolute -top-11 left-1/2 z-20 flex h-9 w-9 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border bg-white shadow-md transition-all duration-200 hover:shadow-lg"
+                  className="bg-card text-foreground border-border hover:bg-muted/80 shadow-floating animate-in fade-in zoom-in-90 group absolute -top-11 left-1/2 z-20 flex h-9 w-9 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border transition-all duration-200"
                 >
                   <ChevronDown className="text-muted-foreground group-hover:text-foreground h-5 w-5 transition-transform group-hover:translate-y-0.5" />
                 </button>

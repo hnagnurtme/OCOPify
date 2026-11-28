@@ -187,7 +187,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
                 <p className="text-foreground max-w-[240px] truncate text-xs font-bold">
                   {draftProduct.name}
                 </p>
-                <span className="text-xs font-extrabold text-amber-600">
+                <span className="text-warning text-xs font-extrabold">
                   {formatVnd(draftProduct.priceMinor)}
                 </span>
               </div>
@@ -216,7 +216,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
                     handleQuickQuestionClick(q);
                   }}
                   disabled={isSending}
-                  className="dark:bg-card border-primary/30 text-primary hover:bg-primary shadow-2xs rounded-full border bg-white px-2.5 py-1 text-left text-[11.5px] font-medium transition-all hover:text-white"
+                  className="bg-card border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground shadow-raised rounded-full border px-2.5 py-1 text-left text-[11.5px] font-medium transition-all"
                 >
                   {q}
                 </button>
@@ -352,7 +352,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         <div className="w-88 border-border bg-card animate-in slide-in-from-bottom-2 absolute bottom-full left-3 z-20 mb-2 rounded-2xl border p-3 shadow-xl duration-150">
           <div className="border-border/60 mb-2 flex items-center justify-between border-b pb-2">
             <div className="text-foreground flex items-center gap-1.5 text-xs font-bold">
-              <Zap className="h-3.5 w-3.5 text-amber-500" />
+              <Zap className="text-warning h-3.5 w-3.5" />
               <span>Mẫu câu phản hồi nhanh</span>
             </div>
             <button
@@ -485,7 +485,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
               }}
               className={cn(
                 'hover:bg-muted hover:text-foreground flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors',
-                showQuickReplies && 'bg-amber-50 text-amber-600',
+                showQuickReplies && 'bg-warning-light text-warning',
               )}
               title="Câu trả lời mẫu"
             >

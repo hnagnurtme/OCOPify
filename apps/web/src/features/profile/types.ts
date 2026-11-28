@@ -13,6 +13,8 @@ export interface UserProfileData {
   avatarUrl: string | null;
   role: string;
   vendorId?: string | null;
+  hasPassword: boolean;
+  linkedProviders: 'GOOGLE'[];
 }
 
 export interface UserBankAccount {

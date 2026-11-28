@@ -13,7 +13,7 @@ export const BANNER_RECOMMENDED_SIZE = {
 
 /** Class of the call-to-action pill; the preview borrows it for a button that does nothing. */
 export const BANNER_ACTION_CLASS =
-  'bg-primary shadow-xs hover:bg-primary-hover rounded-overlay text-label inline-flex shrink-0 items-center gap-2 px-4 py-2 font-bold text-white transition-colors';
+  'bg-primary shadow-raised hover:bg-primary-hover text-primary-foreground rounded-overlay text-label inline-flex shrink-0 items-center gap-2 px-4 py-2 font-bold transition-colors';
 
 /**
  * `responsive` follows the viewport, as the home page does. `desktop` and

@@ -3,12 +3,18 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
 import {
-  NewUser,
+  auditLogs,
   sessions,
+  userOauthAccounts,
   users,
+  type NewAuditLog,
   type NewSession,
+  type NewUser,
+  type NewUserOauthAccount,
+  type OAuthProvider,
   type Session,
   type User,
+  type UserOauthAccount,
 } from '@/core/database/schema/index.js';
 
 /**
@@ -28,6 +34,19 @@ export class AuthRepository {
       .from(users)
       .where(and(eq(users.email, email), isNull(users.deletedAt)))
       .limit(1);
+
+    return row;
+  }
+
+  /** Includes soft-deleted rows so OAuth provisioning can reject rather than hit uq_users_email. */
+  async findUserByEmailIncludingDeleted(tx: Tx, email: string): Promise<User | undefined> {
+    const [row] = await tx.select().from(users).where(eq(users.email, email)).limit(1);
+
+    return row;
+  }
+
+  async findUserByIdIncludingDeleted(tx: Tx, id: string): Promise<User | undefined> {
+    const [row] = await tx.select().from(users).where(eq(users.id, id)).limit(1);
 
     return row;
   }
@@ -138,5 +157,81 @@ export class AuthRepository {
       .update(sessions)
       .set({ revokedAt: sql`now()`, updatedAt: sql`now()` })
       .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+  }
+
+  async findOauthAccount(
+    tx: Tx,
+    provider: OAuthProvider,
+    providerAccountId: string,
+  ): Promise<UserOauthAccount | undefined> {
+    const [row] = await tx
+      .select()
+      .from(userOauthAccounts)
+      .where(
+        and(
+          eq(userOauthAccounts.provider, provider),
+          eq(userOauthAccounts.providerAccountId, providerAccountId),
+        ),
+      )
+      .limit(1);
+
+    return row;
+  }
+
+  async insertOauthAccount(tx: Tx, values: NewUserOauthAccount): Promise<UserOauthAccount> {
+    const [row] = await tx.insert(userOauthAccounts).values(values).returning();
+    if (row === undefined) throw new Error('Unable to link OAuth account.');
+    return row;
+  }
+
+  async touchOauthAccountUsage(tx: Tx, id: string, providerEmail: string): Promise<void> {
+    await tx
+      .update(userOauthAccounts)
+      .set({
+        providerEmail,
+        lastUsedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(userOauthAccounts.id, id));
+  }
+
+  /**
+   * Claims an unverified account for Google OAuth, explicitly clearing any
+   * unverified `passwordHash` to prevent Pre-Account Takeover.
+   */
+  async claimUnverifiedUserForOauth(
+    tx: Tx,
+    userId: string,
+    values: { fullName: string; avatarUrl: string | null },
+  ): Promise<User> {
+    const [row] = await tx
+      .update(users)
+      .set({
+        passwordHash: null,
+        fullName: values.fullName,
+        avatarUrl: values.avatarUrl,
+        isEmailVerified: true,
+        isActive: true,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(users.id, userId), eq(users.isEmailVerified, false), isNull(users.deletedAt)))
+      .returning();
+
+    if (row === undefined) throw new Error('Unable to claim unverified account for OAuth.');
+    return row;
+  }
+
+  async fillAvatarIfMissing(tx: Tx, userId: string, avatarUrl: string): Promise<User | undefined> {
+    const [row] = await tx
+      .update(users)
+      .set({ avatarUrl, updatedAt: sql`now()` })
+      .where(and(eq(users.id, userId), isNull(users.avatarUrl), isNull(users.deletedAt)))
+      .returning();
+
+    return row;
+  }
+
+  async insertAuditLog(tx: Tx, values: NewAuditLog): Promise<void> {
+    await tx.insert(auditLogs).values(values);
   }
 }

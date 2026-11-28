@@ -15,7 +15,7 @@ type OpenApiSchema = Record<string, unknown>;
 
 const PUBLIC_USER_SCHEMA = {
   type: 'object',
-  required: ['id', 'email', 'fullName', 'role'],
+  required: ['id', 'email', 'fullName', 'role', 'hasPassword'],
   properties: {
     id: { type: 'string' },
     email: { type: 'string', format: 'email' },
@@ -23,6 +23,7 @@ const PUBLIC_USER_SCHEMA = {
     role: { type: 'string', enum: USER_ROLES },
     vendorId: { type: 'string' },
     avatarUrl: { type: 'string', nullable: true },
+    hasPassword: { type: 'boolean' },
   },
 } as const satisfies OpenApiSchema;
 
@@ -68,6 +69,26 @@ const AUTH_BODY_SCHEMA = {
     context: SESSION_CONTEXT_SCHEMA,
     refreshToken: { type: 'string' },
     csrfToken: { type: 'string' },
+  },
+} as const satisfies OpenApiSchema;
+
+const OAUTH_EXCHANGE_BODY_SCHEMA = {
+  type: 'object',
+  required: [...AUTH_BODY_SCHEMA.required, 'redirectTo'],
+  properties: {
+    ...AUTH_BODY_SCHEMA.properties,
+    redirectTo: { type: 'string', nullable: true },
+  },
+} as const satisfies OpenApiSchema;
+
+const REQUEST_SET_PASSWORD_OTP_SCHEMA = {
+  type: 'object',
+  required: ['email', 'message', 'expiresInSeconds', 'cooldownSeconds'],
+  properties: {
+    email: { type: 'string', format: 'email' },
+    message: { type: 'string' },
+    expiresInSeconds: { type: 'integer', example: 300 },
+    cooldownSeconds: { type: 'integer', example: 60 },
   },
 } as const satisfies OpenApiSchema;
 
@@ -179,4 +200,18 @@ export const ApiMessageResponse = (description: string): MethodDecorator =>
     status: HttpStatus.OK,
     description,
     schema: dataEnvelope(MESSAGE_ONLY_SCHEMA),
+  });
+
+export const ApiOAuthExchangeResponse = (description: string): MethodDecorator =>
+  ApiResponse({
+    status: HttpStatus.OK,
+    description,
+    schema: dataEnvelope(OAUTH_EXCHANGE_BODY_SCHEMA),
+  });
+
+export const ApiRequestSetPasswordOtpResponse = (description: string): MethodDecorator =>
+  ApiResponse({
+    status: HttpStatus.OK,
+    description,
+    schema: dataEnvelope(REQUEST_SET_PASSWORD_OTP_SCHEMA),
   });

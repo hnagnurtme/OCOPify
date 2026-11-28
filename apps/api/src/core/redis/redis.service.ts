@@ -21,9 +21,27 @@ export class RedisService {
     return this.client.get(key);
   }
 
+  /**
+   * Atomically reads and removes a key (Redis 6.2+ GETDEL).
+   * Used for one-time OAuth state and exchange codes so concurrent callbacks
+   * cannot replay the same code.
+   */
+  async getAndDelete(key: string): Promise<string | null> {
+    return this.client.getdel(key);
+  }
+
   /** Sets a key that expires on its own; nothing here is worth keeping forever. */
   async setWithTtl(key: string, value: string, ttlSeconds: number): Promise<void> {
     await this.client.set(key, value, 'EX', ttlSeconds);
+  }
+
+  /**
+   * Atomically sets a key only if it does not already exist (SET ... EX NX).
+   * Returns true when this caller acquired the slot, false when already set.
+   */
+  async setIfNotExistsWithTtl(key: string, value: string, ttlSeconds: number): Promise<boolean> {
+    const result = await this.client.set(key, value, 'EX', ttlSeconds, 'NX');
+    return result === 'OK';
   }
 
   async exists(key: string): Promise<boolean> {

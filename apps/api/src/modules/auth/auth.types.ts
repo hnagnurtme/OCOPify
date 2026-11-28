@@ -12,6 +12,8 @@ export interface PublicUser {
   role: UserRole;
   vendorId: string | undefined;
   avatarUrl?: string | null | undefined;
+  /** True when the account has an Argon2id password; false for OAuth-only accounts. */
+  hasPassword: boolean;
 }
 
 export interface RegisteredUser {
@@ -69,6 +71,31 @@ export interface ResetPasswordResponse {
 }
 export interface ChangePasswordResponse {
   message: string;
+}
+
+export interface RequestSetPasswordOtpResponse {
+  email: string;
+  message: string;
+  expiresInSeconds: number;
+  cooldownSeconds: number;
+}
+
+export interface OAuthExchangeBody extends AuthBody {
+  /** Sanitized relative path to navigate to after completing OAuth login, or null. */
+  redirectTo: string | null;
+}
+
+export interface OAuthRedirectTarget {
+  url: string;
+  statusCode: number;
+}
+
+export type GoogleResolutionOutcome =
+  'existing_link' | 'auto_linked' | 'claimed_unverified' | 'created';
+
+export interface GoogleResolutionResult {
+  user: PublicUser;
+  outcome: GoogleResolutionOutcome;
 }
 
 export interface CookieInstruction {

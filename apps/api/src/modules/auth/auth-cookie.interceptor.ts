@@ -45,6 +45,7 @@ export class AuthCookieInterceptor implements NestInterceptor {
           // Path must match the path the cookie was set with, or the browser
           // silently keeps the original.
           response.clearCookie(name, { ...this.baseOptions(), path: '/api/v1/auth' });
+          response.clearCookie(name, { ...this.baseOptions(), path: '/api/v1/auth/oauth' });
           response.clearCookie(name, { ...this.baseOptions(), path: '/' });
         }
 

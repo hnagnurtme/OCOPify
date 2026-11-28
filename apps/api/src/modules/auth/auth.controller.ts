@@ -6,6 +6,8 @@ import {
   HttpStatus,
   Inject,
   Post,
+  Query,
+  Redirect,
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -15,6 +17,7 @@ import {
   ApiProblemResponses,
   ClientInfoParam,
   CurrentUser,
+  NoEnvelope,
   Public,
   type AuthContext,
   type ClientInfo,
@@ -27,8 +30,10 @@ import {
   ApiAuthBodyResponse,
   ApiForgotPasswordResponse,
   ApiMessageResponse,
+  ApiOAuthExchangeResponse,
   ApiPublicUserResponse,
   ApiRegisterResponse,
+  ApiRequestSetPasswordOtpResponse,
   ApiResendOtpResponse,
   ApiVerifyEmailResponse,
 } from './auth.openapi.js';
@@ -39,7 +44,10 @@ import type {
   ChangePasswordResponse,
   ForgotPasswordResponse,
   MeBody,
+  OAuthExchangeBody,
+  OAuthRedirectTarget,
   RegisterResponse,
+  RequestSetPasswordOtpResponse,
   ResendOtpResponse,
   ResetPasswordResponse,
   VerifyEmailResponse,
@@ -47,13 +55,18 @@ import type {
 import {
   ChangePasswordDto,
   ForgotPasswordDto,
+  GoogleOAuthCallbackQueryDto,
+  GoogleOAuthStartQueryDto,
   LoginDto,
+  OAuthExchangeDto,
   RefreshDto,
   RegisterDto,
   ResendOtpDto,
   ResetPasswordDto,
+  SetPasswordDto,
   VerifyEmailDto,
 } from './dto/index.js';
+import { OAuthStateCookie } from './oauth-state.decorator.js';
 import { RefreshCookie } from './refresh-token.decorator.js';
 
 const LOGIN_LIMIT = 5;
@@ -61,6 +74,8 @@ const REFRESH_LIMIT = 30;
 const WINDOW_SECONDS = 60;
 const OTP_LIMIT = 5;
 const REGISTER_LIMIT = 5;
+const OAUTH_REDIRECT_LIMIT = 20;
+const OAUTH_EXCHANGE_LIMIT = 10;
 
 const {
   UNAUTHORIZED,
@@ -92,6 +107,55 @@ export class AuthController {
     @VisitorCookie() visitorToken?: string,
   ): Promise<AuthResult<AuthBody>> {
     return this.auth.login(dto, client, visitorToken);
+  }
+
+  @Get('oauth/google')
+  @Public()
+  @NoEnvelope()
+  @Redirect()
+  @Throttle({ default: { limit: OAUTH_REDIRECT_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
+  @ApiOperation({ summary: 'Initiate Google OAuth2 authorization code flow with PKCE' })
+  @ApiResponse({ status: HttpStatus.FOUND, description: 'Redirect to Google OAuth consent screen' })
+  @ApiProblemResponses(UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
+  initiateGoogleOAuth(
+    @Query() query: GoogleOAuthStartQueryDto,
+  ): Promise<AuthResult<OAuthRedirectTarget>> {
+    return this.auth.initiateGoogleOAuth(query.redirectTo);
+  }
+
+  @Get('oauth/google/callback')
+  @Public()
+  @NoEnvelope()
+  @Redirect()
+  @Throttle({ default: { limit: OAUTH_REDIRECT_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
+  @ApiOperation({ summary: 'Handle Google OAuth2 callback and issue a one-time exchange code' })
+  @ApiResponse({
+    status: HttpStatus.FOUND,
+    description: 'Redirect back to SPA OAuth callback with a one-time exchange code or error',
+  })
+  @ApiProblemResponses(TOO_MANY_REQUESTS)
+  googleOAuthCallback(
+    @Query() query: GoogleOAuthCallbackQueryDto,
+    @OAuthStateCookie() cookieStateHash: string | undefined,
+    @ClientInfoParam() client: ClientInfo,
+  ): Promise<AuthResult<OAuthRedirectTarget>> {
+    return this.auth.handleGoogleOAuthCallback(query, cookieStateHash, client);
+  }
+
+  @Post('oauth/exchange')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: OAUTH_EXCHANGE_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
+  @ApiOperation({ summary: 'Exchange a one-time OAuth2 code for a session token pair' })
+  @ApiBody({ type: OAuthExchangeDto })
+  @ApiOAuthExchangeResponse('Authenticated via OAuth2')
+  @ApiProblemResponses(UNAUTHORIZED, FORBIDDEN, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
+  exchangeOAuthCode(
+    @Body() dto: OAuthExchangeDto,
+    @ClientInfoParam() client: ClientInfo,
+    @VisitorCookie() visitorToken?: string,
+  ): Promise<AuthResult<OAuthExchangeBody>> {
+    return this.auth.exchangeOAuthCode(dto, client, visitorToken);
   }
 
   @Post('register')
@@ -182,6 +246,36 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ): Promise<ChangePasswordResponse> {
     return this.auth.changePassword(actor.id, dto);
+  }
+
+  @Post('set-password/request-otp')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: OTP_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
+  @ApiBearerAuth(ACCESS_TOKEN_SECURITY_SCHEME)
+  @ApiOperation({
+    summary:
+      'Request an email OTP to authorize setting an initial password on an OAuth-only account',
+  })
+  @ApiRequestSetPasswordOtpResponse('Verification code sent to email')
+  @ApiProblemResponses(UNAUTHORIZED, CONFLICT, TOO_MANY_REQUESTS)
+  requestSetPasswordOtp(@CurrentUser() actor: AuthContext): Promise<RequestSetPasswordOtpResponse> {
+    return this.auth.requestSetPasswordOtp(actor.id);
+  }
+
+  @Post('set-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: OTP_LIMIT, ttl: seconds(WINDOW_SECONDS) } })
+  @ApiBearerAuth(ACCESS_TOKEN_SECURITY_SCHEME)
+  @ApiOperation({ summary: 'Set an initial password on an OAuth-only account using email OTP' })
+  @ApiBody({ type: SetPasswordDto })
+  @ApiAuthBodyResponse('Initial password set and fresh session issued')
+  @ApiProblemResponses(BAD_REQUEST, UNAUTHORIZED, CONFLICT, UNPROCESSABLE_ENTITY, TOO_MANY_REQUESTS)
+  setPassword(
+    @CurrentUser() actor: AuthContext,
+    @Body() dto: SetPasswordDto,
+    @ClientInfoParam() client: ClientInfo,
+  ): Promise<AuthResult<AuthBody>> {
+    return this.auth.setPassword(actor.id, dto, client);
   }
 
   @Post('logout')

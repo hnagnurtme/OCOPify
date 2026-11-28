@@ -58,6 +58,12 @@ export interface StorageSettings {
   mediaPublicBucketName?: string | undefined;
 }
 
+export interface GoogleOauthSettings {
+  clientId: string;
+  clientSecret: string;
+  callbackUrl: string;
+}
+
 /**
  * Typed façade over the validated environment. Injecting this instead of
  * reading `process.env` keeps the variable list discoverable and turns a typo
@@ -176,5 +182,19 @@ export class AppConfig {
       mediaPrivateBucketName: this.env.R2_MEDIA_PRIVATE_BUCKET_NAME,
       mediaPublicBucketName: this.env.R2_MEDIA_PUBLIC_BUCKET_NAME,
     };
+  }
+
+  get googleOauth(): GoogleOauthSettings | undefined {
+    const {
+      GOOGLE_CLIENT_ID: clientId,
+      GOOGLE_CLIENT_SECRET: clientSecret,
+      GOOGLE_OAUTH_CALLBACK_URL: callbackUrl,
+    } = this.env;
+
+    if (clientId === undefined || clientSecret === undefined || callbackUrl === undefined) {
+      return undefined;
+    }
+
+    return { clientId, clientSecret, callbackUrl };
   }
 }

@@ -15,3 +15,13 @@ export {
   ResetPasswordDto,
   ChangePasswordDto,
 } from './password-reset.dto.js';
+export {
+  googleOAuthStartQuerySchema,
+  googleOAuthCallbackQuerySchema,
+  oauthExchangeSchema,
+  setPasswordSchema,
+  GoogleOAuthStartQueryDto,
+  GoogleOAuthCallbackQueryDto,
+  OAuthExchangeDto,
+  SetPasswordDto,
+} from './oauth.dto.js';

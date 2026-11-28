@@ -202,6 +202,38 @@ export class MailService {
   }
 
   /**
+   * Send initial password setup OTP email for OAuth-only accounts (07-security.md D7).
+   */
+  async sendSetPasswordOtpMail(payload: OtpEmailPayload): Promise<void> {
+    const { toEmail, recipientName, otp, ttlMinutes = DEFAULT_OTP_TTL_MINUTES } = payload;
+    const appName = this.config.appName;
+
+    this.logOtpInDevelopment('SET-PASSWORD', toEmail, otp, ttlMinutes);
+
+    const subject = `[${appName}] Mã xác thực thiết lập mật khẩu: ${otp}`;
+
+    const html = this.renderWithLayout(
+      'reset-password.html',
+      {
+        recipientName,
+        otp,
+        appName,
+        ttlMinutes: ttlMinutes.toString(),
+        otpCells: renderOtpCells(otp),
+      },
+      { subject, preheader: `Mã thiết lập mật khẩu hết hạn sau ${String(ttlMinutes)} phút.` },
+    );
+
+    await this.sendMail({
+      to: toEmail,
+      subject,
+      html,
+      text: `Mã xác thực thiết lập mật khẩu ${appName} của bạn là ${otp}. Mã hết hạn sau ${String(ttlMinutes)} phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.`,
+      attachments: this.logoAttachment(),
+    });
+  }
+
+  /**
    * The code that confirms a change of the bank account a shop is paid into.
    * The account is named by bank and last four digits only: the mail travels
    * over a channel we do not control (DR-0053).

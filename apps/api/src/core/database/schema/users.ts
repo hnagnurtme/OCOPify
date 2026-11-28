@@ -16,8 +16,8 @@ export const users = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     email: text('email').notNull().unique('uq_users_email'),
-    /** Argon2id digest. The plaintext never leaves the request handler. */
-    passwordHash: text('password_hash').notNull(),
+    /** Argon2id digest, or null for accounts created exclusively via OAuth2. */
+    passwordHash: text('password_hash'),
     fullName: text('full_name').notNull(),
     phoneNumber: text('phone_number'),
     gender: text('gender'),

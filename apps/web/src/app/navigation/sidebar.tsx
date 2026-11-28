@@ -59,7 +59,7 @@ export function Sidebar({ isCollapsed, onToggleCollapsed, onNavigate }: SidebarP
   })).filter(({ groupEntries }) => groupEntries.length > 0);
 
   return (
-    <nav aria-label={t('sidebarLabel')} className="bg-card flex h-full flex-col">
+    <nav aria-label={t('sidebarLabel')} className="bg-card relative flex h-full flex-col">
       <div
         className={cn(
           'border-border h-appbar flex shrink-0 items-center border-b',
@@ -71,7 +71,7 @@ export function Sidebar({ isCollapsed, onToggleCollapsed, onNavigate }: SidebarP
 
       <WorkspaceBadge isCollapsed={isCollapsed} />
 
-      <div className="flex-1 overflow-y-auto px-2 py-2">
+      <div className="flex-1 overflow-y-auto overscroll-y-contain px-2 py-2">
         {renderedGroups.map(({ group, groupEntries }, index) => (
           <section key={group} className={cn(index > 0 && 'border-border mt-3 border-t pt-3')}>
             {/*

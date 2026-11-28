@@ -158,6 +158,8 @@ export class SessionService {
         fullName: user.fullName,
         role: user.role as PublicUser['role'],
         vendorId: user.vendorId ?? undefined,
+        avatarUrl: user.avatarUrl ?? null,
+        hasPassword: user.passwordHash !== null,
       },
     };
   }
