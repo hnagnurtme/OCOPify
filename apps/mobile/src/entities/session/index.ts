@@ -1,1 +1,1 @@
-export { useAuthStore, type PublicUser } from './store';
+export { useSessionStore } from './store';

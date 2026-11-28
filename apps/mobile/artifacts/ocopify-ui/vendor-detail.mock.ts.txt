@@ -1,0 +1,172 @@
+import type { ImageSourcePropType } from 'react-native';
+
+// UI fixtures only. These are not API response models or live commercial claims.
+export const VENDOR_IMAGES = {
+  logo: require('../../../assets/images/figma/logo_header.png'),
+  honey: require('../../../assets/images/figma/product_honey.png'),
+  tea: require('../../../assets/images/figma/mini_thumb_1.png'),
+  gift: require('../../../assets/images/figma/mini_thumb_3.png'),
+  harvest: require('../../../assets/images/figma/hero_tea_harvest.png'),
+} satisfies Record<string, ImageSourcePropType>;
+
+export type VendorProduct = {
+  id: string;
+  name: string;
+  image: ImageSourcePropType;
+  price: number;
+  province: string;
+  rating: number;
+  ocopStars: number;
+  sold: number;
+  category: string;
+  addedOrder: number;
+};
+
+const PRODUCT_SEEDS = [
+  {
+    name: 'Mật ong hoa rừng Tam Đảo 500ml',
+    image: VENDOR_IMAGES.honey,
+    price: 176000,
+    province: 'Đắk Lắk',
+    category: 'Mật ong',
+    ocopStars: 4,
+  },
+  {
+    name: 'Mật ong nguyên chất 500ml',
+    image: VENDOR_IMAGES.honey,
+    price: 189000,
+    province: 'Sơn La',
+    category: 'Mật ong',
+    ocopStars: 4,
+  },
+  {
+    name: 'Trà Shan Tuyết cổ thụ 100g',
+    image: VENDOR_IMAGES.tea,
+    price: 155000,
+    province: 'Yên Bái',
+    category: 'Trà & Thảo Dược',
+    ocopStars: 5,
+  },
+  {
+    name: 'Trà xanh thượng hạng 200g',
+    image: VENDOR_IMAGES.tea,
+    price: 289000,
+    province: 'Sơn La',
+    category: 'Trà & Thảo Dược',
+    ocopStars: 5,
+  },
+  {
+    name: 'Hộp quà trà Shan Tuyết 500g',
+    image: VENDOR_IMAGES.gift,
+    price: 680000,
+    province: 'Yên Bái',
+    category: 'Quà tặng',
+    ocopStars: 5,
+  },
+];
+
+export const VENDOR_PRODUCTS: VendorProduct[] = Array.from({ length: 15 }, (_, index) => {
+  const seed = PRODUCT_SEEDS[index % PRODUCT_SEEDS.length] ?? PRODUCT_SEEDS[0];
+  if (!seed) throw new Error('Vendor product fixtures must contain at least one product.');
+  return {
+    ...seed,
+    id: `vendor-demo-product-${index + 1}`,
+    price: seed.price + Math.floor(index / PRODUCT_SEEDS.length) * 10000,
+    rating: index % 4 === 3 ? 4.8 : 4.9,
+    sold: index < 2 ? 1200 : 960 - index * 31,
+    addedOrder: index,
+  };
+});
+
+export type VendorCollection = {
+  id: string;
+  name: string;
+  image: ImageSourcePropType;
+  description: string;
+  productIds: string[];
+};
+
+export const VENDOR_COLLECTIONS: VendorCollection[] = [
+  {
+    id: 'tra-thao-duoc',
+    name: 'Trà & Thảo Dược Cao Cấp',
+    image: VENDOR_IMAGES.harvest,
+    description:
+      'Tuyển chọn những loại trà và thảo dược quý hiếm từ vùng cao Sơn La, được thu hái và chế biến thủ công theo phương pháp truyền thống nhằm giữ trọn vẹn hương vị thiên nhiên đặc trưng nguyên bản nhất.',
+    productIds: VENDOR_PRODUCTS.filter((product) => product.category === 'Trà & Thảo Dược').map(
+      (product) => product.id,
+    ),
+  },
+  {
+    id: 'mat-ong',
+    name: 'Mật Ong Nguyên Chất',
+    image: VENDOR_IMAGES.honey,
+    description:
+      'Vị ngọt dịu từ những mùa hoa rừng. Khám phá bộ sưu tập mật ong được tuyển chọn từ các hộ nông dân đồng hành cùng hợp tác xã.',
+    productIds: VENDOR_PRODUCTS.filter((product) => product.category === 'Mật ong')
+      .slice(0, 3)
+      .map((product) => product.id),
+  },
+  {
+    id: 'qua-tang',
+    name: 'Quà Tặng Từ Miền Xanh',
+    image: VENDOR_IMAGES.gift,
+    description:
+      'Những món quà mộc mạc, chỉn chu từ đặc sản địa phương dành tặng người thân và đối tác.',
+    productIds: VENDOR_PRODUCTS.filter((product) => product.category === 'Quà tặng').map(
+      (product) => product.id,
+    ),
+  },
+  {
+    id: 'dac-san',
+    name: 'Đặc Sản Vùng Cao',
+    image: VENDOR_IMAGES.harvest,
+    description: 'Hương vị núi rừng và câu chuyện của những người nông dân chăm chút từng mùa vụ.',
+    productIds: VENDOR_PRODUCTS.slice(3, 8).map((product) => product.id),
+  },
+  {
+    id: 'tra-co-thu',
+    name: 'Tinh Hoa Trà Cổ Thụ',
+    image: VENDOR_IMAGES.tea,
+    description:
+      'Lá trà được hái bằng tay, sao thủ công, mang theo hương vị thanh khiết của vùng núi phía Bắc.',
+    productIds: VENDOR_PRODUCTS.filter((product) => product.category === 'Trà & Thảo Dược')
+      .slice(0, 3)
+      .map((product) => product.id),
+  },
+  {
+    id: 'yeu-thich',
+    name: 'Được Yêu Thích Nhất',
+    image: VENDOR_IMAGES.gift,
+    description:
+      'Những sản phẩm được khách hàng yêu thích, cùng bạn mang đặc sản địa phương vào cuộc sống mỗi ngày.',
+    productIds: VENDOR_PRODUCTS.slice(0, 6).map((product) => product.id),
+  },
+];
+
+export const VENDOR_DEMO = {
+  id: 'htx-buoi-chung',
+  name: 'HTX Bưởi Chùng',
+  initials: 'HTX',
+  province: 'Sơn La',
+  rating: 4.9,
+  reviewCount: 320,
+  followers: 1400,
+  responseRate: 95,
+  story: 'Kết nối người tiêu dùng với các hộ đồng bào người Mông tại Sơn La.',
+  description:
+    'Thu hái, sơ chế và đóng gói tại vườn, đảm bảo chất lượng OCOP và nguồn gốc minh bạch. Từ trà Shan Tuyết cổ thụ đến mật ong hoa rừng, chất lượng được kiểm soát từ thu hoạch đến đóng gói, hướng đến chuỗi nông sản sạch, công bằng và minh bạch trên toàn quốc.',
+  metrics: [
+    { value: '300+', label: 'Hộ nông dân' },
+    { value: '320', label: 'Sản phẩm đã bán' },
+    { value: '100%', label: 'Chứng nhận OCOP' },
+  ],
+};
+
+export const VENDOR_COUPONS = [
+  { id: 'welcome', title: 'Giảm 15%', minimum: 'Đơn tối thiểu 300k' },
+  { id: 'tea', title: 'Giảm 10%', minimum: 'Đơn tối thiểu 200k' },
+  { id: 'gift', title: 'Giảm 50k', minimum: 'Đơn tối thiểu 500k' },
+  { id: 'honey', title: 'Giảm 20k', minimum: 'Đơn tối thiểu 150k' },
+  { id: 'loyal', title: 'Giảm 12%', minimum: 'Đơn tối thiểu 400k' },
+];

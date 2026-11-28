@@ -1,5 +1,10 @@
-import { StatusScreen } from '@/features/status';
+import { Redirect } from 'expo-router';
 
-export default function IndexRoute() {
-  return <StatusScreen />;
+import { useSessionStore } from '@/entities/session';
+import { getSessionHome } from '@/navigation/session-routing';
+
+export default function IndexScreen() {
+  const { accessToken, user, isHydrated } = useSessionStore();
+  if (!isHydrated) return null;
+  return <Redirect href={getSessionHome(accessToken, user?.role)} />;
 }
