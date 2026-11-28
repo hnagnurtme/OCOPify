@@ -1,0 +1,9 @@
+import ProductDetailApiScreen from '@/features/products/product-detail-api-screen';
+import { ProductDetailDemoScreen } from '@/features/products/product-detail-demo-screen';
+
+// Rich local fixture requested for the Figma UI preview. Switch off to restore API data.
+const IS_PRODUCT_DETAIL_DEMO = true;
+
+export default function ProductDetailScreen() {
+  return IS_PRODUCT_DETAIL_DEMO ? <ProductDetailDemoScreen /> : <ProductDetailApiScreen />;
+}

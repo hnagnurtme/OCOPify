@@ -1,0 +1,1442 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import type { ImageSourcePropType, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { useResponsiveLayout } from '@/shared/hooks/use-responsive-layout';
+
+import {
+  DEMO_RELATED_PRODUCTS,
+  DEMO_REVIEWS,
+  DETAIL_IMAGES,
+  PRODUCT_DETAIL_DEMO,
+} from '@/features/products/product-detail.mock';
+import type { DemoReview } from '@/features/products/product-detail.mock';
+import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/shared/ui/tokens';
+
+type DetailTab = 'specifications' | 'story' | 'reviews';
+type ReviewFilter = 'all' | 5 | 4 | 3 | 2 | 1;
+const REVIEW_FILTERS: ReviewFilter[] = ['all', 5, 4, 3, 2, 1];
+const TABS: { id: DetailTab; label: string }[] = [
+  { id: 'specifications', label: 'Thông số &\nATTP' },
+  { id: 'story', label: 'Câu chuyện\nOCOP' },
+  { id: 'reviews', label: `Đánh giá\n(${DEMO_REVIEWS.length})` },
+];
+const DEMO_NOTICE = 'Đây là dữ liệu mẫu để xem trước giao diện, chưa tạo giao dịch thực tế.';
+
+function money(value: number): string {
+  return `${new Intl.NumberFormat('vi-VN').format(value)}₫`;
+}
+
+function Stars({ rating, size = 16 }: { rating: number; size?: number }) {
+  return (
+    <View style={styles.stars} accessibilityLabel={`${rating} trên 5 sao`}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <Ionicons
+          key={index}
+          name={index + 1 <= rating ? 'star' : index + 0.5 <= rating ? 'star-half' : 'star-outline'}
+          color={COLORS.goldStar}
+          size={size}
+        />
+      ))}
+    </View>
+  );
+}
+
+function DemoDocument({ kind }: { kind: 'certificate' | 'analysis' }) {
+  return (
+    <View style={styles.documentPage}>
+      <Text style={styles.documentWatermark}>MẪU</Text>
+      <View style={styles.documentRule} />
+      <Ionicons
+        name={kind === 'certificate' ? 'ribbon-outline' : 'flask-outline'}
+        size={26}
+        color={COLORS.primary}
+      />
+      <Text style={styles.documentTitle}>
+        {kind === 'certificate' ? 'CHỨNG NHẬN\nSẢN PHẨM OCOP' : 'PHIẾU KẾT QUẢ\nKIỂM NGHIỆM'}
+      </Text>
+      <Text style={styles.documentSmall}>BẢN MINH HỌA GIAO DIỆN</Text>
+      <Text style={styles.documentProduct}>TRÀ SHAN TUYẾT\nSUỐI GIÀNG</Text>
+      {['Tên sản phẩm', 'Đơn vị sản xuất', 'Chỉ tiêu chất lượng', 'Kết quả đánh giá'].map(
+        (label) => (
+          <View key={label} style={styles.documentTableRow}>
+            <Text style={styles.documentTableLabel}>{label}</Text>
+            <View style={styles.documentTableLine} />
+          </View>
+        ),
+      )}
+      <View style={styles.documentStamp}>
+        <Text style={styles.documentStampText}>DỮ LIỆU\nMẪU</Text>
+      </View>
+      <Text style={styles.documentSmall}>Không có giá trị chứng nhận</Text>
+    </View>
+  );
+}
+
+function Specifications({ onCertificate }: { onCertificate: () => void }) {
+  return (
+    <View style={styles.tabContent}>
+      <View style={styles.sectionIntro}>
+        <Text style={styles.sectionTitle}>Thông số & Giấy chứng nhận ATTP</Text>
+        <Text style={styles.muted}>Bảng chỉ tiêu kỹ thuật & Chất lượng cảm quan</Text>
+      </View>
+      <View style={styles.specificationTable}>
+        {PRODUCT_DETAIL_DEMO.specifications.map((entry, index) => (
+          <View
+            key={entry.label}
+            style={[styles.specificationRow, index % 2 === 0 && styles.specificationStriped]}
+          >
+            <Text style={styles.specificationLabel}>{entry.label}</Text>
+            <Text
+              style={[
+                styles.body,
+                'isHighlighted' in entry && entry.isHighlighted && styles.highlightText,
+              ]}
+            >
+              {entry.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <View style={styles.certificateCard}>
+        <Text style={styles.sectionTitle}>Chứng nhận & Giám định</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Xem hồ sơ chứng nhận mẫu"
+          onPress={onCertificate}
+          style={styles.documentPair}
+        >
+          <DemoDocument kind="certificate" />
+          <DemoDocument kind="analysis" />
+        </Pressable>
+        <Text style={styles.strongLabel}>Phiếu kiểm nghiệm · Bản minh họa</Text>
+        <Text style={styles.highlightText}>Hồ sơ chất lượng mẫu cho sản phẩm OCOP</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCertificate}
+          style={styles.certificateButton}
+        >
+          <Ionicons name="search-outline" size={17} color={COLORS.primary} />
+          <Text style={styles.greenButtonLabel}>Xem giấy chứng nhận</Text>
+        </Pressable>
+      </View>
+      <View style={styles.sectionIntro}>
+        <Text style={styles.sectionTitle}>Hướng dẫn pha trà chuẩn nghệ nhân vùng cao</Text>
+        {PRODUCT_DETAIL_DEMO.brewing.map((step, index) => (
+          <View key={step.title} style={styles.brewingStep}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.highlightText}>{index + 1}</Text>
+            </View>
+            <View style={styles.flexContent}>
+              <Text style={styles.strongLabel}>{step.title}</Text>
+              <Text style={styles.mutedBody}>{step.body}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <View style={styles.storageCard}>
+        <Text style={styles.strongLabel}>Bảo quản trà</Text>
+        <Text style={styles.mutedBody}>{PRODUCT_DETAIL_DEMO.storage}</Text>
+        <Text style={styles.muted}>Xem ngày đóng gói và hạn sử dụng trên đáy hộp thiếc.</Text>
+      </View>
+    </View>
+  );
+}
+
+function Story() {
+  const [opening, craft, journey] = PRODUCT_DETAIL_DEMO.story;
+  return (
+    <View style={styles.tabContent}>
+      <Text style={styles.eyebrow}>CÂU CHUYỆN TERROIR</Text>
+      <Text style={styles.storyTitle}>{opening?.title}</Text>
+      <View style={styles.storyPhotoCard}>
+        <View style={styles.storyImageFrame}>
+          <Image
+            source={DETAIL_IMAGES.harvest}
+            resizeMode="cover"
+            style={styles.framedImage}
+            accessibilityLabel="Thu hái chè thủ công trên đồi chè"
+          />
+        </View>
+        <View style={styles.storyPhotoCaption}>
+          <Text style={styles.muted}>Suối Giàng, Yên Bái</Text>
+          <Text style={styles.highlightText}>• Thu hoạch thủ công</Text>
+        </View>
+        <Text style={styles.storyCaption}>
+          Búp chè được hái vào sáng sớm, khi sương chưa tan, để giữ trọn tinh chất.
+        </Text>
+      </View>
+      {opening?.paragraphs.map((paragraph) => (
+        <Text key={paragraph} style={styles.storyBody}>
+          {paragraph}
+        </Text>
+      ))}
+      <Text style={styles.sectionTitle}>{craft?.title}</Text>
+      {craft?.paragraphs.map((paragraph) => (
+        <Text key={paragraph} style={styles.storyBody}>
+          {paragraph}
+        </Text>
+      ))}
+      <View style={styles.tastingCard}>
+        <Text style={styles.eyebrow}>HƯƠNG VỊ SUỐI GIÀNG</Text>
+        <Text style={styles.storyBody}>{PRODUCT_DETAIL_DEMO.tastingNote}</Text>
+      </View>
+      <Text style={styles.sectionTitle}>{journey?.title}</Text>
+      {journey?.paragraphs.map((paragraph) => (
+        <Text key={paragraph} style={styles.storyBody}>
+          {paragraph}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+function ReviewCard({
+  review,
+  onImage,
+}: {
+  review: DemoReview;
+  onImage: (source: ImageSourcePropType) => void;
+}) {
+  return (
+    <View style={styles.reviewCard}>
+      <View style={styles.reviewIdentity}>
+        <View style={styles.reviewAvatar}>
+          <Text style={styles.reviewInitials}>{review.initials}</Text>
+        </View>
+        <View style={styles.flexContent}>
+          <Text style={styles.strongLabel}>{review.name}</Text>
+          <View style={styles.inlineRow}>
+            <Ionicons name="checkmark-circle" color={COLORS.primary} size={13} />
+            <Text style={styles.verifiedText}>Đã mua hàng · Đánh giá mẫu</Text>
+          </View>
+          <Stars rating={review.stars} size={15} />
+        </View>
+      </View>
+      <Text style={styles.reviewDate}>
+        {review.date} | Phân loại hàng: {review.variant}
+      </Text>
+      <Text style={styles.storyBody}>{review.body}</Text>
+      <FlatList
+        horizontal
+        data={review.images}
+        keyExtractor={(_, index) => `${review.id}-${index}`}
+        contentContainerStyle={styles.reviewMediaList}
+        showsHorizontalScrollIndicator={false}
+        renderItem={({ item, index }) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Xem ảnh đánh giá ${index + 1}`}
+            onPress={() => onImage(item)}
+          >
+            <Image source={item} resizeMode="cover" style={styles.reviewMedia} />
+          </Pressable>
+        )}
+      />
+    </View>
+  );
+}
+
+function ReviewFilters({
+  active,
+  onChange,
+}: {
+  active: ReviewFilter;
+  onChange: (filter: ReviewFilter) => void;
+}) {
+  return (
+    <View style={styles.reviewFilters}>
+      {REVIEW_FILTERS.map((filter) => (
+        <Pressable
+          key={filter}
+          accessibilityRole="button"
+          accessibilityState={{ selected: filter === active }}
+          onPress={() => onChange(filter)}
+          style={[styles.reviewFilter, active === filter && styles.reviewFilterActive]}
+        >
+          <Text style={[styles.reviewFilterLabel, active === filter && styles.highlightText]}>
+            {filter === 'all'
+              ? 'Tất cả'
+              : `${filter} Sao (${DEMO_REVIEWS.filter((entry) => entry.stars === filter).length})`}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function Reviews({ onImage }: { onImage: (source: ImageSourcePropType) => void }) {
+  const { insets, isCompact } = useResponsiveLayout();
+  const [filter, setFilter] = useState<ReviewFilter>('all');
+  const [isAllVisible, setIsAllVisible] = useState(false);
+  const [expandedImage, setExpandedImage] = useState<ImageSourcePropType | null>(null);
+  const reviews = DEMO_REVIEWS.filter((entry) => filter === 'all' || entry.stars === filter);
+  const preview = reviews.slice(0, 2);
+  return (
+    <View style={styles.tabContent}>
+      <Text style={styles.sectionTitle}>Đánh giá sản phẩm</Text>
+      <Text style={styles.muted}>{DEMO_REVIEWS.length} đánh giá từ khách hàng · Dữ liệu mẫu</Text>
+      <View style={[styles.reviewSummary, isCompact && styles.stackedReview]}>
+        <View style={styles.reviewScoreColumn}>
+          <View style={styles.reviewScoreRow}>
+            <Text style={styles.reviewScore}>{PRODUCT_DETAIL_DEMO.rating}</Text>
+            <Text style={styles.reviewDate}>trên 5</Text>
+          </View>
+          <Stars rating={PRODUCT_DETAIL_DEMO.rating} size={14} />
+        </View>
+        <ReviewFilters active={filter} onChange={setFilter} />
+      </View>
+      {preview.map((review) => (
+        <ReviewCard key={review.id} review={review} onImage={onImage} />
+      ))}
+      {preview.length === 0 ? (
+        <Text style={styles.mutedBody}>Chưa có đánh giá phù hợp với bộ lọc này.</Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setIsAllVisible(true)}
+        style={styles.fullWidthButton}
+      >
+        <Text style={styles.greenButtonLabel}>Xem tất cả {reviews.length} đánh giá</Text>
+      </Pressable>
+      <Modal
+        visible={isAllVisible}
+        animationType="slide"
+        onRequestClose={() =>
+          expandedImage !== null ? setExpandedImage(null) : setIsAllVisible(false)
+        }
+      >
+        <View
+          style={[
+            styles.modalScreen,
+            {
+              paddingTop: insets.top,
+              paddingBottom: insets.bottom,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
+          <View style={styles.modalHeader}>
+            <Text style={styles.sectionTitle}>Đánh giá mẫu ({reviews.length})</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Đóng đánh giá"
+              onPress={() => setIsAllVisible(false)}
+              style={styles.iconButton}
+            >
+              <Ionicons name="close" size={24} color={COLORS.textPrimary} />
+            </Pressable>
+          </View>
+          <FlatList
+            data={reviews}
+            keyExtractor={(review) => review.id}
+            contentContainerStyle={styles.modalList}
+            ListHeaderComponent={<ReviewFilters active={filter} onChange={setFilter} />}
+            renderItem={({ item }) => <ReviewCard review={item} onImage={setExpandedImage} />}
+            initialNumToRender={4}
+            maxToRenderPerBatch={4}
+            windowSize={5}
+          />
+          {expandedImage !== null ? (
+            <View style={[styles.reviewImageOverlay, { top: insets.top, bottom: insets.bottom }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Quay lại danh sách đánh giá"
+                onPress={() => setExpandedImage(null)}
+                style={styles.iconButton}
+              >
+                <Ionicons name="arrow-back" size={24} color={COLORS.textPrimary} />
+              </Pressable>
+              <View style={styles.previewFrame}>
+                <Image source={expandedImage} resizeMode="contain" style={styles.framedImage} />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+export function ProductDetailDemoScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const { insets, viewportWidth: width, fontScale, horizontalCardWidth } = useResponsiveLayout();
+  const galleryWidth = width - SPACING.xl * 2;
+  const galleryHeight = galleryWidth / 1.05;
+  const gallery = useRef<FlatList<(typeof PRODUCT_DETAIL_DEMO.gallery)[number]>>(null);
+  const [imageIndex, setImageIndex] = useState(0);
+  const [variantId, setVariantId] = useState('tin-200');
+  const [quantity, setQuantity] = useState(1);
+  const [tab, setTab] = useState<DetailTab>('specifications');
+  const [barHeight, setBarHeight] = useState(0);
+  const [cartCount, setCartCount] = useState(0);
+  const [isCertificateVisible, setIsCertificateVisible] = useState(false);
+  const [previewImage, setPreviewImage] = useState<ImageSourcePropType | null>(null);
+  const variant =
+    PRODUCT_DETAIL_DEMO.variants.find((entry) => entry.id === variantId) ??
+    PRODUCT_DETAIL_DEMO.variants[1];
+  const variantPrice = variant?.price ?? 289000;
+  const image = PRODUCT_DETAIL_DEMO.gallery[imageIndex];
+  const addToCart = (name: string, amount = quantity) => {
+    setCartCount((previous) => previous + amount);
+    Alert.alert('Đã thêm vào giỏ mẫu', `${amount} × ${name}\n\n${DEMO_NOTICE}`);
+  };
+  const closeImage = () => setPreviewImage(null);
+  const onGalleryScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const pageWidth = event.nativeEvent.layoutMeasurement.width;
+    if (pageWidth > 0)
+      setImageIndex(
+        Math.max(
+          0,
+          Math.min(
+            PRODUCT_DETAIL_DEMO.gallery.length - 1,
+            Math.round(event.nativeEvent.contentOffset.x / pageWidth),
+          ),
+        ),
+      );
+  };
+
+  return (
+    <View style={[styles.screen, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles.header, { paddingTop: insets.top, minHeight: 56 + insets.top }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quay lại"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          style={styles.iconButton}
+        >
+          <Ionicons name="arrow-back" size={24} color={COLORS.textPrimary} />
+        </Pressable>
+        <Image
+          source={require('../../../assets/images/figma/logo_header.png')}
+          resizeMode="contain"
+          accessibilityLabel="OCOPify"
+          style={styles.logo}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Giỏ hàng mẫu, ${cartCount} sản phẩm`}
+          onPress={() =>
+            Alert.alert('Giỏ hàng mẫu', `${cartCount} sản phẩm trong giỏ mẫu.\n\n${DEMO_NOTICE}`)
+          }
+          style={styles.iconButton}
+        >
+          <Ionicons name="cart-outline" size={24} color={COLORS.textPrimary} />
+          {cartCount > 0 ? (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeLabel}>{cartCount > 99 ? '99+' : cartCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: barHeight + SPACING.xl }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.gallerySection}>
+          <View style={[styles.galleryFrame, { height: galleryHeight }]}>
+            <FlatList
+              ref={gallery}
+              key={`gallery-${galleryWidth}`}
+              initialScrollIndex={imageIndex}
+              style={[styles.galleryList, { height: galleryHeight }]}
+              horizontal
+              pagingEnabled
+              data={PRODUCT_DETAIL_DEMO.gallery}
+              keyExtractor={(entry) => entry.id}
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={onGalleryScroll}
+              getItemLayout={(_, index) => ({
+                length: galleryWidth,
+                offset: galleryWidth * index,
+                index,
+              })}
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Phóng to ${item.label}`}
+                  onPress={() => setPreviewImage(item.source)}
+                  style={[styles.galleryPage, { width: galleryWidth, height: galleryHeight }]}
+                >
+                  <Image source={item.source} resizeMode="cover" style={styles.framedImage} />
+                </Pressable>
+              )}
+            />
+            <View pointerEvents="none" style={styles.nationalBadge}>
+              <Ionicons name="star" size={14} color={COLORS.flashSaleDark} />
+              <Text style={styles.nationalBadgeLabel}>OCOP 5★</Text>
+              <Text style={styles.nationalBadgeLabel}>QUỐC GIA</Text>
+            </View>
+            <View pointerEvents="none" style={styles.galleryCounter}>
+              <Text style={styles.galleryCounterLabel}>
+                {imageIndex + 1}/{PRODUCT_DETAIL_DEMO.gallery.length}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                Alert.alert(
+                  'Truy xuất nguồn gốc · Mẫu',
+                  `${PRODUCT_DETAIL_DEMO.vendor.name}\n${PRODUCT_DETAIL_DEMO.vendor.address}\n\nMã lô: DEMO-SG-XUAN25\n${DEMO_NOTICE}`,
+                )
+              }
+              style={styles.traceBadge}
+            >
+              <Ionicons name="qr-code-outline" size={15} color={COLORS.primary} />
+              <Text style={styles.traceLabel}>Truy xuất tem số</Text>
+            </Pressable>
+          </View>
+          <FlatList
+            horizontal
+            data={PRODUCT_DETAIL_DEMO.gallery}
+            keyExtractor={(entry) => `thumb-${entry.id}`}
+            contentContainerStyle={styles.thumbnailList}
+            showsHorizontalScrollIndicator={false}
+            renderItem={({ item, index }) => (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Xem ${item.label}`}
+                accessibilityState={{ selected: index === imageIndex }}
+                onPress={() => {
+                  gallery.current?.scrollToOffset({ offset: index * galleryWidth, animated: true });
+                  setImageIndex(index);
+                }}
+                style={[styles.thumbnail, index === imageIndex && styles.thumbnailActive]}
+              >
+                <Image source={item.source} resizeMode="cover" style={styles.thumbnailImage} />
+              </Pressable>
+            )}
+          />
+        </View>
+        <View style={styles.summary}>
+          <View style={styles.summaryEyebrow}>
+            <Text style={styles.muted}>{PRODUCT_DETAIL_DEMO.harvest}</Text>
+            <Text
+              accessibilityLabel={`Dữ liệu mẫu cho route ${Array.isArray(id) ? (id[0] ?? '') : (id ?? '')}`}
+              style={styles.demoBadge}
+            >
+              Dữ liệu mẫu
+            </Text>
+          </View>
+          <Text style={styles.productTitle}>{PRODUCT_DETAIL_DEMO.name}</Text>
+          <View style={styles.inlineRow}>
+            <Ionicons name="star" size={16} color={COLORS.goldStar} />
+            <Text style={styles.rating}>{PRODUCT_DETAIL_DEMO.rating}</Text>
+            <Text style={styles.muted}>
+              ({DEMO_REVIEWS.length} đánh giá) · {PRODUCT_DETAIL_DEMO.soldLabel}
+            </Text>
+          </View>
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{money(variantPrice)}</Text>
+            {variantPrice < PRODUCT_DETAIL_DEMO.originalPrice ? (
+              <Text style={styles.originalPrice}>{money(PRODUCT_DETAIL_DEMO.originalPrice)}</Text>
+            ) : null}
+          </View>
+          <View style={styles.inlineRow}>
+            <Ionicons name="shield-checkmark-outline" size={14} color={COLORS.primary} />
+            <Text style={styles.traceLabel}>Bảo hiểm chất lượng ATTP · Mẫu</Text>
+          </View>
+          <Text style={styles.variantHeading}>Phân loại</Text>
+          <View style={styles.variantList}>
+            {PRODUCT_DETAIL_DEMO.variants.map((entry) => (
+              <Pressable
+                key={entry.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: entry.id === variantId }}
+                onPress={() => setVariantId(entry.id)}
+                style={[
+                  styles.variant,
+                  { minWidth: Math.min(galleryWidth, 90 * fontScale) },
+                  entry.id === variantId && styles.variantActive,
+                ]}
+              >
+                <Text style={[styles.variantName, entry.id === variantId && styles.highlightText]}>
+                  {entry.name}
+                </Text>
+                <Text style={[styles.variantPrice, entry.id === variantId && styles.highlightText]}>
+                  {money(entry.price)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={styles.quantityRow}>
+            <Text style={styles.strongLabel}>Số lượng</Text>
+            <View style={styles.stepper}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Giảm số lượng"
+                disabled={quantity === 1}
+                onPress={() => setQuantity((previous) => Math.max(1, previous - 1))}
+                style={styles.stepperButton}
+              >
+                <Ionicons
+                  name="remove"
+                  size={20}
+                  color={quantity === 1 ? COLORS.textMuted : COLORS.textPrimary}
+                />
+              </Pressable>
+              <Text style={styles.quantityValue}>{quantity}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tăng số lượng"
+                disabled={quantity >= PRODUCT_DETAIL_DEMO.stock}
+                onPress={() =>
+                  setQuantity((previous) => Math.min(PRODUCT_DETAIL_DEMO.stock, previous + 1))
+                }
+                style={styles.stepperButton}
+              >
+                <Ionicons name="add" size={20} color={COLORS.textPrimary} />
+              </Pressable>
+            </View>
+            <Text style={styles.stockLabel}>Còn {PRODUCT_DETAIL_DEMO.stock} hộp tại kho</Text>
+          </View>
+        </View>
+        <View style={styles.vendorSection}>
+          <View style={styles.vendorCard}>
+            <View style={styles.vendorIdentity}>
+              <Image source={DETAIL_IMAGES.vendor} resizeMode="cover" style={styles.vendorAvatar} />
+              <View style={styles.flexContent}>
+                <Text style={styles.vendorName}>{PRODUCT_DETAIL_DEMO.vendor.name}</Text>
+                <View style={styles.inlineRow}>
+                  <Ionicons name="location-outline" size={13} color={COLORS.primary} />
+                  <Text style={styles.vendorMetadata}>
+                    {PRODUCT_DETAIL_DEMO.vendor.productCount} đặc sản OCOP
+                  </Text>
+                  <Text style={styles.vendorMetadata}>·</Text>
+                  <Ionicons name="star" size={13} color={COLORS.goldStar} />
+                  <Text style={styles.highlightText}>{PRODUCT_DETAIL_DEMO.vendor.rating}</Text>
+                </View>
+              </View>
+            </View>
+            <Text style={styles.muted}>{PRODUCT_DETAIL_DEMO.vendor.address}</Text>
+            <Text style={styles.vendorAward}>OCOP 5 Sao</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({ pathname: '/vendor/[id]', params: { id: 'htx-suoi-giang' } })
+              }
+              style={styles.fullWidthButton}
+            >
+              <Text style={styles.greenButtonLabel}>Xem gian hàng</Text>
+              <Ionicons name="storefront-outline" size={16} color={COLORS.primary} />
+            </Pressable>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => Alert.alert('Tư vấn trực tiếp', DEMO_NOTICE)}
+            style={styles.contactButton}
+          >
+            <Ionicons name="chatbubble-outline" size={18} color={COLORS.primary} />
+            <Text style={styles.greenButtonLabel}>Tư vấn trực tiếp</Text>
+          </Pressable>
+        </View>
+        <View style={styles.tabs}>
+          {TABS.map((entry) => (
+            <Pressable
+              key={entry.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === entry.id }}
+              onPress={() => setTab(entry.id)}
+              style={[styles.tab, tab === entry.id && styles.tabSelected]}
+            >
+              <Text style={[styles.tabLabel, tab === entry.id && styles.tabLabelSelected]}>
+                {entry.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        {tab === 'specifications' ? (
+          <Specifications onCertificate={() => setIsCertificateVisible(true)} />
+        ) : tab === 'story' ? (
+          <Story />
+        ) : (
+          <Reviews onImage={setPreviewImage} />
+        )}
+        <View style={styles.relatedSection}>
+          <Text style={styles.sectionTitle}>Sản phẩm cùng Hợp tác xã Suối Giàng</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              Alert.alert(
+                'Danh mục sản phẩm mẫu',
+                'Bộ dữ liệu này gồm trà, mật ong và hộp quà OCOP minh họa.',
+              )
+            }
+            style={styles.relatedBrowse}
+          >
+            <Text style={styles.highlightText}>
+              Xem tất cả {PRODUCT_DETAIL_DEMO.vendor.productCount} sản phẩm →
+            </Text>
+          </Pressable>
+          <FlatList
+            horizontal
+            data={DEMO_RELATED_PRODUCTS}
+            keyExtractor={(entry) => entry.id}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.relatedList}
+            renderItem={({ item }) => (
+              <View style={[styles.relatedCard, { width: horizontalCardWidth }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Xem chi tiết ${item.name}`}
+                  onPress={() =>
+                    router.push({ pathname: '/product/[id]', params: { id: item.id } })
+                  }
+                >
+                  <View style={styles.relatedImageFrame}>
+                    <Image source={item.image} resizeMode="cover" style={styles.framedImage} />
+                    <View style={styles.relatedOcop}>
+                      <Text style={styles.relatedOcopLabel}>★ OCOP {item.stars}★</Text>
+                    </View>
+                  </View>
+                  <View style={styles.relatedInfo}>
+                    <Text numberOfLines={2} style={styles.relatedName}>
+                      {item.name}
+                    </Text>
+                    <View style={styles.relatedMeta}>
+                      <Text style={styles.relatedOrigin}>⌖ {item.origin}</Text>
+                      <Text style={styles.relatedRating}>★ 4.9</Text>
+                    </View>
+                    <View style={styles.relatedMeta}>
+                      <Text style={styles.relatedPrice}>{money(item.price)}</Text>
+                      <Text style={styles.relatedSold}>Đã bán {item.sold}</Text>
+                    </View>
+                  </View>
+                </Pressable>
+                <View style={styles.relatedAction}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Thêm ${item.name} vào giỏ mẫu`}
+                    onPress={() => addToCart(item.name, 1)}
+                    style={styles.relatedAddButton}
+                  >
+                    <Ionicons name="cart-outline" size={15} color={COLORS.primary} />
+                    <Text style={styles.relatedAddLabel}>Thêm vào giỏ</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+          />
+        </View>
+      </ScrollView>
+      <View
+        onLayout={(event) => setBarHeight(event.nativeEvent.layout.height)}
+        style={[
+          styles.bottomBar,
+          {
+            left: insets.left,
+            right: insets.right,
+            paddingBottom: Math.max(insets.bottom, SPACING.lg),
+          },
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => addToCart(PRODUCT_DETAIL_DEMO.name)}
+          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.greenButtonLabel}>Thêm vào giỏ hàng</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert(
+              'Mua ngay · Bản mẫu',
+              `${variant?.name ?? ''} × ${quantity}\nTổng tiền mẫu: ${money(variantPrice * quantity)}\n\n${DEMO_NOTICE}`,
+            )
+          }
+          style={({ pressed }) => [styles.buyButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.buyButtonLabel}>Mua ngay</Text>
+        </Pressable>
+      </View>
+      <Modal
+        visible={isCertificateVisible}
+        animationType="slide"
+        onRequestClose={() => setIsCertificateVisible(false)}
+      >
+        <View
+          style={[
+            styles.modalScreen,
+            {
+              paddingTop: insets.top,
+              paddingBottom: insets.bottom,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
+          <View style={styles.modalHeader}>
+            <Text style={styles.sectionTitle}>Hồ sơ chứng nhận mẫu</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Đóng chứng nhận"
+              onPress={() => setIsCertificateVisible(false)}
+              style={styles.iconButton}
+            >
+              <Ionicons name="close" size={24} color={COLORS.textPrimary} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.modalList}>
+            <Text style={styles.mutedBody}>
+              Tài liệu minh họa để xem trước giao diện, không có giá trị chứng nhận.
+            </Text>
+            <DemoDocument kind="certificate" />
+            <DemoDocument kind="analysis" />
+          </ScrollView>
+        </View>
+      </Modal>
+      <Modal visible={previewImage !== null} animationType="fade" onRequestClose={closeImage}>
+        <View
+          style={[
+            styles.modalScreen,
+            {
+              paddingTop: insets.top,
+              paddingBottom: insets.bottom,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
+          <View style={styles.modalHeader}>
+            <Text style={styles.sectionTitle}>{image?.label ?? 'Ảnh sản phẩm'}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Đóng ảnh"
+              onPress={closeImage}
+              style={styles.iconButton}
+            >
+              <Ionicons name="close" size={24} color={COLORS.textPrimary} />
+            </Pressable>
+          </View>
+          {previewImage !== null ? (
+            <View style={styles.previewFrame}>
+              <Image source={previewImage} resizeMode="contain" style={styles.framedImage} />
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: COLORS.surface },
+  header: {
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 126, height: 44 },
+  cartBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 18,
+    height: 18,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.xs,
+  },
+  cartBadgeLabel: { color: COLORS.surface, fontSize: FONT_SIZE.xs, fontWeight: '700' },
+  gallerySection: { paddingTop: SPACING.md },
+  galleryFrame: {
+    marginHorizontal: SPACING.xl,
+    borderRadius: RADIUS.xxl,
+    overflow: 'hidden',
+    backgroundColor: COLORS.mintContainer,
+  },
+  galleryList: { flexGrow: 0, flexShrink: 0 },
+  galleryPage: { overflow: 'hidden' },
+  framedImage: { width: '100%', height: '100%' },
+  nationalBadge: {
+    maxWidth: '90%',
+    flexWrap: 'wrap',
+    position: 'absolute',
+    top: SPACING.lg,
+    left: SPACING.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.goldBg,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  nationalBadgeLabel: { color: COLORS.flashSaleDark, fontSize: FONT_SIZE.sm, fontWeight: '700' },
+  galleryCounter: {
+    position: 'absolute',
+    bottom: SPACING.lg,
+    left: SPACING.lg,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+  },
+  galleryCounterLabel: { color: COLORS.textBody, fontSize: FONT_SIZE.base, fontWeight: '600' },
+  traceBadge: {
+    maxWidth: '72%',
+    position: 'absolute',
+    bottom: SPACING.lg,
+    right: SPACING.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  traceLabel: { flexShrink: 1, color: COLORS.primary, fontSize: FONT_SIZE.base, lineHeight: 20 },
+  thumbnailList: {
+    paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.md,
+    gap: SPACING.md,
+  },
+  thumbnail: {
+    width: 60,
+    height: 60,
+    padding: 2,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    backgroundColor: COLORS.background,
+  },
+  thumbnailActive: { borderColor: COLORS.primary, borderWidth: 2 },
+  thumbnailImage: { width: '100%', height: '100%', borderRadius: RADIUS.xs },
+  summary: {
+    paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
+    gap: SPACING.md,
+  },
+  summaryEyebrow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  demoBadge: {
+    color: COLORS.textMuted,
+    backgroundColor: COLORS.background,
+    fontSize: FONT_SIZE.xs,
+    borderRadius: RADIUS.xs,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+  },
+  productTitle: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.xxl,
+    fontWeight: '700',
+    lineHeight: 29,
+  },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: SPACING.xs },
+  rating: { color: COLORS.primary, fontSize: FONT_SIZE.lg, fontWeight: '700' },
+  muted: { color: COLORS.textMuted, fontSize: FONT_SIZE.base, lineHeight: 20 },
+  mutedBody: { color: COLORS.textMuted, fontSize: FONT_SIZE.lg, lineHeight: 22 },
+  body: { color: COLORS.textBody, fontSize: FONT_SIZE.lg, lineHeight: 22 },
+  strongLabel: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '600',
+    lineHeight: 21,
+  },
+  highlightText: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZE.base,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: SPACING.lg },
+  price: { color: COLORS.primary, fontSize: FONT_SIZE.xxxl, fontWeight: '700', lineHeight: 34 },
+  originalPrice: {
+    color: COLORS.textMuted,
+    fontSize: FONT_SIZE.lg,
+    textDecorationLine: 'line-through',
+  },
+  variantHeading: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '600',
+    marginTop: SPACING.lg,
+  },
+  variantList: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.md },
+  variant: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 68,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    gap: SPACING.xs,
+    justifyContent: 'center',
+  },
+  variantActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryLight },
+  variantName: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.md,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  variantPrice: { color: COLORS.textMuted, fontSize: FONT_SIZE.base, lineHeight: 20 },
+  quantityRow: {
+    marginTop: SPACING.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: SPACING.md,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+  },
+  stepperButton: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  quantityValue: {
+    minWidth: 24,
+    textAlign: 'center',
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.xl,
+  },
+  stockLabel: { marginLeft: 'auto', color: COLORS.textMuted, fontSize: FONT_SIZE.base },
+  vendorSection: { padding: SPACING.xl, gap: SPACING.md, backgroundColor: COLORS.background },
+  vendorCard: {
+    padding: SPACING.xl,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.xl,
+    gap: SPACING.sm,
+  },
+  vendorIdentity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.lg,
+    marginBottom: SPACING.md,
+  },
+  vendorAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.mintContainer,
+  },
+  flexContent: { flex: 1, gap: SPACING.xs },
+  vendorName: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.lg,
+    lineHeight: 21,
+    fontWeight: '700',
+  },
+  vendorMetadata: { color: COLORS.textMuted, fontSize: FONT_SIZE.sm, lineHeight: 18 },
+  vendorAward: {
+    color: COLORS.flashSaleOrange,
+    fontSize: FONT_SIZE.base,
+    fontWeight: '600',
+    marginBottom: SPACING.md,
+  },
+  fullWidthButton: {
+    minHeight: 44,
+    backgroundColor: COLORS.mintContainer,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    padding: SPACING.md,
+  },
+  greenButtonLabel: {
+    flexShrink: 1,
+    color: COLORS.primary,
+    fontSize: FONT_SIZE.lg,
+    lineHeight: 20,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  contactButton: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.md,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tabs: {
+    flexDirection: 'row',
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.divider,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 58,
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: SPACING.md,
+    borderTopLeftRadius: RADIUS.md,
+    borderTopRightRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: COLORS.surface,
+  },
+  tabSelected: { backgroundColor: COLORS.mintContainer, borderBottomColor: COLORS.primary },
+  tabLabel: {
+    textAlign: 'center',
+    color: COLORS.textMuted,
+    fontSize: FONT_SIZE.base,
+    lineHeight: 18,
+  },
+  tabLabelSelected: { color: COLORS.primary, fontWeight: '700' },
+  tabContent: {
+    paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.xxxl,
+    paddingBottom: SPACING.xxxl,
+    gap: SPACING.xl,
+  },
+  sectionIntro: { gap: SPACING.md },
+  sectionTitle: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.xl,
+    lineHeight: 23,
+    fontWeight: '700',
+  },
+  specificationTable: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.xl,
+    overflow: 'hidden',
+  },
+  specificationRow: { padding: SPACING.lg, gap: SPACING.xs },
+  specificationStriped: { backgroundColor: COLORS.background },
+  specificationLabel: { color: COLORS.textMuted, fontSize: FONT_SIZE.base, lineHeight: 19 },
+  certificateCard: {
+    padding: SPACING.xl,
+    borderRadius: RADIUS.xl,
+    backgroundColor: COLORS.mintContainer,
+    gap: SPACING.lg,
+  },
+  documentPair: { flexDirection: 'row', gap: SPACING.md, alignItems: 'stretch' },
+  documentPage: {
+    flex: 1,
+    minHeight: 310,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.xs,
+    padding: SPACING.lg,
+    alignItems: 'center',
+    gap: SPACING.md,
+    overflow: 'hidden',
+  },
+  documentWatermark: {
+    position: 'absolute',
+    top: 120,
+    color: COLORS.divider,
+    fontSize: 40,
+    fontWeight: '700',
+    transform: [{ rotate: '-25deg' }],
+  },
+  documentRule: { height: 2, backgroundColor: COLORS.primary, width: '75%' },
+  documentTitle: {
+    color: COLORS.primaryDark,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '700',
+    textAlign: 'center',
+    lineHeight: 15,
+  },
+  documentSmall: { color: COLORS.textMuted, fontSize: 8, textAlign: 'center' },
+  documentProduct: {
+    color: COLORS.textBody,
+    fontSize: FONT_SIZE.xs,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  documentTableRow: {
+    alignSelf: 'stretch',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.divider,
+    gap: SPACING.sm,
+    paddingVertical: SPACING.xs,
+  },
+  documentTableLabel: { color: COLORS.textMuted, fontSize: 8 },
+  documentTableLine: { height: 2, width: '80%', backgroundColor: COLORS.divider },
+  documentStamp: {
+    alignSelf: 'flex-end',
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.full,
+    borderWidth: 2,
+    borderColor: COLORS.flashSaleOrange,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-12deg' }],
+  },
+  documentStampText: {
+    color: COLORS.flashSaleOrange,
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  certificateButton: {
+    minHeight: 44,
+    backgroundColor: COLORS.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.md,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+  },
+  brewingStep: { flexDirection: 'row', gap: SPACING.lg, marginTop: SPACING.sm },
+  stepNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primaryLight,
+  },
+  storageCard: {
+    padding: SPACING.xl,
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.xl,
+    gap: SPACING.md,
+  },
+  eyebrow: { color: COLORS.primary, fontSize: FONT_SIZE.base, fontWeight: '700', lineHeight: 20 },
+  storyTitle: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZE.xxl,
+    lineHeight: 30,
+    fontWeight: '700',
+  },
+  storyPhotoCard: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.xl,
+    overflow: 'hidden',
+    paddingBottom: SPACING.lg,
+  },
+  storyImageFrame: { width: '100%', aspectRatio: 1.65, overflow: 'hidden' },
+  storyPhotoCaption: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+  },
+  storyCaption: {
+    color: COLORS.textBody,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: '600',
+    lineHeight: 22,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
+  storyBody: { color: COLORS.textBody, fontSize: FONT_SIZE.lg, lineHeight: 23 },
+  tastingCard: {
+    backgroundColor: COLORS.mintContainer,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.xl,
+    gap: SPACING.md,
+  },
+  stars: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  reviewSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.lg,
+    padding: SPACING.lg,
+    backgroundColor: COLORS.background,
+    borderRadius: RADIUS.xl,
+  },
+  reviewScoreColumn: { width: 90, gap: SPACING.md },
+  reviewScoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: SPACING.xs },
+  reviewScore: { color: COLORS.primary, fontSize: FONT_SIZE.xxxl, fontWeight: '700' },
+  stackedReview: { flexDirection: 'column', alignItems: 'stretch' },
+  reviewFilters: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  reviewFilter: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+  },
+  reviewFilterActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primaryLight },
+  reviewFilterLabel: { color: COLORS.textBody, fontSize: FONT_SIZE.sm, lineHeight: 17 },
+  reviewCard: {
+    paddingVertical: SPACING.xl,
+    gap: SPACING.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.divider,
+  },
+  reviewIdentity: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg },
+  reviewAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.mintBanner,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewInitials: { color: COLORS.primary, fontSize: FONT_SIZE.lg, fontWeight: '700' },
+  verifiedText: { color: COLORS.primary, fontSize: FONT_SIZE.sm, lineHeight: 18 },
+  reviewDate: { color: COLORS.textMuted, fontSize: FONT_SIZE.sm, lineHeight: 18 },
+  reviewMediaList: { gap: SPACING.md },
+  reviewMedia: {
+    width: 80,
+    height: 80,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.background,
+  },
+  relatedSection: {
+    backgroundColor: COLORS.background,
+    paddingVertical: SPACING.xxxl,
+    paddingLeft: SPACING.xl,
+    gap: SPACING.md,
+  },
+  relatedBrowse: { minHeight: 32, justifyContent: 'center' },
+  relatedList: { gap: SPACING.lg, paddingRight: SPACING.xl },
+  relatedCard: {
+    width: 166,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADIUS.md,
+    padding: SPACING.xs,
+    overflow: 'hidden',
+  },
+  relatedImageFrame: {
+    width: '100%',
+    aspectRatio: 1.15,
+    borderRadius: RADIUS.xs,
+    overflow: 'hidden',
+  },
+  relatedOcop: {
+    position: 'absolute',
+    right: SPACING.xs,
+    top: SPACING.xs,
+    backgroundColor: COLORS.mintContainer,
+    borderRadius: RADIUS.xs,
+    paddingHorizontal: SPACING.xs,
+  },
+  relatedOcopLabel: { color: COLORS.primary, fontSize: FONT_SIZE.xs },
+  relatedInfo: { padding: SPACING.sm, paddingBottom: 0, gap: SPACING.xs },
+  relatedAction: { paddingHorizontal: SPACING.sm, paddingBottom: SPACING.sm },
+  relatedName: { color: COLORS.textBody, fontSize: FONT_SIZE.base, lineHeight: 18, minHeight: 36 },
+  relatedMeta: {
+    flexWrap: 'wrap',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.xs,
+  },
+  relatedOrigin: { flexShrink: 1, color: COLORS.primary, fontSize: FONT_SIZE.sm },
+  relatedRating: { color: COLORS.flashSaleOrange, fontSize: FONT_SIZE.sm },
+  relatedPrice: { color: COLORS.primary, fontSize: FONT_SIZE.lg, fontWeight: '600' },
+  relatedSold: { color: COLORS.textMuted, fontSize: FONT_SIZE.xs },
+  relatedAddButton: {
+    marginTop: SPACING.sm,
+    minHeight: 36,
+    borderRadius: RADIUS.xs,
+    backgroundColor: COLORS.mintContainer,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+  },
+  relatedAddLabel: { color: COLORS.primary, fontSize: FONT_SIZE.sm, fontWeight: '600' },
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    paddingTop: SPACING.lg,
+    paddingHorizontal: SPACING.xl,
+    gap: SPACING.md,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.divider,
+  },
+  addButton: {
+    flex: 1,
+    minHeight: 48,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.mintContainer,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buyButton: {
+    flex: 1,
+    minHeight: 48,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buyButtonLabel: {
+    textAlign: 'center',
+    flexShrink: 1,
+    color: COLORS.surface,
+    fontSize: FONT_SIZE.lg,
+    lineHeight: 20,
+    fontWeight: '700',
+  },
+  pressed: { opacity: 0.75 },
+  reviewImageOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: COLORS.surface,
+    padding: SPACING.xl,
+  },
+  modalScreen: { flex: 1, backgroundColor: COLORS.surface },
+  modalHeader: {
+    flexWrap: 'wrap',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.xl,
+    gap: SPACING.md,
+  },
+  modalList: { padding: SPACING.xl, gap: SPACING.xl },
+  previewFrame: { flex: 1, width: '100%', overflow: 'hidden' },
+});
