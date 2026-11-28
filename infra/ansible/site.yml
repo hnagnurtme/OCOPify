@@ -10,5 +10,4 @@
     - base
     - docker
     - doppler
-    - tailscale
     - app

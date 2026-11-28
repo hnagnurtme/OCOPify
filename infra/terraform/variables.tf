@@ -51,7 +51,7 @@ variable "ssh_public_key_path" {
 variable "bootstrap_ssh_cidrs" {
   description = <<-EOT
     Extra IPv4 CIDRs allowed on port 22, for the first setup only (e.g. ["203.0.113.7/32"]).
-    Leave empty once SSH over Tailscale works (DR-0060).
+    Leave empty once SSH through Cloudflare Access works (DR-0058).
   EOT
   type        = list(string)
   default     = []
