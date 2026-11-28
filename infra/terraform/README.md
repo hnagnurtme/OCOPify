@@ -38,7 +38,7 @@ Three layers, each owning one thing:
 4. Operator SSH key, generated locally: `ssh-keygen -t ed25519 -f ~/.ssh/ocopify-prod -C ocopify-prod`.
 5. In Cloudflare R2:
    - Bucket `ocopify-tfstate`, private.
-   - Bucket `ocopify-db-backup` in a **separate Cloudflare account** from the media buckets, private, with an object lifecycle rule deleting objects after 14 days. Its account ID goes in `R2_BACKUP_ACCOUNT_ID`.
+   - Bucket `ocopify-db-backup`, private, with an object lifecycle rule deleting objects after 14 days. During the MVP it lives in the **same Cloudflare account** as the media buckets (DR-0060), so `R2_BACKUP_ACCOUNT_ID` is the Doppler reference `${R2_ACCOUNT_ID}`. For now `R2_BACKUP_ACCESS_KEY_ID` and `R2_BACKUP_SECRET_ACCESS_KEY` are references to the media keys too. Still owed: a token with _Object Read & Write_ on this bucket only, and a media token narrowed to the media buckets.
    - One API token per bucket, each with _Object Read & Write_ on that bucket only.
 6. Copy `backend.hcl.example` to `backend.hcl` (git-ignored) and fill in the state bucket token.
 
@@ -63,7 +63,7 @@ Then, by hand in the Lightsail console (the provider has no resource for these),
 
 ## Configure the host (Ansible)
 
-1. Add the new secrets to Doppler `prod` (see `.env.production.example`): `POSTGRES_DB`, `POSTGRES_PASSWORD`, `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD`, `READONLY_DB_PASSWORD`, the new `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `REDIS_URL`, `R2_BACKUP_ACCOUNT_ID`, `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, optionally `BACKUP_HEALTHCHECK_URL`. Generate each password with `openssl rand -hex 24`.
+1. Add the new secrets to Doppler `prod` (see `.env.production.example`): `POSTGRES_DB`, `POSTGRES_PASSWORD`, `OWNER_DB_PASSWORD`, `APP_DB_PASSWORD`, `READONLY_DB_PASSWORD`, the new `DATABASE_URL`, `MIGRATION_DATABASE_URL` and `REDIS_URL`, `R2_BACKUP_ACCOUNT_ID`, `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `BACKUP_HEALTHCHECK_URL` (required by DR-0059). Generate each password with `openssl rand -hex 24`.
 2. Create a Doppler service token for `prod`, and a separate CD deploy key: `ssh-keygen -t ed25519 -f ~/.ssh/ocopify-cd -C github-actions-cd`.
 3. First run, over the bootstrap SSH hole (the tunnel does not exist yet):
 
@@ -103,7 +103,7 @@ The firewall only allows port 22 from the AWS console's browser SSH (`lightsail-
 
 ## Backups
 
-Ansible installs `backup-db.sh` and `ocopify-backup.timer` (daily, 02:30 local). The timer stays **off** while `backup_enabled: false` in `infra/ansible/inventory/group_vars/all.yml`; set it to `true` once the `R2_BACKUP_*` secrets are in Doppler, re-run the playbook, then check it:
+Ansible installs `backup-db.sh` and `ocopify-backup.timer` (daily, 02:30 local). The timer runs while `backup_enabled: true` in `infra/ansible/inventory/group_vars/all.yml` (on since 2026-11-28). rclone comes from the pinned upstream `.deb` (`rclone_version`), not Ubuntu's 1.60, which fails every R2 upload with `501 Not Implemented`. Check it:
 
 ```bash
 sudo systemctl start ocopify-backup.service && journalctl -u ocopify-backup.service -n 20
@@ -113,6 +113,10 @@ systemctl list-timers ocopify-backup.timer
 Lightsail also takes an automatic instance snapshot daily at 19:00 UTC.
 
 **Restore drill**, monthly and before the Neon cut-over: `~/ocopify/restore-db.sh`. It restores the newest dump into a throwaway container and prints table and row counts. Record the date and result.
+
+| Date       | Dump                                       | Result                                                                                                                    |
+| :--------- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| 2026-11-28 | `2026/11/28/ocopify-20261128T111434Z.dump` | OK. 73 tables. Exact `count(*)` of the 10 largest tables (`wards` 3321, `banks` 40, `provinces` 34, ...) match production |
 
 ## Restore production
 
