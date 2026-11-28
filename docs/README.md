@@ -28,6 +28,8 @@ Tài liệu chia làm ba nhóm, đọc theo thứ tự khi onboard:
 | 05  | [Mobile App](05-mobile-expo-va-secure-storage.md)                   | Expo trong monorepo, Metro resolver, secure storage      | 🚧 draft   |
 | 06  | [Observability & CI/CD](06-observability-va-ci-cd.md)               | Pino, OpenTelemetry, GitHub Actions                      | 🚧 draft   |
 | 07  | [Integrations & AI Worker](07-integrations-va-ai-worker-fastapi.md) | Outbound adapters, FastAPI, bảo mật M2M                  | ✅ stable  |
+| 08  | [Kiến trúc production](08-kien-truc-he-thong-production.md)         | Frontend, backend, AI, dữ liệu, monitoring, backup       | 🚧 draft   |
+| 09  | [Quy trình phát triển](09-quy-trinh-phat-trien.md)                  | Lệnh `just`, workflow feature, AI agent, test, security  | ✅ stable  |
 
 ## 2. Quy tắc Code — [`rules/`](rules/)
 
