@@ -1,0 +1,5 @@
+Mã,Tên sơ đồ,Người phụ trách,Trạng thái,Link file vẽ
+SD-01,Sơ đồ Ngữ cảnh Hệ thống OCOPify (System Context - C4 Level 1),Nguyễn Văn Trung Ánh,Chưa làm,
+SD-02,Sơ đồ Kiến trúc Tổng thể Hệ thống (Full-System Container - C4 Level 2),Nguyễn Văn Trung Ánh,Chưa làm,
+SD-03,Sơ đồ Kiến trúc Nội bộ Backend 5 Lớp & 24 Modules (Modular Monolith - C4 Level 3),Nguyễn Văn Trung Ánh,Chưa làm,
+SD-04,"Sơ đồ Kiến trúc Monorepo, Frontend 6 Lớp & Contract-First (@repo/api-contract)",Nguyễn Văn Trung Ánh,Chưa làm,
