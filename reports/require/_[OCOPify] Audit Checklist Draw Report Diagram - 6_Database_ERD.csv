@@ -1,0 +1,7 @@
+Mã,Tên sơ đồ,Người phụ trách,Trạng thái,Link file vẽ
+SD-29,Sơ đồ Phân vùng Miền Dữ liệu Tổng quan (Data Domain Map — 73 Bảng & Phạm vi RLS),Nguyễn Văn Trung Ánh,Chưa làm,
+SD-30,"ERD 1: Định danh, Google OAuth2, Chủ thể HTX, Hồ sơ OCOP & Chế tài (15 Bảng)",Nguyễn Văn Trung Ánh,Chưa làm,
+SD-31,"ERD 2: Địa lý 34 Tỉnh, Danh mục, Sản phẩm OCOP, Media & Nội dung Trang chủ (15 Bảng)",Nguyễn Văn Trung Ánh,Chưa làm,
+SD-32,"ERD 3: Đơn hàng, Kho, Thanh toán, Sổ cái Hash Chain, Đối soát COD, Payout & Thuế NĐ 91 (18 Bảng)",Nguyễn Văn Trung Ánh,Chưa làm,
+SD-33,"ERD 4: Vận đơn, Tranh chấp 72h, Hoàn trả RTO, Chat, Thông báo & Hạn mức AI (13 Bảng)",Nguyễn Văn Trung Ánh,Chưa làm,
+SD-34,"ERD 5: Giỏ hàng, Khuyến mãi 2 tầng, Flash Sale, Đánh giá & Nhật ký Kiểm toán (12 Bảng)",Nguyễn Văn Trung Ánh,Chưa làm,

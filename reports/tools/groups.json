@@ -1,0 +1,121 @@
+{
+  "full": {
+    "code": "SD-35",
+    "title": "ERD toàn hệ thống — 73 bảng (chỉ cột khoá PK/FK/UQ)"
+  },
+  "groups": [
+    {
+      "code": "SD-30",
+      "title": "ERD 1 — Định danh, OAuth2, HTX, Hồ sơ OCOP, Chế tài",
+      "color": "#7B3FE4",
+      "tables": [
+        "users",
+        "sessions",
+        "user_oauth_accounts",
+        "user_addresses",
+        "user_bank_accounts",
+        "user_payment_cards",
+        "vendors",
+        "vendor_memberships",
+        "vendor_applications",
+        "vendor_application_documents",
+        "vendor_application_products",
+        "vendor_application_events",
+        "vendor_certifications",
+        "vendor_payout_accounts",
+        "vendor_suspensions"
+      ],
+      "short": "Định danh & HTX"
+    },
+    {
+      "code": "SD-31",
+      "title": "ERD 2 — Địa lý, Danh mục, Sản phẩm, Media, Trang chủ",
+      "color": "#1E8900",
+      "tables": [
+        "regions",
+        "provinces",
+        "wards",
+        "categories",
+        "products",
+        "product_variants",
+        "product_images",
+        "product_certifications",
+        "media_assets",
+        "vendor_collections",
+        "vendor_collection_products",
+        "home_sections",
+        "home_section_products",
+        "banners",
+        "stories"
+      ],
+      "short": "Danh mục & Sản phẩm"
+    },
+    {
+      "code": "SD-32",
+      "title": "ERD 3 — Đơn hàng, Kho, Thanh toán, Sổ cái, Đối soát, Payout, Thuế",
+      "color": "#C7131F",
+      "tables": [
+        "orders",
+        "sub_orders",
+        "order_items",
+        "order_state_history",
+        "stock_reservations",
+        "payments",
+        "refunds",
+        "webhook_events",
+        "financial_ledger_entries",
+        "vendor_ledger_entries",
+        "carrier_reconciliations",
+        "shipping_adjustments",
+        "payout_batches",
+        "payout_items",
+        "payout_item_sub_orders",
+        "banks",
+        "tax_exports",
+        "tax_validation_issues"
+      ],
+      "short": "Đơn hàng & Tài chính"
+    },
+    {
+      "code": "SD-33",
+      "title": "ERD 4 — Vận đơn, Tranh chấp, RTO, Chat, Thông báo, Hạn mức AI",
+      "color": "#0972D3",
+      "tables": [
+        "shipments",
+        "carrier_call_logs",
+        "rto_assessments",
+        "disputes",
+        "dispute_evidence",
+        "chat_conversations",
+        "chat_messages",
+        "support_tickets",
+        "support_ticket_messages",
+        "user_notifications",
+        "outbox_events",
+        "vendor_ai_quotas",
+        "vendor_ai_purchases"
+      ],
+      "short": "Vận chuyển & Hỗ trợ"
+    },
+    {
+      "code": "SD-34",
+      "title": "ERD 5 — Giỏ hàng, Khuyến mãi, Flash Sale, Đánh giá, Kiểm toán",
+      "color": "#E07941",
+      "tables": [
+        "carts",
+        "cart_items",
+        "cart_vendor_vouchers",
+        "platform_vouchers",
+        "vendor_vouchers",
+        "platform_promotion_budgets",
+        "flash_sales",
+        "flash_sale_products",
+        "products_reviews",
+        "product_interactions",
+        "browsing_sessions",
+        "audit_logs"
+      ],
+      "short": "Khuyến mãi & Tương tác"
+    }
+  ]
+}
