@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Link } from 'react-router-dom';
+import { CheckCircle2, Eye, Package, Truck } from 'lucide-react';
 
 import { STATUS_TONE } from '@/features/vendor-orders/components/order-status';
 import {
@@ -8,19 +8,19 @@ import {
   isOverdue,
   remainingUntil,
 } from '@/features/vendor-orders/format';
-import { nextActionFor, type VendorOrderSummary } from '@/features/vendor-orders/types';
 import {
-  ActionsCell,
-  Badge,
-  Button,
-  CodeCell,
-  DateTimeCell,
-  EmptyCell,
-  IdentityCell,
-  TextCell,
-  buttonVariants,
-  type DataTableColumn,
-} from '@/shared/ui';
+  nextActionFor,
+  type VendorOrderAction,
+  type VendorOrderSummary,
+} from '@/features/vendor-orders/types';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
+import { CodeCell, DateTimeCell, EmptyCell, IdentityCell, TextCell } from '@/shared/ui';
+
+function actionIconFor(action: VendorOrderAction) {
+  if (action === 'confirmation') return CheckCircle2;
+  if (action === 'packing') return Package;
+  return Truck;
+}
 
 export interface OrderColumnsOptions {
   t: TFunction<'vendorOrders'>;
@@ -57,7 +57,7 @@ export function buildOrderColumns({
   language,
   pendingCode,
   onAdvance,
-}: OrderColumnsOptions): readonly DataTableColumn<VendorOrderSummary>[] {
+}: OrderColumnsOptions): readonly OpsTableColumn<VendorOrderSummary>[] {
   return [
     {
       id: 'subOrderCode',
@@ -99,7 +99,13 @@ export function buildOrderColumns({
       header: t('columns.status'),
       kind: 'status',
       width: 'sm',
-      cell: (row) => <Badge tone={STATUS_TONE[row.status]}>{t(`status.${row.status}`)}</Badge>,
+      cell: (row) => (
+        <OpsStatusBadge
+          variant={row.status === 'DISPUTED' ? 'solid' : 'status'}
+          tone={STATUS_TONE[row.status]}
+          label={t(`status.${row.status}`)}
+        />
+      ),
     },
     {
       /*
@@ -146,38 +152,38 @@ export function buildOrderColumns({
       header: t('columns.actions'),
       kind: 'actions',
       width: 'md',
+      sticky: 'right',
       hideable: false,
       cell: (row) => {
         const action = nextActionFor(row.status);
 
         return (
-          <ActionsCell>
-            {action === null ? null : (
-              <Button
-                size="sm"
-                isLoading={pendingCode === row.subOrderCode}
-                onClick={() => {
-                  onAdvance(row);
-                }}
-              >
-                {t(`actions.${action}`)}
-              </Button>
-            )}
-            {/*
-              Figma gives every row a `Chi tiết` button beside the step button.
-              It is an anchor and not a `<Button>` with an `onClick`, so the
-              keyboard reaches it, the screen reader calls it a link and
-              "open in new tab" works — the identity cell links to the same
-              place, but a reader who has already crossed to the right-hand
-              side of a nine-column row should not have to travel back.
-            */}
-            <Link
-              to={`/vendor/orders/${row.subOrderCode}`}
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              {t('actions.detail')}
-            </Link>
-          </ActionsCell>
+          <RowActions
+            maxInline={2}
+            actions={[
+              ...(action === null
+                ? []
+                : [
+                    {
+                      key: action,
+                      label: t(`actions.${action}`),
+                      icon: actionIconFor(action),
+                      tone: 'primary' as const,
+                      showLabelInline: true,
+                      isLoading: pendingCode === row.subOrderCode,
+                      onClick: () => {
+                        onAdvance(row);
+                      },
+                    },
+                  ]),
+              {
+                key: 'detail',
+                label: `${t('actions.detail')} ${row.subOrderCode}`,
+                icon: Eye,
+                to: `/vendor/orders/${row.subOrderCode}`,
+              },
+            ]}
+          />
         );
       },
     },
@@ -194,7 +200,7 @@ function SlaCell({
   language: string;
 }) {
   if (isOverdue(row.confirmByAt, row.confirmedAt)) {
-    return <Badge tone="danger">{t('list.overdue')}</Badge>;
+    return <OpsStatusBadge variant="solid" tone="danger" label={t('list.overdue')} />;
   }
 
   if (row.confirmedAt !== null) {

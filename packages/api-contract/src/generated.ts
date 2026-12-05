@@ -803,6 +803,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Phân tích chuyên sâu toàn sàn: hoa hồng, ngành hàng, vùng miền, thanh toán, phễu, Top 5 và đánh giá
+         * @description Tổng hợp dữ liệu đa chiều trong cùng cửa sổ thời gian với `summary`: cơ cấu ngành hàng & hạng sao OCOP, xếp hạng tỉnh thành đặc sản, cơ cấu COD vs Online, phễu chuyển đổi từ `product_interactions` tới `sub_orders`, bảng vàng Top 5 sản phẩm & HTX, chỉ số đánh giá Bayesian và nguyên nhân huỷ/khiếu nại.
+         */
+        get: operations["AdminDashboardController_getAnalytics_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/vendor-operations/stats": {
         parameters: {
             query?: never;
@@ -5031,6 +5051,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vendor/insights/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng hợp phân tích ngành hàng, sản phẩm bán chạy, phễu đơn và đánh giá của gian hàng
+         * @description Chạy hoàn toàn trong ngữ cảnh RLS `vendor`. Nhân viên `STAFF` nhận đầy đủ sản lượng, tồn kho, phễu đơn và đánh giá nhưng các trường tiền tệ được ẩn (`null`) ở tầng dịch vụ nếu không có quyền `Payout`.
+         */
+        get: operations["VendorInsightsController_getOverview_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/vendors/{vendorId}/insights/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng hợp phân tích ngành hàng, sản phẩm bán chạy, phễu đơn và đánh giá của gian hàng
+         * @description Chạy hoàn toàn trong ngữ cảnh RLS `vendor`. Nhân viên `STAFF` nhận đầy đủ sản lượng, tồn kho, phễu đơn và đánh giá nhưng các trường tiền tệ được ẩn (`null`) ở tầng dịch vụ nếu không có quyền `Payout`.
+         */
+        get: operations["AdminVendorInsightsController_getOverview_v1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vendor/orders": {
         parameters: {
             query?: never;
@@ -6227,6 +6287,127 @@ export interface components {
                     deliveredSubOrderCount: number;
                     cancelledSubOrderCount: number;
                 }[];
+            };
+        };
+        DashboardAnalyticsResponseDto: {
+            data: {
+                currencyCode: string;
+                period: {
+                    from: string;
+                    to: string;
+                };
+                previousPeriod: {
+                    from: string;
+                    to: string;
+                };
+                financials: {
+                    commissionMinor: number;
+                    previousCommissionMinor: number;
+                    currentAovMinor: number;
+                    previousAovMinor: number;
+                    escrowHoldingMinor: number;
+                    escrowFrozenMinor: number;
+                };
+                categoryBreakdown: {
+                    categoryId: string;
+                    categoryName: string;
+                    gmvMinor: number;
+                    gmvShareBps: number;
+                    quantitySold: number;
+                    orderCount: number;
+                }[];
+                ocopStarBreakdown: {
+                    starRating: number;
+                    gmvMinor: number;
+                    gmvShareBps: number;
+                    quantitySold: number;
+                }[];
+                regionalBreakdown: {
+                    provinceId: string;
+                    provinceCode: string;
+                    provinceName: string;
+                    regionName: string;
+                    gmvMinor: number;
+                    gmvShareBps: number;
+                    vendorCount: number;
+                    quantitySold: number;
+                }[];
+                paymentMix: {
+                    /** @enum {string} */
+                    method: "VIETQR" | "VNPAY" | "MOMO" | "ZALOPAY" | "COD";
+                    subOrderCount: number;
+                    orderShareBps: number;
+                    gmvMinor: number;
+                    gmvShareBps: number;
+                    cancelledCount: number;
+                    cancellationRateBps: number;
+                }[];
+                conversionFunnel: {
+                    productViews: number;
+                    productClicks: number;
+                    paidSubOrders: number;
+                    completedSubOrders: number;
+                };
+                topProducts: {
+                    productId: string;
+                    productName: string;
+                    vendorId: string;
+                    vendorName: string;
+                    provinceName: string;
+                    ocopStarRating: number | unknown;
+                    quantitySold: number;
+                    gmvMinor: number;
+                    gmvShareBps: number;
+                }[];
+                topVendors: {
+                    vendorId: string;
+                    vendorName: string;
+                    provinceName: string;
+                    completedOrderCount: number;
+                    gmvMinor: number;
+                    commissionMinor: number;
+                    gmvShareBps: number;
+                }[];
+                reviewsPulse: {
+                    totalReviews: number;
+                    averageRatingBps: number;
+                    mediaReviews: number;
+                    mediaRateBps: number;
+                    distribution: {
+                        stars: number;
+                        count: number;
+                        shareBps: number;
+                    }[];
+                    topRatedProducts: {
+                        productId: string;
+                        productName: string;
+                        vendorName: string;
+                        reviewCount: number;
+                        averageRatingBps: number;
+                    }[];
+                    lowRatedAlerts: {
+                        productId: string;
+                        productName: string;
+                        vendorName: string;
+                        reviewCount: number;
+                        averageRatingBps: number;
+                    }[];
+                };
+                lossBreakdown: {
+                    byCancelInitiator: {
+                        /** @enum {string} */
+                        initiator: "BUYER" | "VENDOR" | "SYSTEM_SLA" | "SYSTEM_PAYMENT" | "ADMIN" | "UNKNOWN";
+                        count: number;
+                        shareBps: number;
+                    }[];
+                    byDisputeReason: {
+                        /** @enum {string} */
+                        reasonCode: "QUALITY_ISSUE" | "DAMAGED" | "WRONG_ITEM" | "MISSING_ITEM" | "NEAR_EXPIRY" | "OTHER";
+                        count: number;
+                        claimedAmountMinor: number;
+                        shareBps: number;
+                    }[];
+                };
             };
         };
         VendorOperationsStatsResponseDto: {
@@ -10127,6 +10308,113 @@ export interface components {
                 limit: number;
                 total: number;
                 totalPages: number;
+            };
+        };
+        VendorInsightsOverviewResponseDto: {
+            data: {
+                currencyCode: string;
+                period: {
+                    from: string;
+                    to: string;
+                };
+                previousPeriod: {
+                    from: string;
+                    to: string;
+                };
+                canViewRevenue: boolean;
+                revenueComparison: {
+                    currentRevenueMinor: number;
+                    previousRevenueMinor: number;
+                    currentNetEarningMinor: number;
+                    previousNetEarningMinor: number;
+                    currentSubOrderCount: number;
+                    previousSubOrderCount: number;
+                    currentAovMinor: number;
+                    previousAovMinor: number;
+                } | unknown;
+                categoryBreakdown: {
+                    categoryId: string;
+                    categoryName: string;
+                    quantitySold: number;
+                    quantityShareBps: number;
+                    revenueMinor: number | unknown;
+                    revenueShareBps: number | unknown;
+                }[];
+                ocopStarBreakdown: {
+                    starRating: number;
+                    quantitySold: number;
+                    quantityShareBps: number;
+                    revenueMinor: number | unknown;
+                    revenueShareBps: number | unknown;
+                }[];
+                promoChannelBreakdown: {
+                    /** @enum {string} */
+                    channel: "FLASH_SALE" | "VENDOR_VOUCHER" | "REGULAR";
+                    quantitySold: number;
+                    quantityShareBps: number;
+                    revenueMinor: number | unknown;
+                    revenueShareBps: number | unknown;
+                }[];
+                topProducts: {
+                    productId: string;
+                    variantId: string;
+                    productName: string;
+                    variantName: string;
+                    sku: string;
+                    thumbnailUrl: string | unknown;
+                    ocopStarRating: number | unknown;
+                    quantitySold: number;
+                    orderCount: number;
+                    stockQuantity: number;
+                    daysOfCover: number | unknown;
+                    isLowStock: boolean;
+                    quantityShareBps: number;
+                    revenueMinor: number | unknown;
+                    revenueShareBps: number | unknown;
+                }[];
+                fulfillmentFunnel: {
+                    placedCount: number;
+                    confirmedCount: number;
+                    shippedCount: number;
+                    completedCount: number;
+                    uniqueBuyerCount: number;
+                    repeatBuyerCount: number;
+                };
+                reviewsSummary: {
+                    totalReviews: number;
+                    averageRatingBps: number;
+                    repliedCount: number;
+                    replyRateBps: number;
+                    distribution: {
+                        stars: number;
+                        count: number;
+                        shareBps: number;
+                    }[];
+                    topHelpful: {
+                        id: string;
+                        productId: string;
+                        productName: string;
+                        reviewerName: string;
+                        rating: number;
+                        content: string;
+                        helpfulCount: number;
+                        hasMedia: boolean;
+                        vendorReply: string | unknown;
+                        createdAt: string;
+                    }[];
+                    needsReply: {
+                        id: string;
+                        productId: string;
+                        productName: string;
+                        reviewerName: string;
+                        rating: number;
+                        content: string;
+                        helpfulCount: number;
+                        hasMedia: boolean;
+                        vendorReply: string | unknown;
+                        createdAt: string;
+                    }[];
+                };
             };
         };
         VendorOrderPageResponseDto: {
@@ -15902,6 +16190,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardRevenueSeriesResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminDashboardController_getAnalytics_v1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Phân tích chuyên sâu toàn sàn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardAnalyticsResponseDto"];
                 };
             };
             /** @description Malformed request */
@@ -51710,6 +52126,264 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    VendorInsightsController_getOverview_v1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Báo cáo phân tích tổng hợp của gian hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorInsightsOverviewResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminVendorInsightsController_getOverview_v1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                vendorId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Báo cáo phân tích tổng hợp của gian hàng */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VendorInsightsOverviewResponseDto"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Not authenticated, or the token is invalid or expired */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Authenticated, but not allowed to do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Rate limit exceeded; see Retry-After */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        type: string;
+                        title: string;
+                        status: number;
+                        detail: string;
+                        instance?: string;
+                        code: string;
+                        traceId: string;
+                        invalidParams?: {
+                            name: string;
+                            reason: string;
+                        }[];
+                    };
+                };
             };
         };
     };

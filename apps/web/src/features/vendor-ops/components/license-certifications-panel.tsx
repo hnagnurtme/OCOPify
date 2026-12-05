@@ -11,6 +11,7 @@ import { CertificateCard } from '@/features/vendor-ops/components/certificate-ca
 import { CertificationFormPanel } from '@/features/vendor-ops/components/certification-form-panel';
 import { CertificationHistory } from '@/features/vendor-ops/components/certification-history';
 import { CertificationUploadZone } from '@/features/vendor-ops/components/certification-upload-zone';
+import { OpsPagination } from '@/shared/components';
 import { Alert, Button, EmptyState, PageLoader, useToast } from '@/shared/ui';
 
 /**
@@ -39,6 +40,13 @@ export function LicenseCertificationsPanel() {
     if (value === undefined) next.delete('certification');
     else next.set('certification', value);
     setParams(next, { replace: true });
+  }
+
+  function setPage(nextPage: number): void {
+    const next = new URLSearchParams(params);
+    if (nextPage <= 1) next.delete('page');
+    else next.set('page', String(nextPage));
+    setParams(next);
   }
 
   function onSubmitCertification(id: string): void {
@@ -80,7 +88,22 @@ export function LicenseCertificationsPanel() {
         </Button>
       </div>
 
-      {certifications.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
+      {certifications.isError ? (
+        <Alert tone="danger">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t('common.loadFailed')}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void certifications.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
 
       {expiringSoon === 0 ? null : (
         <Alert tone="warning">{t('certifications.expiringBanner', { count: expiringSoon })}</Alert>
@@ -105,25 +128,42 @@ export function LicenseCertificationsPanel() {
            three cards of 337px, but a width fixed at the call site is what
            rule 11 §B3 forbids, and three columns on a tablet leave no room
            for an authority's full name. */
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {rows.map((row) => (
-            <CertificateCard
-              key={row.id}
-              certification={row}
-              isSubmitting={submitCertification.isPending}
-              isDeleting={deleteCertification.isPending}
-              onEdit={() => {
-                setPanel(row.id);
-              }}
-              onSubmit={() => {
-                onSubmitCertification(row.id);
-              }}
-              onDelete={() => {
-                onDelete(row.id);
-              }}
+        <>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {rows.map((row) => (
+              <CertificateCard
+                key={row.id}
+                certification={row}
+                isSubmitting={
+                  submitCertification.isPending && submitCertification.variables === row.id
+                }
+                isDeleting={
+                  deleteCertification.isPending && deleteCertification.variables === row.id
+                }
+                onEdit={() => {
+                  setPanel(row.id);
+                }}
+                onSubmit={() => {
+                  onSubmitCertification(row.id);
+                }}
+                onDelete={() => {
+                  onDelete(row.id);
+                }}
+              />
+            ))}
+          </div>
+          {certifications.data === undefined || certifications.data.meta.totalPages <= 1 ? null : (
+            <OpsPagination
+              page={certifications.data.meta.page}
+              totalPages={certifications.data.meta.totalPages}
+              total={certifications.data.meta.total}
+              summary={t('common.pageSummary', { total: certifications.data.meta.total })}
+              previousLabel={t('common.previous')}
+              nextLabel={t('common.next')}
+              onPageChange={setPage}
             />
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">

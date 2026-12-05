@@ -1,22 +1,18 @@
 import type { TFunction } from 'i18next';
 import { Eye, ImageOff, Pencil, Star } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 import type { StockDraft } from '@/features/vendor-catalog/api/use-stock-mutations';
 import { formatPrice } from '@/features/vendor-catalog/format';
 import { toProductStatus, type VendorProductSummary } from '@/features/vendor-catalog/types';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
 import {
-  ActionsCell,
   Badge,
   CheckboxField,
   CodeCell,
   EmptyCell,
   IdentityCell,
-  StatusChip,
   ThumbnailCell,
-  buttonVariants,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
 
 import { StockCell } from './stock-cell';
@@ -94,12 +90,12 @@ export function buildProductColumns({
   selectedIds,
   onToggleSelected,
   selectLabel,
-}: ProductColumnsOptions): readonly DataTableColumn<VendorProductSummary>[] {
+}: ProductColumnsOptions): readonly OpsTableColumn<VendorProductSummary>[] {
   /*
    * The select column exists only when the page offers a lot action, so a
    * screen that has none does not grow a column of checkboxes nobody can use.
    */
-  const selectColumn: DataTableColumn<VendorProductSummary>[] =
+  const selectColumn: OpsTableColumn<VendorProductSummary>[] =
     selectedIds === undefined || onToggleSelected === undefined
       ? []
       : [
@@ -237,10 +233,10 @@ export function buildProductColumns({
         // A refused draft reads as refused, not as a plain draft: it is the
         // one the shop has to act on (Q37).
         if (status === 'DRAFT' && row.rejection !== null) {
-          return <StatusChip tone="danger" label={t('status.REJECTED')} />;
+          return <OpsStatusBadge variant="solid" tone="danger" label={t('status.REJECTED')} />;
         }
         return (
-          <StatusChip
+          <OpsStatusBadge
             tone={status === null ? 'neutral' : (STATUS_TONE[status] ?? 'neutral')}
             label={status === null ? t('status.unknown') : t(`status.${status}`)}
           />
@@ -252,34 +248,26 @@ export function buildProductColumns({
       header: t('columns.actions'),
       kind: 'actions',
       width: 'xs',
+      sticky: 'right',
       hideable: false,
-      /* Figma draws two square buttons: a pencil and a `…`. The pencil goes to
-         the full edit page — the same screen as `Đăng sản phẩm mới`, so a shop
-         fills in one form, never two (DR-0031). There is no menu primitive, so
-         the second button is the one action a menu would have held: the detail
-         page (DR-0031). */
       cell: (row) => (
-        <ActionsCell>
-          {/* `w-max`: the two buttons stay on one line, so the row does not
-              grow to twice the height of every other row when the column is
-              narrow. */}
-          <div className="flex w-max items-center gap-1">
-            <Link
-              aria-label={`${t('actions.edit')} ${row.name}`}
-              className={buttonVariants({ variant: 'subtle', size: 'sm', isIcon: true })}
-              to={`/vendor/products/${row.id}/edit`}
-            >
-              <Pencil className="size-4" aria-hidden="true" />
-            </Link>
-            <Link
-              aria-label={`${t('actions.view')} ${row.name}`}
-              className={buttonVariants({ variant: 'outline', size: 'sm', isIcon: true })}
-              to={`/vendor/products/${row.id}`}
-            >
-              <Eye className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </ActionsCell>
+        <RowActions
+          maxInline={2}
+          actions={[
+            {
+              key: 'edit',
+              label: `${t('actions.edit')} ${row.name}`,
+              icon: Pencil,
+              to: `/vendor/products/${row.id}/edit`,
+            },
+            {
+              key: 'view',
+              label: `${t('actions.view')} ${row.name}`,
+              icon: Eye,
+              to: `/vendor/products/${row.id}`,
+            },
+          ]}
+        />
       ),
     },
   ];

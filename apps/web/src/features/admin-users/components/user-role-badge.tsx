@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import type { AdminUserRole } from '@/features/admin-users/types';
-import { StatusChip, type BadgeTone } from '@/shared/ui';
+import { OpsStatusBadge } from '@/shared/components';
+import type { BadgeTone } from '@/shared/ui';
 
 const ROLE_TONE: Record<AdminUserRole, BadgeTone> = {
   PLATFORM_ADMIN: 'primary',
@@ -14,5 +15,5 @@ const ROLE_TONE: Record<AdminUserRole, BadgeTone> = {
 export function UserRoleBadge({ role }: { role: AdminUserRole }) {
   const { t } = useTranslation('adminUsers');
 
-  return <StatusChip tone={ROLE_TONE[role]} label={t(`role.${role}`)} />;
+  return <OpsStatusBadge variant="outline" tone={ROLE_TONE[role]} label={t(`role.${role}`)} />;
 }

@@ -1,5 +1,5 @@
 {
-  "subtitle": "Platform-wide figures for the selected period",
+  "subtitle": "Platform-wide operations and commercial analytics for the selected period",
   "common": {
     "retry": "Try again"
   },
@@ -8,7 +8,8 @@
     "options": {
       "this-month": "This month",
       "last-month": "Last month",
-      "last-30-days": "Last 30 days"
+      "last-30-days": "Last 30 days",
+      "last-7-days": "Last 7 days"
     }
   },
   "kpi": {
@@ -24,19 +25,135 @@
     "gmv": {
       "label": "Gross merchandise value (GMV)"
     },
+    "commission": {
+      "label": "Platform commission revenue",
+      "aovHint": "Platform AOV: {{aov}}"
+    },
     "cancellationRate": {
       "label": "Average order cancellation rate"
+    },
+    "escrow": {
+      "label": "Escrow funds held",
+      "hint": "Pending 72h hold & COD settlement",
+      "frozenBadge": "Frozen: {{amount}}"
     }
   },
   "chart": {
     "title": "Order trend",
+    "gmvTitle": "GMV & order velocity",
     "subtitle": "Daily, from {{from}} to {{to}}",
+    "modeLabel": "Trend chart mode",
+    "modes": {
+      "orders": "Delivered & cancelled",
+      "gmv": "GMV & orders"
+    },
     "ariaLabel": "Delivered and cancelled orders per day",
+    "gmvAriaLabel": "Daily gross merchandise value and paid order volume",
     "delivered": "Delivered",
     "cancelled": "Cancelled",
+    "gmvSeries": "Generated GMV",
+    "paidOrdersSeries": "Paid orders",
     "cancelledNote": "Cancelled counts every cancellation after payment, including the buyer's own. The rate that grades cooperatives under Operations control counts only cancellations caused by the cooperative.",
     "empty": "No orders in this period yet.",
     "loadFailed": "Could not load the order chart"
+  },
+  "analytics": {
+    "emptyPeriod": "No transaction data in the selected period.",
+    "ocopTier": "OCOP {{stars}}-star",
+    "ocopUnrated": "Unrated",
+    "unitsAndOrders": "{{units}} units · {{orders}} orders",
+    "unitsOnly": "{{units}} units",
+    "ordersOnly_one": "{{count}} order",
+    "ordersOnly_other": "{{count}} orders",
+    "casesOnly_one": "{{count}} case",
+    "casesOnly_other": "{{count}} cases",
+    "vendorsAndUnits": "{{vendors}} shops · {{units}} units",
+    "commissionInline": "Commission {{amount}}",
+    "cancelRateInline": "Cancel {{rate}}",
+    "lossKindCancel": "Post-checkout cancellation",
+    "lossKindDispute": "Quality / delivery dispute",
+    "categoryMix": {
+      "title": "Category & OCOP tier share",
+      "subtitle": "GMV breakdown across specialty categories and OCOP star ratings.",
+      "ariaLabel": "Platform GMV share by category and OCOP star tier",
+      "centerLabel": "Merchandise GMV",
+      "tabs": {
+        "category": "Category",
+        "ocop": "OCOP tier"
+      }
+    },
+    "paymentMix": {
+      "title": "Payment method mix",
+      "subtitle": "COD vs. online prepaid volume alongside per-method cancellation rate.",
+      "ariaLabel": "Platform payment method breakdown chart",
+      "centerLabel": "Total orders"
+    },
+    "paymentMethods": {
+      "COD": "Cash on delivery (COD)",
+      "VIETQR": "VietQR transfer",
+      "VNPAY": "VNPay gateway",
+      "MOMO": "MoMo wallet",
+      "ZALOPAY": "ZaloPay wallet"
+    },
+    "leaderboards": {
+      "title": "Top 5 marketplace leaderboards",
+      "subtitle": "Highest-GMV specialty products and leading cooperatives.",
+      "ariaLabel": "Top 5 products and cooperatives by GMV",
+      "tabs": {
+        "products": "Top 5 products",
+        "vendors": "Top 5 shops"
+      }
+    },
+    "regional": {
+      "title": "Regional & provincial specialty GMV",
+      "subtitle": "Origin provinces contributing the highest specialty sales.",
+      "ariaLabel": "Provincial and regional GMV ranking chart"
+    },
+    "funnel": {
+      "title": "Storefront conversion funnel",
+      "subtitle": "Shopper progression from product views to completed delivery.",
+      "ariaLabel": "Platform storefront conversion funnel",
+      "stages": {
+        "views": "Product detail views",
+        "clicks": "Recommendation & promo clicks",
+        "paid": "Paid / committed orders",
+        "completed": "Completed deliveries"
+      }
+    },
+    "reviews": {
+      "title": "Trust score & aftersales risk",
+      "subtitle": "Bayesian product ratings, 1-2 star alerts, and cancellation/dispute causes.",
+      "ariaLabel": "Platform customer rating distribution",
+      "moderateAction": "Moderate reviews",
+      "totalCount_one": "{{count}} review",
+      "totalCount_other": "{{count}} reviews",
+      "mediaShare": "With media: {{rate}}",
+      "tabsLabel": "Quality and loss breakdown view",
+      "noAlerts": "No 1-2 star product alerts in this period.",
+      "noLosses": "No cancellations or disputes recorded in this period.",
+      "lossesAriaLabel": "Order cancellation and dispute root-cause breakdown",
+      "tabs": {
+        "bayesian": "Bayesian top rated",
+        "alerts": "1-2 star alerts",
+        "losses": "Cancel & dispute causes"
+      }
+    },
+    "cancelInitiators": {
+      "BUYER": "Buyer cancelled",
+      "VENDOR": "Cooperative rejected / out of stock",
+      "SYSTEM_SLA": "Confirmation 24h SLA expired",
+      "SYSTEM_PAYMENT": "Payment expired",
+      "ADMIN": "Admin intervention",
+      "UNKNOWN": "Unclassified cancellation"
+    },
+    "disputeReasons": {
+      "QUALITY_ISSUE": "Product quality issue",
+      "DAMAGED": "Damaged in transit",
+      "WRONG_ITEM": "Wrong item or variant",
+      "MISSING_ITEM": "Missing quantity",
+      "NEAR_EXPIRY": "Near expiry date",
+      "OTHER": "Other dispute reason"
+    }
   },
   "queue": {
     "title": "Needs attention",

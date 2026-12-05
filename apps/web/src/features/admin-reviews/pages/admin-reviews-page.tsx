@@ -11,6 +11,7 @@ import { ReviewStats } from '@/features/admin-reviews/components/review-stats';
 import { formatCount } from '@/features/admin-reviews/format';
 import { useReviewParams } from '@/features/admin-reviews/hooks/use-review-params';
 import type { AdminReview } from '@/features/admin-reviews/types';
+import { OpsPagination, OpsTableToolbar } from '@/shared/components';
 import {
   Alert,
   Button,
@@ -20,12 +21,11 @@ import {
   ErrorState,
   PageHeader,
   PageShell,
-  Pagination,
-  TableToolbar,
   useToast,
+  type FilterChip,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 type ModerationDialog =
   { kind: 'hide'; review: AdminReview } | { kind: 'unhide'; review: AdminReview };
@@ -47,10 +47,10 @@ type ModerationDialog =
 export function AdminReviewsPage() {
   const { t, i18n } = useTranslation('adminReviews');
   const { showToast } = useToast();
-  const { filter, page, selectedId, setFilter, linkTo, clearFilters } = useReviewParams();
+  const { filter, page, pageSize, selectedId, setFilter, linkTo, clearFilters } = useReviewParams();
   const [dialog, setDialog] = useState<ModerationDialog | null>(null);
 
-  const list = useAdminReviews({ ...filter, page, limit: PAGE_SIZE });
+  const list = useAdminReviews({ ...filter, page, limit: pageSize });
   const hide = useHideReview();
   const unhide = useUnhideReview();
 
@@ -92,6 +92,35 @@ export function AdminReviewsPage() {
   }
 
   const listLabel = t('list.title');
+  const hasLoaded = list.data !== undefined;
+  const isRefetchError = list.isError && hasLoaded;
+
+  const chips: FilterChip[] = [
+    ...(filter.status === undefined
+      ? []
+      : [
+          {
+            key: 'status',
+            label: t(`status.${filter.status}`),
+            removeLabel: t('actions.clearFilters'),
+            onRemove: () => {
+              setFilter('status', undefined);
+            },
+          },
+        ]),
+    ...(filter.rating === undefined
+      ? []
+      : [
+          {
+            key: 'rating',
+            label: `${String(filter.rating)}/5`,
+            removeLabel: t('actions.clearFilters'),
+            onRemove: () => {
+              setFilter('rating', undefined);
+            },
+          },
+        ]),
+  ];
 
   return (
     <PageShell width="full" header={<PageHeader subtitle={t('subtitle')} />}>
@@ -116,7 +145,7 @@ export function AdminReviewsPage() {
               </p>
             </div>
 
-            <TableToolbar
+            <OpsTableToolbar
               searchValue={filter.q ?? ''}
               searchLabel={t('search.label')}
               searchPlaceholder={t('search.placeholder')}
@@ -125,6 +154,9 @@ export function AdminReviewsPage() {
                 setFilter('q', value);
               }}
               filters={<ReviewFilters filter={filter} onChange={setFilter} />}
+              chips={chips}
+              clearAllLabel={t('actions.clearFilters')}
+              onClearAllFilters={clearFilters}
               onReload={() => {
                 void list.refetch();
               }}
@@ -132,8 +164,35 @@ export function AdminReviewsPage() {
               isReloading={list.isFetching}
             />
 
+            {list.isFetching && !list.isPending ? (
+              <div aria-hidden="true" className="bg-sunken h-0.5 overflow-hidden">
+                <div className="bg-primary h-full w-1/3 animate-pulse" />
+              </div>
+            ) : null}
+
+            {isRefetchError ? (
+              <div className="border-border border-b p-3">
+                <Alert
+                  tone="warning"
+                  action={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void list.refetch();
+                      }}
+                    >
+                      {t('actions.retry')}
+                    </Button>
+                  }
+                >
+                  {t('error.title')}
+                </Alert>
+              </div>
+            ) : null}
+
             {filter.vendorId === undefined ? null : (
-              <div className="px-4 pb-2">
+              <div className="px-4 py-2">
                 <Alert
                   tone="info"
                   action={
@@ -157,7 +216,7 @@ export function AdminReviewsPage() {
               </div>
             )}
 
-            {list.isError ? (
+            {list.isError && !hasLoaded ? (
               <div className="p-4">
                 <ErrorState
                   isInline
@@ -206,18 +265,25 @@ export function AdminReviewsPage() {
               />
             )}
 
-            {list.data === undefined || list.data.meta.totalPages <= 1 ? null : (
-              <div className="border-border border-t p-4">
-                <Pagination
+            {list.data === undefined ? null : (
+              <div className="border-border border-t px-4 py-3">
+                <OpsPagination
                   page={list.data.meta.page}
+                  pageSize={pageSize}
+                  total={list.data.meta.total}
                   totalPages={list.data.meta.totalPages}
                   summary={t('list.pageSummary', {
                     total: formatCount(i18n.language, list.data.meta.total),
                   })}
-                  previousLabel={t('list.previous')}
-                  nextLabel={t('list.next')}
+                  hideWhenSinglePage
                   onPageChange={(next) => {
                     setFilter('page', String(next));
+                  }}
+                  onPageSizeChange={(nextSize) => {
+                    setFilter(
+                      'limit',
+                      nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize),
+                    );
                   }}
                 />
               </div>

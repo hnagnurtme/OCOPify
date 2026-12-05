@@ -1,0 +1,34 @@
+# ADR-0008: Hệ thống biểu đồ Enterprise bọc Recharts trong `shared/ui/chart` gắn chặt Design Token
+
+- **Trạng thái:** accepted
+- **Ngày:** 2026-12-04
+
+## Bối cảnh
+
+Hai bề mặt điều hành cốt lõi của OCOPify — **Cổng Hợp tác xã (`/vendor`)** và **Quản trị Sàn (`/admin`)** — cần bộ biểu đồ phân tích chuẩn sàn thương mại điện tử Enterprise: biểu đồ kết hợp hai trục (GMV/Doanh thu & Số đơn kèm đường so sánh kỳ trước), biểu đồ tròn khuyết (Donut) tỷ trọng ngành hàng & hạng sao OCOP, biểu đồ xếp hạng ngang Pareto (Top 5 sản phẩm bán chạy, Top HTX, Vùng miền đặc sản), phễu chuyển đổi (Conversion/Fulfillment Funnel), phân bổ đánh giá 1–5 sao và thẻ KPI kèm đường xu hướng thu nhỏ (Sparkline).
+
+Trước đó, [DR-0038](../ai/decisions/0038-man-doanh-so-doi-soat-cua-gian-hang.md) và [DR-0042](../ai/decisions/0042-ban-do-nhan-figma-be-mat-quan-tri-san.md) tạm vẽ cột bằng thẻ `<div>` thuần vì lo ngại việc nạp một thư viện biểu đồ trực tiếp vào `features/` sẽ kéo theo bảng màu riêng, phá vỡ kiến trúc đóng `--color-*: initial` trong `apps/web/src/app/styles/globals.css` và vi phạm luật cấm SVG inline ở tầng nghiệp vụ ([11-ui-design-system.md](../rules/11-ui-design-system.md) §A4, §C2). Tuy nhiên, thẻ `<div>` thuần không thể dựng đường cong miền chuyển sắc, cung tròn SVG, hai trục tung khác đơn vị (`₫` và số đơn), hay crosshair đồng bộ.
+
+## Các phương án đã cân nhắc
+
+| Phương án                                                                                  | Ưu                                                                                                                                                                                                                                                                                       | Nhược                                                                                                                                                                                   |
+| :----------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tiếp tục tự viết SVG / `<div>` thủ công                                                    | Không thêm dependency, kiểm soát 100% DOM                                                                                                                                                                                                                                                | Phải tự tính toán hình học cung tròn, nội suy đường cong, chia vạch hai trục tung, vị trí tooltip tránh tràn khung — chi phí bảo trì và nguy cơ lỗi toán học rất cao                    |
+| Apache ECharts (`echarts` tree-shaken)                                                     | Rất mạnh cho dữ liệu cực lớn trên Canvas                                                                                                                                                                                                                                                 | Canvas không tự đọc biến CSS `var(--color-*)` khi chuyển `.dark` nếu không gắn `MutationObserver` đọc `getComputedStyle`; hộp đen với trình đọc màn hình; bundle nặng (~130KB+ gzipped) |
+| Tremor / thư viện biểu đồ đóng gói sẵn UI                                                  | Ít code khởi tạo                                                                                                                                                                                                                                                                         | Phụ thuộc cứng vào bảng màu Tailwind v3 mặc định (`slate`, `blue`, `emerald`), xung đột trực tiếp với `--color-*: initial` của Tailwind v4 trong dự án                                  |
+| **`recharts` bọc kín trong `apps/web/src/shared/ui/chart/` ăn biến CSS `--color-chart-*`** | SVG nhận trực tiếp `var(--color-chart-1..6)` nên tự động đổi màu theo Light/Dark không cần JS; đóng gói trọn vẹn trong `shared/ui` nên `features/` không chạm SVG hay mã màu; dễ gắn `<figure>` + `<table className="sr-only">`; nhẹ (~45KB gzipped, chỉ nạp ở chunk lazy của dashboard) | Không tối ưu cho scatter plot hàng chục nghìn điểm thời gian thực (nhu cầu không xuất hiện ở dashboard quản trị TMĐT)                                                                   |
+
+## Quyết định
+
+Chọn **`recharts`** làm engine dựng biểu đồ duy nhất cho `apps/web`, với bốn ràng buộc kiến trúc bắt buộc:
+
+1. **Cô lập tuyệt đối trong `apps/web/src/shared/ui/chart/`.** Chỉ các primitive trong thư mục này được import từ `recharts` hoặc khai báo `<defs>/<linearGradient>`. Các phân hệ trong `features/` chỉ tiêu thụ các component ngữ nghĩa (`ComboTimeSeriesChart`, `DonutBreakdownChart`, `HorizontalRankChart`, `FunnelConversionChart`, `RatingDistributionChart`, `SparklineStatTile`) và truyền khoá màu theo vai trò (`chart-1`..`chart-6`, `primary`, `success`, `warning`, `danger`, `info`).
+2. **Màu biểu đồ đi qua Layer 2 Semantic Tokens.** Khai báo `--color-chart-1` đến `--color-chart-6` trong `globals.css` ở cả `:root` và `:root.dark`, lấy từ các bậc thang màu Layer 1 sẵn có để hoà hợp với nhận diện xanh thương hiệu OCOPify và vàng sao OCOP. Tuyệt đối không truyền mã hex vào prop của Recharts.
+3. **Khả năng tiếp cận và chuyển động là mặc định của khung bao.** Mọi biểu đồ bọc trong `<figure aria-label="...">`, luôn sinh kèm bảng dữ liệu ngữ nghĩa `<table className="sr-only">` cho trình đọc màn hình, và tự động tắt hoạt ảnh SVG (`isAnimationActive={false}`) khi người dùng bật `prefers-reduced-motion: reduce`.
+4. **Tách chunk theo route.** Toàn bộ primitive biểu đồ chỉ được nạp qua các trang dashboard đã tách `lazy()` trong `router.tsx`, không làm tăng dung lượng gói tải đầu của Storefront khách mua hàng.
+
+## Hệ quả
+
+- **Dễ hơn:** Dựng mới bất kỳ biểu đồ quản trị nào trên `/vendor`, `/admin`, hoặc các bàn Kiểm duyệt / Kế toán / Phân xử chỉ tốn vài chục dòng cấu hình dữ liệu đã chuẩn hoá từ `@repo/api-contract`; giao diện sáng/tối và kiểm tra `just lint-ui` đạt chuẩn tự động.
+- **Khó hơn:** Khi kiểm thử đơn vị trong `jsdom` (không có layout thực nên `ResizeObserver` trả kích thước `0x0`), khung chứa biểu đồ cần cơ chế kích thước dự phòng an toàn và polyfill `ResizeObserver` trong `test/setup.ts` để bài test vẫn kiểm tra được cây SVG và bảng `sr-only`.
+- **Đánh đổi chấp nhận:** Thêm một dependency `recharts` vào workspace `@repo/web` (tăng ~45KB gzipped riêng cho các chunk quản trị, 0KB ảnh hưởng lên Storefront).

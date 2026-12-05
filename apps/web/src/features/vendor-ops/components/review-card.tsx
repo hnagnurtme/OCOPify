@@ -6,7 +6,8 @@ import { ReviewMediaGallery } from '@/features/vendor-ops/components/review-medi
 import { ReviewStars } from '@/features/vendor-ops/components/review-stars';
 import { formatDate } from '@/features/vendor-ops/format';
 import type { VendorReview } from '@/features/vendor-ops/types';
-import { Avatar, Badge, Button, Card, Stack, Textarea, useToast } from '@/shared/ui';
+import { ConfirmActionButton, OpsStatusBadge } from '@/shared/components';
+import { Avatar, Button, Card, Stack, Textarea, useToast } from '@/shared/ui';
 
 interface ReviewCardProps {
   review: VendorReview;
@@ -79,7 +80,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
                   {review.reviewerName}
                 </span>
                 {review.isVerifiedPurchase ? (
-                  <Badge tone="success">{t('reviews.verifiedPurchase')}</Badge>
+                  <OpsStatusBadge tone="success" label={t('reviews.verifiedPurchase')} />
                 ) : null}
               </div>
               <span className="text-muted-foreground text-caption">
@@ -161,14 +162,18 @@ export function ReviewCard({ review }: ReviewCardProps) {
               {review.vendorReply === null ? t('reviews.reply.open') : t('reviews.reply.update')}
             </Button>
             {review.vendorReply === null ? null : (
-              <Button
+              <ConfirmActionButton
                 size="sm"
                 variant="ghost"
+                label={t('reviews.reply.remove')}
                 isLoading={removeReply.isPending}
-                onClick={onRemoveReply}
-              >
-                {t('reviews.reply.remove')}
-              </Button>
+                confirm={{
+                  title: t('reviews.reply.remove'),
+                  message: review.productName,
+                  tone: 'danger',
+                }}
+                onConfirm={onRemoveReply}
+              />
             )}
           </Stack>
         )}

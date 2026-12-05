@@ -31,7 +31,7 @@ import {
   ProductVariantNotFoundError,
 } from './errors/product.errors.js';
 import { ProductCertificationService } from './product-certification.service.js';
-import { readProductDetail } from './product-detail.reader.js';
+import { CERT_LINK_TTL_SECONDS, readProductDetail } from './product-detail.reader.js';
 import { ProductPublicationService } from './product-publication.service.js';
 import { buildProductRejectionNotification } from './product-rejection.js';
 import {
@@ -232,7 +232,7 @@ export class ProductsService {
   }
 
   private async loadPublicProductBySlug(slug: string): Promise<ProductDetail> {
-    return this.txManager.runAsPublic(async (tx) => {
+    const publicSnapshot = await this.txManager.runAsPublic(async (tx) => {
       const row = await this.publicRepo.findPublicBySlug(slug, tx);
       if (!row) {
         throw new ProductNotFoundError(slug);
@@ -262,28 +262,45 @@ export class ProductsService {
         ? this.storage.getPublicUrl(row.thumbnailAsset.storageKey)
         : undefined;
 
-      // Lấy link ảnh Giấy chứng nhận OCOP nếu có
-      let certDocumentUrl: string | undefined;
-      if (row.currentCertification.documentAssetId) {
-        const certAsset = await this.media.findAssetById(
-          row.currentCertification.documentAssetId,
-          tx,
-        );
-        if (certAsset?.visibility === 'PUBLIC') {
+      return { row, ratingSummary, images, variants, thumbUrl };
+    });
+
+    /*
+     * Bản chụp Quyết định OCOP nằm trong bucket private (`visibility = 'PRIVATE'`,
+     * `status = 'VERIFIED'`, DR-0023 & DR-0034), nên nhánh `public` của
+     * `media_assets_access_policy` không mở bảng `media_assets` cho truy vấn tự do.
+     * Chỉ sau khi `runAsPublic` xác thực sản phẩm và chứng nhận đương nhiệm đang
+     * `VERIFIED` còn hiệu lực, server mới đọc đúng `documentAssetId` đó và ký URL
+     * 600 giây (dài hơn `CATALOG_TTL_SECONDS = 60` giây của cache danh mục).
+     */
+    let certDocumentUrl: string | undefined;
+    const documentAssetId = publicSnapshot.row.currentCertification.documentAssetId;
+    if (documentAssetId) {
+      const certAsset = await this.txManager.runAsAdmin(
+        'products:public-certification-document',
+        (tx) => this.media.findAssetById(documentAssetId, tx),
+      );
+      if (certAsset && !certAsset.deletedAt) {
+        if (certAsset.visibility === 'PUBLIC' && certAsset.status === 'PUBLISHED') {
           certDocumentUrl = this.storage.getPublicUrl(certAsset.storageKey);
+        } else if (certAsset.visibility === 'PRIVATE' && certAsset.status === 'VERIFIED') {
+          certDocumentUrl = await this.storage.generateSignedDownloadUrl(
+            certAsset.storageKey,
+            CERT_LINK_TTL_SECONDS,
+          );
         }
       }
+    }
 
-      return toProductDetail(
-        row,
-        thumbUrl,
-        images,
-        variants,
-        row.currentCertification,
-        certDocumentUrl,
-        ratingSummary,
-      );
-    });
+    return toProductDetail(
+      publicSnapshot.row,
+      publicSnapshot.thumbUrl,
+      publicSnapshot.images,
+      publicSnapshot.variants,
+      publicSnapshot.row.currentCertification,
+      certDocumentUrl,
+      publicSnapshot.ratingSummary,
+    );
   }
 
   /** Lấy danh sách sản phẩm thuộc một HTX (Storefront) */

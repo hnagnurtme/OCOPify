@@ -4,16 +4,8 @@ import { Link } from 'react-router-dom';
 
 import { formatDate } from '@/features/vendor-ops/format';
 import type { CertificationValidityState, VendorCertification } from '@/features/vendor-ops/types';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  DataList,
-  Stack,
-  buttonVariants,
-  type BadgeTone,
-} from '@/shared/ui';
+import { ConfirmActionButton, OpsStatusBadge } from '@/shared/components';
+import { Alert, Button, Card, DataList, Stack, buttonVariants, type BadgeTone } from '@/shared/ui';
 
 /**
  * Three states, three words, three tones — never one chip that says "valid"
@@ -68,14 +60,20 @@ export function CertificateCard({
           <h2 className="text-foreground text-heading">
             {t(`certifications.type.${row.certificationType}`)}
           </h2>
-          <Badge tone={STATUS_TONE[row.status]}>{t(`certifications.status.${row.status}`)}</Badge>
+          <OpsStatusBadge
+            variant={row.status === 'REVOKED' ? 'solid' : 'status'}
+            tone={STATUS_TONE[row.status]}
+            label={t(`certifications.status.${row.status}`)}
+          />
           {/* The validity chip only means something once the platform has
               verified the paper; on a draft it would describe a date nobody
               has checked. */}
           {row.status === 'VERIFIED' ? (
-            <Badge tone={VALIDITY_TONE[row.validityState]}>
-              {t(`certifications.validity.${row.validityState}`)}
-            </Badge>
+            <OpsStatusBadge
+              variant={row.validityState === 'EXPIRED' ? 'solid' : 'status'}
+              tone={VALIDITY_TONE[row.validityState]}
+              label={t(`certifications.validity.${row.validityState}`)}
+            />
           ) : null}
         </Stack>
 
@@ -146,9 +144,21 @@ export function CertificateCard({
             <Button size="sm" isLoading={isSubmitting} onClick={onSubmit}>
               {t('certifications.actions.submit')}
             </Button>
-            <Button variant="ghost" size="sm" isLoading={isDeleting} onClick={onDelete}>
-              {t('certifications.actions.delete')}
-            </Button>
+            <ConfirmActionButton
+              variant="ghost"
+              size="sm"
+              label={t('certifications.actions.delete')}
+              isLoading={isDeleting}
+              confirm={{
+                title: t('certifications.actions.delete'),
+                message:
+                  row.certificateNumber.trim() !== ''
+                    ? row.certificateNumber
+                    : t(`certifications.type.${row.certificationType}`),
+                tone: 'danger',
+              }}
+              onConfirm={onDelete}
+            />
           </>
         ) : null}
       </Stack>

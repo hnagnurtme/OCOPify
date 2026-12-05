@@ -8,7 +8,12 @@ import type { DashboardPeriodRange } from './types';
  * `Asia/Ho_Chi_Minh`. Vietnam has no daylight saving, so one fixed offset is
  * exact, the same reasoning `admin-insights.constants.ts` gives on the server.
  */
-export const DASHBOARD_PERIODS = ['this-month', 'last-month', 'last-30-days'] as const;
+export const DASHBOARD_PERIODS = [
+  'this-month',
+  'last-month',
+  'last-30-days',
+  'last-7-days',
+] as const;
 export type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
 
 export const DEFAULT_DASHBOARD_PERIOD: DashboardPeriod = 'this-month';
@@ -49,6 +54,11 @@ export function resolveDashboardPeriod(period: DashboardPeriod, now: Date): Dash
     case 'last-30-days':
       return {
         from: vnMidnight(year, month, day + 1 - LAST_DAYS).toISOString(),
+        to: tomorrow.toISOString(),
+      };
+    case 'last-7-days':
+      return {
+        from: vnMidnight(year, month, day + 1 - 7).toISOString(),
         to: tomorrow.toISOString(),
       };
     case 'this-month':

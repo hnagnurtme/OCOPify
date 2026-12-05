@@ -23,27 +23,28 @@ import {
 } from '@/features/admin-products/types';
 import type { ApiError } from '@/lib/http/client';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import { parseTablePageSize } from '@/shared/hooks';
+import {
   Alert,
   Button,
-  ColumnVisibilityMenu,
   ConfirmDialog,
-  DataTable,
   EmptyState,
   ErrorState,
   PageHeader,
-  Pagination,
-  Stack,
-  TableToolbar,
+  PageShell,
   Tabs,
   parseSort,
   serializeSort,
-  useColumnVisibility,
   useToast,
-  type DataTableState,
   type SortState,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * Six tabs, and the queue comes first. `images` is the odd one: it lists pictures
@@ -93,6 +94,7 @@ export function AdminProductsPage() {
 
   const tab: TabValue = TABS.find((candidate) => candidate === params.get('tab')) ?? 'pending';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
   const search = params.get('q') ?? '';
   const sort: SortState | null = parseSort(params.get('sort') ?? '');
 
@@ -104,7 +106,7 @@ export function AdminProductsPage() {
 
   const query: AdminProductQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     sortBy,
     sortOrder,
     ...(status === undefined ? {} : { status }),
@@ -201,160 +203,148 @@ export function AdminProductsPage() {
     // The queue reads "Ngày đăng" (submission); every other tab "Ngày tạo".
     dateColumn: tab === 'pending' ? 'submitted' : 'created',
   });
-  const columnVisibility = useColumnVisibility('admin-products', columns);
 
   const isFiltered = tab !== 'all' || search !== '';
 
-  const state: DataTableState = products.isError
-    ? 'error'
-    : products.isPending
-      ? 'loading'
-      : products.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? isFiltered
-            ? 'no-results'
-            : 'empty'
-          : 'ready';
+  const resolvedState = resolveTableState({
+    query: products,
+    hasData: products.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: isFiltered,
+  });
 
   return (
-    <div className="p-4 sm:p-6">
-      <Stack gap="loose">
-        <PageHeader title={t('title')} subtitle={t('subtitle')} />
+    <PageShell width="full" header={<PageHeader title={t('title')} subtitle={t('subtitle')} />}>
+      {refusal === null ? null : (
+        <div ref={refusalRef} tabIndex={-1}>
+          <Alert tone="danger">
+            <p className="font-semibold">{t('refusal.title', { name: refusal.name })}</p>
+            <p>{refusal.detail}</p>
+          </Alert>
+        </div>
+      )}
 
-        {refusal === null ? null : (
-          <div ref={refusalRef} tabIndex={-1}>
-            <Alert tone="danger">
-              <p className="font-semibold">{t('refusal.title', { name: refusal.name })}</p>
-              <p>{refusal.detail}</p>
-            </Alert>
-          </div>
-        )}
-
-        <Tabs
-          label={t('tabsLabel')}
-          value={tab}
-          options={TABS.map((candidate) => ({
-            value: candidate,
-            label: t(`tabs.${candidate}`),
-          }))}
-          onValueChange={(value) => {
-            setFilter('tab', value);
-          }}
-        >
-          {tab === 'images' ? (
-            <ProductImageQueue
-              page={page}
-              onPageChange={(next) => {
-                setFilter('page', String(next));
-              }}
-            />
-          ) : (
-            <DataTable
-              caption={t('tableCaption')}
-              columns={columnVisibility.visibleColumns}
-              rows={rows}
-              rowKey={(row) => row.id}
-              state={state}
-              pageSize={PAGE_SIZE}
-              sort={sort}
-              sortLabel={t('table.sortBy')}
-              onSortChange={(next) => {
-                setFilter('sort', next === null ? undefined : serializeSort(next));
-              }}
-              emptyState={
-                <EmptyState
-                  isInline
-                  title={t('empty.title')}
-                  description={t('empty.description')}
-                />
-              }
-              noResultsState={
-                <EmptyState
-                  isInline
-                  title={t('noResults.title')}
-                  description={t('noResults.description')}
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        /*
-                         * `tab=all`, not an empty URL: an empty URL *is* the
-                         * pending queue, so "clear the filter" would leave a
-                         * filter in place and the same empty table on screen
-                         * (DR-0018, decision 4).
-                         */
-                        const next = new URLSearchParams();
-                        next.set('tab', 'all');
-                        setParams(next);
-                      }}
-                    >
-                      {t('noResults.seeAll')}
-                    </Button>
-                  }
-                />
-              }
-              errorState={
-                <ErrorState
-                  isInline
-                  title={t('error.title')}
-                  description={t('error.description')}
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void products.refetch();
-                      }}
-                    >
-                      {t('actions.retry')}
-                    </Button>
-                  }
-                />
-              }
-              toolbar={
-                <TableToolbar
-                  searchValue={search}
-                  searchLabel={t('search.label')}
-                  searchPlaceholder={t('search.placeholder')}
-                  clearSearchLabel={t('search.clear')}
-                  onSearchChange={(value) => {
-                    setFilter('q', value);
-                  }}
-                  onReload={() => {
-                    void products.refetch();
-                  }}
-                  reloadLabel={t('actions.reload')}
-                  isReloading={products.isFetching}
-                  columnsControl={
-                    <ColumnVisibilityMenu
-                      label={t('table.columns')}
-                      resetLabel={t('table.columnsReset')}
-                      hideableColumns={columnVisibility.hideableColumns}
-                      hiddenIds={columnVisibility.hiddenIds}
-                      toggle={columnVisibility.toggle}
-                      reset={columnVisibility.reset}
-                    />
-                  }
-                />
-              }
-              footer={
-                products.data === undefined ? null : (
-                  <Pagination
-                    page={products.data.meta.page}
-                    totalPages={products.data.meta.totalPages}
-                    summary={t('table.pageSummary', { total: products.data.meta.total })}
-                    previousLabel={t('table.previous')}
-                    nextLabel={t('table.next')}
-                    onPageChange={(next) => {
-                      setFilter('page', String(next));
+      <Tabs
+        label={t('tabsLabel')}
+        value={tab}
+        options={TABS.map((candidate) => ({
+          value: candidate,
+          label: t(`tabs.${candidate}`),
+        }))}
+        onValueChange={(value) => {
+          setFilter('tab', value);
+        }}
+      >
+        {tab === 'images' ? (
+          <ProductImageQueue
+            page={page}
+            onPageChange={(next) => {
+              setFilter('page', String(next));
+            }}
+          />
+        ) : (
+          <OpsDataTable
+            tableId="admin-products"
+            caption={t('tableCaption')}
+            columns={columns}
+            rows={rows}
+            rowKey={(row) => row.id}
+            state={resolvedState.state}
+            isRefetchError={resolvedState.isRefetchError}
+            onRetry={() => {
+              void products.refetch();
+            }}
+            pageSize={pageSize}
+            sort={sort}
+            sortLabel={t('table.sortBy')}
+            onSortChange={(next) => {
+              setFilter('sort', next === null ? undefined : serializeSort(next));
+            }}
+            emptyState={
+              <EmptyState isInline title={t('empty.title')} description={t('empty.description')} />
+            }
+            noResultsState={
+              <EmptyState
+                isInline
+                title={t('noResults.title')}
+                description={t('noResults.description')}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      /*
+                       * `tab=all`, not an empty URL: an empty URL *is* the
+                       * pending queue, so "clear the filter" would leave a
+                       * filter in place and the same empty table on screen
+                       * (DR-0018, decision 4).
+                       */
+                      const next = new URLSearchParams();
+                      next.set('tab', 'all');
+                      setParams(next);
                     }}
-                  />
-                )
-              }
-            />
-          )}
-        </Tabs>
-      </Stack>
+                  >
+                    {t('noResults.seeAll')}
+                  </Button>
+                }
+              />
+            }
+            errorState={
+              <ErrorState
+                isInline
+                title={t('error.title')}
+                description={t('error.description')}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void products.refetch();
+                    }}
+                  >
+                    {t('actions.retry')}
+                  </Button>
+                }
+              />
+            }
+            toolbar={(columnsControl) => (
+              <OpsTableToolbar
+                searchValue={search}
+                searchLabel={t('search.label')}
+                searchPlaceholder={t('search.placeholder')}
+                clearSearchLabel={t('search.clear')}
+                onSearchChange={(value) => {
+                  setFilter('q', value);
+                }}
+                onReload={() => {
+                  void products.refetch();
+                }}
+                reloadLabel={t('actions.reload')}
+                isReloading={products.isFetching}
+                columnsControl={columnsControl}
+              />
+            )}
+            footer={
+              products.data === undefined ? null : (
+                <OpsPagination
+                  page={products.data.meta.page}
+                  pageSize={pageSize}
+                  total={products.data.meta.total}
+                  totalPages={products.data.meta.totalPages}
+                  summary={t('table.pageSummary', { total: products.data.meta.total })}
+                  onPageChange={(next) => {
+                    setFilter('page', String(next));
+                  }}
+                  onPageSizeChange={(nextSize) => {
+                    setFilter(
+                      'limit',
+                      nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize),
+                    );
+                  }}
+                />
+              )
+            }
+          />
+        )}
+      </Tabs>
 
       {pendingAction?.kind === 'reject' ? (
         <ProductRejectionDialog
@@ -392,6 +382,6 @@ export function AdminProductsPage() {
           onConfirm={onConfirm}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

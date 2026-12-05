@@ -12,7 +12,7 @@ import { toAdminProductDetail, type AdminProductDetail } from './product.mapper.
 import type { ProductsRepository } from './products.repository.js';
 
 /** Ten minutes, the same life DR-0022 gave the HTX application documents. */
-const CERT_LINK_TTL_SECONDS = 600;
+export const CERT_LINK_TTL_SECONDS = 600;
 
 /**
  * Reads the full management view of one product inside a caller-supplied

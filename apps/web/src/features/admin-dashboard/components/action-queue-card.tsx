@@ -113,9 +113,9 @@ export function ActionQueueCard({ counts, isLoading, isError, onRetry }: ActionQ
   }
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-3">
       <div>
-        <h2 className="text-heading text-foreground uppercase">{t('queue.title')}</h2>
+        <h2 className="text-heading text-foreground font-semibold">{t('queue.title')}</h2>
         <p className="text-muted-foreground text-label">{t('queue.subtitle')}</p>
       </div>
 

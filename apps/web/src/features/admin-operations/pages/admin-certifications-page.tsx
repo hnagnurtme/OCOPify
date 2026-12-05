@@ -7,7 +7,7 @@ import { CertificationFilters } from '@/features/admin-operations/components/cer
 import { CertificationStats } from '@/features/admin-operations/components/certification-stats';
 import { ExportCertificationsButton } from '@/features/admin-operations/components/export-certifications-button';
 import { OperationsTabs } from '@/features/admin-operations/components/operations-tabs';
-import { tableStateOf, useFilterParams } from '@/features/admin-operations/hooks/use-filter-params';
+import { useFilterParams } from '@/features/admin-operations/hooks/use-filter-params';
 import {
   DEFAULT_CERTIFICATION_WINDOW,
   toCertificationKind,
@@ -16,28 +16,22 @@ import {
   type CertificationFilter,
 } from '@/features/admin-operations/types';
 import {
-  Button,
-  DataTable,
-  EmptyState,
-  ErrorState,
-  Pagination,
-  Stack,
-  TableToolbar,
-} from '@/shared/ui';
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import { Button, EmptyState, ErrorState, PageShell, Stack } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * "Giám sát chứng nhận hết hạn" (Figma `504:52367`, DR-0042 §7): KPI tiles, the
  * expired band, the watch list and the detail card of the selected row.
- *
- * Window, kind, state, search, page and the selected certificate live in the
- * URL (rule 04 §C3). "Xuất danh sách" walks the same endpoint with the same
- * filters and writes the CSV in the browser (plan/09 §3.7).
  */
 export function AdminCertificationsPage() {
   const { t, i18n } = useTranslation('adminOperations');
-  const { params, setParams, setFilter, linkTo, page } = useFilterParams({
+  const { params, setParams, setFilter, linkTo, page, pageSize } = useFilterParams({
     defaults: { within: String(DEFAULT_CERTIFICATION_WINDOW) },
     dropOnChange: ['cert'],
   });
@@ -50,7 +44,7 @@ export function AdminCertificationsPage() {
   };
   const selectedId = params.get('cert');
 
-  const list = useCertificationExpiries({ ...filter, page, limit: PAGE_SIZE });
+  const list = useCertificationExpiries({ ...filter, page, limit: pageSize });
 
   const rows = list.data?.items ?? [];
   const selected = rows.find((row) => row.id === selectedId);
@@ -60,10 +54,15 @@ export function AdminCertificationsPage() {
     (filter.q ?? '') !== '' ||
     filter.withinDays !== DEFAULT_CERTIFICATION_WINDOW;
 
-  const state = tableStateOf(list, rows.length, isFiltered);
+  const resolvedState = resolveTableState({
+    query: list,
+    hasData: list.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: isFiltered,
+  });
 
   return (
-    <div className="p-4 sm:p-6">
+    <PageShell width="full">
       <OperationsTabs value="certifications">
         <Stack gap="loose">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -78,99 +77,103 @@ export function AdminCertificationsPage() {
 
           <CertificationStats />
 
-          <section aria-labelledby="certification-list-heading" className="space-y-4">
-            <div>
-              <h2
-                id="certification-list-heading"
-                className="text-heading text-foreground font-semibold"
-              >
-                {t('certifications.list.title')}
-              </h2>
-              <p className="text-muted-foreground text-body">{t('certifications.list.subtitle')}</p>
-            </div>
-
-            <DataTable
-              caption={t('certifications.list.title')}
-              columns={buildCertificationColumns({ t, language: i18n.language, linkTo })}
-              rows={rows}
-              rowKey={(row) => row.id}
-              state={state}
-              pageSize={PAGE_SIZE}
-              rowClassName={(row) => (row.id === selectedId ? 'bg-selected' : undefined)}
-              emptyState={
-                <EmptyState
-                  isInline
-                  title={t('certifications.empty.title')}
-                  description={t('certifications.empty.description')}
-                />
-              }
-              noResultsState={
-                <EmptyState
-                  isInline
-                  title={t('certifications.noResults.title')}
-                  description={t('certifications.noResults.description')}
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setParams(new URLSearchParams());
-                      }}
-                    >
-                      {t('actions.clearFilters')}
-                    </Button>
-                  }
-                />
-              }
-              errorState={
-                <ErrorState
-                  isInline
-                  title={t('certifications.error.title')}
-                  description={t('certifications.error.description')}
-                  action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        void list.refetch();
-                      }}
-                    >
-                      {t('actions.retry')}
-                    </Button>
-                  }
-                />
-              }
-              toolbar={
-                <TableToolbar
-                  searchValue={filter.q ?? ''}
-                  searchLabel={t('certifications.search.label')}
-                  searchPlaceholder={t('certifications.search.placeholder')}
-                  clearSearchLabel={t('actions.clearSearch')}
-                  onSearchChange={(value) => {
-                    setFilter('q', value);
-                  }}
-                  filters={<CertificationFilters filter={filter} onChange={setFilter} />}
-                  onReload={() => {
-                    void list.refetch();
-                  }}
-                  reloadLabel={t('actions.reload')}
-                  isReloading={list.isFetching}
-                />
-              }
-              footer={
-                list.data === undefined ? null : (
-                  <Pagination
-                    page={list.data.meta.page}
-                    totalPages={list.data.meta.totalPages}
-                    summary={t('table.pageSummary', { total: list.data.meta.total })}
-                    previousLabel={t('table.previous')}
-                    nextLabel={t('table.next')}
-                    onPageChange={(next) => {
-                      setFilter('page', String(next));
+          <OpsDataTable
+            tableId="admin-cert-expiries"
+            caption={t('certifications.list.title')}
+            cardHeader={{
+              title: t('certifications.list.title'),
+              subtitle: t('certifications.list.subtitle'),
+            }}
+            columns={buildCertificationColumns({ t, language: i18n.language, linkTo })}
+            rows={rows}
+            rowKey={(row) => row.id}
+            state={resolvedState.state}
+            isRefetchError={resolvedState.isRefetchError}
+            onRetry={() => {
+              void list.refetch();
+            }}
+            pageSize={pageSize}
+            highlightedRowId={selectedId}
+            emptyState={
+              <EmptyState
+                isInline
+                title={t('certifications.empty.title')}
+                description={t('certifications.empty.description')}
+              />
+            }
+            noResultsState={
+              <EmptyState
+                isInline
+                title={t('certifications.noResults.title')}
+                description={t('certifications.noResults.description')}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setParams(new URLSearchParams());
                     }}
-                  />
-                )
-              }
-            />
-          </section>
+                  >
+                    {t('actions.clearFilters')}
+                  </Button>
+                }
+              />
+            }
+            errorState={
+              <ErrorState
+                isInline
+                title={t('certifications.error.title')}
+                description={t('certifications.error.description')}
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void list.refetch();
+                    }}
+                  >
+                    {t('actions.retry')}
+                  </Button>
+                }
+              />
+            }
+            toolbar={(columnsControl) => (
+              <OpsTableToolbar
+                searchValue={filter.q ?? ''}
+                searchLabel={t('certifications.search.label')}
+                searchPlaceholder={t('certifications.search.placeholder')}
+                clearSearchLabel={t('actions.clearSearch')}
+                onSearchChange={(value) => {
+                  setFilter('q', value);
+                }}
+                filters={<CertificationFilters filter={filter} onChange={setFilter} />}
+                columnsControl={columnsControl}
+                onReload={() => {
+                  void list.refetch();
+                }}
+                reloadLabel={t('actions.reload')}
+                isReloading={list.isFetching}
+              />
+            )}
+            footer={
+              list.data === undefined ? null : (
+                <OpsPagination
+                  page={list.data.meta.page}
+                  pageSize={pageSize}
+                  total={list.data.meta.total}
+                  totalPages={list.data.meta.totalPages}
+                  summary={t('table.pageSummary', { total: list.data.meta.total })}
+                  onPageChange={(next) => {
+                    setFilter('page', String(next));
+                  }}
+                  onPageSizeChange={(nextSize) => {
+                    setFilter(
+                      'limit',
+                      nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize),
+                    );
+                  }}
+                />
+              )
+            }
+          />
 
           {selected === undefined ? null : (
             <CertificationDetail
@@ -184,6 +187,6 @@ export function AdminCertificationsPage() {
           )}
         </Stack>
       </OperationsTabs>
-    </div>
+    </PageShell>
   );
 }

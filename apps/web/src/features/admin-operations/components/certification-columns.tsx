@@ -1,21 +1,19 @@
 import type { TFunction } from 'i18next';
-import { Link } from 'react-router-dom';
+import { Eye } from 'lucide-react';
 
 import { formatDate } from '@/features/admin-operations/format';
 import type {
   CertificationExpiryRow,
   CertificationValidityState,
 } from '@/features/admin-operations/types';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
 import {
-  ActionsCell,
   CodeCell,
   EmptyCell,
+  IdentityCell,
   NumberCell,
-  StatusChip,
   TextCell,
-  buttonVariants,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
 
 /** DR-0042 §7: "Sắp hết hạn" warning, "Đã hết hạn" danger. */
@@ -40,20 +38,19 @@ export interface CertificationColumnsOptions {
 }
 
 /**
- * The Figma columns of `504:52415`, minus two with no source: "Gia hạn" (no
- * renewal record is derived yet) and "Phụ trách" (no assignee exists) —
- * DR-0042 Lệch #40. Nothing is sortable: the API has one order, expired first
- * then soonest-to-lapse, and allow-lists no `sortBy`.
+ * The Figma columns of `504:52415`, minus two with no source: "Gia hạn" and
+ * "Phụ trách" — DR-0042 Lệch #40.
  */
 export function buildCertificationColumns({
   t,
   language,
   linkTo,
-}: CertificationColumnsOptions): readonly DataTableColumn<CertificationExpiryRow>[] {
+}: CertificationColumnsOptions): readonly OpsTableColumn<CertificationExpiryRow>[] {
   return [
     {
       id: 'certificateNumber',
       header: t('certifications.columns.certificate'),
+      kind: 'identity',
       hideable: false,
       cell: (row) => (
         <div className="min-w-0 space-y-1">
@@ -69,8 +66,9 @@ export function buildCertificationColumns({
       header: t('certifications.columns.subject'),
       width: 'fill',
       cell: (row) => (
-        <TextCell
-          value={row.vendor.name}
+        <IdentityCell
+          to={`/admin/vendors/${row.vendor.id}`}
+          primary={row.vendor.name}
           secondary={row.product?.name ?? t('certifications.facility')}
         />
       ),
@@ -91,7 +89,8 @@ export function buildCertificationColumns({
       kind: 'status',
       hideable: false,
       cell: (row) => (
-        <StatusChip
+        <OpsStatusBadge
+          variant={row.validityState === 'EXPIRED' ? 'solid' : 'status'}
           tone={VALIDITY_TONE[row.validityState]}
           label={t(`certifications.validity.${row.validityState}`)}
         />
@@ -102,8 +101,6 @@ export function buildCertificationColumns({
       header: t('certifications.columns.hidden'),
       kind: 'number',
       priority: 2,
-      // A facility certificate never hides a product (`catalog_product_is_public`
-      // reads product certificates only), so "0" there would read as good news.
       cell: (row) =>
         row.kind === 'VENDOR_FACILITY' ? (
           <EmptyCell />
@@ -117,16 +114,17 @@ export function buildCertificationColumns({
       kind: 'actions',
       hideable: false,
       cell: (row) => (
-        <ActionsCell>
-          <Link
-            to={linkTo({ cert: row.id })}
-            replace
-            aria-label={t('certifications.detailsLabel', { number: row.certificateNumber })}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {t('certifications.details')}
-          </Link>
-        </ActionsCell>
+        <RowActions
+          actions={[
+            {
+              key: 'details',
+              label: t('certifications.detailsLabel', { number: row.certificateNumber }),
+              icon: Eye,
+              to: linkTo({ cert: row.id }),
+              replace: true,
+            },
+          ]}
+        />
       ),
     },
   ];

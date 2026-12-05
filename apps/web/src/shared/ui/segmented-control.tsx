@@ -1,28 +1,77 @@
+import { cva, type VariantProps } from 'class-variance-authority';
 import { type ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
+import { FOCUS_RING_INSET } from '@/shared/ui/focus-ring';
 
-export interface SegmentedControlOption {
+export interface SegmentedControlOption<T extends string = string> {
   icon?: ReactNode;
   label: ReactNode;
-  value: string;
+  value: T;
 }
 
-interface SegmentedControlProps {
+const trackVariants = cva('bg-muted border-border items-center border', {
+  variants: {
+    size: {
+      sm: 'rounded-control inline-flex shrink-0 gap-0.5 p-0.5',
+      md: 'rounded-surface flex gap-1 p-1',
+    },
+  },
+  defaultVariants: {
+    size: 'md',
+  },
+});
+
+const itemVariants = cva(
+  cn(
+    'cursor-pointer items-center justify-center whitespace-nowrap font-medium transition-all',
+    FOCUS_RING_INSET,
+  ),
+  {
+    variants: {
+      size: {
+        sm: 'rounded-inner text-caption inline-flex h-6 gap-1 px-2.5',
+        md: 'rounded-control text-label flex h-7 flex-1 gap-1.5 px-3 font-semibold',
+      },
+      selected: {
+        true: 'bg-card text-primary shadow-raised',
+        false: 'text-muted-foreground hover:text-foreground',
+      },
+    },
+    defaultVariants: {
+      size: 'md',
+      selected: false,
+    },
+  },
+);
+
+export interface SegmentedControlProps<T extends string = string> extends VariantProps<
+  typeof trackVariants
+> {
+  'aria-label'?: string | undefined;
   className?: string | undefined;
-  onValueChange: (value: string) => void;
-  options: SegmentedControlOption[];
-  value: string;
+  onValueChange?: ((value: T) => void) | undefined;
+  onChange?: ((value: T) => void) | undefined;
+  options: readonly SegmentedControlOption<T>[];
+  value: T;
 }
 
-export function SegmentedControl({
+export function SegmentedControl<T extends string = string>({
+  'aria-label': ariaLabel,
   className,
   onValueChange,
+  onChange,
   options,
+  size = 'md',
   value,
-}: SegmentedControlProps) {
+}: SegmentedControlProps<T>) {
+  const handleSelect = (next: T): void => {
+    onValueChange?.(next);
+    onChange?.(next);
+  };
+
   return (
-    <div className={cn('bg-muted border-border rounded-overlay flex border p-1', className)}>
+    <div role="group" aria-label={ariaLabel} className={cn(trackVariants({ size }), className)}>
       {options.map((option) => {
         const isSelected = option.value === value;
 
@@ -32,14 +81,9 @@ export function SegmentedControl({
             type="button"
             aria-pressed={isSelected}
             onClick={() => {
-              onValueChange(option.value);
+              handleSelect(option.value);
             }}
-            className={cn(
-              'rounded-surface text-label flex flex-1 cursor-pointer items-center justify-center gap-2 py-2.5 font-semibold transition-all',
-              isSelected
-                ? 'bg-card text-primary shadow-raised'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            className={itemVariants({ size, selected: isSelected })}
           >
             {option.icon}
             {option.label}

@@ -5,7 +5,7 @@ import { useFinanceRefunds } from '@/features/finance/api/use-finance';
 import { RefundAllocationDialog } from '@/features/finance/components/refund-allocation-dialog';
 import { buildRefundColumns } from '@/features/finance/components/refund-columns';
 import { RtoChargesCard } from '@/features/finance/components/rto-charges-card';
-import { tableStateOf, useFilterParams } from '@/features/finance/hooks/use-filter-params';
+import { useFilterParams } from '@/features/finance/hooks/use-filter-params';
 import {
   REFUND_REASONS,
   REFUND_STATUSES,
@@ -15,19 +15,12 @@ import {
   type RefundQuery,
 } from '@/features/finance/types';
 import {
-  Button,
-  DataTable,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  PageShell,
-  Pagination,
-  Select,
-  Stack,
-  TableToolbar,
-} from '@/shared/ui';
-
-const PAGE_SIZE = 20;
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import { Button, EmptyState, ErrorState, PageHeader, PageShell, Select, Stack } from '@/shared/ui';
 
 /**
  * "Xử lý bồi hoàn" — `/finance/refunds`, Figma `287:11328` (DR-0045).
@@ -40,7 +33,7 @@ const PAGE_SIZE = 20;
  */
 export function FinanceRefundsPage() {
   const { t, i18n } = useTranslation('finance');
-  const { params, setParams, setFilter, page } = useFilterParams();
+  const { params, setParams, setFilter, page, pageSize } = useFilterParams();
 
   const reason = toRefundReason(params.get('reason'));
   const status = toRefundStatus(params.get('status'));
@@ -48,7 +41,7 @@ export function FinanceRefundsPage() {
 
   const query: RefundQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     ...(reason === undefined ? {} : { reason }),
     ...(status === undefined ? {} : { status }),
     ...(search === '' ? {} : { q: search }),
@@ -62,7 +55,8 @@ export function FinanceRefundsPage() {
   return (
     <PageShell width="full" header={<PageHeader subtitle={t('refunds.subtitle')} />}>
       <Stack gap="loose">
-        <DataTable
+        <OpsDataTable
+          tableId="finance-refunds"
           caption={t('refunds.caption')}
           columns={buildRefundColumns({
             t,
@@ -71,8 +65,16 @@ export function FinanceRefundsPage() {
           })}
           rows={rows}
           rowKey={(row) => row.id}
-          state={tableStateOf(refunds, rows.length, isFiltered)}
-          pageSize={PAGE_SIZE}
+          {...resolveTableState({
+            query: refunds,
+            hasData: refunds.data !== undefined,
+            rowCount: rows.length,
+            hasFilters: isFiltered,
+          })}
+          pageSize={pageSize}
+          onRetry={() => {
+            void refunds.refetch();
+          }}
           emptyState={
             <EmptyState
               isInline
@@ -112,8 +114,8 @@ export function FinanceRefundsPage() {
               }
             />
           }
-          toolbar={
-            <TableToolbar
+          toolbar={(columnsControl) => (
+            <OpsTableToolbar
               searchValue={search}
               searchLabel={t('refunds.search.label')}
               searchPlaceholder={t('refunds.search.placeholder')}
@@ -157,23 +159,29 @@ export function FinanceRefundsPage() {
                   />
                 </>
               }
+              columnsControl={columnsControl}
               onReload={() => {
                 void refunds.refetch();
               }}
               reloadLabel={t('table.reload')}
               isReloading={refunds.isFetching}
             />
-          }
+          )}
           footer={
             refunds.data === undefined ? null : (
-              <Pagination
+              <OpsPagination
                 page={refunds.data.meta.page}
                 totalPages={refunds.data.meta.totalPages}
+                total={refunds.data.meta.total}
+                pageSize={pageSize}
                 summary={t('table.pageSummary', { total: refunds.data.meta.total })}
                 previousLabel={t('table.previous')}
                 nextLabel={t('table.next')}
                 onPageChange={(next) => {
                   setFilter('page', String(next));
+                }}
+                onPageSizeChange={(size) => {
+                  setFilter('pageSize', String(size));
                 }}
               />
             )

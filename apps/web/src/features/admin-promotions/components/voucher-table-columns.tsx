@@ -8,7 +8,8 @@ import {
   type PlatformVoucher,
   type VoucherDisplayStatus,
 } from '@/features/admin-promotions/types';
-import { Badge, DateTimeCell, TextCell, type BadgeTone, type DataTableColumn } from '@/shared/ui';
+import { OpsStatusBadge, type OpsTableColumn } from '@/shared/components';
+import { DateTimeCell, TextCell, type BadgeTone } from '@/shared/ui';
 
 /** DR-0042 §4 and "Quy màu về token": running is the only success tone. */
 const STATUS_TONE: Record<VoucherDisplayStatus, BadgeTone> = {
@@ -26,7 +27,7 @@ const STATUS_TONE: Record<VoucherDisplayStatus, BadgeTone> = {
  */
 export function buildVoucherColumns(
   options: VoucherColumnsOptions,
-): DataTableColumn<PlatformVoucher>[] {
+): OpsTableColumn<PlatformVoucher>[] {
   const { t, language } = options;
 
   function discountType(row: PlatformVoucher): string {
@@ -107,7 +108,7 @@ export function buildVoucherColumns(
       kind: 'status',
       cell: (row) => {
         const status = displayStatus(row);
-        return <Badge tone={STATUS_TONE[status]}>{t(`status.${status}`)}</Badge>;
+        return <OpsStatusBadge tone={STATUS_TONE[status]} label={t(`status.${status}`)} />;
       },
     },
     {

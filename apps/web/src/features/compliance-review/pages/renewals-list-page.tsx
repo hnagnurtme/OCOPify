@@ -1,3 +1,4 @@
+import { FileCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -9,40 +10,49 @@ import {
 } from '@/features/compliance-review/api/use-renewals';
 import { RemainingDaysBadge } from '@/features/compliance-review/components/remaining-days-badge';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import { parseTablePageSize } from '@/shared/hooks';
+import {
   Badge,
-  DataTable,
+  CodeCell,
+  IdentityCell,
   PageHeader,
   PageShell,
-  Pagination,
   Select,
-  TableToolbar,
+  TextCell,
   buttonVariants,
-  type DataTableColumn,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * Renewal queue — `/compliance/certifications/renewals` (plan/10 4b, Q49,
- * DR-0044 §7). Figma draws only the review of one renewal (`504:50694`); this
- * list is how the reviewer reaches it, the soonest-lapsing certificate first.
- * Under "Quản lý chứng nhận" in the sidebar (plan/10 §5.2).
+ * DR-0044 §7), built on `OpsDataTable` + `RowActions` with sticky right
+ * actions and guaranteed error/no-results states.
  */
 export function RenewalsListPage() {
   const { t, i18n } = useTranslation('compliance');
   const [params, setParams] = useSearchParams();
 
-  const page = Number(params.get('page') ?? '1');
+  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
   const status = RENEWAL_STATUSES.find((candidate) => candidate === params.get('status'));
   const kind = RENEWAL_KINDS.find((candidate) => candidate === params.get('kind'));
-  const { data, isPending, isFetching, isError, refetch } = useRenewals({
+  const renewals = useRenewals({
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     status,
     kind,
   });
 
-  const setParam = (key: string, value: string | undefined) => {
+  const setParam = (key: string, value: string | undefined): void => {
     const next = new URLSearchParams(params);
     if (value === undefined || value === '') next.delete(key);
     else next.set(key, value);
@@ -50,45 +60,58 @@ export function RenewalsListPage() {
     setParams(next);
   };
 
-  const columns: readonly DataTableColumn<RenewalListItem>[] = [
+  const rows = renewals.data?.items ?? [];
+  const hasFilters = status !== undefined || kind !== undefined;
+  const resolvedState = resolveTableState({
+    query: renewals,
+    hasData: renewals.data !== undefined,
+    rowCount: rows.length,
+    hasFilters,
+  });
+
+  const columns: readonly OpsTableColumn<RenewalListItem>[] = [
     {
       id: 'product',
       header: t('renewals.columns.product'),
+      kind: 'identity',
       width: 'fill',
       hideable: false,
       cell: (row) => (
-        <Link
-          className="text-primary hover:underline"
+        <IdentityCell
           to={`/compliance/certifications/renewals/${row.id}`}
-        >
-          {row.product.name}
-        </Link>
+          primary={row.product.name}
+        />
       ),
     },
     {
       id: 'kind',
       header: t('renewals.columns.kind'),
+      kind: 'badge',
       cell: (row) => (
-        <Badge tone={row.kind === 'NEW' ? 'info' : 'neutral'}>
-          {t(`renewals.kinds.${row.kind}`)}
-        </Badge>
+        <OpsStatusBadge
+          variant="outline"
+          tone={row.kind === 'NEW' ? 'info' : 'neutral'}
+          label={t(`renewals.kinds.${row.kind}`)}
+        />
       ),
     },
     {
       id: 'vendor',
       header: t('renewals.columns.vendor'),
       priority: 2,
-      cell: (row) => row.vendor.name,
+      cell: (row) => <TextCell value={row.vendor.name} />,
     },
     {
       id: 'certificateNumber',
       header: t('renewals.columns.certificateNumber'),
+      kind: 'code',
       priority: 3,
-      cell: (row) => <span className="text-muted-foreground">{row.certificateNumber}</span>,
+      cell: (row) => <CodeCell value={row.certificateNumber} />,
     },
     {
       id: 'stars',
       header: t('renewals.columns.stars'),
+      kind: 'badge',
       priority: 2,
       cell: (row) => (
         <Badge tone="warning">{t('certifications.stars', { count: row.starRating })}</Badge>
@@ -117,25 +140,36 @@ export function RenewalsListPage() {
     {
       id: 'status',
       header: t('renewals.columns.status'),
+      kind: 'status',
       cell: (row) => (
-        <Badge tone={row.status === 'PENDING' ? 'success' : 'warning'}>
-          {row.kind === 'NEW' && row.status === 'PENDING'
-            ? t('renewals.newStatusPending')
-            : t(`renewals.statuses.${row.status}`)}
-        </Badge>
+        <OpsStatusBadge
+          tone={row.status === 'PENDING' ? 'success' : 'warning'}
+          label={
+            row.kind === 'NEW' && row.status === 'PENDING'
+              ? t('renewals.newStatusPending')
+              : t(`renewals.statuses.${row.status}`)
+          }
+        />
       ),
     },
     {
       id: 'action',
       header: t('renewals.columns.action'),
+      kind: 'actions',
       hideable: false,
       cell: (row) => (
-        <Link
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          to={`/compliance/certifications/renewals/${row.id}`}
-        >
-          {t('renewals.review')}
-        </Link>
+        <RowActions
+          actions={[
+            {
+              key: 'review',
+              label: t('renewals.review'),
+              icon: FileCheck,
+              tone: 'primary',
+              showLabelInline: true,
+              to: `/compliance/certifications/renewals/${row.id}`,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -158,27 +192,32 @@ export function RenewalsListPage() {
         />
       }
     >
-      <DataTable
+      <OpsDataTable
+        tableId="compliance-renewals"
         caption={t('renewals.title')}
         columns={columns}
-        rows={data?.items ?? []}
+        rows={rows}
         rowKey={(row) => row.id}
-        {...(isError
-          ? { state: 'error' as const }
-          : isPending
-            ? { state: 'loading' as const }
-            : isFetching
-              ? { state: 'reloading' as const }
-              : {})}
-        pageSize={PAGE_SIZE}
+        state={resolvedState.state}
+        isRefetchError={resolvedState.isRefetchError}
+        onRetry={() => {
+          void renewals.refetch();
+        }}
+        pageSize={pageSize}
         emptyLabel={t('renewals.empty')}
-        toolbar={
-          <TableToolbar
+        noResultsState={{
+          onClearFilters: () => {
+            setParams(new URLSearchParams());
+          },
+        }}
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
+            columnsControl={columnsControl}
             onReload={() => {
-              void refetch();
+              void renewals.refetch();
             }}
             reloadLabel={t('reload')}
-            isReloading={isFetching}
+            isReloading={renewals.isFetching}
             filters={
               <>
                 <Select
@@ -210,17 +249,20 @@ export function RenewalsListPage() {
               </>
             }
           />
-        }
+        )}
         footer={
-          data === undefined ? null : (
-            <Pagination
-              page={data.meta.page}
-              totalPages={data.meta.totalPages}
-              summary={t('pageSummary', { total: data.meta.total })}
-              previousLabel={t('previous')}
-              nextLabel={t('next')}
+          renewals.data === undefined ? null : (
+            <OpsPagination
+              page={renewals.data.meta.page}
+              pageSize={pageSize}
+              total={renewals.data.meta.total}
+              totalPages={renewals.data.meta.totalPages}
+              summary={t('pageSummary', { total: renewals.data.meta.total })}
               onPageChange={(next) => {
                 setParam('page', String(next));
+              }}
+              onPageSizeChange={(nextSize) => {
+                setParam('limit', nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize));
               }}
             />
           )

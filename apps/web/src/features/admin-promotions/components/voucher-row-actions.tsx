@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next';
+import { CalendarPlus, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 
 import { displayStatus, type PlatformVoucher } from '@/features/admin-promotions/types';
-import { ActionsCell, Button } from '@/shared/ui';
+import { RowActions } from '@/shared/components';
 
 export interface VoucherRowHandlers {
   onEdit: (voucher: PlatformVoucher) => void;
@@ -23,11 +24,10 @@ export interface VoucherRowActionsProps extends VoucherColumnsOptions {
 }
 
 /**
- * Which buttons a row offers follows its status (DR-0042 §4): a running voucher
- * is edited or paused; a paused one is resumed; one that has run out of days or
- * redemptions is extended. "Xoá" stays visible but disabled once the voucher has
- * been redeemed, with the reason attached, because the server would refuse it
- * (Q36) and a missing button reads as a missing feature.
+ * Standardized `RowActions` for platform vouchers:
+ * - Expired / exhausted vouchers expose `Gia hạn` (`CalendarPlus`).
+ * - Active / scheduled / paused vouchers expose `Sửa`, `Tạm dừng` / `Tiếp tục`,
+ *   and `Xoá` (disabled with accessible reason + portal tooltip once redeemed).
  */
 export function VoucherRowActions({
   voucher,
@@ -42,78 +42,69 @@ export function VoucherRowActions({
   const status = displayStatus(voucher);
   const isFinished = status === 'EXPIRED' || status === 'EXHAUSTED';
   const isDeleteBlocked = voucher.usedCount > 0;
-  const reasonId = `voucher-delete-reason-${voucher.id}`;
 
   if (isFinished) {
     return (
-      <ActionsCell>
-        <Button
-          size="sm"
-          onClick={() => {
-            onExtend(voucher);
-          }}
-        >
-          {t('actions.extend')}
-        </Button>
-      </ActionsCell>
+      <RowActions
+        actions={[
+          {
+            key: 'extend',
+            label: t('actions.extend'),
+            icon: CalendarPlus,
+            tone: 'primary',
+            onClick: () => {
+              onExtend(voucher);
+            },
+          },
+        ]}
+      />
     );
   }
 
   return (
-    <ActionsCell>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => {
-          onEdit(voucher);
-        }}
-      >
-        {t('actions.edit')}
-      </Button>
-      {status === 'RUNNING' ? (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
+    <RowActions
+      maxInline={3}
+      actions={[
+        {
+          key: 'edit',
+          label: t('actions.edit'),
+          icon: Pencil,
+          onClick: () => {
+            onEdit(voucher);
+          },
+        },
+        {
+          key: 'pause',
+          label: t('actions.pause'),
+          icon: Pause,
+          hidden: status !== 'RUNNING',
+          onClick: () => {
             onPause(voucher);
-          }}
-        >
-          {t('actions.pause')}
-        </Button>
-      ) : null}
-      {status === 'PAUSED' ? (
-        <Button
-          size="sm"
-          variant="outline"
-          isLoading={resumingId === voucher.id}
-          onClick={() => {
+          },
+        },
+        {
+          key: 'resume',
+          label: t('actions.resume'),
+          icon: Play,
+          hidden: status !== 'PAUSED',
+          isLoading: resumingId === voucher.id,
+          onClick: () => {
             onResume(voucher);
-          }}
-        >
-          {t('actions.resume')}
-        </Button>
-      ) : null}
-      {status === 'RUNNING' ? null : (
-        <>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={isDeleteBlocked}
-            title={isDeleteBlocked ? t('actions.deleteBlocked') : undefined}
-            aria-describedby={isDeleteBlocked ? reasonId : undefined}
-            onClick={() => {
-              onDelete(voucher);
-            }}
-          >
-            {t('actions.delete')}
-          </Button>
-          {isDeleteBlocked ? (
-            <span id={reasonId} className="sr-only">
-              {t('actions.deleteBlocked')}
-            </span>
-          ) : null}
-        </>
-      )}
-    </ActionsCell>
+          },
+        },
+        {
+          key: 'delete',
+          label: t('actions.delete'),
+          icon: Trash2,
+          tone: 'danger',
+          hidden: status === 'RUNNING',
+          disabled: isDeleteBlocked,
+          disabledReason: isDeleteBlocked ? t('actions.deleteBlocked') : undefined,
+          onClick: () => {
+            onDelete(voucher);
+          },
+        },
+      ]}
+    />
   );
 }

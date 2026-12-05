@@ -1,46 +1,67 @@
+import { Receipt } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import { useRecordRtoDebt, useRtoCharges } from '@/features/finance/api/use-finance-ops';
 import { messageOf } from '@/features/finance/components/error-message';
 import { formatAmount, formatDateTime } from '@/features/finance/format';
-import { tableStateOf } from '@/features/finance/hooks/use-filter-params';
 import type { RtoCharge } from '@/features/finance/model';
+import {
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
 import {
   Alert,
   Button,
-  Card,
   ConfirmDialog,
-  DataTable,
   EmptyState,
   ErrorState,
-  Pagination,
-  StatusChip,
   TextCell,
   useToast,
-  type DataTableColumn,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 /**
  * "Hạch toán Đơn Chuyển Hoàn" (Figma `287:14702`), step 4d: returned parcels,
  * the fee each leg cost, and "Ghi nhận công nợ" — a `SHIPPING_DEBT_RETURN`
  * entry on the shop's ledger. A parcel the dispute desk found the carrier at
- * fault for, or charged to the customer, shows no button.
- * TODO(plan10-finance-rto-liability) in the API decides who bears it.
+ * fault for, or charged to the customer, shows no button; the API assessment
+ * decides who bears liability.
  */
 export function RtoChargesCard() {
   const { t, i18n } = useTranslation('finance');
   const { showToast } = useToast();
-  const [page, setPage] = useState(1);
-  const charges = useRtoCharges({ page, limit: PAGE_SIZE });
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(1, Number(params.get('rtoPage') ?? '1') || 1);
+  const rawPageSize = Number(params.get('rtoPageSize') ?? String(DEFAULT_PAGE_SIZE));
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE;
+
+  const setRtoParam = (key: 'rtoPage' | 'rtoPageSize', value: string | undefined) => {
+    const next = new URLSearchParams(params);
+    const isDefault =
+      (key === 'rtoPage' && value === '1') ||
+      (key === 'rtoPageSize' && value === String(DEFAULT_PAGE_SIZE));
+    if (value === undefined || value === '' || isDefault) next.delete(key);
+    else next.set(key, value);
+    if (key === 'rtoPageSize') next.delete('rtoPage');
+    setParams(next);
+  };
+
+  const charges = useRtoCharges({ page, limit: pageSize });
   const record = useRecordRtoDebt();
   const [target, setTarget] = useState<RtoCharge | null>(null);
   const rows = charges.data?.items ?? [];
   const amount = (value: number) => formatAmount(i18n.language, value);
 
-  const columns: readonly DataTableColumn<RtoCharge>[] = [
+  const columns: readonly OpsTableColumn<RtoCharge>[] = [
     {
       id: 'tracking',
       header: t('refunds.rto.columns.tracking'),
@@ -78,7 +99,7 @@ export function RtoChargesCard() {
       kind: 'status',
       priority: 2,
       cell: (row) => (
-        <StatusChip
+        <OpsStatusBadge
           tone={row.isVendorLiable ? 'warning' : 'neutral'}
           label={t(`refunds.rto.assessment.${row.assessmentStatus ?? 'NONE'}`)}
         />
@@ -88,6 +109,8 @@ export function RtoChargesCard() {
       id: 'debt',
       header: t('refunds.rto.columns.debt'),
       kind: 'actions',
+      width: 'md',
+      sticky: 'right',
       hideable: false,
       cell: (row) => {
         if (row.debtRecordedAt !== null) {
@@ -100,33 +123,47 @@ export function RtoChargesCard() {
         }
         if (!row.isVendorLiable) return <TextCell value={t('refunds.rto.notLiable')} />;
         return (
-          <Button
-            size="xs"
-            onClick={() => {
-              record.reset();
-              setTarget(row);
-            }}
-          >
-            {t('refunds.rto.record')}
-          </Button>
+          <RowActions
+            actions={[
+              {
+                key: 'record-debt',
+                label: t('refunds.rto.record'),
+                icon: Receipt,
+                showLabelInline: true,
+                onClick: () => {
+                  record.reset();
+                  setTarget(row);
+                },
+              },
+            ]}
+          />
         );
       },
     },
   ];
 
   return (
-    <Card className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-heading text-foreground">{t('refunds.rto.title')}</h2>
-        <p className="text-muted-foreground text-label">{t('refunds.rto.subtitle')}</p>
-      </div>
-      <DataTable
+    <div className="flex flex-col gap-4">
+      <OpsDataTable
+        tableId="finance-rto-charges"
         caption={t('refunds.rto.caption')}
+        cardHeader={{
+          title: t('refunds.rto.title'),
+          subtitle: t('refunds.rto.subtitle'),
+        }}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.shipmentId}
-        state={tableStateOf(charges, rows.length, false)}
-        pageSize={PAGE_SIZE}
+        {...resolveTableState({
+          query: charges,
+          hasData: charges.data !== undefined,
+          rowCount: rows.length,
+          hasFilters: false,
+        })}
+        pageSize={pageSize}
+        onRetry={() => {
+          void charges.refetch();
+        }}
         emptyState={
           <EmptyState
             isInline
@@ -150,15 +187,32 @@ export function RtoChargesCard() {
             }
           />
         }
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
+            columnsControl={columnsControl}
+            onReload={() => {
+              void charges.refetch();
+            }}
+            reloadLabel={t('table.reload')}
+            isReloading={charges.isFetching}
+          />
+        )}
         footer={
           charges.data === undefined || charges.data.meta.totalPages <= 1 ? null : (
-            <Pagination
+            <OpsPagination
               page={charges.data.meta.page}
               totalPages={charges.data.meta.totalPages}
+              total={charges.data.meta.total}
+              pageSize={pageSize}
               summary={t('table.pageSummary', { total: charges.data.meta.total })}
               previousLabel={t('table.previous')}
               nextLabel={t('table.next')}
-              onPageChange={setPage}
+              onPageChange={(next) => {
+                setRtoParam('rtoPage', String(next));
+              }}
+              onPageSizeChange={(size) => {
+                setRtoParam('rtoPageSize', String(size));
+              }}
             />
           )
         }
@@ -195,6 +249,6 @@ export function RtoChargesCard() {
           }}
         />
       )}
-    </Card>
+    </div>
   );
 }

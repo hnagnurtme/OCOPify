@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
+import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -11,20 +12,24 @@ import {
 } from '@/features/disputes/types';
 import type { ApiError } from '@/lib/http/client';
 import {
-  Badge,
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Button,
-  Card,
-  DataTable,
-  EMPTY_CELL,
+  CodeCell,
+  EmptyCell,
   EmptyState,
   ErrorState,
-  Pagination,
   Select,
   TEXT_LINK,
-  TableToolbar,
+  TextCell,
   type BadgeTone,
-  type DataTableColumn,
-  type DataTableState,
 } from '@/shared/ui';
 
 export const RTO_PAGE_SIZE = 20;
@@ -55,12 +60,12 @@ function buildColumns(
   t: TFunction<'disputes'>,
   selectedId: string | null,
   linkTo: (id: string) => string,
-): DataTableColumn<RtoAssessment>[] {
+): OpsTableColumn<RtoAssessment>[] {
   return [
     {
       id: 'tracking',
       header: t('returns.columns.tracking'),
-      kind: 'code',
+      kind: 'identity',
       hideable: false,
       cell: (row) => (
         <Link
@@ -75,39 +80,66 @@ function buildColumns(
     {
       id: 'carrier',
       header: t('returns.columns.carrier'),
-      cell: (row) => row.shipment.carrierCode,
+      kind: 'code',
+      cell: (row) => <CodeCell value={row.shipment.carrierCode} />,
     },
     {
       id: 'vendor',
       header: t('returns.columns.vendor'),
-      cell: (row) => row.vendor.name,
+      cell: (row) => <TextCell value={row.vendor.name} />,
     },
     {
       id: 'reason',
       header: t('returns.columns.reason'),
       priority: 2,
       cell: (row) =>
-        row.declaredReason === null
-          ? EMPTY_CELL
-          : t('returns.reasonWithCalls', {
+        row.declaredReason === null ? (
+          <EmptyCell />
+        ) : (
+          <TextCell
+            value={t('returns.reasonWithCalls', {
               reason: row.declaredReason,
               count: row.deliveryAttempts,
-            }),
+            })}
+          />
+        ),
     },
     {
       id: 'status',
       header: t('returns.columns.status'),
       kind: 'status',
       cell: (row) => (
-        <Badge tone={RTO_STATUS_TONE[row.status]}>{t(`returns.status.${row.status}`)}</Badge>
+        <OpsStatusBadge
+          tone={RTO_STATUS_TONE[row.status]}
+          label={t(`returns.status.${row.status}`)}
+        />
+      ),
+    },
+    {
+      id: 'actions',
+      header: '',
+      kind: 'actions',
+      hideable: false,
+      cell: (row) => (
+        <RowActions
+          actions={[
+            {
+              key: 'open',
+              label: `${t('returns.columns.tracking')} ${row.shipment.trackingCode}`,
+              icon: Eye,
+              to: linkTo(row.id),
+            },
+          ]}
+        />
       ),
     },
   ];
 }
 
 /**
- * "Danh sách Bưu kiện Chuyển hoàn" (Figma `399:20055`). Search by tracking
- * code ("Mã vận đơn..."); the status filter defaults to "Chờ Thẩm định".
+ * "Danh sách Bưu kiện Chuyển hoàn" (Figma `399:20055`), unified onto a single
+ * `OpsDataTable` card (`cardHeader` instead of nested `<Card>`, `highlightedRowId`
+ * in `bg-selected`, sticky right `RowActions`).
  */
 export function RtoTable({
   query,
@@ -123,97 +155,111 @@ export function RtoTable({
   const rows = query.data?.items ?? [];
   const meta = query.data?.meta;
 
-  const state: DataTableState = query.isError
-    ? 'error'
-    : query.isPending
-      ? 'loading'
-      : query.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? search === ''
-            ? 'empty'
-            : 'no-results'
-          : 'ready';
+  const resolvedState = resolveTableState({
+    query,
+    hasData: query.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: search !== '' || status !== 'PENDING',
+  });
 
   return (
-    <Card isFlush>
-      <div className="border-border border-b p-4">
-        <h2 className="text-heading text-foreground font-semibold">{t('returns.title')}</h2>
-      </div>
-      <DataTable
-        caption={t('returns.title')}
-        columns={buildColumns(t, selectedId, linkTo)}
-        rows={rows}
-        rowKey={(row) => row.id}
-        state={state}
-        pageSize={RTO_PAGE_SIZE}
-        rowClassName={(row) => (row.id === selectedId ? 'bg-primary-light' : undefined)}
-        toolbar={
-          <TableToolbar
-            searchValue={search}
-            searchLabel={t('returns.search.label')}
-            searchPlaceholder={t('returns.search.placeholder')}
-            clearSearchLabel={t('cases.search.clear')}
-            onSearchChange={onSearchChange}
-            filters={
-              <Select
-                size="sm"
-                aria-label={t('returns.filter.label')}
-                className="sm:w-52"
-                value={status}
-                options={RTO_STATUSES.map((value) => ({
-                  value,
-                  label: t(`returns.status.${value}`),
-                }))}
-                onChange={(event) => {
-                  if (isRtoStatus(event.target.value)) onStatusChange(event.target.value);
-                }}
-              />
-            }
-            onReload={() => {
-              void query.refetch();
-            }}
-            reloadLabel={t('cases.reload')}
-            isReloading={query.isFetching}
-          />
-        }
-        emptyState={
-          <EmptyState
-            isInline
-            title={t('returns.empty.title')}
-            description={t('returns.empty.description')}
-          />
-        }
-        noResultsState={<EmptyState isInline title={t('returns.empty.noResults')} />}
-        errorState={
-          <ErrorState
-            isInline
-            title={t('returns.loadFailed')}
-            action={
-              <Button
-                variant="outline"
-                onClick={() => {
-                  void query.refetch();
-                }}
-              >
-                {t('common.retry')}
-              </Button>
-            }
-          />
-        }
-        footer={
-          meta === undefined || meta.totalPages <= 1 ? null : (
-            <Pagination
-              page={meta.page}
-              totalPages={meta.totalPages}
-              summary={t('returns.pageSummary', { total: meta.total })}
-              previousLabel={t('common.previous')}
-              nextLabel={t('common.next')}
-              onPageChange={onPageChange}
+    <OpsDataTable
+      tableId="disputes-returns"
+      caption={t('returns.title')}
+      cardHeader={{ title: t('returns.title') }}
+      columns={buildColumns(t, selectedId, linkTo)}
+      rows={rows}
+      rowKey={(row) => row.id}
+      state={resolvedState.state}
+      isRefetchError={resolvedState.isRefetchError}
+      onRetry={() => {
+        void query.refetch();
+      }}
+      pageSize={RTO_PAGE_SIZE}
+      highlightedRowId={selectedId}
+      toolbar={(columnsControl) => (
+        <OpsTableToolbar
+          searchValue={search}
+          searchLabel={t('returns.search.label')}
+          searchPlaceholder={t('returns.search.placeholder')}
+          clearSearchLabel={t('cases.search.clear')}
+          onSearchChange={onSearchChange}
+          columnsControl={columnsControl}
+          filters={
+            <Select
+              size="sm"
+              aria-label={t('returns.filter.label')}
+              className="sm:w-52"
+              value={status}
+              options={RTO_STATUSES.map((value) => ({
+                value,
+                label: t(`returns.status.${value}`),
+              }))}
+              onChange={(event) => {
+                if (isRtoStatus(event.target.value)) onStatusChange(event.target.value);
+              }}
             />
-          )
-        }
-      />
-    </Card>
+          }
+          onReload={() => {
+            void query.refetch();
+          }}
+          reloadLabel={t('cases.reload')}
+          isReloading={query.isFetching}
+        />
+      )}
+      emptyState={
+        <EmptyState
+          isInline
+          title={t('returns.empty.title')}
+          description={t('returns.empty.description')}
+        />
+      }
+      noResultsState={
+        <EmptyState
+          isInline
+          title={t('returns.empty.noResults')}
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                onSearchChange('');
+                onStatusChange('PENDING');
+              }}
+            >
+              {t('cases.search.clear')}
+            </Button>
+          }
+        />
+      }
+      errorState={
+        <ErrorState
+          isInline
+          title={t('returns.loadFailed')}
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                void query.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      }
+      footer={
+        meta === undefined ? null : (
+          <OpsPagination
+            page={meta.page}
+            pageSize={RTO_PAGE_SIZE}
+            total={meta.total}
+            totalPages={meta.totalPages}
+            summary={t('returns.pageSummary', { total: meta.total })}
+            hideWhenSinglePage
+            onPageChange={onPageChange}
+          />
+        )
+      }
+    />
   );
 }

@@ -1,6 +1,9 @@
 import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 
+import { parseTablePageSize, type TablePageSize } from '@/shared/hooks';
 import type { DataTableState } from '@/shared/ui';
+
+const DEFAULT_PAGE_SIZE: TablePageSize = 20;
 
 export interface FilterParams {
   params: URLSearchParams;
@@ -10,6 +13,7 @@ export interface FilterParams {
   /** A `?…` string with `patch` applied to the current parameters. */
   linkTo: (patch: Record<string, string | undefined>) => string;
   page: number;
+  pageSize: TablePageSize;
 }
 
 /**
@@ -22,6 +26,7 @@ export function useFilterParams(
 ): FilterParams {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
 
   function setFilter(key: string, value: string | undefined) {
     const next = new URLSearchParams(params);
@@ -43,7 +48,7 @@ export function useFilterParams(
     return `?${next.toString()}`;
   }
 
-  return { params, setParams, setFilter, linkTo, page };
+  return { params, setParams, setFilter, linkTo, page, pageSize };
 }
 
 /** The six `DataTable` states from one query (rule 11 §D8). */

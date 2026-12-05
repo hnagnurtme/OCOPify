@@ -89,10 +89,10 @@ Palette mặc định của Tailwind (`slate-*`, `blue-*`, `red-*`) **bị cấm
 
 `globals.css` khai hai tầng, và **component chỉ được gọi tên tầng 2**:
 
-| Tầng                | Gồm                                                                                                                                                                                                                                                                  | Ai dùng                |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
-| 1 — thang màu       | `primary` / `base` / `success` / `warning` / `danger` / `info`, bậc 50→950                                                                                                                                                                                           | chỉ tầng 2 trỏ vào     |
-| 2 — token ngữ nghĩa | `background`, `card`, `muted`, `sunken`, `selected`, `foreground`, `foreground-secondary`, `muted-foreground`, `foreground-disabled`, `border`, `border-strong`, `input`, `ring`, `primary*`, `destructive*`, `success*`, `warning*`, `info*`, `overlay`, `tooltip*` | primitive và call site |
+| Tầng                | Gồm                                                                                                                                                                                                                                                                                | Ai dùng                |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------- |
+| 1 — thang màu       | `primary` / `base` / `success` / `warning` / `danger` / `info`, bậc 50→950                                                                                                                                                                                                         | chỉ tầng 2 trỏ vào     |
+| 2 — token ngữ nghĩa | `background`, `card`, `muted`, `sunken`, `selected`, `foreground`, `foreground-secondary`, `muted-foreground`, `foreground-disabled`, `border`, `border-strong`, `input`, `ring`, `primary*`, `destructive*`, `success*`, `warning*`, `info*`, `chart-1..6`, `overlay`, `tooltip*` | primitive và call site |
 
 Thang tồn tại để tầng 2 **chọn một bậc** thay vì bịa một hex — đó là thứ giữ cho nền, viền và hover của cùng một họ màu ăn nhau. Bề mặt có bốn bậc (`background` → `card` → `muted` → `sunken`): một card trùng màu nền trang thì chỉ còn cái viền nói rằng nó tồn tại.
 
@@ -277,7 +277,8 @@ Không được viết giao diện khi primitive tương ứng còn thiếu — 
 | Hành động  | `Button`, `IconButton`, `LinkButton`, `TEXT_LINK`                                                                                                                    |
 | Nhập liệu  | `Input`, `Textarea`, `Select`, `CheckboxField`, `Label`, `FieldError`                                                                                                |
 | Bề mặt     | `Card`, `Dialog`, `ConfirmDialog`, `Divider`, `DividerLabel`                                                                                                         |
-| Hiển thị   | `Badge`, `Avatar`, `DataTable`, `Pagination`, `IconText`, `SegmentedControl`                                                                                         |
+| Hiển thị   | `Badge`, `Avatar`, `DataTable`, `Pagination`, `IconText`, `SegmentedControl`, `StatTile`, `SeriesChart`                                                              |
+| Biểu đồ    | `ComboTimeSeriesChart`, `DonutBreakdownChart`, `HorizontalRankChart`, `FunnelConversionChart`, `RatingDistributionChart`, `SparklineChart`                           |
 | Bảng       | `TableToolbar`, `FilterChips`, `ColumnVisibilityMenu`, `TextCell`/`IdentityCell`/`CodeCell`/`NumberCell`/`DateTimeCell`/`BooleanCell`/`BadgeGroupCell`/`ActionsCell` |
 | Trạng thái | `Spinner`, `Skeleton`, `SkeletonTable`, `EmptyState`, `ErrorState`, `Alert`, `ToastProvider`                                                                         |
 | Bố cục     | `PageShell`, `PageHeader`, `Stack`                                                                                                                                   |

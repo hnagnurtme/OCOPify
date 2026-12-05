@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { OCOP_MAX_STARS, OCOP_MIN_STARS } from '@repo/shared-types';
 
 import type { ApplicationDocument, ApplicationProduct } from '@/features/vendor-onboarding/types';
-import { Button, DateTimeField, EmptyState, IconButton, Input, Select, Stack } from '@/shared/ui';
+import { ConfirmActionButton } from '@/shared/components';
+import { Button, DateTimeField, EmptyState, Input, Select, Stack } from '@/shared/ui';
 
 import { DocumentSlot, type LocalFile } from './document-slot';
 
@@ -101,12 +102,18 @@ export function CertificationStep({
             <h2>{t('certification.cardTitle', { index: index + 1 })}</h2>
             <div className="flex-1" />
             {isReadOnly ? null : (
-              <IconButton
+              <ConfirmActionButton
+                isIconOnly
                 size="sm"
                 variant="ghost"
+                icon={Trash2}
                 label={t('certification.remove')}
-                icon={<Trash2 className="size-4" />}
-                onClick={() => {
+                confirm={{
+                  title: t('certification.remove'),
+                  message: product.productName,
+                  tone: 'danger',
+                }}
+                onConfirm={() => {
                   onRemove(product.id);
                 }}
               />

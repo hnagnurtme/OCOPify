@@ -1,15 +1,10 @@
 import type { TFunction } from 'i18next';
+import { Lock, Unlock } from 'lucide-react';
 
 import { formatAmount, formatDateTime, remainingHold } from '@/features/finance/format';
 import type { EscrowRow } from '@/features/finance/types';
-import {
-  Button,
-  DateTimeCell,
-  StatusChip,
-  TextCell,
-  type BadgeTone,
-  type DataTableColumn,
-} from '@/shared/ui';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
+import { DateTimeCell, TextCell, type BadgeTone } from '@/shared/ui';
 
 export interface EscrowColumnsOptions {
   t: TFunction<'finance'>;
@@ -93,9 +88,9 @@ function HoldCell({ row, t, language, now }: { row: EscrowRow } & EscrowColumnsO
  */
 export function buildEscrowColumns(
   options: EscrowColumnsOptions,
-): readonly DataTableColumn<EscrowRow>[] {
+): readonly OpsTableColumn<EscrowRow>[] {
   const { t, language, onHold } = options;
-  const actions: DataTableColumn<EscrowRow>[] =
+  const actions: OpsTableColumn<EscrowRow>[] =
     onHold === undefined
       ? []
       : [
@@ -103,20 +98,29 @@ export function buildEscrowColumns(
             id: 'actions',
             header: t('escrow.columns.actions'),
             kind: 'actions',
+            width: 'xs',
+            sticky: 'right',
             hideable: false,
             cell: (row) => {
               const action = holdActionOf(row);
-              if (action === null) return null;
               return (
-                <Button
-                  size="xs"
-                  variant={action === 'freeze' ? 'outline' : 'subtle'}
-                  onClick={() => {
-                    onHold(row, action);
-                  }}
-                >
-                  {t(`escrow.hold.actions.${action}`)}
-                </Button>
+                <RowActions
+                  actions={
+                    action === null
+                      ? []
+                      : [
+                          {
+                            key: action,
+                            label: t(`escrow.hold.actions.${action}`),
+                            icon: action === 'freeze' ? Lock : Unlock,
+                            tone: action === 'freeze' ? 'danger' : 'default',
+                            onClick: () => {
+                              onHold(row, action);
+                            },
+                          },
+                        ]
+                  }
+                />
               );
             },
           },
@@ -172,7 +176,13 @@ export function buildEscrowColumns(
       hideable: false,
       cell: (row) => {
         const state = cashStateOf(row);
-        return <StatusChip tone={CASH_TONE[state]} label={t(`escrow.status.${state}`)} />;
+        return (
+          <OpsStatusBadge
+            variant={state === 'FROZEN' ? 'solid' : 'status'}
+            tone={CASH_TONE[state]}
+            label={t(`escrow.status.${state}`)}
+          />
+        );
       },
     },
     ...actions,

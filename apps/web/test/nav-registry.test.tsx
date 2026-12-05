@@ -176,7 +176,6 @@ describe('platform desks (DR-0043)', () => {
       '/compliance',
       '/compliance/applications',
       '/compliance/certifications',
-      '/compliance/vendor-certifications',
     ]);
     expect(paths('finance')).toEqual([
       '/finance',

@@ -127,6 +127,12 @@ export function VendorDetailBody({
             <ExternalLink className="size-4" aria-hidden="true" />
             <span>{t('panel.storefront')}</span>
           </a>
+          <Link
+            to={`/compliance/certifications?q=${encodeURIComponent(current.name)}`}
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+          >
+            {t('panel.certificationsLink')}
+          </Link>
           <Link to="/admin/operations" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             {t('panel.suspensionLink')}
           </Link>

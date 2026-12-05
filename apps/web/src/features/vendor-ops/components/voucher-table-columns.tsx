@@ -1,17 +1,10 @@
 import type { TFunction } from 'i18next';
+import { Pause, Pencil, Play, Trash2 } from 'lucide-react';
 
 import { formatCount, formatDate, formatPrice } from '@/features/vendor-ops/format';
 import type { VendorVoucher, VoucherStatus } from '@/features/vendor-ops/types';
-import {
-  ActionsCell,
-  Badge,
-  Button,
-  DateTimeCell,
-  EmptyCell,
-  TextCell,
-  type BadgeTone,
-  type DataTableColumn,
-} from '@/shared/ui';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
+import { DateTimeCell, TextCell, type BadgeTone } from '@/shared/ui';
 
 /**
  * One tone per state, decided once. `RUNNING` is the only success tone: a
@@ -47,7 +40,7 @@ export function buildVoucherColumns({
   onEdit,
   onToggleActivation,
   onDelete,
-}: VoucherColumnsOptions): DataTableColumn<VendorVoucher>[] {
+}: VoucherColumnsOptions): OpsTableColumn<VendorVoucher>[] {
   function discountValue(row: VendorVoucher): string {
     if (row.discountType !== 'PERCENTAGE') {
       return formatPrice(language, row.discountValue) ?? String(row.discountValue);
@@ -118,52 +111,57 @@ export function buildVoucherColumns({
     {
       id: 'status',
       header: t('promotions.columns.status'),
+      kind: 'status',
       cell: (row) => (
-        <Badge tone={STATUS_TONE[row.status]}>{t(`promotions.status.${row.status}`)}</Badge>
+        <OpsStatusBadge
+          tone={STATUS_TONE[row.status]}
+          label={t(`promotions.status.${row.status}`)}
+        />
       ),
     },
     {
       id: 'actions',
       header: t('promotions.columns.actions'),
       kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
       hideable: false,
       cell: (row) => (
-        <ActionsCell>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              onEdit(row.id);
-            }}
-          >
-            {t('promotions.actions.edit')}
-          </Button>
-          {/* An expired voucher cannot be resumed into a running one, so the
-              switch is not offered for it — a button whose only outcome is an
-              unchanged row is worse than no button. */}
-          {row.status === 'EXPIRED' ? (
-            <EmptyCell />
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
+        <RowActions
+          maxInline={3}
+          actions={[
+            {
+              key: 'edit',
+              label: t('promotions.actions.edit'),
+              icon: Pencil,
+              onClick: () => {
+                onEdit(row.id);
+              },
+            },
+            {
+              key: 'toggle',
+              label: row.isActive
+                ? t('promotions.actions.pause')
+                : t('promotions.actions.activate'),
+              icon: row.isActive ? Pause : Play,
+              /* An expired voucher cannot be resumed into a running one, so the
+                 switch is hidden cleanly without printing a stray dash. */
+              hidden: row.status === 'EXPIRED',
+              onClick: () => {
                 onToggleActivation(row.id, !row.isActive);
-              }}
-            >
-              {row.isActive ? t('promotions.actions.pause') : t('promotions.actions.activate')}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              onDelete(row.id);
-            }}
-          >
-            {t('promotions.actions.delete')}
-          </Button>
-        </ActionsCell>
+              },
+            },
+            {
+              key: 'delete',
+              label: t('promotions.actions.delete'),
+              icon: Trash2,
+              tone: 'danger',
+              onClick: () => {
+                onDelete(row.id);
+              },
+            },
+          ]}
+        />
       ),
     },
   ];

@@ -10,17 +10,8 @@ import {
   useUnpublishHomeSection,
 } from '@/features/admin-storefront/api/use-home-sections';
 import type { AdminHomeSection } from '@/features/admin-storefront/types';
-import {
-  Alert,
-  Button,
-  ConfirmDialog,
-  DataTable,
-  EmptyState,
-  ErrorState,
-  Stack,
-  useToast,
-  type DataTableState,
-} from '@/shared/ui';
+import { OpsDataTable, OpsTableToolbar, resolveTableState } from '@/shared/components';
+import { Alert, Button, ConfirmDialog, EmptyState, ErrorState, Stack, useToast } from '@/shared/ui';
 
 import { SectionFormDialog } from './section-form-dialog';
 import { buildSectionColumns, type SectionAction, type SectionRow } from './section-table-columns';
@@ -103,13 +94,12 @@ export function SectionsTab() {
     );
   }
 
-  const tableState: DataTableState = sections.isError
-    ? 'error'
-    : sections.isPending
-      ? 'loading'
-      : rows.length === 0
-        ? 'empty'
-        : 'ready';
+  const resolvedState = resolveTableState({
+    query: sections,
+    hasData: sections.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: false,
+  });
 
   const columns = buildSectionColumns({
     t,
@@ -143,14 +133,28 @@ export function SectionsTab() {
         </Alert>
       )}
 
-      <DataTable
+      <OpsDataTable
+        tableId="admin-home-sections"
         caption={t('sections.caption')}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
-        state={tableState}
+        state={resolvedState.state}
+        isRefetchError={resolvedState.isRefetchError}
+        onRetry={() => {
+          void sections.refetch();
+        }}
         pageSize={4}
         isRowDimmed={(row) => !row.isPublished}
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
+            columnsControl={columnsControl}
+            onReload={() => {
+              void sections.refetch();
+            }}
+            isReloading={sections.isFetching}
+          />
+        )}
         emptyState={
           <EmptyState
             isInline

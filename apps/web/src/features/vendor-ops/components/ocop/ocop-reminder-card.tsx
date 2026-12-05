@@ -51,7 +51,7 @@ export function OcopReminderCard({ expiresAt, now }: OcopReminderCardProps) {
           return (
             <li key={milestone.days} className="flex items-start gap-3">
               <span
-                className={`${badgeTone} text-label flex size-10 shrink-0 items-center justify-center rounded-full font-bold`}
+                className={`${badgeTone} text-label rounded-pill flex size-10 shrink-0 items-center justify-center font-bold`}
               >
                 {milestone.days}
               </span>

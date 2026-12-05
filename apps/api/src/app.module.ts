@@ -24,6 +24,7 @@ import { UserProfileModule } from './modules/user-profile/index.js';
 import { UsersModule } from './modules/users/index.js';
 import { VendorApplicationsModule } from './modules/vendor-applications/vendor-applications.module.js';
 import { VendorFinanceModule } from './modules/vendor-finance/index.js';
+import { VendorInsightsModule } from './modules/vendor-insights/index.js';
 import { VendorOrdersModule } from './modules/vendor-orders/index.js';
 import { VendorsModule } from './modules/vendors/vendors.module.js';
 
@@ -52,6 +53,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     UserProfileModule,
     VendorApplicationsModule,
     VendorFinanceModule,
+    VendorInsightsModule,
     VendorOrdersModule,
     VendorsModule,
     UsersModule,

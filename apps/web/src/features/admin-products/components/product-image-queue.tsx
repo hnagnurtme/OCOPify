@@ -1,4 +1,4 @@
-import { ImageOff } from 'lucide-react';
+import { ImageOff, RotateCw } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -7,7 +7,9 @@ import { useAdminProductImages } from '@/features/admin-products/api/use-admin-p
 import { ProductImageActions } from '@/features/admin-products/components/product-image-actions';
 import { ProductImageStatusChip } from '@/features/admin-products/components/product-image-status-chip';
 import type { AdminProductImageReview } from '@/features/admin-products/types';
-import { Button, EmptyState, ErrorState, Pagination, Skeleton, Stack } from '@/shared/ui';
+import { cn } from '@/lib/utils';
+import { OpsPagination } from '@/shared/components';
+import { Button, EmptyState, ErrorState, IconButton, Skeleton, Stack } from '@/shared/ui';
 
 const PAGE_SIZE = 12;
 const SKELETON_COUNT = 6;
@@ -129,7 +131,23 @@ export function ProductImageQueue({
 
   return (
     <Stack gap="normal">
-      <p className="text-muted-foreground text-label">{t('images.hint')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted-foreground text-label">{t('images.hint')}</p>
+        <IconButton
+          size="sm"
+          variant="outline"
+          label={t('actions.reload')}
+          onClick={() => {
+            void images.refetch();
+          }}
+          icon={
+            <RotateCw
+              aria-hidden="true"
+              className={cn('size-4', images.isFetching && 'animate-spin')}
+            />
+          }
+        />
+      </div>
       <ul
         aria-label={t('images.listLabel')}
         aria-busy={images.isFetching}
@@ -139,12 +157,12 @@ export function ProductImageQueue({
           <QueueCard key={item.id} item={item} vendorFallback={t('vendor.unnamed')} />
         ))}
       </ul>
-      <Pagination
+      <OpsPagination
         page={meta.page}
+        pageSize={PAGE_SIZE}
+        total={meta.total}
         totalPages={meta.totalPages}
         summary={t('images.pageSummary', { total: meta.total })}
-        previousLabel={t('table.previous')}
-        nextLabel={t('table.next')}
         onPageChange={onPageChange}
       />
     </Stack>

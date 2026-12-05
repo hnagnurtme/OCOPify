@@ -6,12 +6,13 @@ import {
   Package,
   RotateCcw,
   ShieldCheck,
+  Store,
   Truck,
+  XCircle,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
-import { formatVnd } from '@/features/home';
 import {
   useConfirmSubOrder,
   useGenerateReconciliation,
@@ -20,13 +21,70 @@ import {
   useSettleReconciliation,
   useShipments,
   useUpdateShipmentStatus,
+  type ReconciliationBatch,
+  type ShipmentItem,
 } from '@/features/logistics/api';
-import { useToast } from '@/shared/ui';
+import {
+  OpsDataTable,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+  type RowActionItem,
+} from '@/shared/components';
+import {
+  Button,
+  Card,
+  CodeCell,
+  EmptyState,
+  ErrorState,
+  IconText,
+  Input,
+  PageHeader,
+  PageShell,
+  Stack,
+  TEXT_LINK,
+  Tabs,
+  TextCell,
+  buttonVariants,
+  useToast,
+  type BadgeTone,
+} from '@/shared/ui';
+
+type SimulatorTab = 'shipments' | 'reconciliation' | 'escrow';
+
+function toSimulatorTab(value: string | null): SimulatorTab {
+  if (value === 'reconciliation' || value === 'escrow') return value;
+  return 'shipments';
+}
+
+function formatVnd(amountMinor: number): string {
+  return `${new Intl.NumberFormat('vi-VN').format(amountMinor)} ₫`;
+}
+
+function shippingToneOf(status: string): BadgeTone {
+  if (status === 'DELIVERED') return 'success';
+  if (status === 'DELIVERY_FAILED') return 'danger';
+  if (status === 'RETURNING' || status === 'RETURNED') return 'warning';
+  return 'info';
+}
+
+function codToneOf(status: string): BadgeTone {
+  if (status === 'COLLECTED') return 'success';
+  if (status === 'FAILED') return 'danger';
+  return 'warning';
+}
 
 export function ShipperSimulatorPage() {
   const { showToast } = useToast();
-  const { data: shipments, isLoading: isShipmentsLoading } = useShipments();
-  const { data: reconciliations, isLoading: isReconLoading } = useReconciliations();
+  const [params, setParams] = useSearchParams();
+  const activeTab = toSimulatorTab(params.get('tab'));
+
+  const shipmentsQuery = useShipments();
+  const reconciliationsQuery = useReconciliations();
+  const shipments = shipmentsQuery.data ?? [];
+  const reconciliations = reconciliationsQuery.data ?? [];
 
   const updateStatusMutation = useUpdateShipmentStatus();
   const confirmSubOrderMutation = useConfirmSubOrder();
@@ -35,9 +93,14 @@ export function ShipperSimulatorPage() {
   const runPayoutMutation = useRunPayoutCycle();
 
   const [settleBankRef, setSettleBankRef] = useState('VIB-FT-OCOP-20261023');
-  const [activeTab, setActiveTab] = useState<'shipments' | 'reconciliation' | 'escrow'>(
-    'shipments',
-  );
+
+  const handleTabChange = (next: string) => {
+    const tab = toSimulatorTab(next);
+    const nextParams = new URLSearchParams(params);
+    if (tab === 'shipments') nextParams.delete('tab');
+    else nextParams.set('tab', tab);
+    setParams(nextParams, { replace: true });
+  };
 
   const handleConfirmSubOrder = (subOrderId: string) => {
     confirmSubOrderMutation.mutate(
@@ -167,570 +230,588 @@ export function ShipperSimulatorPage() {
     );
   };
 
+  const buildShipmentActions = (s: ShipmentItem): RowActionItem[] => {
+    const items: RowActionItem[] = [];
+    if (s.subOrderStatus === 'AWAITING_CONFIRMATION') {
+      items.push({
+        key: 'confirm-sub-order',
+        label: 'HTX Xác nhận đơn',
+        icon: Store,
+        showLabelInline: true,
+        disabled: confirmSubOrderMutation.isPending,
+        onClick: () => {
+          handleConfirmSubOrder(s.subOrderId);
+        },
+      });
+    }
+    if (s.shippingStatus === 'READY_TO_PICK') {
+      items.push({
+        key: 'picked',
+        label: 'Lấy hàng (PICKED)',
+        icon: Package,
+        showLabelInline: true,
+        disabled: updateStatusMutation.isPending,
+        onClick: () => {
+          handleUpdateStatus(s.id, 'PICKED');
+        },
+      });
+    }
+    if (s.shippingStatus === 'PICKED') {
+      items.push({
+        key: 'in-transit',
+        label: 'Trung chuyển (IN_TRANSIT)',
+        icon: Truck,
+        showLabelInline: true,
+        disabled: updateStatusMutation.isPending,
+        onClick: () => {
+          handleUpdateStatus(s.id, 'IN_TRANSIT');
+        },
+      });
+    }
+    if (s.shippingStatus === 'IN_TRANSIT') {
+      items.push({
+        key: 'out-for-delivery',
+        label: 'Đi giao (OUT_FOR_DELIVERY)',
+        icon: Truck,
+        showLabelInline: true,
+        disabled: updateStatusMutation.isPending,
+        onClick: () => {
+          handleUpdateStatus(s.id, 'OUT_FOR_DELIVERY');
+        },
+      });
+    }
+    if (s.shippingStatus === 'OUT_FOR_DELIVERY') {
+      items.push(
+        {
+          key: 'delivered',
+          label: 'Giao thành công & Thu tiền COD',
+          icon: CheckCircle2,
+          showLabelInline: true,
+          disabled: updateStatusMutation.isPending,
+          onClick: () => {
+            handleUpdateStatus(s.id, 'DELIVERED', true);
+          },
+        },
+        {
+          key: 'delivery-failed',
+          label: 'Giao thất bại',
+          icon: XCircle,
+          tone: 'danger',
+          disabled: updateStatusMutation.isPending,
+          onClick: () => {
+            handleUpdateStatus(s.id, 'DELIVERY_FAILED', false, 'Khách không nghe máy lần 1');
+          },
+        },
+      );
+    }
+    if (s.shippingStatus === 'DELIVERY_FAILED') {
+      items.push(
+        {
+          key: 'redeliver',
+          label: 'Giao lại lần 2',
+          icon: Truck,
+          showLabelInline: true,
+          disabled: updateStatusMutation.isPending,
+          onClick: () => {
+            handleUpdateStatus(s.id, 'OUT_FOR_DELIVERY');
+          },
+        },
+        {
+          key: 'returning',
+          label: 'Bắt đầu chuyển hoàn (RETURNING)',
+          icon: RotateCcw,
+          tone: 'danger',
+          disabled: updateStatusMutation.isPending,
+          onClick: () => {
+            handleUpdateStatus(s.id, 'RETURNING');
+          },
+        },
+      );
+    }
+    if (s.shippingStatus === 'RETURNING') {
+      items.push({
+        key: 'returned',
+        label: 'Cửa hàng đã nhận hàng trả',
+        icon: RotateCcw,
+        showLabelInline: true,
+        disabled: updateStatusMutation.isPending,
+        onClick: () => {
+          handleUpdateStatus(s.id, 'RETURNED', false);
+        },
+      });
+    }
+    return items;
+  };
+
+  const shipmentColumns: readonly OpsTableColumn<ShipmentItem>[] = [
+    {
+      id: 'tracking',
+      header: 'Mã vận đơn',
+      kind: 'code',
+      hideable: false,
+      cell: (s) => (
+        <div className="flex flex-col items-start gap-1">
+          <CodeCell value={s.trackingCode} />
+          <OpsStatusBadge variant="outline" tone="neutral" label={s.carrierCode} />
+        </div>
+      ),
+    },
+    {
+      id: 'order',
+      header: 'Đơn hàng',
+      cell: (s) => (
+        <div className="flex flex-col items-start gap-1">
+          <Link
+            to={`/orders/${s.orderCode}`}
+            target="_blank"
+            rel="noreferrer"
+            className={TEXT_LINK}
+          >
+            <IconText icon={<ExternalLink aria-hidden="true" className="size-4" />}>
+              {`#${s.orderCode}`}
+            </IconText>
+          </Link>
+          {s.subOrderStatus === undefined ? null : (
+            <OpsStatusBadge
+              variant="outline"
+              tone={
+                s.subOrderStatus === 'CONFIRMED'
+                  ? 'success'
+                  : s.subOrderStatus === 'AWAITING_CONFIRMATION'
+                    ? 'warning'
+                    : 'neutral'
+              }
+              label={s.subOrderStatus}
+            />
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'vendor',
+      header: 'HTX người gửi',
+      priority: 2,
+      cell: (s) => <TextCell value={s.vendorName} secondary={s.subOrderCode} />,
+    },
+    {
+      id: 'recipient',
+      header: 'Người nhận',
+      width: 'fill',
+      cell: (s) => (
+        <TextCell
+          value={`${s.recipientAddressSnapshot.name} (${s.recipientAddressSnapshot.phone})`}
+          secondary={s.recipientAddressSnapshot.fullAddressText}
+        />
+      ),
+    },
+    {
+      id: 'cod',
+      header: 'Tiền thu COD',
+      kind: 'number',
+      cell: (s) => (
+        <div className="flex flex-col items-end gap-1">
+          <span className="text-foreground font-semibold tabular-nums">
+            {formatVnd(s.codAmountMinor)}
+          </span>
+          {s.codAmountMinor > 0 ? (
+            <OpsStatusBadge
+              variant="outline"
+              tone={codToneOf(s.codStatus)}
+              label={`COD: ${s.codStatus}`}
+            />
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      id: 'status',
+      header: 'Trạng thái giao',
+      kind: 'status',
+      hideable: false,
+      cell: (s) => {
+        const lastAttempt = s.deliveryAttempts?.at(-1);
+        return (
+          <div className="flex flex-col items-start gap-1">
+            <OpsStatusBadge
+              variant={s.shippingStatus === 'DELIVERY_FAILED' ? 'solid' : 'status'}
+              tone={shippingToneOf(s.shippingStatus)}
+              label={s.shippingStatus}
+            />
+            {lastAttempt === undefined ? null : (
+              <span className="text-destructive text-caption">
+                {`Lần ${String(lastAttempt.attemptNo)}: ${lastAttempt.reason}`}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Thao tác giả lập',
+      kind: 'actions',
+      width: 'lg',
+      sticky: 'right',
+      hideable: false,
+      cell: (s) => {
+        const actions = buildShipmentActions(s);
+        if (actions.length === 0 && s.shippingStatus === 'DELIVERED') {
+          return <OpsStatusBadge tone="success" label="Đã hoàn tất giao & thu COD" />;
+        }
+        if (actions.length === 0 && s.shippingStatus === 'RETURNED') {
+          return <OpsStatusBadge tone="neutral" label="Đã hoàn về kho HTX" />;
+        }
+        return <RowActions maxInline={2} actions={actions} />;
+      },
+    },
+  ];
+
+  const reconciliationColumns: readonly OpsTableColumn<ReconciliationBatch>[] = [
+    {
+      id: 'code',
+      header: 'Mã bảng kê',
+      kind: 'code',
+      hideable: false,
+      cell: (recon) => (
+        <div className="flex flex-col items-start gap-1">
+          <CodeCell value={recon.reconciliationCode} />
+          <OpsStatusBadge variant="outline" tone="neutral" label={recon.carrierCode} />
+        </div>
+      ),
+    },
+    {
+      id: 'shipmentsCount',
+      header: 'Số kiện',
+      kind: 'number',
+      cell: (recon) => (
+        <span className="tabular-nums">{`${String(recon.totalShipmentsCount)} kiện`}</span>
+      ),
+    },
+    {
+      id: 'codCollected',
+      header: 'Tổng COD thu',
+      kind: 'number',
+      priority: 2,
+      cell: (recon) => (
+        <span className="text-foreground tabular-nums">
+          {formatVnd(recon.totalCodCollectedMinor)}
+        </span>
+      ),
+    },
+    {
+      id: 'shippingFee',
+      header: 'Cước khấu trừ',
+      kind: 'number',
+      priority: 2,
+      cell: (recon) => (
+        <span className="text-destructive tabular-nums">
+          {`- ${formatVnd(recon.totalShippingFeeDeductedMinor)}`}
+        </span>
+      ),
+    },
+    {
+      id: 'netPayout',
+      header: 'Thực nhận về Sàn',
+      kind: 'number',
+      cell: (recon) => (
+        <span className="text-foreground font-semibold tabular-nums">
+          {formatVnd(recon.netExpectedPayoutMinor)}
+        </span>
+      ),
+    },
+    {
+      id: 'status',
+      header: 'Trạng thái',
+      kind: 'status',
+      hideable: false,
+      cell: (recon) => (
+        <OpsStatusBadge
+          tone={recon.status === 'SETTLED' ? 'success' : 'warning'}
+          label={recon.status === 'SETTLED' ? 'Đã tất toán về Sàn' : 'Chờ tất toán (MATCHED)'}
+        />
+      ),
+    },
+    {
+      id: 'actions',
+      header: 'Tất toán',
+      kind: 'actions',
+      width: 'lg',
+      sticky: 'right',
+      hideable: false,
+      cell: (recon) =>
+        recon.status === 'SETTLED' ? (
+          <TextCell
+            value={recon.bankTransferReference ?? 'Đã tất toán'}
+            secondary={recon.settledAt ? new Date(recon.settledAt).toLocaleString('vi-VN') : null}
+          />
+        ) : (
+          <RowActions
+            actions={[
+              {
+                key: 'settle',
+                label: 'Xác nhận tất toán (Settle)',
+                icon: ShieldCheck,
+                showLabelInline: true,
+                disabled: settleReconMutation.isPending,
+                onClick: () => {
+                  handleSettleRecon(recon.id, recon.netExpectedPayoutMinor);
+                },
+              },
+            ]}
+          />
+        ),
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      {/* Top Banner */}
-      <header className="border-b border-emerald-900 bg-[#1E4D2B] text-white shadow-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <span className="backdrop-blur-xs flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-white">
-              <Truck className="h-6 w-6" />
-            </span>
+    <PageShell
+      width="full"
+      header={
+        <PageHeader
+          title="Simulator Shipper & Đối soát COD"
+          subtitle="Mô phỏng bưu tá nhận hàng, giao hàng, thu COD, đối soát với sàn và giải ngân Payout"
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <OpsStatusBadge variant="outline" tone="info" label="Dev Sandbox" />
+              <Link to="/cart" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                Giỏ hàng
+              </Link>
+            </div>
+          }
+        />
+      }
+    >
+      <Tabs
+        label="Phân khu giả lập vận chuyển"
+        value={activeTab}
+        options={[
+          {
+            value: 'shipments',
+            label: `Vận đơn & Giao hàng (${String(shipments.length)})`,
+          },
+          {
+            value: 'reconciliation',
+            label: `Đối soát COD Nhà xe (${String(reconciliations.length)})`,
+          },
+          {
+            value: 'escrow',
+            label: '4-Gate Escrow & Payout HTX',
+          },
+        ]}
+        onValueChange={handleTabChange}
+      >
+        {activeTab === 'shipments' ? (
+          <OpsDataTable
+            tableId="logistics-shipments"
+            caption="Danh sách vận đơn vận chuyển"
+            cardHeader={{
+              title: 'Danh sách Vận đơn Vận chuyển',
+              subtitle: 'Tự động làm mới mỗi 5 giây',
+            }}
+            columns={shipmentColumns}
+            rows={shipments}
+            rowKey={(s) => s.id}
+            {...resolveTableState({
+              query: shipmentsQuery,
+              hasData: shipmentsQuery.data !== undefined,
+              rowCount: shipments.length,
+              hasFilters: false,
+            })}
+            onRetry={() => {
+              void shipmentsQuery.refetch();
+            }}
+            emptyState={
+              <EmptyState
+                isInline
+                title="Chưa có vận đơn nào"
+                description="Hãy vào Giỏ hàng và tiến hành Đặt hàng bằng phương thức COD để tạo kiện hàng mới."
+                action={
+                  <Link to="/cart" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+                    Tới Giỏ hàng
+                  </Link>
+                }
+              />
+            }
+            errorState={
+              <ErrorState
+                isInline
+                title="Không tải được danh sách vận đơn"
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void shipmentsQuery.refetch();
+                    }}
+                  >
+                    Thử lại
+                  </Button>
+                }
+              />
+            }
+            toolbar={(columnsControl) => (
+              <OpsTableToolbar
+                columnsControl={columnsControl}
+                onReload={() => {
+                  void shipmentsQuery.refetch();
+                }}
+                reloadLabel="Làm mới"
+                isReloading={shipmentsQuery.isFetching}
+              />
+            )}
+          />
+        ) : null}
+
+        {activeTab === 'reconciliation' ? (
+          <OpsDataTable
+            tableId="logistics-reconciliations"
+            caption="Bảng kê đối soát COD nhà xe"
+            cardHeader={{
+              title: 'Bảng kê Đối soát COD (GHTK)',
+              subtitle:
+                'Gom tất cả kiện hàng đã giao thành công (DELIVERED) và thu COD để đối soát cước phí',
+            }}
+            columns={reconciliationColumns}
+            rows={reconciliations}
+            rowKey={(r) => r.id}
+            {...resolveTableState({
+              query: reconciliationsQuery,
+              hasData: reconciliationsQuery.data !== undefined,
+              rowCount: reconciliations.length,
+              hasFilters: false,
+            })}
+            onRetry={() => {
+              void reconciliationsQuery.refetch();
+            }}
+            emptyState={
+              <EmptyState
+                isInline
+                title="Chưa có bảng kê đối soát nào"
+                description="Nhấn nút Tạo bảng kê đối soát mới sau khi bưu tá đã giao hàng thành công."
+                action={
+                  <Button isLoading={generateReconMutation.isPending} onClick={handleGenerateRecon}>
+                    Tạo bảng kê đối soát mới
+                  </Button>
+                }
+              />
+            }
+            errorState={
+              <ErrorState
+                isInline
+                title="Không tải được dữ liệu đối soát"
+                action={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      void reconciliationsQuery.refetch();
+                    }}
+                  >
+                    Thử lại
+                  </Button>
+                }
+              />
+            }
+            toolbar={(columnsControl) => (
+              <OpsTableToolbar
+                filters={
+                  <div className="w-full sm:w-64">
+                    <Input
+                      aria-label="Mã UNC ngân hàng"
+                      placeholder="Mã UNC ngân hàng"
+                      value={settleBankRef}
+                      onChange={(e) => {
+                        setSettleBankRef(e.target.value);
+                      }}
+                    />
+                  </div>
+                }
+                actions={
+                  <Button
+                    size="sm"
+                    isLoading={generateReconMutation.isPending}
+                    onClick={handleGenerateRecon}
+                  >
+                    <IconText icon={<ShieldCheck aria-hidden="true" className="size-4" />}>
+                      Tạo bảng kê đối soát mới
+                    </IconText>
+                  </Button>
+                }
+                columnsControl={columnsControl}
+                onReload={() => {
+                  void reconciliationsQuery.refetch();
+                }}
+                reloadLabel="Làm mới"
+                isReloading={reconciliationsQuery.isFetching}
+              />
+            )}
+          />
+        ) : null}
+
+        {activeTab === 'escrow' ? (
+          <Card className="flex flex-col gap-6">
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold">Simulator Shipper & Đối soát COD</h1>
-                <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
-                  Dev Sandbox
-                </span>
-              </div>
-              <p className="text-xs text-emerald-100/80">
-                Mô phỏng bưu tá nhận hàng, giao hàng, thu COD, đối soát với sàn và giải ngân Payout
+              <h2 className="text-heading text-foreground">
+                Động cơ 4 Cổng Giải ngân Quỹ Escrow (4-Gate Payout Engine)
+              </h2>
+              <p className="text-muted-foreground text-label">
+                Chỉ những đơn con thỏa mãn đầy đủ 4 cổng mới được quyết toán chuyển tiền về HTX.
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/cart"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
-            >
-              Giỏ hàng
-            </Link>
-          </div>
-        </div>
-      </header>
 
-      {/* Main Container */}
-      <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        {/* Navigation Tabs */}
-        <div className="mb-6 flex gap-2 border-b border-gray-200 pb-3">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('shipments');
-            }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              activeTab === 'shipments'
-                ? 'bg-[#1E4D2B] text-white shadow-sm'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <Truck className="h-4 w-4" />
-            Vận đơn & Giao hàng ({shipments?.length ?? 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('reconciliation');
-            }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              activeTab === 'reconciliation'
-                ? 'bg-[#1E4D2B] text-white shadow-sm'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Đối soát COD Nhà xe ({reconciliations?.length ?? 0})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('escrow');
-            }}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-              activeTab === 'escrow'
-                ? 'bg-[#1E4D2B] text-white shadow-sm'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            <FastForward className="h-4 w-4" />
-            4-Gate Escrow & Payout HTX
-          </button>
-        </div>
-
-        {/* Tab 1: Shipments */}
-        {activeTab === 'shipments' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-gray-900">Danh sách Vận đơn Vận chuyển</h2>
-              <span className="text-xs text-gray-500">Tự động làm mới mỗi 5 giây</span>
-            </div>
-
-            {isShipmentsLoading ? (
-              <div className="rounded-2xl border bg-white p-8 text-center text-sm text-gray-500">
-                Đang tải danh sách vận đơn...
-              </div>
-            ) : !shipments || shipments.length === 0 ? (
-              <div className="rounded-2xl border border-dashed bg-white p-12 text-center">
-                <Package className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-3 text-sm font-bold text-gray-900">Chưa có vận đơn nào</h3>
-                <p className="mt-1 text-xs text-gray-500">
-                  Hãy vào Giỏ hàng và tiến hành Đặt hàng bằng phương thức COD để tạo kiện hàng mới.
-                </p>
-                <Link
-                  to="/cart"
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#1E4D2B] px-4 py-2 text-xs font-semibold text-white shadow-sm"
-                >
-                  Tới Giỏ hàng
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {shipments.map((s) => (
-                  <div
-                    key={s.id}
-                    className="shadow-xs flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-gray-300"
-                  >
-                    <div>
-                      {/* Top Row: Tracking & Status Badges */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-                        <div>
-                          <span className="font-mono text-xs font-bold text-gray-800">
-                            {s.trackingCode}
-                          </span>
-                          <span className="ml-2 rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-                            {s.carrierCode}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {/* Shipping Status */}
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                              s.shippingStatus === 'DELIVERED'
-                                ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                                : s.shippingStatus === 'DELIVERY_FAILED'
-                                  ? 'border border-red-200 bg-red-50 text-red-800'
-                                  : s.shippingStatus === 'RETURNING' ||
-                                      s.shippingStatus === 'RETURNED'
-                                    ? 'border border-purple-200 bg-purple-50 text-purple-800'
-                                    : 'border border-blue-200 bg-blue-50 text-blue-800'
-                            }`}
-                          >
-                            {s.shippingStatus}
-                          </span>
-
-                          {/* COD Status */}
-                          {s.codAmountMinor > 0 && (
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                s.codStatus === 'COLLECTED'
-                                  ? 'border border-emerald-300 bg-emerald-100 text-emerald-900'
-                                  : s.codStatus === 'FAILED'
-                                    ? 'border border-red-300 bg-red-100 text-red-900'
-                                    : 'border border-amber-300 bg-amber-100 text-amber-900'
-                              }`}
-                            >
-                              COD: {s.codStatus}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Content Details */}
-                      <div className="mt-3 space-y-1.5 text-xs text-gray-600">
-                        <div className="flex items-center justify-between">
-                          <span>Đơn hàng tổng:</span>
-                          <Link
-                            to={`/orders/${s.orderCode}`}
-                            target="_blank"
-                            className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline"
-                          >
-                            #{s.orderCode}
-                            <ExternalLink className="h-3 w-3" />
-                          </Link>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>HTX người gửi:</span>
-                          <span className="font-medium text-gray-800">{s.vendorName}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>Người nhận:</span>
-                          <span className="font-medium text-gray-800">
-                            {s.recipientAddressSnapshot.name} ({s.recipientAddressSnapshot.phone})
-                          </span>
-                        </div>
-                        <div className="flex items-start justify-between">
-                          <span className="shrink-0">Địa chỉ:</span>
-                          <span className="text-right font-medium text-gray-800">
-                            {s.recipientAddressSnapshot.fullAddressText}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between border-t border-gray-100 pt-2 text-sm font-bold text-gray-900">
-                          <span>Tiền thu COD:</span>
-                          <span className="text-emerald-700">{formatVnd(s.codAmountMinor)}</span>
-                        </div>
-                      </div>
-
-                      {/* Failure history if any */}
-                      {s.deliveryAttempts && s.deliveryAttempts.length > 0 && (
-                        <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-[11px] text-red-800">
-                          <strong className="font-semibold">Lịch sử giao thất bại:</strong>
-                          <ul className="mt-1 list-disc pl-4">
-                            {s.deliveryAttempts.map((att) => (
-                              <li key={`attempt-${String(att.attemptNo)}-${att.occurredAt}`}>
-                                Lần {String(att.attemptNo)}: {att.reason} (
-                                {new Date(att.occurredAt).toLocaleTimeString()})
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Quick Shipper Action Buttons */}
-                    <div className="mt-4 border-t border-gray-100 pt-3">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[11px] font-semibold text-gray-500">
-                          Thao tác xử lý:
-                        </span>
-                        {s.subOrderStatus && (
-                          <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                              s.subOrderStatus === 'CONFIRMED'
-                                ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
-                                : s.subOrderStatus === 'AWAITING_CONFIRMATION'
-                                  ? 'border border-amber-200 bg-amber-50 text-amber-700'
-                                  : 'bg-gray-100 text-gray-600'
-                            }`}
-                          >
-                            Đơn con: {s.subOrderStatus}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {s.subOrderStatus === 'AWAITING_CONFIRMATION' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleConfirmSubOrder(s.subOrderId);
-                            }}
-                            disabled={confirmSubOrderMutation.isPending}
-                            className="shadow-xs rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            🧑‍🌾 HTX Xác nhận đơn
-                          </button>
-                        )}
-
-                        {s.shippingStatus === 'READY_TO_PICK' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleUpdateStatus(s.id, 'PICKED');
-                            }}
-                            className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                          >
-                            📦 Lấy hàng (PICKED)
-                          </button>
-                        )}
-
-                        {s.shippingStatus === 'PICKED' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleUpdateStatus(s.id, 'IN_TRANSIT');
-                            }}
-                            className="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-                          >
-                            🚛 Trung chuyển (IN_TRANSIT)
-                          </button>
-                        )}
-
-                        {s.shippingStatus === 'IN_TRANSIT' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleUpdateStatus(s.id, 'OUT_FOR_DELIVERY');
-                            }}
-                            className="rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
-                          >
-                            🛵 Đi giao (OUT_FOR_DELIVERY)
-                          </button>
-                        )}
-
-                        {s.shippingStatus === 'OUT_FOR_DELIVERY' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleUpdateStatus(s.id, 'DELIVERED', true);
-                              }}
-                              className="shadow-xs rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                            >
-                              ✅ Giao thành công & Thu tiền COD
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleUpdateStatus(
-                                  s.id,
-                                  'DELIVERY_FAILED',
-                                  false,
-                                  'Khách không nghe máy lần 1',
-                                );
-                              }}
-                              className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
-                            >
-                              ❌ Giao thất bại
-                            </button>
-                          </>
-                        )}
-
-                        {s.shippingStatus === 'DELIVERY_FAILED' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleUpdateStatus(s.id, 'OUT_FOR_DELIVERY');
-                              }}
-                              className="rounded-lg bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
-                            >
-                              🛵 Giao lại lần 2
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleUpdateStatus(s.id, 'RETURNING');
-                              }}
-                              className="rounded-lg bg-purple-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-purple-700"
-                            >
-                              ↩️ Bắt đầu chuyển hoàn (RETURNING)
-                            </button>
-                          </>
-                        )}
-
-                        {s.shippingStatus === 'RETURNING' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleUpdateStatus(s.id, 'RETURNED', false);
-                            }}
-                            className="rounded-lg bg-purple-800 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-purple-900"
-                          >
-                            Cửa hàng đã nhận hàng trả
-                          </button>
-                        )}
-
-                        {s.shippingStatus === 'DELIVERED' && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                            <CheckCircle2 className="h-4 w-4" /> Đã hoàn tất giao hàng & thu tiền
-                          </span>
-                        )}
-
-                        {s.shippingStatus === 'RETURNED' && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-purple-700">
-                            <RotateCcw className="h-4 w-4" /> Đã hoàn về kho HTX
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Tab 2: Carrier Reconciliation */}
-        {activeTab === 'reconciliation' && (
-          <div className="space-y-4">
-            <div className="shadow-xs flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-5">
-              <div>
-                <h2 className="text-base font-bold text-gray-900">Bảng kê Đối soát COD (GHTK)</h2>
-                <p className="text-xs text-gray-500">
-                  Gom tất cả kiện hàng đã Giao thành công (DELIVERED) & Thu COD để đối soát cước phí
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-inner border-border bg-muted border p-4">
+                <p className="text-label text-foreground font-semibold">Gate 1: Trạng thái</p>
+                <p className="text-muted-foreground text-caption mt-1.5">
+                  Đơn con phải có trạng thái DELIVERED.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleGenerateRecon}
-                disabled={generateReconMutation.isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1E4D2B] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#1E4D2B]/90 disabled:opacity-50"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                {generateReconMutation.isPending ? 'Đang lập bảng...' : 'Tạo bảng kê đối soát mới'}
-              </button>
+              <div className="rounded-inner border-border bg-muted border p-4">
+                <p className="text-label text-foreground font-semibold">Gate 2: Dòng tiền</p>
+                <p className="text-muted-foreground text-caption mt-1.5">
+                  Đã thu COD và bảng đối soát nhà xe đã SETTLED về Sàn.
+                </p>
+              </div>
+              <div className="rounded-inner border-border bg-muted border p-4">
+                <p className="text-label text-foreground font-semibold">Gate 3: Hạn giữ 72h</p>
+                <p className="text-muted-foreground text-caption mt-1.5">
+                  Đủ 72 giờ tính từ lúc giao hàng thành công.
+                </p>
+              </div>
+              <div className="rounded-inner border-border bg-muted border p-4">
+                <p className="text-label text-foreground font-semibold">Gate 4: Tranh chấp</p>
+                <p className="text-muted-foreground text-caption mt-1.5">
+                  Không có khiếu nại (Dispute) đang đóng băng.
+                </p>
+              </div>
             </div>
 
-            {isReconLoading ? (
-              <div className="rounded-2xl border bg-white p-8 text-center text-sm text-gray-500">
-                Đang tải dữ liệu đối soát...
-              </div>
-            ) : !reconciliations || reconciliations.length === 0 ? (
-              <div className="rounded-2xl border border-dashed bg-white p-12 text-center text-sm text-gray-500">
-                Chưa có bảng kê đối soát nào. Nhấn nút &quot;Tạo bảng kê đối soát mới&quot; sau khi
-                bưu tá đã giao hàng thành công.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {reconciliations.map((recon) => (
-                  <div
-                    key={recon.id}
-                    className="shadow-xs rounded-2xl border border-gray-200 bg-white p-5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-                      <div>
-                        <span className="font-mono text-sm font-bold text-gray-900">
-                          {recon.reconciliationCode}
-                        </span>
-                        <span className="ml-2 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                          {recon.carrierCode}
-                        </span>
-                      </div>
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${
-                          recon.status === 'SETTLED'
-                            ? 'border border-emerald-300 bg-emerald-100 text-emerald-900'
-                            : 'border border-amber-300 bg-amber-100 text-amber-900'
-                        }`}
-                      >
-                        {recon.status === 'SETTLED'
-                          ? 'ĐÃ TẤT TOÁN VỀ SÀN'
-                          : 'CHỜ TẤT TOÁN (MATCHED)'}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <div className="text-gray-500">Số lượng kiện:</div>
-                        <div className="mt-1 text-base font-bold text-gray-900">
-                          {recon.totalShipmentsCount} kiện
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <div className="text-gray-500">Tổng COD bưu tá thu:</div>
-                        <div className="mt-1 text-base font-bold text-emerald-700">
-                          {formatVnd(recon.totalCodCollectedMinor)}
-                        </div>
-                      </div>
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <div className="text-gray-500">Khấu trừ cước ship:</div>
-                        <div className="mt-1 text-base font-bold text-red-600">
-                          - {formatVnd(recon.totalShippingFeeDeductedMinor)}
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                        <div className="font-semibold text-emerald-800">Thực nhận về Sàn:</div>
-                        <div className="mt-1 text-base font-extrabold text-emerald-900">
-                          {formatVnd(recon.netExpectedPayoutMinor)}
-                        </div>
-                      </div>
-                    </div>
-
-                    {recon.status !== 'SETTLED' ? (
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-gray-600">Mã UNC ngân hàng:</span>
-                          <input
-                            type="text"
-                            value={settleBankRef}
-                            onChange={(e) => {
-                              setSettleBankRef(e.target.value);
-                            }}
-                            className="rounded-lg border border-gray-300 px-2.5 py-1 font-mono text-xs"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            handleSettleRecon(recon.id, recon.netExpectedPayoutMinor);
-                          }}
-                          disabled={settleReconMutation.isPending}
-                          className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
-                        >
-                          {settleReconMutation.isPending
-                            ? 'Đang tất toán...'
-                            : 'Xác nhận Nhà xe chuyển tiền về Sàn (Settle)'}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="mt-3 flex items-center gap-2 border-t border-gray-100 pt-2 text-xs text-gray-500">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                        <span>
-                          Đã tất toán lúc{' '}
-                          {recon.settledAt ? new Date(recon.settledAt).toLocaleString() : ''} - Mã
-                          tham chiếu: {recon.bankTransferReference}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Tab 3: Escrow 4-Gate Payout Engine */}
-        {activeTab === 'escrow' && (
-          <div className="space-y-4">
-            <div className="shadow-xs rounded-2xl border border-gray-200 bg-white p-6">
-              <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
-                  <ShieldCheck className="h-6 w-6" />
-                </span>
-                <div>
-                  <h2 className="text-base font-bold text-gray-900">
-                    Động cơ 4 Cổng Giải ngân Quỹ Escrow (4-Gate Payout Engine)
-                  </h2>
-                  <p className="text-xs text-gray-500">
-                    Chỉ những đơn con thỏa mãn đầy đủ 4 cổng mới được quyết toán chuyển tiền về HTX
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-4">
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                  <div className="font-bold text-gray-900">Gate 1: Trạng thái</div>
-                  <div className="mt-1 text-gray-500">Đơn con phải có trạng thái DELIVERED.</div>
-                </div>
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                  <div className="font-bold text-gray-900">Gate 2: Dòng tiền</div>
-                  <div className="mt-1 text-gray-500">
-                    Đã thu COD + Bảng đối soát nhà xe đã SETTLED về Sàn.
-                  </div>
-                </div>
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                  <div className="font-bold text-gray-900">Gate 3: Hạn giữ 72h</div>
-                  <div className="mt-1 text-gray-500">
-                    Đủ 72 giờ tính từ lúc giao hàng thành công.
-                  </div>
-                </div>
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-                  <div className="font-bold text-gray-900">Gate 4: Tranh chấp</div>
-                  <div className="mt-1 text-gray-500">
-                    Không có khiếu nại (Dispute) đang đóng băng.
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
-                <button
-                  type="button"
+            <Stack gap="tight">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  isLoading={runPayoutMutation.isPending}
                   onClick={() => {
                     handleRunPayout(true);
                   }}
-                  disabled={runPayoutMutation.isPending}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
                 >
-                  <FastForward className="h-4 w-4" />
-                  {runPayoutMutation.isPending
-                    ? 'Đang kiểm tra...'
-                    : '⚡ Chạy giải ngân ngay (Bypass 72h Time-lock cho Demo)'}
-                </button>
-                <button
-                  type="button"
+                  <IconText icon={<FastForward aria-hidden="true" className="size-4" />}>
+                    Chạy giải ngân ngay (Bypass 72h Time-lock cho Demo)
+                  </IconText>
+                </Button>
+                <Button
+                  variant="outline"
+                  isLoading={runPayoutMutation.isPending}
                   onClick={() => {
                     handleRunPayout(false);
                   }}
-                  disabled={runPayoutMutation.isPending}
-                  className="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-900 disabled:opacity-50"
                 >
-                  <Clock className="h-4 w-4" />
-                  Quét chuẩn 72 giờ thực tế
-                </button>
+                  <IconText icon={<Clock aria-hidden="true" className="size-4" />}>
+                    Quét chuẩn 72 giờ thực tế
+                  </IconText>
+                </Button>
               </div>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+            </Stack>
+          </Card>
+        ) : null}
+      </Tabs>
+    </PageShell>
   );
 }

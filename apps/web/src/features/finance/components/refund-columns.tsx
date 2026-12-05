@@ -1,15 +1,10 @@
 import type { TFunction } from 'i18next';
+import { Split } from 'lucide-react';
 
 import { formatAmount, formatDateTime } from '@/features/finance/format';
 import type { FinanceRefundRow, RefundStatus } from '@/features/finance/types';
-import {
-  Button,
-  DateTimeCell,
-  StatusChip,
-  TextCell,
-  type BadgeTone,
-  type DataTableColumn,
-} from '@/shared/ui';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
+import { DateTimeCell, TextCell, type BadgeTone } from '@/shared/ui';
 
 export interface RefundColumnsOptions {
   t: TFunction<'finance'>;
@@ -42,8 +37,8 @@ export function buildRefundColumns({
   t,
   language,
   onAllocate,
-}: RefundColumnsOptions): readonly DataTableColumn<FinanceRefundRow>[] {
-  const actions: DataTableColumn<FinanceRefundRow>[] =
+}: RefundColumnsOptions): readonly OpsTableColumn<FinanceRefundRow>[] {
+  const actions: OpsTableColumn<FinanceRefundRow>[] =
     onAllocate === undefined
       ? []
       : [
@@ -51,23 +46,28 @@ export function buildRefundColumns({
             id: 'actions',
             header: t('refunds.columns.actions'),
             kind: 'actions',
+            width: 'xs',
+            sticky: 'right',
             hideable: false,
-            cell: (row) =>
-              canAllocate(row) ? (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() => {
-                    onAllocate(row);
-                  }}
-                >
-                  {t(
-                    row.vendorBorneMinor === null
-                      ? 'refunds.allocation.open'
-                      : 'refunds.allocation.edit',
-                  )}
-                </Button>
-              ) : null,
+            cell: (row) => (
+              <RowActions
+                actions={[
+                  {
+                    key: 'allocate',
+                    label: t(
+                      row.vendorBorneMinor === null
+                        ? 'refunds.allocation.open'
+                        : 'refunds.allocation.edit',
+                    ),
+                    icon: Split,
+                    hidden: !canAllocate(row),
+                    onClick: () => {
+                      onAllocate(row);
+                    },
+                  },
+                ]}
+              />
+            ),
           },
         ];
   return [
@@ -89,7 +89,8 @@ export function buildRefundColumns({
       kind: 'badge',
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
-          <StatusChip
+          <OpsStatusBadge
+            variant="outline"
             tone={row.refundScope === 'PARTIAL' ? 'warning' : 'neutral'}
             label={t(`refunds.scope.${row.refundScope}`)}
           />
@@ -147,7 +148,7 @@ export function buildRefundColumns({
       kind: 'status',
       hideable: false,
       cell: (row) => (
-        <StatusChip tone={STATUS_TONE[row.status]} label={t(`refunds.status.${row.status}`)} />
+        <OpsStatusBadge tone={STATUS_TONE[row.status]} label={t(`refunds.status.${row.status}`)} />
       ),
     },
     ...actions,

@@ -210,8 +210,13 @@
     }
   },
   "certifications": {
-    "title": "OCOP certificates",
-    "subtitle": "Track how long each product's certificate stays valid.",
+    "title": "Certificates",
+    "subtitle": "Track product OCOP certificates and review cooperative facility licences.",
+    "tabsLabel": "Certificate category",
+    "tabs": {
+      "ocop": "Product OCOP certificates",
+      "facility": "Cooperative facility licences"
+    },
     "addManual": "Add manually",
     "addManualBlocked": "Not yet open to the compliance desk: it needs upload rights on the admin file store.",
     "searchLabel": "Search by decision number, product or shop",

@@ -1,3 +1,4 @@
+import { AlertTriangle, CheckCircle2, MinusCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,7 +10,7 @@ import {
 import { messageOf } from '@/features/finance/components/error-message';
 import { NoteDialog } from '@/features/finance/components/note-dialog';
 import { formatAmount, formatCount, formatDateTime } from '@/features/finance/format';
-import { tableStateOf, type FilterParams } from '@/features/finance/hooks/use-filter-params';
+import type { FilterParams } from '@/features/finance/hooks/use-filter-params';
 import {
   SHIPPING_ADJUSTMENT_STATUSES,
   type ParcelMeasure,
@@ -17,26 +18,29 @@ import {
   type ShippingAdjustmentStatus,
 } from '@/features/finance/model';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Alert,
   Button,
   ConfirmDialog,
-  DataTable,
   Dialog,
   EmptyState,
   ErrorState,
   Input,
   NumberField,
-  Pagination,
   Select,
-  StatusChip,
-  TableToolbar,
   TextCell,
   useToast,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STATUS_TONE: Record<ShippingAdjustmentStatus, BadgeTone> = {
@@ -76,12 +80,13 @@ type PendingAction = { row: ShippingAdjustment; action: 'deduct' | 'dispute' | '
 export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams }) {
   const { t, i18n } = useTranslation('finance');
   const { showToast } = useToast();
-  const { params, setFilter, page } = filters;
+  const { params, setParams, setFilter, page, pageSize } = filters;
   const status = toStatus(params.get('status'));
   const search = params.get('q') ?? '';
+  const isFiltered = status !== undefined || search !== '';
   const adjustments = useShippingAdjustments({
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     ...(status === undefined ? {} : { status }),
     ...(search === '' ? {} : { q: search }),
   });
@@ -101,7 +106,13 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
     setPending(null);
   };
 
-  const columns: readonly DataTableColumn<ShippingAdjustment>[] = [
+  const clearFilters = () => {
+    const next = new URLSearchParams();
+    next.set('tab', 'shipping');
+    setParams(next);
+  };
+
+  const columns: readonly OpsTableColumn<ShippingAdjustment>[] = [
     {
       id: 'tracking',
       header: t('shipping.columns.tracking'),
@@ -160,7 +171,10 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
       kind: 'status',
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
-          <StatusChip tone={STATUS_TONE[row.status]} label={t(`shipping.status.${row.status}`)} />
+          <OpsStatusBadge
+            tone={STATUS_TONE[row.status]}
+            label={t(`shipping.status.${row.status}`)}
+          />
           {row.resolvedAt === null ? null : (
             <span className="text-muted-foreground text-caption">
               {formatDateTime(i18n.language, row.resolvedAt)}
@@ -173,54 +187,68 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
       id: 'actions',
       header: t('shipping.columns.actions'),
       kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
       hideable: false,
-      cell: (row) =>
-        row.status === 'PENDING' || row.status === 'DISPUTED' ? (
-          <div className="flex flex-wrap justify-end gap-2">
-            {row.adjustmentMinor > 0 ? (
-              <Button
-                size="xs"
-                onClick={() => {
+      cell: (row) => {
+        const isActionable = row.status === 'PENDING' || row.status === 'DISPUTED';
+        return (
+          <RowActions
+            maxInline={3}
+            actions={[
+              {
+                key: 'deduct',
+                label: t('shipping.actions.deduct'),
+                icon: MinusCircle,
+                tone: 'danger',
+                hidden: !isActionable || row.adjustmentMinor <= 0,
+                onClick: () => {
                   open(row, 'deduct');
-                }}
-              >
-                {t('shipping.actions.deduct')}
-              </Button>
-            ) : null}
-            {row.status === 'PENDING' ? (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() => {
+                },
+              },
+              {
+                key: 'dispute',
+                label: t('shipping.actions.dispute'),
+                icon: AlertTriangle,
+                hidden: row.status !== 'PENDING',
+                onClick: () => {
                   open(row, 'dispute');
-                }}
-              >
-                {t('shipping.actions.dispute')}
-              </Button>
-            ) : null}
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                open(row, 'waive');
-              }}
-            >
-              {t('shipping.actions.waive')}
-            </Button>
-          </div>
-        ) : null,
+                },
+              },
+              {
+                key: 'waive',
+                label: t('shipping.actions.waive'),
+                icon: CheckCircle2,
+                hidden: !isActionable,
+                onClick: () => {
+                  open(row, 'waive');
+                },
+              },
+            ]}
+          />
+        );
+      },
     },
   ];
 
   return (
     <>
-      <DataTable
+      <OpsDataTable
+        tableId="finance-shipping-adj"
         caption={t('shipping.caption')}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
-        state={tableStateOf(adjustments, rows.length, status !== undefined || search !== '')}
-        pageSize={PAGE_SIZE}
+        {...resolveTableState({
+          query: adjustments,
+          hasData: adjustments.data !== undefined,
+          rowCount: rows.length,
+          hasFilters: isFiltered,
+        })}
+        pageSize={pageSize}
+        onRetry={() => {
+          void adjustments.refetch();
+        }}
         emptyState={
           <EmptyState
             isInline
@@ -228,7 +256,17 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
             description={t('shipping.empty.description')}
           />
         }
-        noResultsState={<EmptyState isInline title={t('table.noResults')} />}
+        noResultsState={
+          <EmptyState
+            isInline
+            title={t('table.noResults')}
+            action={
+              <Button variant="outline" onClick={clearFilters}>
+                {t('table.clearFilters')}
+              </Button>
+            }
+          />
+        }
         errorState={
           <ErrorState
             isInline
@@ -245,8 +283,8 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
             }
           />
         }
-        toolbar={
-          <TableToolbar
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
             searchValue={search}
             searchLabel={t('shipping.search.label')}
             searchPlaceholder={t('shipping.search.placeholder')}
@@ -282,23 +320,29 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
                 {t('shipping.create.open')}
               </Button>
             }
+            columnsControl={columnsControl}
             onReload={() => {
               void adjustments.refetch();
             }}
             reloadLabel={t('table.reload')}
             isReloading={adjustments.isFetching}
           />
-        }
+        )}
         footer={
           adjustments.data === undefined ? null : (
-            <Pagination
+            <OpsPagination
               page={adjustments.data.meta.page}
               totalPages={adjustments.data.meta.totalPages}
+              total={adjustments.data.meta.total}
+              pageSize={pageSize}
               summary={t('table.pageSummary', { total: adjustments.data.meta.total })}
               previousLabel={t('table.previous')}
               nextLabel={t('table.next')}
               onPageChange={(next) => {
                 setFilter('page', String(next));
+              }}
+              onPageSizeChange={(size) => {
+                setFilter('pageSize', String(size));
               }}
             />
           )
@@ -382,9 +426,9 @@ export function ShippingAdjustmentsPanel({ filters }: { filters: FilterParams })
 
 /**
  * "Ghi nhận chênh lệch": the carrier's measured weight and billed fee for one
- * parcel. Declared values are read from the shipment by the server.
- * TODO(plan10-finance-shipment-picker): the parcel is named by its shipment
- * id; a search-by-tracking-code picker needs an endpoint this lane lacks.
+ * parcel. Declared values are read from the shipment by the server; parcels are
+ * currently referenced by shipment UUID until a tracking-code lookup endpoint
+ * is exposed.
  */
 function CreateAdjustmentDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation('finance');

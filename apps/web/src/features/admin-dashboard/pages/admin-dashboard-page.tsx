@@ -3,11 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 
 import {
+  useDashboardAnalytics,
   useDashboardSeries,
   useDashboardSummary,
 } from '@/features/admin-dashboard/api/use-dashboard';
 import { useProductCount, useQueueCounts } from '@/features/admin-dashboard/api/use-queue-counts';
 import { ActionQueueCard } from '@/features/admin-dashboard/components/action-queue-card';
+import { AdminCategoryPaymentRow } from '@/features/admin-dashboard/components/admin-category-payment-row';
+import { AdminFunnelReviewsRow } from '@/features/admin-dashboard/components/admin-funnel-reviews-row';
+import { AdminLeaderboardsRow } from '@/features/admin-dashboard/components/admin-leaderboards-row';
 import { DashboardKpiGrid } from '@/features/admin-dashboard/components/dashboard-kpi-grid';
 import { OrderTrendCard } from '@/features/admin-dashboard/components/order-trend-card';
 import {
@@ -16,31 +20,18 @@ import {
   resolveDashboardPeriod,
   toDashboardPeriod,
 } from '@/features/admin-dashboard/period';
-import { Alert, PageHeader, PageShell, Select } from '@/shared/ui';
+import { Alert, Button, PageHeader, PageShell, Select } from '@/shared/ui';
 
-/**
- * "Tổng quan" of the platform admin — `/admin`, Figma `396:17240` / `407:20362`
- * (DR-0042 §1, plan §3.1).
- *
- * Top to bottom: four KPI tiles, the order chart, the "cần xử lý" card. The
- * period control is this page's `PageHeader` action, not part of the shared
- * header (DR-0041; DR-0042 chốt 2026-11-01). Its value lives in the URL so a
- * link reproduces the view (rule 04 §C3); the queue counts ignore it, a queue
- * is "now", not "in the period".
- *
- * No title: the shell prints the `h1` from the nav entry.
- */
 export function AdminDashboardPage() {
   const { t } = useTranslation('adminDashboard');
   const [params, setParams] = useSearchParams();
   const period = toDashboardPeriod(params.get('period'));
 
-  // Recomputed per period, not per render: `to` is tomorrow's midnight, so the
-  // key is stable for the day (see `period.ts`).
   const range = useMemo(() => resolveDashboardPeriod(period, new Date()), [period]);
 
   const summary = useDashboardSummary(range);
   const series = useDashboardSeries(range);
+  const analytics = useDashboardAnalytics(range);
   const published = useProductCount('PUBLISHED');
   const pending = useProductCount('PENDING_REVIEW');
   const queues = useQueueCounts();
@@ -77,11 +68,31 @@ export function AdminDashboardPage() {
         />
       }
     >
-      {summary.isError ? <Alert tone="danger">{t('kpi.loadFailed')}</Alert> : null}
+      {summary.isError ? (
+        <Alert
+          tone="danger"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void summary.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          }
+        >
+          {t('kpi.loadFailed')}
+        </Alert>
+      ) : null}
 
       <DashboardKpiGrid
         summary={summary.data}
         isSummaryLoading={summary.isPending}
+        analytics={analytics.data}
+        isAnalyticsLoading={analytics.isPending}
+        series={series.data}
         publishedProducts={published.data}
         pendingProducts={pending.data}
         isProductsLoading={published.isPending}
@@ -106,6 +117,12 @@ export function AdminDashboardPage() {
           onRetry={queues.refetch}
         />
       </div>
+
+      <AdminCategoryPaymentRow analytics={analytics.data} isLoading={analytics.isPending} />
+
+      <AdminLeaderboardsRow analytics={analytics.data} isLoading={analytics.isPending} />
+
+      <AdminFunnelReviewsRow analytics={analytics.data} isLoading={analytics.isPending} />
     </PageShell>
   );
 }

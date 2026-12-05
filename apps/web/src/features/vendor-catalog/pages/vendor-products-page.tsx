@@ -24,31 +24,30 @@ import {
   type VendorProductSortField,
 } from '@/features/vendor-catalog/types';
 import {
+  ConfirmActionButton,
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import {
   Button,
-  Card,
-  ColumnVisibilityMenu,
-  DataTable,
+  CheckboxField,
   EmptyState,
   ErrorState,
-  FilterChips,
   PageHeader,
   PageShell,
-  Pagination,
   Select,
-  Stack,
   StickyFormBar,
-  TableToolbar,
   Tabs,
   parseSort,
   serializeSort,
-  useColumnVisibility,
   useToast,
-  type DataTableState,
   type FilterChip,
   type SortState,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * Five tabs, not the four Figma draws.
@@ -95,6 +94,9 @@ export function VendorProductsPage() {
 
   const tab: TabValue = TABS.find((candidate) => candidate === params.get('tab')) ?? 'all';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
+  const rawPageSize = Number(params.get('pageSize') ?? String(DEFAULT_PAGE_SIZE));
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE;
   const search = params.get('q') ?? '';
   const sort: SortState | null = parseSort(params.get('sort') ?? '');
   const certificationState: CertificationState | undefined = CERTIFICATION_STATES.find(
@@ -107,7 +109,7 @@ export function VendorProductsPage() {
 
   const query: VendorProductQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     sortBy,
     sortOrder,
     ...TAB_FILTER[tab],
@@ -147,7 +149,8 @@ export function VendorProductsPage() {
 
   function setFilter(key: string, value: string | undefined) {
     const next = new URLSearchParams(params);
-    if (value === undefined || value === '') next.delete(key);
+    const isDefaultPageSize = key === 'pageSize' && value === String(DEFAULT_PAGE_SIZE);
+    if (value === undefined || value === '' || isDefaultPageSize) next.delete(key);
     else next.set(key, value);
     // Page 4 of an unfiltered list is rarely page 4 of a filtered one, and the
     // empty table that results reads as "no products" rather than "no page".
@@ -273,21 +276,9 @@ export function VendorProductsPage() {
     onToggleSelected: toggleSelected,
     selectLabel: t('batch.select'),
   });
-  const columnVisibility = useColumnVisibility('vendor-products', columns);
 
   const isFiltered = tab !== 'all' || search !== '' || certificationState !== undefined;
-
-  const state: DataTableState = products.isError
-    ? 'error'
-    : products.isPending
-      ? 'loading'
-      : products.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? isFiltered
-            ? 'no-results'
-            : 'empty'
-          : 'ready';
+  const isAllVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));
 
   const chips: readonly FilterChip[] =
     certificationState === undefined
@@ -349,147 +340,166 @@ export function VendorProductsPage() {
           setFilter('tab', value === 'all' ? undefined : value);
         }}
       >
-        <Stack gap="normal">
-          {/* Figma `Filters-Box`: search and the certification filter are a
-                card of their own above the table, not a strip inside it. */}
-          <Card>
-            <Stack gap="normal">
-              <TableToolbar
-                searchValue={search}
-                searchLabel={t('search.label')}
-                searchPlaceholder={t('search.placeholder')}
-                clearSearchLabel={t('search.clear')}
-                onSearchChange={(value) => {
-                  setFilter('q', value);
-                }}
-                onReload={() => {
-                  void products.refetch();
-                }}
-                reloadLabel={t('actions.reload')}
-                isReloading={products.isFetching}
-                columnsControl={
-                  <ColumnVisibilityMenu
-                    label={t('table.columns')}
-                    resetLabel={t('table.columnsReset')}
-                    hideableColumns={columnVisibility.hideableColumns}
-                    hiddenIds={columnVisibility.hiddenIds}
-                    toggle={columnVisibility.toggle}
-                    reset={columnVisibility.reset}
-                  />
+        <OpsDataTable
+          tableId="vendor-products"
+          caption={t('tableCaption')}
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          {...resolveTableState({
+            query: products,
+            hasData: products.data !== undefined,
+            rowCount: rows.length,
+            hasFilters: isFiltered,
+          })}
+          pageSize={pageSize}
+          onRetry={() => {
+            void products.refetch();
+          }}
+          sort={sort}
+          sortLabel={t('table.sortBy')}
+          onSortChange={(next) => {
+            setFilter('sort', next === null ? undefined : serializeSort(next));
+          }}
+          headerCellOverride={
+            rows.length > 0
+              ? {
+                  select: (
+                    <CheckboxField
+                      id="select-all-vendor-products"
+                      label={<span className="sr-only">{t('batch.select')}</span>}
+                      checked={isAllVisibleSelected}
+                      onChange={(event) => {
+                        setSelectedIds((current) => {
+                          const next = new Set(current);
+                          for (const row of rows) {
+                            if (event.target.checked) next.add(row.id);
+                            else next.delete(row.id);
+                          }
+                          return next;
+                        });
+                      }}
+                    />
+                  ),
                 }
-                filters={
-                  <Select
-                    size="sm"
-                    aria-label={t('filters.certification')}
-                    value={certificationState ?? ''}
-                    placeholder={t('filters.certificationAll')}
-                    options={CERTIFICATION_STATES.map((candidate) => ({
-                      value: candidate,
-                      label: t(`filters.certificationState.${candidate}`),
-                    }))}
-                    onChange={(event) => {
-                      setFilter('cert', event.target.value);
-                    }}
-                  />
-                }
-              />
-              <FilterChips
-                chips={chips}
-                clearAllLabel={t('filters.clearAll')}
-                onClearAll={() => {
-                  setParams(new URLSearchParams());
-                }}
-              />
-            </Stack>
-          </Card>
-
-          <DataTable
-            caption={t('tableCaption')}
-            columns={columnVisibility.visibleColumns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            state={state}
-            pageSize={PAGE_SIZE}
-            sort={sort}
-            sortLabel={t('table.sortBy')}
-            onSortChange={(next) => {
-              setFilter('sort', next === null ? undefined : serializeSort(next));
-            }}
-            /* A row with unsaved edits is tinted *and* carries the word
-                 "Chưa lưu" in its stock cell: colour alone excludes roughly one
-                 reader in twelve (rule 11 §G2). */
-            rowClassName={(row) =>
-              row.defaultVariant !== null && drafts.has(row.defaultVariant.id)
-                ? 'bg-warning-light'
-                : undefined
-            }
-            emptyState={
-              <EmptyState
-                isInline
-                title={t('empty.title')}
-                description={t('empty.description')}
-                action={
-                  <Button
-                    onClick={() => {
-                      void navigate('/vendor/products/new');
-                    }}
-                  >
-                    <PackagePlus className="size-4" aria-hidden="true" />
-                    {t('actions.create')}
-                  </Button>
-                }
-              />
-            }
-            noResultsState={
-              <EmptyState
-                isInline
-                title={t('noResults.title')}
-                description={t('noResults.description')}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setParams(new URLSearchParams());
-                    }}
-                  >
-                    {t('noResults.clear')}
-                  </Button>
-                }
-              />
-            }
-            errorState={
-              <ErrorState
-                isInline
-                title={t('error.title')}
-                description={t('error.description')}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void products.refetch();
-                    }}
-                  >
-                    {t('actions.retry')}
-                  </Button>
-                }
-              />
-            }
-            footer={
-              products.data === undefined ? null : (
-                <Pagination
-                  page={products.data.meta.page}
-                  totalPages={products.data.meta.totalPages}
-                  summary={t('table.pageSummary', { total: products.data.meta.total })}
-                  previousLabel={t('table.previous')}
-                  nextLabel={t('table.next')}
-                  onPageChange={(next) => {
-                    setFilter('page', String(next));
+              : undefined
+          }
+          /* A row with unsaved edits is tinted *and* carries the word
+               "Chưa lưu" in its stock cell: colour alone excludes roughly one
+               reader in twelve (rule 11 §G2). */
+          rowClassName={(row) =>
+            row.defaultVariant !== null && drafts.has(row.defaultVariant.id)
+              ? 'bg-warning-light'
+              : undefined
+          }
+          toolbar={(columnsControl) => (
+            <OpsTableToolbar
+              searchValue={search}
+              searchLabel={t('search.label')}
+              searchPlaceholder={t('search.placeholder')}
+              clearSearchLabel={t('search.clear')}
+              onSearchChange={(value) => {
+                setFilter('q', value);
+              }}
+              onReload={() => {
+                void products.refetch();
+              }}
+              reloadLabel={t('actions.reload')}
+              isReloading={products.isFetching}
+              columnsControl={columnsControl}
+              filters={
+                <Select
+                  size="sm"
+                  aria-label={t('filters.certification')}
+                  value={certificationState ?? ''}
+                  placeholder={t('filters.certificationAll')}
+                  options={CERTIFICATION_STATES.map((candidate) => ({
+                    value: candidate,
+                    label: t(`filters.certificationState.${candidate}`),
+                  }))}
+                  onChange={(event) => {
+                    setFilter('cert', event.target.value);
                   }}
                 />
-              )
-            }
-          />
-        </Stack>
+              }
+              chips={chips}
+              clearAllLabel={t('filters.clearAll')}
+              onClearAllFilters={() => {
+                setParams(new URLSearchParams());
+              }}
+            />
+          )}
+          emptyState={
+            <EmptyState
+              isInline
+              title={t('empty.title')}
+              description={t('empty.description')}
+              action={
+                <Button
+                  onClick={() => {
+                    void navigate('/vendor/products/new');
+                  }}
+                >
+                  <PackagePlus className="size-4" aria-hidden="true" />
+                  {t('actions.create')}
+                </Button>
+              }
+            />
+          }
+          noResultsState={
+            <EmptyState
+              isInline
+              title={t('noResults.title')}
+              description={t('noResults.description')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setParams(new URLSearchParams());
+                  }}
+                >
+                  {t('noResults.clear')}
+                </Button>
+              }
+            />
+          }
+          errorState={
+            <ErrorState
+              isInline
+              title={t('error.title')}
+              description={t('error.description')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void products.refetch();
+                  }}
+                >
+                  {t('actions.retry')}
+                </Button>
+              }
+            />
+          }
+          footer={
+            products.data === undefined ? null : (
+              <OpsPagination
+                page={products.data.meta.page}
+                totalPages={products.data.meta.totalPages}
+                total={products.data.meta.total}
+                pageSize={pageSize}
+                summary={t('table.pageSummary', { total: products.data.meta.total })}
+                previousLabel={t('table.previous')}
+                nextLabel={t('table.next')}
+                onPageChange={(next) => {
+                  setFilter('page', String(next));
+                }}
+                onPageSizeChange={(size) => {
+                  setFilter('pageSize', String(size));
+                }}
+              />
+            )
+          }
+        />
       </Tabs>
 
       {/* The batch bar appears only when there is something to save, so it does
@@ -527,18 +537,24 @@ export function VendorProductsPage() {
           >
             {t('batch.submit', { count: submittable.length })}
           </Button>
-          <Button
+          <ConfirmActionButton
+            variant="destructive"
+            size="md"
+            label={t('batch.withdraw', { count: withdrawable.length })}
             isLoading={publicationBatch.isPending}
             disabled={withdrawable.length === 0}
-            onClick={() => {
+            confirm={{
+              title: t('batch.withdraw', { count: withdrawable.length }),
+              message: t('batch.selected', { count: withdrawable.length }),
+              tone: 'danger',
+            }}
+            onConfirm={() => {
               runBatch(
                 'withdraw',
                 withdrawable.map((row) => row.id),
               );
             }}
-          >
-            {t('batch.withdraw', { count: withdrawable.length })}
-          </Button>
+          />
         </StickyFormBar>
       ) : null}
 

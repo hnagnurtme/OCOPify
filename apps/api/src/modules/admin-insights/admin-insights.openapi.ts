@@ -6,6 +6,7 @@ import { ApiProblemResponses } from '@/common/decorators/api-problem.decorator.j
 import {
   CertificationExpiryPageResponseDto,
   CertificationExpiryStatsResponseDto,
+  DashboardAnalyticsResponseDto,
   DashboardRevenueSeriesResponseDto,
   DashboardSummaryResponseDto,
   VendorOperationsPageResponseDto,
@@ -41,6 +42,23 @@ export function ApiDashboardSummary(): MethodDecorator {
         'Sáu chỉ số cho mỗi kỳ. GMV tạm tính (Q40, `TODO(admin-gmv-definition)`): tổng `sub_orders.payable_minor` của đơn con đã thanh toán trong kỳ, trừ `CANCELLED` và `RETURNED`; đơn COD tính từ lúc tạo vì không có thời điểm thanh toán trước. Tỷ lệ huỷ là basis point, mẫu số là mọi đơn con đã thanh toán kể cả đơn đã huỷ; tử số đếm mọi đơn huỷ bất kể ai huỷ — đây là số thống kê toàn sàn, khác tỷ lệ phạt gian hàng của `vendor-operations` (Q33). Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu.',
     }),
     ApiResponse({ type: DashboardSummaryResponseDto, status: 200, description: 'Tổng quan' }),
+  );
+}
+
+export function ApiDashboardAnalytics(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...PROBLEMS),
+    ApiOperation({
+      summary:
+        'Phân tích chuyên sâu toàn sàn: hoa hồng, ngành hàng, vùng miền, thanh toán, phễu, Top 5 và đánh giá',
+      description:
+        'Tổng hợp dữ liệu đa chiều trong cùng cửa sổ thời gian với `summary`: cơ cấu ngành hàng & hạng sao OCOP, xếp hạng tỉnh thành đặc sản, cơ cấu COD vs Online, phễu chuyển đổi từ `product_interactions` tới `sub_orders`, bảng vàng Top 5 sản phẩm & HTX, chỉ số đánh giá Bayesian và nguyên nhân huỷ/khiếu nại.',
+    }),
+    ApiResponse({
+      type: DashboardAnalyticsResponseDto,
+      status: 200,
+      description: 'Phân tích chuyên sâu toàn sàn',
+    }),
   );
 }
 

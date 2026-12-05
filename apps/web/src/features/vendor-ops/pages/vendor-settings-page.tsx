@@ -2,6 +2,7 @@ import { Check, Clock3, MapPin, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import { useBankAccount } from '@/features/vendor-ops/api/use-bank-account';
 import { useProvinceOptions, useWardOptions } from '@/features/vendor-ops/api/use-geography';
@@ -14,10 +15,10 @@ import { BankAccountCard } from '@/features/vendor-ops/components/bank-account-c
 import { BrandingImageField } from '@/features/vendor-ops/components/branding-image-field';
 import { LegalProfileTab } from '@/features/vendor-ops/components/legal-profile-tab';
 import type { VendorSelfProfile } from '@/features/vendor-ops/types';
+import { OpsStatusBadge } from '@/shared/components';
 import { SectionCard } from '@/shared/components/section-card';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   Divider,
@@ -155,7 +156,8 @@ export function VendorSettingsPage() {
 
   const [logoAssetId, setLogoAssetId] = useState<string | null>(null);
   const [coverAssetId, setCoverAssetId] = useState<string | null>(null);
-  const [tab, setTab] = useState<SettingsTab>('info');
+  const [params, setParams] = useSearchParams();
+  const tab: SettingsTab = params.get('tab') === 'legal' ? 'legal' : 'info';
 
   const {
     register,
@@ -203,7 +205,20 @@ export function VendorSettingsPage() {
   if (profile.isError || data === undefined) {
     return (
       <PageShell width="full">
-        <Alert tone="danger">{t('common.loadFailed')}</Alert>
+        <Alert tone="danger">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t('common.loadFailed')}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void profile.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        </Alert>
       </PageShell>
     );
   }
@@ -265,14 +280,16 @@ export function VendorSettingsPage() {
           titleAdornment={
             <Stack direction="row" gap="snug">
               {data.isOperating ? (
-                <Badge tone="success">{t('settings.badges.operating')}</Badge>
+                <OpsStatusBadge tone="success" label={t('settings.badges.operating')} />
               ) : null}
               {/* No badge at all when nothing qualifies — never "0 sao"
                   (DR-0024 Q25). */}
               {data.ocopStarRating === null ? null : (
-                <Badge tone="primary">
-                  {t('settings.badges.ocopStar', { count: data.ocopStarRating })}
-                </Badge>
+                <OpsStatusBadge
+                  variant="tinted"
+                  tone="primary"
+                  label={t('settings.badges.ocopStar', { count: data.ocopStarRating })}
+                />
               )}
             </Stack>
           }
@@ -284,7 +301,10 @@ export function VendorSettingsPage() {
         options={SETTINGS_TABS.map((value) => ({ value, label: t(`settings.tabs.${value}`) }))}
         value={tab}
         onValueChange={(value) => {
-          setTab(value as SettingsTab);
+          const next = new URLSearchParams(params);
+          if (value === 'legal') next.set('tab', 'legal');
+          else next.delete('tab');
+          setParams(next, { replace: true });
         }}
       >
         {tab === 'legal' ? (

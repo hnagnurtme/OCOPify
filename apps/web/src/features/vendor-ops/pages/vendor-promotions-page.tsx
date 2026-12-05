@@ -15,20 +15,23 @@ import { VoucherRulesNote } from '@/features/vendor-ops/components/voucher-rules
 import { buildVoucherColumns } from '@/features/vendor-ops/components/voucher-table-columns';
 import { VOUCHER_STATUSES, type VendorVoucherQuery } from '@/features/vendor-ops/types';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import {
   Button,
   ConfirmDialog,
-  DataTable,
   EmptyState,
   ErrorState,
   PageHeader,
   PageShell,
-  Pagination,
   Tabs,
   useToast,
-  type DataTableState,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /** `all` first, then the four statuses a shop actually filters by. */
 const TABS = ['all', 'RUNNING', 'SCHEDULED', 'PAUSED', 'EXPIRED'] as const;
@@ -59,11 +62,14 @@ export function VendorPromotionsPage() {
 
   const tab: TabValue = TABS.find((candidate) => candidate === params.get('tab')) ?? 'all';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
+  const rawPageSize = Number(params.get('pageSize') ?? String(DEFAULT_PAGE_SIZE));
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE;
   const openVoucherId = params.get('voucher') ?? undefined;
 
   const query: VendorVoucherQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     sortBy: 'createdAt',
     sortOrder: 'desc',
     ...(tab !== 'all' && isVoucherStatus(tab) ? { status: tab } : {}),
@@ -79,7 +85,8 @@ export function VendorPromotionsPage() {
 
   function setParam(key: string, value: string | undefined): void {
     const next = new URLSearchParams(params);
-    if (value === undefined) next.delete(key);
+    const isDefaultPageSize = key === 'pageSize' && value === String(DEFAULT_PAGE_SIZE);
+    if (value === undefined || isDefaultPageSize) next.delete(key);
     else next.set(key, value);
     // Page 4 of one filter is rarely page 4 of another, and the empty table
     // that results reads as "no vouchers" rather than "no page".
@@ -140,18 +147,6 @@ export function VendorPromotionsPage() {
     },
   });
 
-  const state: DataTableState = vouchers.isError
-    ? 'error'
-    : vouchers.isPending
-      ? 'loading'
-      : vouchers.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? tab === 'all'
-            ? 'empty'
-            : 'no-results'
-          : 'ready';
-
   const meta = vouchers.data?.meta;
 
   return (
@@ -188,13 +183,33 @@ export function VendorPromotionsPage() {
           setParam('tab', value === 'all' ? undefined : value);
         }}
       >
-        <DataTable
+        <OpsDataTable
+          tableId="vendor-vouchers"
           caption={t('promotions.tableCaption')}
           columns={columns}
           rows={rows}
           rowKey={(row) => row.id}
-          state={state}
-          pageSize={PAGE_SIZE}
+          highlightedRowId={openVoucherId === 'new' ? undefined : openVoucherId}
+          {...resolveTableState({
+            query: vouchers,
+            hasData: vouchers.data !== undefined,
+            rowCount: rows.length,
+            hasFilters: tab !== 'all',
+          })}
+          pageSize={pageSize}
+          onRetry={() => {
+            void vouchers.refetch();
+          }}
+          toolbar={(columnsControl) => (
+            <OpsTableToolbar
+              columnsControl={columnsControl}
+              onReload={() => {
+                void vouchers.refetch();
+              }}
+              reloadLabel={t('table.reload', { ns: 'common' })}
+              isReloading={vouchers.isFetching}
+            />
+          )}
           emptyState={
             <EmptyState
               isInline
@@ -202,7 +217,22 @@ export function VendorPromotionsPage() {
               description={t('promotions.empty.description')}
             />
           }
-          noResultsState={<EmptyState isInline title={t('promotions.empty.noResults')} />}
+          noResultsState={
+            <EmptyState
+              isInline
+              title={t('promotions.empty.noResults')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setParam('tab', undefined);
+                  }}
+                >
+                  {t('table.clearFilters', { ns: 'common' })}
+                </Button>
+              }
+            />
+          }
           errorState={
             <ErrorState
               isInline
@@ -221,14 +251,19 @@ export function VendorPromotionsPage() {
           }
           footer={
             meta === undefined || meta.totalPages <= 1 ? null : (
-              <Pagination
+              <OpsPagination
                 page={meta.page}
                 totalPages={meta.totalPages}
+                total={meta.total}
+                pageSize={pageSize}
                 summary={t('common.pageSummary', { total: meta.total })}
                 previousLabel={t('common.previous')}
                 nextLabel={t('common.next')}
                 onPageChange={(next) => {
                   setParam('page', String(next));
+                }}
+                onPageSizeChange={(size) => {
+                  setParam('pageSize', String(size));
                 }}
               />
             )

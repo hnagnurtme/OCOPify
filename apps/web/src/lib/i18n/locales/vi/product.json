@@ -52,7 +52,11 @@
     "certSubtitle": "Bản quét giấy chứng nhận sản phẩm OCOP chính thức",
     "certNumber": "Số chứng nhận: {{number}}",
     "authority": "Cơ quan cấp: {{authority}}",
-    "viewCertificate": "Xem chứng nhận đầy đủ"
+    "viewCertificate": "Xem chứng nhận đầy đủ",
+    "openDocument": "Mở tệp chứng nhận",
+    "certPdfHint": "Tài liệu chứng nhận định dạng PDF đã được xác thực trên hệ thống.",
+    "certEmpty": "Chưa có bản chụp quyết định đính kèm.",
+    "certUnavailable": "Không thể hiển thị trực tiếp bản chụp quyết định trên trình duyệt."
   },
   "story": {
     "badge": "CÂU CHUYỆN TERROIR",

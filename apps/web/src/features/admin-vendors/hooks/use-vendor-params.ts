@@ -1,15 +1,19 @@
 import { useSearchParams } from 'react-router-dom';
 
 import { toOperationalStatus, type AdminVendorFilter } from '@/features/admin-vendors/types';
+import { parseTablePageSize, type TablePageSize } from '@/shared/hooks';
 
 export type FilterKey = 'q' | 'status' | 'active' | 'featured';
+
+const DEFAULT_PAGE_SIZE: TablePageSize = 20;
 
 export interface VendorParams {
   filter: AdminVendorFilter;
   isFiltered: boolean;
   page: number;
-  /** Writes one filter (or the page); anything but the page itself goes back to page 1. */
-  setFilter: (key: FilterKey | 'page', value: string | undefined) => void;
+  pageSize: TablePageSize;
+  /** Writes one filter (or the page/limit); anything but the page itself goes back to page 1. */
+  setFilter: (key: FilterKey | 'page' | 'limit', value: string | undefined) => void;
   clearFilters: () => void;
 }
 
@@ -28,6 +32,7 @@ function toFlag(value: string | null): boolean | undefined {
 export function useVendorParams(): VendorParams {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Math.floor(Number(params.get('page') ?? '1')) || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
   const q = params.get('q')?.slice(0, 100) ?? '';
 
   const filter: AdminVendorFilter = {
@@ -37,7 +42,7 @@ export function useVendorParams(): VendorParams {
     featured: toFlag(params.get('featured')),
   };
 
-  function setFilter(key: FilterKey | 'page', value: string | undefined) {
+  function setFilter(key: FilterKey | 'page' | 'limit', value: string | undefined): void {
     const next = new URLSearchParams(params);
     if (value === undefined || value === '') next.delete(key);
     else next.set(key, value);
@@ -60,6 +65,7 @@ export function useVendorParams(): VendorParams {
       filter.active !== undefined ||
       filter.featured !== undefined,
     page,
+    pageSize,
     setFilter,
     clearFilters: () => {
       setParams(without(['q', 'status', 'active', 'featured', 'page']));

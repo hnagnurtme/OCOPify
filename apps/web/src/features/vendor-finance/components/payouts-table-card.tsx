@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -5,12 +6,20 @@ import { vendorOrderPath } from '@/features/vendor-finance/endpoints';
 import { formatDate, formatMoney } from '@/features/vendor-finance/format';
 import type { VendorPayout, VendorPayoutMeta } from '@/features/vendor-finance/types';
 import {
-  Badge,
-  DataTable,
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
+  Button,
+  CodeCell,
+  DateTimeCell,
   EmptyState,
-  Pagination,
+  ErrorState,
   TEXT_LINK,
-  type DataTableColumn,
   type DataTableState,
 } from '@/shared/ui';
 
@@ -18,7 +27,12 @@ export interface PayoutsTableCardProps {
   rows: readonly VendorPayout[];
   meta: VendorPayoutMeta | undefined;
   state: DataTableState;
+  isRefetchError?: boolean | undefined;
+  isReloading?: boolean | undefined;
+  pageSize?: number | undefined;
+  onRetry?: (() => void) | undefined;
   onPageChange: (page: number) => void;
+  onPageSizeChange?: ((size: number) => void) | undefined;
 }
 
 /**
@@ -34,10 +48,20 @@ export interface PayoutsTableCardProps {
  * string: this feature must not import from `features/vendor-orders`
  * (plan/08 §5).
  */
-export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTableCardProps) {
-  const { t, i18n } = useTranslation('vendorFinance');
+export function PayoutsTableCard({
+  rows,
+  meta,
+  state,
+  isRefetchError = false,
+  isReloading = false,
+  pageSize = 20,
+  onRetry,
+  onPageChange,
+  onPageSizeChange,
+}: PayoutsTableCardProps) {
+  const { t, i18n } = useTranslation(['vendorFinance', 'common']);
 
-  const columns: readonly DataTableColumn<VendorPayout>[] = [
+  const columns: readonly OpsTableColumn<VendorPayout>[] = [
     {
       id: 'subOrderCode',
       header: t('payouts.columns.subOrder'),
@@ -57,14 +81,18 @@ export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTab
       header: t('payouts.columns.settledAt'),
       kind: 'datetime',
       width: 'sm',
-      cell: (row) => formatDate(i18n.language, row.settledAt),
+      cell: (row) => <DateTimeCell value={formatDate(i18n.language, row.settledAt)} />,
     },
     {
       id: 'amountMinor',
       header: t('payouts.columns.amount'),
       kind: 'number',
       width: 'sm',
-      cell: (row) => formatMoney(i18n.language, row.amountMinor),
+      cell: (row) => (
+        <span className="font-semibold tabular-nums">
+          {formatMoney(i18n.language, row.amountMinor)}
+        </span>
+      ),
     },
     {
       id: 'balanceAfterMinor',
@@ -72,7 +100,9 @@ export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTab
       kind: 'number',
       width: 'sm',
       priority: 2,
-      cell: (row) => formatMoney(i18n.language, row.balanceAfterMinor),
+      cell: (row) => (
+        <span className="tabular-nums">{formatMoney(i18n.language, row.balanceAfterMinor)}</span>
+      ),
     },
     {
       id: 'bankTransferRef',
@@ -80,7 +110,7 @@ export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTab
       kind: 'code',
       width: 'md',
       priority: 3,
-      cell: (row) => row.bankTransferRef ?? '',
+      cell: (row) => <CodeCell value={row.bankTransferRef} />,
     },
     /*
      * Figma `200:14226` ends the row with a status chip. Every row here is a
@@ -93,19 +123,75 @@ export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTab
       header: t('payouts.columns.status'),
       kind: 'status',
       width: 'sm',
-      cell: () => <Badge tone="success">{t('payouts.settled')}</Badge>,
+      cell: () => <OpsStatusBadge tone="success" label={t('payouts.settled')} />,
+    },
+    {
+      id: 'actions',
+      header: t('table.actions', { ns: 'common' }),
+      kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
+      hideable: false,
+      cell: (row) => (
+        <RowActions
+          actions={
+            row.subOrderCode === null
+              ? []
+              : [
+                  {
+                    key: 'order-detail',
+                    label: `${t('table.viewDetails', { ns: 'common' })} ${row.subOrderCode}`,
+                    icon: Eye,
+                    to: vendorOrderPath(row.subOrderCode),
+                  },
+                ]
+          }
+        />
+      ),
     },
   ];
 
   return (
-    <DataTable
+    <OpsDataTable
+      tableId="vendor-payouts"
       caption={t('payouts.tableCaption')}
+      cardHeader={{ title: t('payouts.tableCaption') }}
       columns={columns}
       rows={rows}
       rowKey={(row) => row.id}
       state={state}
+      isRefetchError={isRefetchError}
+      pageSize={pageSize}
+      {...(onRetry === undefined ? {} : { onRetry })}
+      toolbar={(columnsControl) => (
+        <OpsTableToolbar
+          columnsControl={columnsControl}
+          {...(onRetry === undefined ? {} : { onReload: onRetry })}
+          reloadLabel={t('table.reload', { ns: 'common' })}
+          isReloading={isReloading}
+        />
+      )}
       emptyState={
-        <EmptyState title={t('payouts.empty.title')} description={t('payouts.empty.description')} />
+        <EmptyState
+          isInline
+          title={t('payouts.empty.title')}
+          description={t('payouts.empty.description')}
+        />
+      }
+      errorState={
+        <ErrorState
+          isInline
+          title={t('common.loadFailed')}
+          {...(onRetry === undefined
+            ? {}
+            : {
+                action: (
+                  <Button variant="outline" onClick={onRetry}>
+                    {t('table.retry', { ns: 'common' })}
+                  </Button>
+                ),
+              })}
+        />
       }
       footer={
         meta === undefined || meta.totalPages <= 1 ? (
@@ -115,19 +201,22 @@ export function PayoutsTableCard({ rows, meta, state, onPageChange }: PayoutsTab
             })}
           </p>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-2">
             <p className="text-muted-foreground text-label">
               {t('payouts.total', {
                 amount: formatMoney(i18n.language, meta.totalAmountMinor),
               })}
             </p>
-            <Pagination
+            <OpsPagination
               page={meta.page}
               totalPages={meta.totalPages}
+              total={meta.total}
+              pageSize={pageSize}
               summary={t('payouts.pageSummary', { total: meta.total })}
               previousLabel={t('common.previous')}
               nextLabel={t('common.next')}
               onPageChange={onPageChange}
+              {...(onPageSizeChange === undefined ? {} : { onPageSizeChange })}
             />
           </div>
         )

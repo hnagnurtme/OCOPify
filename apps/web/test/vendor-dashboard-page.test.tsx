@@ -121,6 +121,120 @@ const SERIES = {
 
 const CERTIFICATIONS = { data: [], meta: { page: 1, limit: 100, total: 0, totalPages: 0 } };
 
+function makeInsights(canViewRevenue: boolean) {
+  return {
+    data: {
+      currencyCode: 'VND',
+      period: SUMMARY.data.period,
+      previousPeriod: { from: '2025-12-12T00:00:00.000Z', to: '2026-01-11T00:00:00.000Z' },
+      canViewRevenue,
+      revenueComparison: canViewRevenue
+        ? {
+            currentRevenueMinor: 3_000_000,
+            previousRevenueMinor: 2_000_000,
+            currentNetEarningMinor: 2_760_000,
+            previousNetEarningMinor: 1_840_000,
+            currentSubOrderCount: 7,
+            previousSubOrderCount: 5,
+            currentAovMinor: 428_571,
+            previousAovMinor: 400_000,
+          }
+        : null,
+      categoryBreakdown: [
+        {
+          categoryId: 'cat-tea',
+          categoryName: 'Trà & Đồ uống',
+          quantitySold: 24,
+          quantityShareBps: 8000,
+          revenueMinor: canViewRevenue ? 2_400_000 : null,
+          revenueShareBps: canViewRevenue ? 8000 : null,
+        },
+        {
+          categoryId: 'cat-nuts',
+          categoryName: 'Hạt dinh dưỡng',
+          quantitySold: 6,
+          quantityShareBps: 2000,
+          revenueMinor: canViewRevenue ? 600_000 : null,
+          revenueShareBps: canViewRevenue ? 2000 : null,
+        },
+      ],
+      ocopStarBreakdown: [
+        {
+          starRating: 4,
+          quantitySold: 30,
+          quantityShareBps: 10000,
+          revenueMinor: canViewRevenue ? 3_000_000 : null,
+          revenueShareBps: canViewRevenue ? 10000 : null,
+        },
+      ],
+      promoChannelBreakdown: [
+        {
+          channel: 'FLASH_SALE',
+          quantitySold: 12,
+          quantityShareBps: 4000,
+          revenueMinor: canViewRevenue ? 1_200_000 : null,
+          revenueShareBps: canViewRevenue ? 4000 : null,
+        },
+      ],
+      topProducts: [
+        {
+          productId: 'prod-1',
+          variantId: 'var-1',
+          productName: 'Trà Đinh Tân Cương',
+          variantName: 'Hộp 250g',
+          sku: 'TD-250',
+          thumbnailUrl: null,
+          ocopStarRating: 4,
+          quantitySold: 24,
+          orderCount: 6,
+          stockQuantity: 4,
+          daysOfCover: 5,
+          isLowStock: true,
+          quantityShareBps: 8000,
+          revenueMinor: canViewRevenue ? 2_400_000 : null,
+          revenueShareBps: canViewRevenue ? 8000 : null,
+        },
+      ],
+      fulfillmentFunnel: {
+        placedCount: 20,
+        confirmedCount: 18,
+        shippedCount: 15,
+        completedCount: 14,
+        uniqueBuyerCount: 11,
+        repeatBuyerCount: 3,
+      },
+      reviewsSummary: {
+        totalReviews: 12,
+        averageRatingBps: 483,
+        repliedCount: 10,
+        replyRateBps: 8333,
+        distribution: [
+          { stars: 5, count: 10, shareBps: 8333 },
+          { stars: 4, count: 1, shareBps: 833 },
+          { stars: 3, count: 1, shareBps: 834 },
+          { stars: 2, count: 0, shareBps: 0 },
+          { stars: 1, count: 0, shareBps: 0 },
+        ],
+        topHelpful: [],
+        needsReply: [
+          {
+            id: 'rev-1',
+            productId: 'prod-1',
+            productName: 'Trà Đinh Tân Cương',
+            reviewerName: 'Lê Minh',
+            rating: 3,
+            content: 'Hộp hơi móp nhẹ khi giao xa',
+            helpfulCount: 2,
+            hasMedia: false,
+            vendorReply: null,
+            createdAt: '2026-02-08T00:00:00.000Z',
+          },
+        ],
+      },
+    },
+  };
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -131,15 +245,19 @@ function json(body: unknown, status = 200): Response {
 interface ApiOverrides {
   stats?: unknown;
   orders?: unknown;
+  canViewRevenue?: boolean;
 }
 
 function mockApi(overrides: ApiOverrides = {}): { fetchMock: ReturnType<typeof vi.fn> } {
+  const canViewRevenue = overrides.canViewRevenue ?? true;
   const fetchMock = vi.fn((url: string) => {
     if (url.includes('/vendor/orders/stats'))
       return Promise.resolve(json(overrides.stats ?? STATS));
     if (url.includes('/vendor/orders')) return Promise.resolve(json(overrides.orders ?? ORDERS));
     if (url.includes('/vendor/finance/summary')) return Promise.resolve(json(SUMMARY));
     if (url.includes('/vendor/finance/revenue-series')) return Promise.resolve(json(SERIES));
+    if (url.includes('/vendor/insights/overview'))
+      return Promise.resolve(json(makeInsights(canViewRevenue)));
     if (url.includes('/vendor/product-certifications'))
       return Promise.resolve(json(CERTIFICATIONS));
     throw new Error(`Unmocked ${url}`);
@@ -230,10 +348,11 @@ describe('VendorDashboardPage', () => {
    */
   it('hides every money block from a staff session, and asks for no finance data', async () => {
     signIn('STAFF');
-    const { fetchMock } = mockApi();
+    const { fetchMock } = mockApi({ canViewRevenue: false });
     renderPage();
 
     expect(await screen.findByText('Chờ xác nhận')).toBeInTheDocument();
+    expect((await screen.findAllByText('Trà Đinh Tân Cương')).length).toBeGreaterThan(0);
     expect(screen.queryByText('Số dư khả dụng')).not.toBeInTheDocument();
     expect(screen.queryByText('Doanh thu kỳ')).not.toBeInTheDocument();
     expect(screen.queryByText('Doanh thu theo ngày')).not.toBeInTheDocument();
@@ -243,6 +362,26 @@ describe('VendorDashboardPage', () => {
     });
     const urls = fetchMock.mock.calls.map((call) => String(call[0]));
     expect(urls.some((url) => url.includes('/vendor/finance/'))).toBe(false);
+    expect(urls.some((url) => url.includes('/vendor/insights/overview'))).toBe(true);
+  });
+
+  it('renders category donut, top 5 products with stock-cover badge, funnel, and reviews for owner', async () => {
+    signIn('OWNER');
+    mockApi();
+    renderPage();
+
+    expect(
+      await screen.findByRole('figure', {
+        name: 'Biểu đồ cơ cấu ngành hàng và hạng sao OCOP của gian hàng',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', {
+        name: 'Bảng xếp hạng 5 sản phẩm bán chạy nhất của gian hàng',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Đủ bán ~5 ngày')).toBeInTheDocument();
+    expect(screen.getByText('Hộp hơi móp nhẹ khi giao xa')).toBeInTheDocument();
   });
 
   it('asks each endpoint of the screen exactly once', async () => {
@@ -262,6 +401,7 @@ describe('VendorDashboardPage', () => {
     expect(times('/vendor/orders?')).toBe(1);
     expect(times('/vendor/finance/summary')).toBe(1);
     expect(times('/vendor/finance/revenue-series')).toBe(1);
+    expect(times('/vendor/insights/overview')).toBe(1);
     expect(times('/vendor/product-certifications')).toBe(1);
   });
 

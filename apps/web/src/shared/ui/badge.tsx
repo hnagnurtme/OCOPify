@@ -1,3 +1,4 @@
+import { cva, type VariantProps } from 'class-variance-authority';
 import { type HTMLAttributes } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -17,20 +18,35 @@ const TONE_STYLES = {
 
 export type BadgeTone = keyof typeof TONE_STYLES;
 
-export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
-  tone?: BadgeTone;
+const badgeVariants = cva(
+  'text-caption rounded-inner inline-flex shrink-0 items-center whitespace-nowrap border leading-none',
+  {
+    variants: {
+      size: {
+        sm: 'h-4.5 px-1.5 font-medium',
+        md: 'h-5 px-2',
+      },
+    },
+    defaultVariants: {
+      size: 'md',
+    },
+  },
+);
+
+export interface BadgeProps
+  extends HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
+  tone?: BadgeTone | undefined;
 }
 
-export function Badge({ tone = 'neutral', className, children, ...props }: BadgeProps) {
+export function Badge({
+  tone = 'neutral',
+  size = 'md',
+  className,
+  children,
+  ...props
+}: BadgeProps) {
   return (
-    <span
-      className={cn(
-        'text-caption rounded-inner inline-flex h-5 items-center whitespace-nowrap border px-2',
-        TONE_STYLES[tone],
-        className,
-      )}
-      {...props}
-    >
+    <span className={cn(badgeVariants({ size }), TONE_STYLES[tone], className)} {...props}>
       {children}
     </span>
   );

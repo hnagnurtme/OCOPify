@@ -15,9 +15,10 @@ import { PayoutNotice } from '@/features/vendor-finance/components/payout-notice
 import { PayoutsTableCard } from '@/features/vendor-finance/components/payouts-table-card';
 import { RevenueChartCard } from '@/features/vendor-finance/components/revenue-chart-card';
 import { REVENUE_GRANULARITIES, type RevenueGranularity } from '@/features/vendor-finance/types';
-import { Alert, PageHeader, PageShell, type DataTableState } from '@/shared/ui';
+import { resolveTableState } from '@/shared/components';
+import { Alert, Button, PageHeader, PageShell } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 function isGranularity(value: string | null): value is RevenueGranularity {
   return value !== null && REVENUE_GRANULARITIES.some((entry) => entry === value);
@@ -41,6 +42,9 @@ export function VendorFinancePage() {
   const hasActiveVendor = useAuthStore(selectHasActiveVendor);
 
   const page = Math.max(1, Number(params.get('page') ?? '1'));
+  const rawPageSize = Number(params.get('pageSize') ?? String(DEFAULT_PAGE_SIZE));
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE;
   const granularityParam = params.get('granularity');
   const granularity: RevenueGranularity = isGranularity(granularityParam)
     ? granularityParam
@@ -55,27 +59,25 @@ export function VendorFinancePage() {
 
   const summary = useFinanceSummary(period);
   const revenue = useRevenueSeries(period, granularity);
-  const payouts = useVendorPayouts({ page, limit: PAGE_SIZE });
+  const payouts = useVendorPayouts({ page, limit: pageSize });
   const bankAccount = useVendorBankAccount();
 
   function setParam(key: string, value: string | undefined): void {
     const next = new URLSearchParams(params);
-    if (value === undefined) next.delete(key);
+    const isDefaultPageSize = key === 'pageSize' && value === String(DEFAULT_PAGE_SIZE);
+    if (value === undefined || isDefaultPageSize) next.delete(key);
     else next.set(key, value);
     if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   }
 
   const rows = payouts.data?.items ?? [];
-  const payoutState: DataTableState = payouts.isError
-    ? 'error'
-    : payouts.isPending
-      ? 'loading'
-      : payouts.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? 'empty'
-          : 'ready';
+  const { state: payoutState, isRefetchError } = resolveTableState({
+    query: payouts,
+    hasData: payouts.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: false,
+  });
 
   return (
     <PageShell
@@ -90,7 +92,22 @@ export function VendorFinancePage() {
         />
       }
     >
-      {summary.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
+      {summary.isError ? (
+        <Alert tone="danger">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t('common.loadFailed')}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void summary.refetch();
+              }}
+            >
+              {t('table.retry', { ns: 'common' })}
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
 
       <PayoutNotice policy={summary.data?.payoutPolicy} />
 
@@ -116,8 +133,17 @@ export function VendorFinancePage() {
         rows={rows}
         meta={payouts.data?.meta}
         state={payoutState}
+        isRefetchError={isRefetchError}
+        isReloading={payouts.isFetching}
+        pageSize={pageSize}
+        onRetry={() => {
+          void payouts.refetch();
+        }}
         onPageChange={(next) => {
           setParam('page', String(next));
+        }}
+        onPageSizeChange={(size) => {
+          setParam('pageSize', String(size));
         }}
       />
     </PageShell>

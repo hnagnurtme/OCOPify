@@ -1,5 +1,5 @@
 {
-  "subtitle": "Số liệu toàn sàn trong kỳ đã chọn",
+  "subtitle": "Số liệu điều hành và phân tích thương mại toàn sàn trong kỳ đã chọn",
   "common": {
     "retry": "Thử lại"
   },
@@ -8,7 +8,8 @@
     "options": {
       "this-month": "Tháng này",
       "last-month": "Tháng trước",
-      "last-30-days": "30 ngày gần nhất"
+      "last-30-days": "30 ngày gần nhất",
+      "last-7-days": "7 ngày gần nhất"
     }
   },
   "kpi": {
@@ -24,19 +25,135 @@
     "gmv": {
       "label": "Tổng giá trị giao dịch (GMV)"
     },
+    "commission": {
+      "label": "Doanh thu hoa hồng sàn",
+      "aovHint": "AOV toàn sàn: {{aov}}"
+    },
     "cancellationRate": {
       "label": "Tỷ lệ huỷ đơn hàng trung bình"
+    },
+    "escrow": {
+      "label": "Dòng tiền ký quỹ đang giữ",
+      "hint": "Tạm giữ chờ 72h & đối soát COD",
+      "frozenBadge": "Đóng băng: {{amount}}"
     }
   },
   "chart": {
     "title": "Biến động đơn hàng",
+    "gmvTitle": "Tăng trưởng GMV & lượng đơn",
     "subtitle": "Theo ngày, từ {{from}} đến {{to}}",
+    "modeLabel": "Chế độ biểu đồ xu hướng",
+    "modes": {
+      "orders": "Giao & huỷ",
+      "gmv": "GMV & đơn"
+    },
     "ariaLabel": "Số đơn giao hàng thành công và bị huỷ theo ngày",
+    "gmvAriaLabel": "Giá trị giao dịch GMV và số đơn thanh toán theo ngày",
     "delivered": "Giao hàng thành công",
     "cancelled": "Đơn hàng bị huỷ",
+    "gmvSeries": "GMV phát sinh",
+    "paidOrdersSeries": "Đơn thanh toán",
     "cancelledNote": "Đơn hàng bị huỷ đếm mọi đơn huỷ sau thanh toán, kể cả do khách huỷ. Tỷ lệ huỷ dùng để xếp mức HTX ở Kiểm soát vận hành chỉ tính đơn huỷ do HTX.",
     "empty": "Chưa có đơn hàng nào trong kỳ này.",
     "loadFailed": "Không tải được biểu đồ đơn hàng"
+  },
+  "analytics": {
+    "emptyPeriod": "Chưa có dữ liệu giao dịch trong kỳ đã chọn.",
+    "ocopTier": "OCOP {{stars}} sao",
+    "ocopUnrated": "Chưa gắn sao",
+    "unitsAndOrders": "{{units}} SP · {{orders}} đơn",
+    "unitsOnly": "{{units}} SP",
+    "ordersOnly_one": "{{count}} đơn",
+    "ordersOnly_other": "{{count}} đơn",
+    "casesOnly_one": "{{count}} ca",
+    "casesOnly_other": "{{count}} ca",
+    "vendorsAndUnits": "{{vendors}} HTX · {{units}} SP",
+    "commissionInline": "Hoa hồng {{amount}}",
+    "cancelRateInline": "Huỷ {{rate}}",
+    "lossKindCancel": "Đơn bị huỷ sau đặt",
+    "lossKindDispute": "Khiếu nại chất lượng / vận đơn",
+    "categoryMix": {
+      "title": "Tỷ trọng ngành hàng & hạng sao",
+      "subtitle": "Cơ cấu GMV theo nhóm đặc sản và phân hạng sao OCOP.",
+      "ariaLabel": "Biểu đồ tỷ trọng GMV theo ngành hàng và hạng sao OCOP toàn sàn",
+      "centerLabel": "GMV hàng hoá",
+      "tabs": {
+        "category": "Ngành hàng",
+        "ocop": "Sao OCOP"
+      }
+    },
+    "paymentMix": {
+      "title": "Cơ cấu phương thức thanh toán",
+      "subtitle": "Tỷ trọng đơn COD so với thanh toán trả trước và tỷ lệ huỷ đi kèm.",
+      "ariaLabel": "Biểu đồ cơ cấu phương thức thanh toán toàn sàn",
+      "centerLabel": "Tổng đơn"
+    },
+    "paymentMethods": {
+      "COD": "Thanh toán khi nhận (COD)",
+      "VIETQR": "Chuyển khoản VietQR",
+      "VNPAY": "Cổng VNPay",
+      "MOMO": "Ví MoMo",
+      "ZALOPAY": "Ví ZaloPay"
+    },
+    "leaderboards": {
+      "title": "Bảng vàng Top 5 dẫn đầu sàn",
+      "subtitle": "Sản phẩm bán chạy nhất và hợp tác xã đóng góp GMV cao nhất.",
+      "ariaLabel": "Bảng xếp hạng Top 5 sản phẩm và hợp tác xã dẫn đầu GMV",
+      "tabs": {
+        "products": "Top 5 sản phẩm",
+        "vendors": "Top 5 HTX"
+      }
+    },
+    "regional": {
+      "title": "Bản đồ doanh số vùng miền & tỉnh thành",
+      "subtitle": "Các tỉnh thành xuất xứ đặc sản có giá trị giao dịch cao nhất.",
+      "ariaLabel": "Bảng xếp hạng tỉnh thành và vùng miền theo GMV đặc sản"
+    },
+    "funnel": {
+      "title": "Phễu chuyển đổi mua sắm toàn sàn",
+      "subtitle": "Hành trình từ lượt xem sản phẩm tới giao hàng hoàn tất.",
+      "ariaLabel": "Phễu chuyển đổi mua sắm toàn sàn",
+      "stages": {
+        "views": "Lượt xem chi tiết SP",
+        "clicks": "Lượt nhấn quan tâm",
+        "paid": "Đơn hàng thanh toán / COD",
+        "completed": "Giao hàng hoàn tất"
+      }
+    },
+    "reviews": {
+      "title": "Chỉ số niềm tin & rủi ro hậu mãi",
+      "subtitle": "Điểm đánh giá Bayesian, cảnh báo chất lượng 1-2 sao và nguyên nhân thất thoát.",
+      "ariaLabel": "Phân bổ điểm đánh giá khách hàng toàn sàn",
+      "moderateAction": "Hậu kiểm đánh giá",
+      "totalCount_one": "{{count}} đánh giá",
+      "totalCount_other": "{{count}} đánh giá",
+      "mediaShare": "Có ảnh/video: {{rate}}",
+      "tabsLabel": "Góc nhìn chất lượng và rủi ro",
+      "noAlerts": "Không có sản phẩm nào bị đánh giá 1-2 sao trong kỳ này.",
+      "noLosses": "Không phát sinh đơn huỷ hay khiếu nại trong kỳ này.",
+      "lossesAriaLabel": "Thống kê nguyên nhân huỷ đơn và khiếu nại",
+      "tabs": {
+        "bayesian": "Top SP chuẩn Bayesian",
+        "alerts": "Cảnh báo 1-2 sao",
+        "losses": "Nguyên nhân huỷ & khiếu nại"
+      }
+    },
+    "cancelInitiators": {
+      "BUYER": "Khách mua tự huỷ",
+      "VENDOR": "HTX từ chối / hết hàng",
+      "SYSTEM_SLA": "Quá hạn xác nhận SLA 24h",
+      "SYSTEM_PAYMENT": "Hết hạn thanh toán",
+      "ADMIN": "Quản trị viên can thiệp",
+      "UNKNOWN": "Chưa phân loại nguồn huỷ"
+    },
+    "disputeReasons": {
+      "QUALITY_ISSUE": "Chất lượng hàng hoá",
+      "DAMAGED": "Dập nát / bể vỡ khi giao",
+      "WRONG_ITEM": "Giao sai quy cách / sản phẩm",
+      "MISSING_ITEM": "Giao thiếu số lượng",
+      "NEAR_EXPIRY": "Hàng cận hạn sử dụng",
+      "OTHER": "Lý do khiếu nại khác"
+    }
   },
   "queue": {
     "title": "Cảnh báo cần xử lý",

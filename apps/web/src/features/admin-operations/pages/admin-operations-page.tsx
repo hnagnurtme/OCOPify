@@ -14,7 +14,7 @@ import { OperationsTabs } from '@/features/admin-operations/components/operation
 import { SuspendVendorDialog } from '@/features/admin-operations/components/suspend-vendor-dialog';
 import { buildVendorOperationsColumns } from '@/features/admin-operations/components/vendor-operations-columns';
 import { VendorOperationsHeader } from '@/features/admin-operations/components/vendor-operations-header';
-import { tableStateOf, useFilterParams } from '@/features/admin-operations/hooks/use-filter-params';
+import { useFilterParams } from '@/features/admin-operations/hooks/use-filter-params';
 import {
   DISCIPLINE_LEVELS,
   toDisciplineLevel,
@@ -22,39 +22,39 @@ import {
   type VendorOperationsQuery,
 } from '@/features/admin-operations/types';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import {
   Button,
-  DataTable,
   EmptyState,
   ErrorState,
-  Pagination,
+  PageShell,
   Select,
   Stack,
-  TableToolbar,
   useToast,
+  type FilterChip,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * "Kiểm soát vận hành" (Figma `396:18097`, DR-0042 §3): each shop's paid
  * sub-orders, cancellations and cancellation rate over the last 30 days, with
  * the discipline level the API derives.
- *
- * Level, search and page live in the URL (rule 04 §C3). The cycle and the two
- * thresholds in the subtitle are read from the API, never restated (plan/09
- * §3.3). A violating shop can be locked (Q32: at least seven days, owner
- * told per Q34); a locked one can be unlocked once the floor has passed.
  */
 export function AdminOperationsPage() {
   const { t, i18n } = useTranslation('adminOperations');
-  const { params, setParams, setFilter, page } = useFilterParams();
+  const { params, setParams, setFilter, page, pageSize } = useFilterParams();
 
   const level = toDisciplineLevel(params.get('level'));
   const search = params.get('q') ?? '';
 
   const query: VendorOperationsQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     ...(level === undefined ? {} : { level }),
     ...(search === '' ? {} : { q: search }),
   };
@@ -69,12 +69,12 @@ export function AdminOperationsPage() {
   const [lifting, setLifting] = useState<VendorOperationRow | null>(null);
   const settings = stats.data ?? operations.data?.meta;
 
-  function closeSuspend() {
+  function closeSuspend(): void {
     setSuspending(null);
     suspend.reset();
   }
 
-  function closeLift() {
+  function closeLift(): void {
     setLifting(null);
     lift.reset();
   }
@@ -82,7 +82,12 @@ export function AdminOperationsPage() {
   const rows = operations.data?.items ?? [];
   const isFiltered = level !== undefined || search !== '';
 
-  const state = tableStateOf(operations, rows.length, isFiltered);
+  const resolvedState = resolveTableState({
+    query: operations,
+    hasData: operations.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: isFiltered,
+  });
 
   const levelOptions = [
     { value: '', label: t('operations.filter.all') },
@@ -96,13 +101,28 @@ export function AdminOperationsPage() {
     }),
   ];
 
+  const chips: FilterChip[] =
+    level === undefined
+      ? []
+      : [
+          {
+            key: 'level',
+            label: `${t('operations.filter.label')}: ${t(`operations.status.${level}`)}`,
+            removeLabel: t('actions.clearFilters'),
+            onRemove: () => {
+              setFilter('level', undefined);
+            },
+          },
+        ];
+
   return (
-    <div className="p-4 sm:p-6">
+    <PageShell width="full">
       <OperationsTabs value="cancellation">
         <Stack gap="loose">
           <VendorOperationsHeader settings={settings} />
 
-          <DataTable
+          <OpsDataTable
+            tableId="admin-operations"
             caption={t('operations.tableCaption')}
             columns={buildVendorOperationsColumns({
               t,
@@ -113,8 +133,12 @@ export function AdminOperationsPage() {
             })}
             rows={rows}
             rowKey={(row) => row.vendorId}
-            state={state}
-            pageSize={PAGE_SIZE}
+            state={resolvedState.state}
+            isRefetchError={resolvedState.isRefetchError}
+            onRetry={() => {
+              void operations.refetch();
+            }}
+            pageSize={pageSize}
             emptyState={
               <EmptyState
                 isInline
@@ -156,8 +180,8 @@ export function AdminOperationsPage() {
                 }
               />
             }
-            toolbar={
-              <TableToolbar
+            toolbar={(columnsControl) => (
+              <OpsTableToolbar
                 searchValue={search}
                 searchLabel={t('operations.search.label')}
                 searchPlaceholder={t('operations.search.placeholder')}
@@ -177,6 +201,12 @@ export function AdminOperationsPage() {
                     }}
                   />
                 }
+                chips={chips}
+                clearAllLabel={t('actions.clearFilters')}
+                onClearAllFilters={() => {
+                  setParams(new URLSearchParams());
+                }}
+                columnsControl={columnsControl}
                 onReload={() => {
                   void operations.refetch();
                   void stats.refetch();
@@ -184,17 +214,23 @@ export function AdminOperationsPage() {
                 reloadLabel={t('actions.reload')}
                 isReloading={operations.isFetching}
               />
-            }
+            )}
             footer={
               operations.data === undefined ? null : (
-                <Pagination
+                <OpsPagination
                   page={operations.data.meta.page}
+                  pageSize={pageSize}
+                  total={operations.data.meta.total}
                   totalPages={operations.data.meta.totalPages}
                   summary={t('table.pageSummary', { total: operations.data.meta.total })}
-                  previousLabel={t('table.previous')}
-                  nextLabel={t('table.next')}
                   onPageChange={(next) => {
                     setFilter('page', String(next));
+                  }}
+                  onPageSizeChange={(nextSize) => {
+                    setFilter(
+                      'limit',
+                      nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize),
+                    );
                   }}
                 />
               )
@@ -255,6 +291,6 @@ export function AdminOperationsPage() {
           }}
         />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

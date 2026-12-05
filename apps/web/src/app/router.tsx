@@ -186,12 +186,6 @@ const FinanceRefundsPage = lazy(() =>
   })),
 );
 
-const AdminVendorCertificationsPage = lazy(() =>
-  import('@/features/vendor-ops').then((module) => ({
-    default: module.AdminVendorCertificationsPage,
-  })),
-);
-
 const AdminDashboardPage = lazy(() =>
   import('@/features/admin-dashboard').then((module) => ({
     default: module.AdminDashboardPage,
@@ -517,11 +511,11 @@ export function AppRouter() {
             <Route path="/vendor/reviews" element={<VendorReviewsPage />} />
             <Route path="/vendor/certifications" element={<VendorCertificationsPage />} />
             <Route path="/vendor/settings" element={<VendorSettingsPage />} />
-            {/* The facility certificate queue moved to the compliance desk with
-                its API (DR-0048). The old path stays as a redirect. */}
+            {/* The facility certificate queue is now the `facility` tab under
+                `/compliance/certifications` (DR-0048, DR-0062). Old paths stay as redirects. */}
             <Route
               path="/admin/vendor-certifications"
-              element={<Navigate to="/compliance/vendor-certifications" replace />}
+              element={<Navigate to="/compliance/certifications?tab=facility" replace />}
             />
             {/* The platform's half of the catalogue: a different surface, a
                 different set of endpoints and a different rule about who may
@@ -554,7 +548,7 @@ export function AppRouter() {
             <Route path="/compliance/certifications/renewals/:id" element={<RenewalReviewPage />} />
             <Route
               path="/compliance/vendor-certifications"
-              element={<AdminVendorCertificationsPage />}
+              element={<Navigate to="/compliance/certifications?tab=facility" replace />}
             />
             <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<FinanceEscrowPage />} />

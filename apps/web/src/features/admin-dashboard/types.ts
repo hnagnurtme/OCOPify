@@ -14,6 +14,25 @@ export type DashboardRevenueSeries =
 
 export type DashboardRevenuePoint = DashboardRevenueSeries['points'][number];
 
+export type RawDashboardAnalytics = components['schemas']['DashboardAnalyticsResponseDto']['data'];
+
+export type AdminTopProductItem = Omit<
+  RawDashboardAnalytics['topProducts'][number],
+  'ocopStarRating'
+> & {
+  ocopStarRating: number | null;
+};
+
+export interface DashboardAnalytics extends Omit<
+  RawDashboardAnalytics,
+  'topProducts' | 'reviewsPulse'
+> {
+  topProducts: AdminTopProductItem[];
+  reviewsPulse: Omit<RawDashboardAnalytics['reviewsPulse'], 'distribution'> & {
+    distribution: { stars: 1 | 2 | 3 | 4 | 5; count: number; shareBps: number }[];
+  };
+}
+
 export type VendorOperationsStats =
   components['schemas']['VendorOperationsStatsResponseDto']['data'];
 

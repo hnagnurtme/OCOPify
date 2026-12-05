@@ -288,6 +288,8 @@ describe('VendorProductFormPage — photos and certificate', () => {
       });
 
       fireEvent.click(screen.getByRole('button', { name: 'Gỡ ảnh 1' }));
+      const confirmDialog = await screen.findByRole('dialog');
+      fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Gỡ ảnh 1' }));
       await waitFor(() => {
         expect(api.trace).toContain('DELETE /vendor/product-images/image-1');
       });

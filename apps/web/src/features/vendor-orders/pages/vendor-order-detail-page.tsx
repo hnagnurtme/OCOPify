@@ -27,9 +27,9 @@ import {
   type VendorOrderDetail,
   type VendorOrderItem,
 } from '@/features/vendor-orders/types';
+import { ConfirmActionButton, OpsStatusBadge } from '@/shared/components';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   ConfirmDialog,
@@ -228,7 +228,11 @@ export function VendorOrderDetailPage() {
           the heading rather than as the thing the buttons act on. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <Badge tone={STATUS_TONE[detail.status]}>{t(`status.${detail.status}`)}</Badge>
+          <OpsStatusBadge
+            variant={detail.status === 'DISPUTED' ? 'solid' : 'status'}
+            tone={STATUS_TONE[detail.status]}
+            label={t(`status.${detail.status}`)}
+          />
           {placedAt === null ? null : (
             <p className="text-muted-foreground text-label">
               {t('detail.placedAt', { at: placedAt })}
@@ -291,7 +295,10 @@ export function VendorOrderDetailPage() {
                       </p>
                     </div>
                   </div>
-                  <Badge tone="info">{t(`shippingStatus.${detail.shipment.shippingStatus}`)}</Badge>
+                  <OpsStatusBadge
+                    tone="info"
+                    label={t(`shippingStatus.${detail.shipment.shippingStatus}`)}
+                  />
                 </div>
 
                 <DataList
@@ -350,9 +357,9 @@ export function VendorOrderDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground text-caption">{t('money.payment')}</span>
                 {detail.status === 'PENDING_PAYMENT' ? (
-                  <Badge tone="warning">{t('money.unpaid')}</Badge>
+                  <OpsStatusBadge tone="warning" label={t('money.unpaid')} />
                 ) : (
-                  <Badge tone="success">{t('money.paid')}</Badge>
+                  <OpsStatusBadge tone="success" label={t('money.paid')} />
                 )}
               </div>
             </Stack>
@@ -410,15 +417,20 @@ export function VendorOrderDetailPage() {
                     {t('actions.receiveDiscarded')}
                   </Button>
                   {detail.pendingReturnReceipt === 'RETRIEVAL' ? (
-                    <Button
+                    <ConfirmActionButton
                       variant="destructive"
+                      size="md"
+                      label={t('actions.receiveMismatch')}
                       isLoading={receiveReturn.isPending}
-                      onClick={() => {
+                      confirm={{
+                        title: t('actions.receiveMismatch'),
+                        message: t('detail.returnReceiptRetrievalHint'),
+                        tone: 'danger',
+                      }}
+                      onConfirm={() => {
                         confirmReturn('MISMATCH');
                       }}
-                    >
-                      {t('actions.receiveMismatch')}
-                    </Button>
+                    />
                   ) : null}
                 </Stack>
               </Stack>
@@ -453,15 +465,20 @@ export function VendorOrderDetailPage() {
                   >
                     {t('actions.rejectCancel')}
                   </Button>
-                  <Button
+                  <ConfirmActionButton
                     variant="destructive"
+                    size="md"
+                    label={t('actions.approveCancel')}
                     isLoading={reviewCancel.isPending}
-                    onClick={() => {
+                    confirm={{
+                      title: t('actions.approveCancel'),
+                      message: t('detail.cancelReviewHint'),
+                      tone: 'danger',
+                    }}
+                    onConfirm={() => {
                       reviewCancellation(true);
                     }}
-                  >
-                    {t('actions.approveCancel')}
-                  </Button>
+                  />
                 </Stack>
               </Stack>
             </SectionCard>

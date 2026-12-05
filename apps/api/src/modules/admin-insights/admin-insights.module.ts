@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { AdminCertificationExpiriesController } from './admin-certification-expiries.controller.js';
+import { AdminDashboardAnalyticsRepository } from './admin-dashboard-analytics.repository.js';
 import { AdminDashboardController } from './admin-dashboard.controller.js';
 import { AdminInsightsRepository } from './admin-insights.repository.js';
 import { AdminInsightsService } from './admin-insights.service.js';
@@ -18,6 +19,6 @@ import { AdminVendorOperationsController } from './admin-vendor-operations.contr
     AdminVendorOperationsController,
     AdminCertificationExpiriesController,
   ],
-  providers: [AdminInsightsRepository, AdminInsightsService],
+  providers: [AdminInsightsRepository, AdminDashboardAnalyticsRepository, AdminInsightsService],
 })
 export class AdminInsightsModule {}

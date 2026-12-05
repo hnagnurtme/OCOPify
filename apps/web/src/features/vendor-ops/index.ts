@@ -7,7 +7,10 @@
  * reachable from outside the feature is a component two features will end up
  * sharing without anybody deciding to (rule 04 §A2).
  */
-export { AdminVendorCertificationsPage } from './pages/admin-vendor-certifications-page';
+export {
+  AdminVendorCertificationsPage,
+  AdminVendorCertificationsPanel,
+} from './pages/admin-vendor-certifications-page';
 export { VendorCertificationsPage } from './pages/vendor-certifications-page';
 export { VendorPromotionsPage } from './pages/vendor-promotions-page';
 export { VendorReviewsPage } from './pages/vendor-reviews-page';
