@@ -76,5 +76,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0059](0059-giam-sat-bang-grafana-alloy-va-grafana-cloud.md) | Giám sát production bằng một agent Grafana Alloy đẩy metrics, logs, traces lên Grafana Cloud; RED từ span metrics, cảnh báo chính là SLO burn rate | `infra` | Đã chốt | 2026-11-24 |
 | [DR-0061](0061-bucket-backup-chung-tai-khoan-cloudflare-voi-media-token-rieng.md) | Trong MVP, bucket backup `ocopify-db-backup` chung tài khoản Cloudflare với media, tạm dùng chung token media qua Doppler reference; token riêng là việc còn nợ; sửa yêu cầu tài khoản riêng đi kèm DR-0058 | `infra` | Đã chốt | 2026-11-28 |
 | [DR-0062](0062-port-table-kit-va-row-actions-tu-device-service.md) | Chuẩn hoá Table UI và Row-item Actions từ `device-service` vào `shared/components/table` cho 18 phân hệ Admin & Vendor | `ui-foundation` | Đã chốt | 2026-12-04 |
+| [DR-0063](0063-bo-bieu-do-enterprise-va-dashboard-analytics.md) | Bộ primitive biểu đồ Enterprise trong `shared/ui/chart` và nâng cấp toàn diện Dashboard Analytics cho Vendor & Platform Admin | `ui-foundation` + `vendor-insights` + `admin-insights` | Đã chốt | 2026-12-04 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

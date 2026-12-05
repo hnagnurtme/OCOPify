@@ -1,9 +1,18 @@
 {
   "title": "Overview",
-  "subtitle": "What needs doing today, and how the shop has been running over the last thirty days.",
+  "subtitle": "What needs doing today, plus cooperative analytics for the selected reporting period.",
   "common": {
     "loadFailed": "This block could not be loaded. Reload the page to try again.",
     "noPeriodFilter": "Period figures use the system default range: the last thirty days."
+  },
+  "period": {
+    "label": "Reporting period",
+    "options": {
+      "last-7-days": "Last 7 days",
+      "last-30-days": "Last 30 days",
+      "this-month": "This month",
+      "last-month": "Last month"
+    }
   },
   "sla": {
     "title_one": "{{count}} order is past its confirmation deadline",
@@ -30,25 +39,100 @@
     },
     "revenue": {
       "label": "Revenue this period",
-      "hint": "Goods value recorded in the latest period"
+      "hint": "Goods value recorded in the latest period",
+      "aovHint": "Average order value (AOV): {{aov}}"
     },
     "available": {
       "label": "Available balance",
-      "hint": "Settled earnings, ready to be paid out"
+      "hint": "Settled earnings, ready to be paid out",
+      "escrowHint": "Held in escrow: {{held}}"
     }
   },
   "chart": {
     "title": "Revenue by day",
-    "subtitle": "The last thirty days, by the goods value of recorded orders.",
+    "subtitle": "Daily gross revenue, net earnings, and order count over the period.",
     "empty": "No revenue recorded in this period.",
     "showTable": "Show the figures as a table",
     "tableCaption": "Revenue and net earnings per time bucket",
+    "orderCount_one": "{{count}} order",
+    "orderCount_other": "{{count}} orders",
     "columns": {
       "bucket": "Bucket",
       "revenue": "Revenue",
-      "net": "Net earnings"
+      "net": "Net earnings",
+      "orders": "Orders"
     },
     "more": "Open Sales & reconciliation"
+  },
+  "mix": {
+    "title": "Category & certification mix",
+    "subtitleMoney": "Revenue split across categories, OCOP star tiers, and promo channels.",
+    "subtitleUnits": "Unit volume split across categories, OCOP star tiers, and promo channels.",
+    "ariaLabel": "Category and OCOP star breakdown chart",
+    "empty": "No items sold in this period yet.",
+    "centerRevenue": "Product revenue",
+    "centerUnits": "Units sold",
+    "ocopTier": "OCOP {{stars}}-star",
+    "ocopUnrated": "Unrated",
+    "unitsSold_one": "{{count}} unit",
+    "unitsSold_other": "{{count}} units",
+    "tabs": {
+      "category": "Category",
+      "ocop": "OCOP tier",
+      "promo": "Promotions"
+    },
+    "promoChannels": {
+      "FLASH_SALE": "Flash Sale",
+      "VENDOR_VOUCHER": "Shop voucher",
+      "REGULAR": "Regular price"
+    }
+  },
+  "topProducts": {
+    "title": "Top 5 bestselling products",
+    "subtitle": "Highest-performing variants paired with estimated days of stock cover.",
+    "ariaLabel": "Top 5 bestselling products ranking chart",
+    "empty": "No completed product sales in this period yet.",
+    "manageInventory": "Manage stock",
+    "stockLabel": "Stock: {{stock}}",
+    "ordersCount_one": "{{count}} order",
+    "ordersCount_other": "{{count}} orders",
+    "lowStockDays": "~{{days}}d cover left",
+    "lowStockBadge": "Low stock",
+    "metrics": {
+      "revenue": "Revenue",
+      "quantity": "Units"
+    }
+  },
+  "funnel": {
+    "title": "Order fulfillment funnel",
+    "subtitle": "Order progression from placement through successful delivery.",
+    "ariaLabel": "Vendor order fulfillment conversion funnel",
+    "empty": "No orders placed in the selected period.",
+    "repeatBuyers": "Repeat buyers: {{repeat}}/{{total}}",
+    "stages": {
+      "placed": "Orders placed",
+      "confirmed": "Confirmed on time",
+      "shipped": "Handed to carrier",
+      "completed": "Delivered & completed"
+    }
+  },
+  "reviews": {
+    "title": "Customer ratings & feedback",
+    "subtitle": "Rating distribution and customer reviews awaiting your reply.",
+    "ariaLabel": "1 to 5 star customer rating distribution",
+    "openAll": "Open customer care",
+    "empty": "No customer reviews yet.",
+    "totalCount_one": "{{count}} review",
+    "totalCount_other": "{{count}} reviews",
+    "replyRate": "{{rate}} replied",
+    "feedLabel": "Featured review filter",
+    "noPendingReply": "All caught up — no low-rated reviews awaiting reply.",
+    "noHelpfulYet": "No highlighted reviews yet.",
+    "replyNow": "Reply now",
+    "tabs": {
+      "topHelpful": "Top helpful",
+      "needsReply": "Needs reply"
+    }
   },
   "health": {
     "title": "Operational health",

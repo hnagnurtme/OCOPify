@@ -143,4 +143,5 @@ export type { TypeCardProps } from './type-card';
 export { UploadProgress } from './upload-progress';
 export type { UploadProgressProps, UploadStatus } from './upload-progress';
 
+export * from './chart';
 export * from './table';

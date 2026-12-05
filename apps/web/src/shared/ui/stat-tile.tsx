@@ -18,30 +18,25 @@ const ICON_TONE_STYLES = {
 
 export interface StatTileDelta {
   label: string;
-  /** What the change means (good or bad), independent of which way the number moved. */
   tone: BadgeTone;
   direction?: 'up' | 'down' | undefined;
 }
 
 export interface StatTileProps {
   label: string;
-  /** Already formatted: the tile never decides currency or grouping. */
   value: string;
   hint?: ReactNode;
   delta?: StatTileDelta | undefined;
   icon?: LucideIcon | undefined;
   iconTone?: BadgeTone | undefined;
+  /** Compact inline slot rendered to the right of the headline figure (e.g. a Sparkline). */
+  trailing?: ReactNode;
+  density?: 'default' | 'compact' | undefined;
   isLoading?: boolean | undefined;
-  /** Extra content under the number, e.g. a `ProgressBar`. */
   children?: ReactNode;
   className?: string | undefined;
 }
 
-/**
- * One headline figure: label, number, optional change chip and hint.
- * Direction and tone are separate props because a fall in cancellations is
- * `down` yet good.
- */
 export function StatTile({
   label,
   value,
@@ -49,20 +44,31 @@ export function StatTile({
   delta,
   icon: Icon,
   iconTone = 'primary',
+  trailing,
+  density = 'default',
   isLoading = false,
   children,
   className,
 }: StatTileProps) {
   const DeltaIcon = delta?.direction === 'down' ? ArrowDownRight : ArrowUpRight;
+  const isCompact = density === 'compact';
 
   return (
-    <Card className={cn('flex flex-col gap-3', className)} aria-busy={isLoading || undefined}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-muted-foreground text-label">{label}</p>
+    <Card
+      className={cn(
+        'flex flex-col justify-between',
+        isCompact ? 'gap-2 p-3.5' : 'gap-3',
+        className,
+      )}
+      aria-busy={isLoading || undefined}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-muted-foreground text-label line-clamp-1">{label}</p>
         {Icon ? (
           <span
             className={cn(
-              'rounded-inner flex size-8 shrink-0 items-center justify-center',
+              'rounded-inner flex shrink-0 items-center justify-center',
+              isCompact ? 'size-7' : 'size-8',
               ICON_TONE_STYLES[iconTone],
             )}
           >
@@ -72,21 +78,26 @@ export function StatTile({
       </div>
 
       {isLoading ? (
-        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-7 w-24" />
       ) : (
-        <p className="text-title text-foreground tabular-nums">{value}</p>
+        <div className="flex items-end justify-between gap-2">
+          <p className="text-title text-foreground tabular-nums leading-tight">{value}</p>
+          {trailing}
+        </div>
       )}
 
       {delta && !isLoading ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={delta.tone} className="gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge tone={delta.tone} size="sm" className="gap-0.5">
             {delta.direction ? <DeltaIcon className="size-3" aria-hidden="true" /> : null}
             {delta.label}
           </Badge>
-          {hint ? <span className="text-muted-foreground text-caption">{hint}</span> : null}
+          {hint ? (
+            <span className="text-muted-foreground text-caption truncate">{hint}</span>
+          ) : null}
         </div>
       ) : hint && !isLoading ? (
-        <p className="text-muted-foreground text-caption">{hint}</p>
+        <p className="text-muted-foreground text-caption truncate">{hint}</p>
       ) : null}
 
       {children}

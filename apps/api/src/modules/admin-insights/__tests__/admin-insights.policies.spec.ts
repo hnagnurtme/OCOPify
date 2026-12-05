@@ -26,7 +26,7 @@ interface Target {
 
 const DASHBOARD: Target = {
   controller: AdminDashboardController,
-  handlers: ['getSummary', 'getRevenueSeries'],
+  handlers: ['getSummary', 'getRevenueSeries', 'getAnalytics'],
 };
 
 const TARGETS: Target[] = [

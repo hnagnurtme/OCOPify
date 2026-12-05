@@ -14868,6 +14868,348 @@
         ]
       }
     },
+    "/api/v1/admin/dashboard/analytics": {
+      "get": {
+        "description": "Tổng hợp dữ liệu đa chiều trong cùng cửa sổ thời gian với `summary`: cơ cấu ngành hàng & hạng sao OCOP, xếp hạng tỉnh thành đặc sản, cơ cấu COD vs Online, phễu chuyển đổi từ `product_interactions` tới `sub_orders`, bảng vàng Top 5 sản phẩm & HTX, chỉ số đánh giá Bayesian và nguyên nhân huỷ/khiếu nại.",
+        "operationId": "AdminDashboardController_getAnalytics_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phân tích chuyên sâu toàn sàn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardAnalyticsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Phân tích chuyên sâu toàn sàn: hoa hồng, ngành hàng, vùng miền, thanh toán, phễu, Top 5 và đánh giá",
+        "tags": [
+          "Admin Dashboard"
+        ]
+      }
+    },
     "/api/v1/admin/vendor-operations/stats": {
       "get": {
         "description": "Cùng cửa sổ, cùng công thức với danh sách, đếm trên toàn bộ gian hàng chứ không phải trang đang xem.",
@@ -109887,6 +110229,699 @@
         ]
       }
     },
+    "/api/v1/vendor/insights/overview": {
+      "get": {
+        "description": "Chạy hoàn toàn trong ngữ cảnh RLS `vendor`. Nhân viên `STAFF` nhận đầy đủ sản lượng, tồn kho, phễu đơn và đánh giá nhưng các trường tiền tệ được ẩn (`null`) ở tầng dịch vụ nếu không có quyền `Payout`.",
+        "operationId": "VendorInsightsController_getOverview_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Báo cáo phân tích tổng hợp của gian hàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorInsightsOverviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Tổng hợp phân tích ngành hàng, sản phẩm bán chạy, phễu đơn và đánh giá của gian hàng",
+        "tags": [
+          "Vendor Insights"
+        ]
+      }
+    },
+    "/api/v1/admin/vendors/{vendorId}/insights/overview": {
+      "get": {
+        "description": "Chạy hoàn toàn trong ngữ cảnh RLS `vendor`. Nhân viên `STAFF` nhận đầy đủ sản lượng, tồn kho, phễu đơn và đánh giá nhưng các trường tiền tệ được ẩn (`null`) ở tầng dịch vụ nếu không có quyền `Payout`.",
+        "operationId": "AdminVendorInsightsController_getOverview_v1",
+        "parameters": [
+          {
+            "required": false,
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Báo cáo phân tích tổng hợp của gian hàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VendorInsightsOverviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated, or the token is invalid or expired",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated, but not allowed to do this",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see Retry-After",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "code",
+                    "traceId"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    },
+                    "invalidParams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "reason"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Tổng hợp phân tích ngành hàng, sản phẩm bán chạy, phễu đơn và đánh giá của gian hàng",
+        "tags": [
+          "Admin Vendors"
+        ]
+      }
+    },
     "/api/v1/vendor/orders": {
       "get": {
         "description": "Lọc theo trạng thái, khoảng thời gian tạo đơn và mã đơn. Mọi truy vấn chạy trong phiên `vendor`, nên RLS `sub_orders` là lớp chặn cuối.",
@@ -121866,6 +122901,542 @@
               "granularity",
               "timeZone",
               "points"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DashboardAnalyticsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "currencyCode": {
+                "type": "string"
+              },
+              "period": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              },
+              "previousPeriod": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              },
+              "financials": {
+                "type": "object",
+                "properties": {
+                  "commissionMinor": {
+                    "type": "integer"
+                  },
+                  "previousCommissionMinor": {
+                    "type": "integer"
+                  },
+                  "currentAovMinor": {
+                    "type": "integer"
+                  },
+                  "previousAovMinor": {
+                    "type": "integer"
+                  },
+                  "escrowHoldingMinor": {
+                    "type": "integer"
+                  },
+                  "escrowFrozenMinor": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "commissionMinor",
+                  "previousCommissionMinor",
+                  "currentAovMinor",
+                  "previousAovMinor",
+                  "escrowHoldingMinor",
+                  "escrowFrozenMinor"
+                ]
+              },
+              "categoryBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "categoryId": {
+                      "type": "string"
+                    },
+                    "categoryName": {
+                      "type": "string"
+                    },
+                    "gmvMinor": {
+                      "type": "integer"
+                    },
+                    "gmvShareBps": {
+                      "type": "integer"
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    },
+                    "orderCount": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "categoryId",
+                    "categoryName",
+                    "gmvMinor",
+                    "gmvShareBps",
+                    "quantitySold",
+                    "orderCount"
+                  ]
+                }
+              },
+              "ocopStarBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "starRating": {
+                      "type": "integer"
+                    },
+                    "gmvMinor": {
+                      "type": "integer"
+                    },
+                    "gmvShareBps": {
+                      "type": "integer"
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "starRating",
+                    "gmvMinor",
+                    "gmvShareBps",
+                    "quantitySold"
+                  ]
+                }
+              },
+              "regionalBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "provinceId": {
+                      "type": "string"
+                    },
+                    "provinceCode": {
+                      "type": "string"
+                    },
+                    "provinceName": {
+                      "type": "string"
+                    },
+                    "regionName": {
+                      "type": "string"
+                    },
+                    "gmvMinor": {
+                      "type": "integer"
+                    },
+                    "gmvShareBps": {
+                      "type": "integer"
+                    },
+                    "vendorCount": {
+                      "type": "integer"
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "provinceId",
+                    "provinceCode",
+                    "provinceName",
+                    "regionName",
+                    "gmvMinor",
+                    "gmvShareBps",
+                    "vendorCount",
+                    "quantitySold"
+                  ]
+                }
+              },
+              "paymentMix": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "VIETQR",
+                        "VNPAY",
+                        "MOMO",
+                        "ZALOPAY",
+                        "COD"
+                      ]
+                    },
+                    "subOrderCount": {
+                      "type": "integer"
+                    },
+                    "orderShareBps": {
+                      "type": "integer"
+                    },
+                    "gmvMinor": {
+                      "type": "integer"
+                    },
+                    "gmvShareBps": {
+                      "type": "integer"
+                    },
+                    "cancelledCount": {
+                      "type": "integer"
+                    },
+                    "cancellationRateBps": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "subOrderCount",
+                    "orderShareBps",
+                    "gmvMinor",
+                    "gmvShareBps",
+                    "cancelledCount",
+                    "cancellationRateBps"
+                  ]
+                }
+              },
+              "conversionFunnel": {
+                "type": "object",
+                "properties": {
+                  "productViews": {
+                    "type": "integer"
+                  },
+                  "productClicks": {
+                    "type": "integer"
+                  },
+                  "paidSubOrders": {
+                    "type": "integer"
+                  },
+                  "completedSubOrders": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "productViews",
+                  "productClicks",
+                  "paidSubOrders",
+                  "completedSubOrders"
+                ]
+              },
+              "topProducts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string"
+                    },
+                    "productName": {
+                      "type": "string"
+                    },
+                    "vendorId": {
+                      "type": "string"
+                    },
+                    "vendorName": {
+                      "type": "string"
+                    },
+                    "provinceName": {
+                      "type": "string"
+                    },
+                    "ocopStarRating": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    },
+                    "gmvMinor": {
+                      "type": "integer"
+                    },
+                    "gmvShareBps": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "productId",
+                    "productName",
+                    "vendorId",
+                    "vendorName",
+                    "provinceName",
+                    "ocopStarRating",
+                    "quantitySold",
+                    "gmvMinor",
+                    "gmvShareBps"
+                  ]
+                }
+              },
+              "topVendors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "vendorId": {
+                      "type": "string"
+                    },
+                    "vendorName": {
+                      "type": "string"
+                    },
+                    "provinceName": {
+                      "type": "string"
+                    },
+                    "completedOrderCount": {
+                      "type": "integer"
+                    },
+                    "gmvMinor": {
+                      "type": "integer"
+                    },
+                    "commissionMinor": {
+                      "type": "integer"
+                    },
+                    "gmvShareBps": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "vendorId",
+                    "vendorName",
+                    "provinceName",
+                    "completedOrderCount",
+                    "gmvMinor",
+                    "commissionMinor",
+                    "gmvShareBps"
+                  ]
+                }
+              },
+              "reviewsPulse": {
+                "type": "object",
+                "properties": {
+                  "totalReviews": {
+                    "type": "integer"
+                  },
+                  "averageRatingBps": {
+                    "type": "integer"
+                  },
+                  "mediaReviews": {
+                    "type": "integer"
+                  },
+                  "mediaRateBps": {
+                    "type": "integer"
+                  },
+                  "distribution": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "stars": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "exclusiveMinimum": false,
+                          "maximum": 5,
+                          "exclusiveMaximum": false
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "shareBps": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "stars",
+                        "count",
+                        "shareBps"
+                      ]
+                    }
+                  },
+                  "topRatedProducts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "productId": {
+                          "type": "string"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "vendorName": {
+                          "type": "string"
+                        },
+                        "reviewCount": {
+                          "type": "integer"
+                        },
+                        "averageRatingBps": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "productId",
+                        "productName",
+                        "vendorName",
+                        "reviewCount",
+                        "averageRatingBps"
+                      ]
+                    }
+                  },
+                  "lowRatedAlerts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "productId": {
+                          "type": "string"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "vendorName": {
+                          "type": "string"
+                        },
+                        "reviewCount": {
+                          "type": "integer"
+                        },
+                        "averageRatingBps": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "productId",
+                        "productName",
+                        "vendorName",
+                        "reviewCount",
+                        "averageRatingBps"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "totalReviews",
+                  "averageRatingBps",
+                  "mediaReviews",
+                  "mediaRateBps",
+                  "distribution",
+                  "topRatedProducts",
+                  "lowRatedAlerts"
+                ]
+              },
+              "lossBreakdown": {
+                "type": "object",
+                "properties": {
+                  "byCancelInitiator": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "initiator": {
+                          "type": "string",
+                          "enum": [
+                            "BUYER",
+                            "VENDOR",
+                            "SYSTEM_SLA",
+                            "SYSTEM_PAYMENT",
+                            "ADMIN",
+                            "UNKNOWN"
+                          ]
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "shareBps": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "initiator",
+                        "count",
+                        "shareBps"
+                      ]
+                    }
+                  },
+                  "byDisputeReason": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "reasonCode": {
+                          "type": "string",
+                          "enum": [
+                            "QUALITY_ISSUE",
+                            "DAMAGED",
+                            "WRONG_ITEM",
+                            "MISSING_ITEM",
+                            "NEAR_EXPIRY",
+                            "OTHER"
+                          ]
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "claimedAmountMinor": {
+                          "type": "integer"
+                        },
+                        "shareBps": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "reasonCode",
+                        "count",
+                        "claimedAmountMinor",
+                        "shareBps"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "byCancelInitiator",
+                  "byDisputeReason"
+                ]
+              }
+            },
+            "required": [
+              "currencyCode",
+              "period",
+              "previousPeriod",
+              "financials",
+              "categoryBreakdown",
+              "ocopStarBreakdown",
+              "regionalBreakdown",
+              "paymentMix",
+              "conversionFunnel",
+              "topProducts",
+              "topVendors",
+              "reviewsPulse",
+              "lossBreakdown"
             ]
           }
         },
@@ -139714,6 +141285,529 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "VendorInsightsOverviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "currencyCode": {
+                "type": "string"
+              },
+              "period": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              },
+              "previousPeriod": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ]
+              },
+              "canViewRevenue": {
+                "type": "boolean"
+              },
+              "revenueComparison": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "currentRevenueMinor": {
+                        "type": "integer"
+                      },
+                      "previousRevenueMinor": {
+                        "type": "integer"
+                      },
+                      "currentNetEarningMinor": {
+                        "type": "integer"
+                      },
+                      "previousNetEarningMinor": {
+                        "type": "integer"
+                      },
+                      "currentSubOrderCount": {
+                        "type": "integer"
+                      },
+                      "previousSubOrderCount": {
+                        "type": "integer"
+                      },
+                      "currentAovMinor": {
+                        "type": "integer"
+                      },
+                      "previousAovMinor": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "currentRevenueMinor",
+                      "previousRevenueMinor",
+                      "currentNetEarningMinor",
+                      "previousNetEarningMinor",
+                      "currentSubOrderCount",
+                      "previousSubOrderCount",
+                      "currentAovMinor",
+                      "previousAovMinor"
+                    ]
+                  },
+                  {}
+                ]
+              },
+              "categoryBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "categoryId": {
+                      "type": "string"
+                    },
+                    "categoryName": {
+                      "type": "string"
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    },
+                    "quantityShareBps": {
+                      "type": "integer"
+                    },
+                    "revenueMinor": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "revenueShareBps": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "categoryId",
+                    "categoryName",
+                    "quantitySold",
+                    "quantityShareBps",
+                    "revenueMinor",
+                    "revenueShareBps"
+                  ]
+                }
+              },
+              "ocopStarBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "starRating": {
+                      "type": "integer"
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    },
+                    "quantityShareBps": {
+                      "type": "integer"
+                    },
+                    "revenueMinor": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "revenueShareBps": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "starRating",
+                    "quantitySold",
+                    "quantityShareBps",
+                    "revenueMinor",
+                    "revenueShareBps"
+                  ]
+                }
+              },
+              "promoChannelBreakdown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "channel": {
+                      "type": "string",
+                      "enum": [
+                        "FLASH_SALE",
+                        "VENDOR_VOUCHER",
+                        "REGULAR"
+                      ]
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    },
+                    "quantityShareBps": {
+                      "type": "integer"
+                    },
+                    "revenueMinor": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "revenueShareBps": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "channel",
+                    "quantitySold",
+                    "quantityShareBps",
+                    "revenueMinor",
+                    "revenueShareBps"
+                  ]
+                }
+              },
+              "topProducts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string"
+                    },
+                    "variantId": {
+                      "type": "string"
+                    },
+                    "productName": {
+                      "type": "string"
+                    },
+                    "variantName": {
+                      "type": "string"
+                    },
+                    "sku": {
+                      "type": "string"
+                    },
+                    "thumbnailUrl": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {}
+                      ]
+                    },
+                    "ocopStarRating": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "quantitySold": {
+                      "type": "integer"
+                    },
+                    "orderCount": {
+                      "type": "integer"
+                    },
+                    "stockQuantity": {
+                      "type": "integer"
+                    },
+                    "daysOfCover": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "isLowStock": {
+                      "type": "boolean"
+                    },
+                    "quantityShareBps": {
+                      "type": "integer"
+                    },
+                    "revenueMinor": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    },
+                    "revenueShareBps": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {}
+                      ]
+                    }
+                  },
+                  "required": [
+                    "productId",
+                    "variantId",
+                    "productName",
+                    "variantName",
+                    "sku",
+                    "thumbnailUrl",
+                    "ocopStarRating",
+                    "quantitySold",
+                    "orderCount",
+                    "stockQuantity",
+                    "daysOfCover",
+                    "isLowStock",
+                    "quantityShareBps",
+                    "revenueMinor",
+                    "revenueShareBps"
+                  ]
+                }
+              },
+              "fulfillmentFunnel": {
+                "type": "object",
+                "properties": {
+                  "placedCount": {
+                    "type": "integer"
+                  },
+                  "confirmedCount": {
+                    "type": "integer"
+                  },
+                  "shippedCount": {
+                    "type": "integer"
+                  },
+                  "completedCount": {
+                    "type": "integer"
+                  },
+                  "uniqueBuyerCount": {
+                    "type": "integer"
+                  },
+                  "repeatBuyerCount": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "placedCount",
+                  "confirmedCount",
+                  "shippedCount",
+                  "completedCount",
+                  "uniqueBuyerCount",
+                  "repeatBuyerCount"
+                ]
+              },
+              "reviewsSummary": {
+                "type": "object",
+                "properties": {
+                  "totalReviews": {
+                    "type": "integer"
+                  },
+                  "averageRatingBps": {
+                    "type": "integer"
+                  },
+                  "repliedCount": {
+                    "type": "integer"
+                  },
+                  "replyRateBps": {
+                    "type": "integer"
+                  },
+                  "distribution": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "stars": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "exclusiveMinimum": false,
+                          "maximum": 5,
+                          "exclusiveMaximum": false
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "shareBps": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "stars",
+                        "count",
+                        "shareBps"
+                      ]
+                    }
+                  },
+                  "topHelpful": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "productId": {
+                          "type": "string"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "reviewerName": {
+                          "type": "string"
+                        },
+                        "rating": {
+                          "type": "integer"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "helpfulCount": {
+                          "type": "integer"
+                        },
+                        "hasMedia": {
+                          "type": "boolean"
+                        },
+                        "vendorReply": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {}
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "productId",
+                        "productName",
+                        "reviewerName",
+                        "rating",
+                        "content",
+                        "helpfulCount",
+                        "hasMedia",
+                        "vendorReply",
+                        "createdAt"
+                      ]
+                    }
+                  },
+                  "needsReply": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "productId": {
+                          "type": "string"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "reviewerName": {
+                          "type": "string"
+                        },
+                        "rating": {
+                          "type": "integer"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "helpfulCount": {
+                          "type": "integer"
+                        },
+                        "hasMedia": {
+                          "type": "boolean"
+                        },
+                        "vendorReply": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {}
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "productId",
+                        "productName",
+                        "reviewerName",
+                        "rating",
+                        "content",
+                        "helpfulCount",
+                        "hasMedia",
+                        "vendorReply",
+                        "createdAt"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "totalReviews",
+                  "averageRatingBps",
+                  "repliedCount",
+                  "replyRateBps",
+                  "distribution",
+                  "topHelpful",
+                  "needsReply"
+                ]
+              }
+            },
+            "required": [
+              "currencyCode",
+              "period",
+              "previousPeriod",
+              "canViewRevenue",
+              "revenueComparison",
+              "categoryBreakdown",
+              "ocopStarBreakdown",
+              "promoChannelBreakdown",
+              "topProducts",
+              "fulfillmentFunnel",
+              "reviewsSummary"
+            ]
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "VendorOrderPageResponseDto": {

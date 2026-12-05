@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 
 import { selectHasActiveVendor, useAuthStore } from '@/entities/session';
 import { ShopStatusChip } from '@/entities/vendor';
+import { useVendorInsightsOverview } from '@/features/vendor-dashboard/api/use-vendor-insights';
 import { HealthWidget } from '@/features/vendor-dashboard/components/health-widget';
 import { MoneyKpiTiles } from '@/features/vendor-dashboard/components/money-kpi-tiles';
 import { OcopAlert } from '@/features/vendor-dashboard/components/ocop-alert';
@@ -9,35 +12,38 @@ import { OrderKpiTiles } from '@/features/vendor-dashboard/components/order-kpi-
 import { RecentOrdersCard } from '@/features/vendor-dashboard/components/recent-orders-card';
 import { RevenueTrendCard } from '@/features/vendor-dashboard/components/revenue-trend-card';
 import { SlaAlert } from '@/features/vendor-dashboard/components/sla-alert';
+import { VendorFunnelCard } from '@/features/vendor-dashboard/components/vendor-funnel-card';
+import { VendorMixCard } from '@/features/vendor-dashboard/components/vendor-mix-card';
+import { VendorReviewsCard } from '@/features/vendor-dashboard/components/vendor-reviews-card';
+import { VendorTopProductsCard } from '@/features/vendor-dashboard/components/vendor-top-products-card';
+import {
+  DEFAULT_VENDOR_DASHBOARD_PERIOD,
+  VENDOR_DASHBOARD_PERIODS,
+  resolveVendorDashboardPeriod,
+  toVendorDashboardPeriod,
+} from '@/features/vendor-dashboard/period';
 import { useVendorOrderStats } from '@/features/vendor-orders';
-import { Alert, CanAction, PageHeader, PageShell } from '@/shared/ui';
+import { Alert, CanAction, PageHeader, PageShell, Select } from '@/shared/ui';
 
-/**
- * "Tổng quan" — Figma `200:13299`.
- *
- * Six blocks in the order the drawing stacks them: the two alert bands, the
- * four KPI tiles, the revenue trend beside the health widget, then the five
- * most recent orders. Not one of them adds an endpoint: every figure comes
- * from `GET /vendor/orders/stats`, `GET /vendor/orders?limit=5`,
- * `GET /vendor/finance/summary` and `GET /vendor/finance/revenue-series`,
- * which the two lanes before this one already built (plan/08 §4.3).
- *
- * `GET /vendor/orders/stats` is asked for once, here, and handed down: three
- * blocks read it, and three components each running the query would be three
- * answers that can disagree mid-render.
- *
- * Money is behind `can('manage', 'Payout')`, which only an OWNER holds. The
- * guard is a `CanAction` around the components rather than a condition inside
- * them, because `/api/v1/vendor/finance/**` is guarded by the same ability: a
- * STAFF session that rendered them would fire two requests that come back 403.
- * STAFF still opens this page — they simply see the work, not the takings.
- */
 export function VendorDashboardPage() {
   const { t } = useTranslation('vendorDashboard');
+  const [params, setParams] = useSearchParams();
+  const period = toVendorDashboardPeriod(params.get('period'));
+  const range = useMemo(() => resolveVendorDashboardPeriod(period, new Date()), [period]);
+
   const hasActiveVendor = useAuthStore(selectHasActiveVendor);
   const fullName = useAuthStore((state) => state.user?.fullName ?? '');
 
   const stats = useVendorOrderStats();
+  const insights = useVendorInsightsOverview(range);
+
+  function changePeriod(next: string): void {
+    const resolved = toVendorDashboardPeriod(next);
+    const nextParams = new URLSearchParams(params);
+    if (resolved === DEFAULT_VENDOR_DASHBOARD_PERIOD) nextParams.delete('period');
+    else nextParams.set('period', resolved);
+    setParams(nextParams, { replace: true });
+  }
 
   return (
     <PageShell
@@ -47,18 +53,26 @@ export function VendorDashboardPage() {
           title={t('title')}
           subtitle={t('subtitle')}
           titleAdornment={<ShopStatusChip isActive={hasActiveVendor} />}
+          actions={
+            <Select
+              aria-label={t('period.label')}
+              size="sm"
+              className="w-44"
+              value={period}
+              options={VENDOR_DASHBOARD_PERIODS.map((value) => ({
+                value,
+                label: t(`period.options.${value}`),
+              }))}
+              onChange={(event) => {
+                changePeriod(event.target.value);
+              }}
+            />
+          }
         />
       }
     >
       {stats.isError ? <Alert tone="danger">{t('common.loadFailed')}</Alert> : null}
 
-      {/*
-        `Welcome-Block` of Figma `200:13299`. The drawing greets the
-        cooperative by name; the session carries the signed-in person, not the
-        shop's display name, and fetching one would be a fifth endpoint this
-        screen is not allowed to call (plan/08 §4.3), so the greeting is
-        addressed to the member who opened it (DR-0039).
-      */}
       <div>
         <h2 className="text-foreground text-heading font-semibold">
           {t('welcome.title', { name: fullName })}
@@ -66,8 +80,6 @@ export function VendorDashboardPage() {
         <p className="text-muted-foreground text-body">{t('welcome.subtitle')}</p>
       </div>
 
-      {/* `Alerts-Row`: the two bands sit side by side, not stacked. Either may
-          render nothing, and the grid then leaves the other full width. */}
       <div className="grid gap-4 lg:grid-cols-2">
         <SlaAlert stats={stats.data} />
         <OcopAlert />
@@ -76,21 +88,28 @@ export function VendorDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <OrderKpiTiles stats={stats.data} isLoading={stats.isPending} />
         <CanAction I="manage" a="Payout">
-          <MoneyKpiTiles />
+          <MoneyKpiTiles period={range} comparison={insights.data?.revenueComparison} />
         </CanAction>
       </div>
 
-      {/* The trend takes two thirds and the health widget one, so the bars stay
-          readable; below `xl` they stack rather than shrink. With no `Payout`
-          permission the trend is absent and the widget keeps its own column —
-          an empty card in its place would read as a block that failed to
-          load. */}
       <div className="grid gap-4 xl:grid-cols-3">
         <CanAction I="manage" a="Payout">
           <div className="xl:col-span-2">
-            <RevenueTrendCard />
+            <RevenueTrendCard period={range} />
           </div>
         </CanAction>
+        <VendorFunnelCard overview={insights.data} isLoading={insights.isPending} />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <VendorMixCard overview={insights.data} isLoading={insights.isPending} />
+        <VendorTopProductsCard overview={insights.data} isLoading={insights.isPending} />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <VendorReviewsCard overview={insights.data} isLoading={insights.isPending} />
+        </div>
         <HealthWidget stats={stats.data} isLoading={stats.isPending} />
       </div>
 

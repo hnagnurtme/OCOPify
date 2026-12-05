@@ -36,6 +36,133 @@ const PREVIOUS = {
   activeVendorCount: 40,
 };
 
+const ANALYTICS = {
+  currencyCode: 'VND',
+  period: { from: '2026-10-31T17:00:00.000Z', to: '2026-11-01T17:00:00.000Z' },
+  previousPeriod: { from: '2026-10-30T17:00:00.000Z', to: '2026-10-31T17:00:00.000Z' },
+  financials: {
+    commissionMinor: 10_000_000,
+    previousCommissionMinor: 8_000_000,
+    currentAovMinor: 1_250_000,
+    previousAovMinor: 1_000_000,
+    escrowHoldingMinor: 18_000_000,
+    escrowFrozenMinor: 2_000_000,
+  },
+  categoryBreakdown: [
+    {
+      categoryId: 'cat-tea',
+      categoryName: 'Trà & Đồ uống',
+      gmvMinor: 75_000_000,
+      gmvShareBps: 6000,
+      quantitySold: 300,
+      orderCount: 60,
+    },
+    {
+      categoryId: 'cat-food',
+      categoryName: 'Thực phẩm chế biến',
+      gmvMinor: 50_000_000,
+      gmvShareBps: 4000,
+      quantitySold: 200,
+      orderCount: 40,
+    },
+  ],
+  ocopStarBreakdown: [
+    { starRating: 5, gmvMinor: 75_000_000, gmvShareBps: 6000, quantitySold: 300 },
+    { starRating: 4, gmvMinor: 50_000_000, gmvShareBps: 4000, quantitySold: 200 },
+  ],
+  regionalBreakdown: [
+    {
+      provinceId: 'prov-tn',
+      provinceCode: 'TN',
+      provinceName: 'Thái Nguyên',
+      regionName: 'Đông Bắc Bộ',
+      gmvMinor: 75_000_000,
+      gmvShareBps: 6000,
+      vendorCount: 12,
+      quantitySold: 300,
+    },
+  ],
+  paymentMix: [
+    {
+      method: 'VIETQR',
+      subOrderCount: 70,
+      orderShareBps: 7000,
+      gmvMinor: 90_000_000,
+      gmvShareBps: 7200,
+      cancelledCount: 1,
+      cancellationRateBps: 143,
+    },
+    {
+      method: 'COD',
+      subOrderCount: 30,
+      orderShareBps: 3000,
+      gmvMinor: 35_000_000,
+      gmvShareBps: 2800,
+      cancelledCount: 2,
+      cancellationRateBps: 667,
+    },
+  ],
+  conversionFunnel: {
+    productViews: 4200,
+    productClicks: 980,
+    paidSubOrders: 100,
+    completedSubOrders: 92,
+  },
+  topProducts: [
+    {
+      productId: 'prod-top-1',
+      productName: 'Trà Đinh Tiến Vua',
+      vendorId: 'ven-1',
+      vendorName: 'HTX Trà Tân Cương',
+      provinceName: 'Thái Nguyên',
+      ocopStarRating: 5,
+      quantitySold: 180,
+      gmvMinor: 54_000_000,
+      gmvShareBps: 4320,
+    },
+  ],
+  topVendors: [
+    {
+      vendorId: 'ven-1',
+      vendorName: 'HTX Trà Tân Cương',
+      provinceName: 'Thái Nguyên',
+      completedOrderCount: 55,
+      gmvMinor: 75_000_000,
+      commissionMinor: 6_000_000,
+      gmvShareBps: 6000,
+    },
+  ],
+  reviewsPulse: {
+    totalReviews: 240,
+    averageRatingBps: 488,
+    mediaReviews: 144,
+    mediaRateBps: 6000,
+    distribution: [
+      { stars: 5, count: 210, shareBps: 8750 },
+      { stars: 4, count: 22, shareBps: 917 },
+      { stars: 3, count: 5, shareBps: 208 },
+      { stars: 2, count: 2, shareBps: 83 },
+      { stars: 1, count: 1, shareBps: 42 },
+    ],
+    topRatedProducts: [
+      {
+        productId: 'prod-top-1',
+        productName: 'Trà Đinh Tiến Vua',
+        vendorName: 'HTX Trà Tân Cương',
+        reviewCount: 85,
+        averageRatingBps: 495,
+      },
+    ],
+    lowRatedAlerts: [],
+  },
+  lossBreakdown: {
+    byCancelInitiator: [{ initiator: 'BUYER', count: 2, shareBps: 6667 }],
+    byDisputeReason: [
+      { reasonCode: 'DAMAGED', count: 1, claimedAmountMinor: 350_000, shareBps: 10000 },
+    ],
+  },
+};
+
 interface MockOptions {
   summaryFails?: boolean;
   seriesHangs?: boolean;
@@ -103,6 +230,30 @@ function mockApi(options: MockOptions = {}) {
                   },
                 ],
         },
+      });
+    }
+
+    if (url.includes('/admin/dashboard/analytics')) {
+      if (options.seriesHangs === true) return new Promise<Response>(() => undefined);
+      return json({
+        data:
+          options.emptySeries === true
+            ? {
+                ...ANALYTICS,
+                categoryBreakdown: [],
+                ocopStarBreakdown: [],
+                regionalBreakdown: [],
+                paymentMix: [],
+                topProducts: [],
+                topVendors: [],
+                conversionFunnel: {
+                  productViews: 0,
+                  productClicks: 0,
+                  paidSubOrders: 0,
+                  completedSubOrders: 0,
+                },
+              }
+            : ANALYTICS,
       });
     }
 
@@ -228,6 +379,34 @@ describe('AdminDashboardPage', () => {
     // The product tile's chip is the review queue, not a growth figure.
     expect(await screen.findByText(/4\.520/)).toBeInTheDocument();
     expect(screen.getByText('SP chờ duyệt')).toBeInTheDocument();
+  });
+
+  it('renders enterprise category & payment donuts, top 5 leaderboards, regional ranking, and conversion funnel', async () => {
+    mockApi();
+    renderPage();
+
+    expect(
+      await screen.findByRole('figure', {
+        name: 'Biểu đồ tỷ trọng GMV theo ngành hàng và hạng sao OCOP toàn sàn',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', {
+        name: 'Biểu đồ cơ cấu phương thức thanh toán toàn sàn',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', {
+        name: 'Bảng xếp hạng Top 5 sản phẩm và hợp tác xã dẫn đầu GMV',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('figure', {
+        name: 'Phễu chuyển đổi mua sắm toàn sàn',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('Trà Đinh Tiến Vua').length).toBeGreaterThan(0);
+    expect(screen.getByText('Doanh thu hoa hồng sàn')).toBeInTheDocument();
   });
 
   it('sends this month as from/to in Vietnam time and switches period through the URL', async () => {

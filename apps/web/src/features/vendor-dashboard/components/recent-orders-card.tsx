@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -6,8 +7,16 @@ import {
   useVendorOrders,
   type VendorOrderQuery,
   type VendorOrderStatus,
+  type VendorOrderSummary,
 } from '@/features/vendor-orders';
-import { Alert, Badge, Card, EmptyState, Skeleton, TEXT_LINK, type BadgeTone } from '@/shared/ui';
+import {
+  OpsDataTable,
+  OpsStatusBadge,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import { Button, EmptyState, ErrorState, TEXT_LINK, type BadgeTone } from '@/shared/ui';
 
 /**
  * Five rows, newest first — `limit=5` is the whole of what `plan/08` §4.3 asks
@@ -38,91 +47,145 @@ const STATUS_TONE: Record<VendorOrderStatus, BadgeTone> = {
 
 /** `Recent-Orders` of Figma `200:13299`. */
 export function RecentOrdersCard({ vendorId }: { vendorId?: string | undefined } = {}) {
-  const { t, i18n } = useTranslation(['vendorDashboard', 'vendorOrders']);
+  const { t, i18n } = useTranslation(['vendorDashboard', 'vendorOrders', 'common']);
   const orders = useVendorOrders(RECENT_QUERY, vendorId);
 
   const rows = orders.data?.items ?? [];
 
-  return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-heading text-foreground">{t('recent.title')}</h2>
-        {vendorId === undefined ? (
-          <Link className={TEXT_LINK} to="/vendor/orders">
-            {t('recent.viewAll')}
-          </Link>
-        ) : null}
-      </div>
+  const actionsColumn: OpsTableColumn<VendorOrderSummary>[] =
+    vendorId === undefined
+      ? [
+          {
+            id: 'actions',
+            header: t('table.actions', { ns: 'common' }),
+            kind: 'actions',
+            width: 'xs',
+            sticky: 'right',
+            hideable: false,
+            cell: (row) => (
+              <RowActions
+                actions={[
+                  {
+                    key: 'view',
+                    label: `${t('table.viewDetails', { ns: 'common' })} ${row.subOrderCode}`,
+                    icon: Eye,
+                    to: `/vendor/orders/${row.subOrderCode}`,
+                  },
+                ]}
+              />
+            ),
+          },
+        ]
+      : [];
 
-      {orders.isError ? (
-        <Alert tone="danger">{t('common.loadFailed')}</Alert>
-      ) : orders.data === undefined ? (
-        <Skeleton className="h-40 w-full" />
-      ) : rows.length === 0 ? (
-        <EmptyState isInline title={t('recent.empty')} />
-      ) : (
-        <table className="text-body w-full">
-          <caption className="sr-only">{t('recent.title')}</caption>
-          {/* Figma `200:13400` gives the header its own tinted band and the
-              columns Mã đơn · Khách hàng · Sản phẩm · Giá trị · Trạng thái.
-              "Sản phẩm" is the line count here: the list endpoint returns
-              `itemCount`, never a product name, and naming one of several
-              items would be a guess (DR-0039). */}
-          <thead className="bg-muted">
-            <tr className="text-muted-foreground text-label text-left">
-              <th scope="col" className="rounded-s-inner px-3 py-2">
-                {t('recent.columns.code')}
-              </th>
-              <th scope="col" className="px-3 py-2">
-                {t('recent.columns.customer')}
-              </th>
-              <th scope="col" className="px-3 py-2">
-                {t('recent.columns.items')}
-              </th>
-              <th scope="col" className="px-3 py-2 text-right">
-                {t('recent.columns.payable')}
-              </th>
-              <th scope="col" className="rounded-e-inner px-3 py-2">
-                {t('recent.columns.status')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-border border-t">
-                <td className="px-3 py-2">
-                  {vendorId === undefined ? (
-                    <Link className={TEXT_LINK} to={`/vendor/orders/${row.subOrderCode}`}>
-                      {row.subOrderCode}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold">{row.subOrderCode}</span>
-                  )}
-                  <span className="text-muted-foreground text-caption block normal-case tabular-nums">
-                    {formatDateTime(i18n.language, row.createdAt)}
-                  </span>
-                </td>
-                <td className="px-3 py-2">
-                  {row.recipientName ?? (
-                    <span className="text-muted-foreground">{t('recent.unknownCustomer')}</span>
-                  )}
-                </td>
-                <td className="text-muted-foreground px-3 py-2">
-                  {t('recent.itemCount', { count: row.itemCount })}
-                </td>
-                <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                  {formatMoney(i18n.language, row.payableMinor)}
-                </td>
-                <td className="px-3 py-2">
-                  <Badge tone={STATUS_TONE[row.status]}>
-                    {t(`status.${row.status}`, { ns: 'vendorOrders' })}
-                  </Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Card>
+  const columns: readonly OpsTableColumn<VendorOrderSummary>[] = [
+    {
+      id: 'subOrderCode',
+      header: t('recent.columns.code'),
+      hideable: false,
+      cell: (row) => (
+        <div>
+          {vendorId === undefined ? (
+            <Link className={TEXT_LINK} to={`/vendor/orders/${row.subOrderCode}`}>
+              {row.subOrderCode}
+            </Link>
+          ) : (
+            <span className="font-semibold">{row.subOrderCode}</span>
+          )}
+          <span className="text-muted-foreground text-caption block normal-case tabular-nums">
+            {formatDateTime(i18n.language, row.createdAt)}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'customer',
+      header: t('recent.columns.customer'),
+      width: 'fill',
+      cell: (row) =>
+        row.recipientName ?? (
+          <span className="text-muted-foreground">{t('recent.unknownCustomer')}</span>
+        ),
+    },
+    {
+      id: 'items',
+      header: t('recent.columns.items'),
+      priority: 2,
+      cell: (row) => (
+        <span className="text-muted-foreground">
+          {t('recent.itemCount', { count: row.itemCount })}
+        </span>
+      ),
+    },
+    {
+      id: 'payableMinor',
+      header: t('recent.columns.payable'),
+      kind: 'number',
+      cell: (row) => (
+        <span className="font-semibold tabular-nums">
+          {formatMoney(i18n.language, row.payableMinor)}
+        </span>
+      ),
+    },
+    {
+      id: 'status',
+      header: t('recent.columns.status'),
+      kind: 'status',
+      hideable: false,
+      cell: (row) => (
+        <OpsStatusBadge
+          variant={row.status === 'DISPUTED' ? 'solid' : 'status'}
+          tone={STATUS_TONE[row.status]}
+          label={t(`status.${row.status}`, { ns: 'vendorOrders' })}
+        />
+      ),
+    },
+    ...actionsColumn,
+  ];
+
+  return (
+    <OpsDataTable
+      caption={`${t('recent.title')} — ${t('recent.columns.code')}`}
+      density="compact"
+      cardHeader={{
+        title: t('recent.title'),
+        actions:
+          vendorId === undefined ? (
+            <Link className={TEXT_LINK} to="/vendor/orders">
+              {t('recent.viewAll')}
+            </Link>
+          ) : undefined,
+      }}
+      columns={columns}
+      rows={rows}
+      rowKey={(row) => row.id}
+      {...resolveTableState({
+        query: orders,
+        hasData: orders.data !== undefined,
+        rowCount: rows.length,
+        hasFilters: false,
+      })}
+      pageSize={5}
+      onRetry={() => {
+        void orders.refetch();
+      }}
+      emptyState={<EmptyState isInline title={t('recent.empty')} />}
+      errorState={
+        <ErrorState
+          isInline
+          title={t('common.loadFailed')}
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                void orders.refetch();
+              }}
+            >
+              {t('table.retry', { ns: 'common' })}
+            </Button>
+          }
+        />
+      }
+    />
   );
 }

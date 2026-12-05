@@ -1,9 +1,18 @@
 {
   "title": "Tổng quan",
-  "subtitle": "Việc cần làm hôm nay và sức khoẻ gian hàng trong ba mươi ngày gần nhất.",
+  "subtitle": "Việc cần làm hôm nay và phân tích hiệu quả gian hàng theo kỳ báo cáo.",
   "common": {
     "loadFailed": "Không tải được dữ liệu của khối này. Thử tải lại trang.",
     "noPeriodFilter": "Số liệu theo kỳ lấy khoảng mặc định của hệ thống: ba mươi ngày gần nhất."
+  },
+  "period": {
+    "label": "Kỳ báo cáo",
+    "options": {
+      "last-7-days": "7 ngày gần nhất",
+      "last-30-days": "30 ngày gần nhất",
+      "this-month": "Tháng này",
+      "last-month": "Tháng trước"
+    }
   },
   "sla": {
     "title_one": "{{count}} đơn đã quá hạn xác nhận",
@@ -30,25 +39,100 @@
     },
     "revenue": {
       "label": "Doanh thu kỳ",
-      "hint": "Tổng tiền hàng của kỳ gần nhất"
+      "hint": "Tổng tiền hàng của kỳ gần nhất",
+      "aovHint": "Giá trị đơn TB (AOV): {{aov}}"
     },
     "available": {
       "label": "Số dư khả dụng",
-      "hint": "Phần đã quyết toán, sẵn sàng chi trả"
+      "hint": "Phần đã quyết toán, sẵn sàng chi trả",
+      "escrowHint": "Đang tạm giữ đối soát: {{held}}"
     }
   },
   "chart": {
     "title": "Doanh thu theo ngày",
-    "subtitle": "Ba mươi ngày gần nhất, theo tiền hàng của đơn đã ghi nhận.",
+    "subtitle": "Biến động tiền hàng, thực nhận và số lượng đơn theo ngày trong kỳ.",
     "empty": "Kỳ này chưa có doanh thu nào.",
     "showTable": "Xem số liệu dạng bảng",
     "tableCaption": "Doanh thu và lợi nhuận ròng theo từng mốc thời gian",
+    "orderCount_one": "{{count}} đơn",
+    "orderCount_other": "{{count}} đơn",
     "columns": {
       "bucket": "Mốc",
       "revenue": "Doanh thu",
-      "net": "Thực nhận"
+      "net": "Thực nhận",
+      "orders": "Số đơn"
     },
     "more": "Xem màn Doanh số & Đối soát"
+  },
+  "mix": {
+    "title": "Cơ cấu ngành hàng & chứng nhận",
+    "subtitleMoney": "Phân bổ doanh thu theo danh mục, hạng sao OCOP và kênh ưu đãi.",
+    "subtitleUnits": "Phân bổ sản lượng bán theo danh mục, hạng sao OCOP và kênh ưu đãi.",
+    "ariaLabel": "Biểu đồ cơ cấu ngành hàng và hạng sao OCOP của gian hàng",
+    "empty": "Chưa có sản phẩm bán ra trong kỳ này.",
+    "centerRevenue": "Tổng doanh thu SP",
+    "centerUnits": "Tổng sản lượng",
+    "ocopTier": "OCOP {{stars}} sao",
+    "ocopUnrated": "Chưa gắn sao",
+    "unitsSold_one": "{{count}} SP",
+    "unitsSold_other": "{{count}} SP",
+    "tabs": {
+      "category": "Ngành hàng",
+      "ocop": "Sao OCOP",
+      "promo": "Ưu đãi"
+    },
+    "promoChannels": {
+      "FLASH_SALE": "Flash Sale",
+      "VENDOR_VOUCHER": "Mã giảm HTX",
+      "REGULAR": "Giá niêm yết"
+    }
+  },
+  "topProducts": {
+    "title": "Top 5 sản phẩm bán chạy",
+    "subtitle": "Xếp hạng quy cách bán tốt nhất kèm cảnh báo số ngày đủ tồn kho.",
+    "ariaLabel": "Bảng xếp hạng 5 sản phẩm bán chạy nhất của gian hàng",
+    "empty": "Chưa phát sinh đơn hàng hoàn tất cho sản phẩm nào trong kỳ.",
+    "manageInventory": "Quản lý kho",
+    "stockLabel": "Tồn: {{stock}}",
+    "ordersCount_one": "{{count}} đơn",
+    "ordersCount_other": "{{count}} đơn",
+    "lowStockDays": "Đủ bán ~{{days}} ngày",
+    "lowStockBadge": "Sắp hết kho",
+    "metrics": {
+      "revenue": "Doanh thu",
+      "quantity": "Sản lượng"
+    }
+  },
+  "funnel": {
+    "title": "Phễu hoàn tất đơn hàng",
+    "subtitle": "Tỷ lệ giữ chân đơn hàng từ lúc đặt tới giao thành công.",
+    "ariaLabel": "Phễu chuyển đổi xử lý đơn hàng của gian hàng",
+    "empty": "Chưa có đơn phát sinh trong kỳ đã chọn.",
+    "repeatBuyers": "Khách mua lại: {{repeat}}/{{total}}",
+    "stages": {
+      "placed": "Đơn phát sinh",
+      "confirmed": "Đã xác nhận đúng hạn",
+      "shipped": "Đã bàn giao vận chuyển",
+      "completed": "Giao thành công & Hoàn tất"
+    }
+  },
+  "reviews": {
+    "title": "Chất lượng đánh giá & phản hồi",
+    "subtitle": "Phân bổ điểm đánh giá khách hàng và các nhận xét cần chăm sóc.",
+    "ariaLabel": "Phân bổ điểm đánh giá từ 1 đến 5 sao của gian hàng",
+    "openAll": "Mở Chăm sóc khách hàng",
+    "empty": "Gian hàng chưa nhận đánh giá nào.",
+    "totalCount_one": "{{count}} đánh giá",
+    "totalCount_other": "{{count}} đánh giá",
+    "replyRate": "Phản hồi {{rate}}",
+    "feedLabel": "Bộ lọc đánh giá tiêu biểu",
+    "noPendingReply": "Tuyệt vời — không có đánh giá thấp nào đang chờ phản hồi.",
+    "noHelpfulYet": "Chưa có đánh giá nổi bật nào.",
+    "replyNow": "Phản hồi khách ngay",
+    "tabs": {
+      "topHelpful": "Đánh giá nổi bật",
+      "needsReply": "Cần phản hồi"
+    }
   },
   "health": {
     "title": "Sức khoẻ vận hành",

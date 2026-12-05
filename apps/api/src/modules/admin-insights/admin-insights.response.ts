@@ -161,7 +161,149 @@ export const CertificationExpiryStatsSchema = z.object({
   hiddenProductCount: z.number().int(),
 });
 
+export const DashboardAnalyticsFinancialsSchema = z.object({
+  commissionMinor: z.number().int(),
+  previousCommissionMinor: z.number().int(),
+  currentAovMinor: z.number().int(),
+  previousAovMinor: z.number().int(),
+  escrowHoldingMinor: z.number().int(),
+  escrowFrozenMinor: z.number().int(),
+});
+
+export const AdminCategorySliceSchema = z.object({
+  categoryId: z.string(),
+  categoryName: z.string(),
+  gmvMinor: z.number().int(),
+  gmvShareBps: z.number().int(),
+  quantitySold: z.number().int(),
+  orderCount: z.number().int(),
+});
+
+export const AdminOcopStarSliceSchema = z.object({
+  starRating: z.number().int(),
+  gmvMinor: z.number().int(),
+  gmvShareBps: z.number().int(),
+  quantitySold: z.number().int(),
+});
+
+export const AdminRegionalItemSchema = z.object({
+  provinceId: z.string(),
+  provinceCode: z.string(),
+  provinceName: z.string(),
+  regionName: z.string(),
+  gmvMinor: z.number().int(),
+  gmvShareBps: z.number().int(),
+  vendorCount: z.number().int(),
+  quantitySold: z.number().int(),
+});
+
+export const AdminPaymentMixItemSchema = z.object({
+  method: z.enum(['VIETQR', 'VNPAY', 'MOMO', 'ZALOPAY', 'COD']),
+  subOrderCount: z.number().int(),
+  orderShareBps: z.number().int(),
+  gmvMinor: z.number().int(),
+  gmvShareBps: z.number().int(),
+  cancelledCount: z.number().int(),
+  cancellationRateBps: z.number().int(),
+});
+
+export const AdminConversionFunnelSchema = z.object({
+  productViews: z.number().int(),
+  productClicks: z.number().int(),
+  paidSubOrders: z.number().int(),
+  completedSubOrders: z.number().int(),
+});
+
+export const AdminTopProductItemSchema = z.object({
+  productId: z.string(),
+  productName: z.string(),
+  vendorId: z.string(),
+  vendorName: z.string(),
+  provinceName: z.string(),
+  ocopStarRating: z.union([z.number().int(), z.null()]),
+  quantitySold: z.number().int(),
+  gmvMinor: z.number().int(),
+  gmvShareBps: z.number().int(),
+});
+
+export const AdminTopVendorItemSchema = z.object({
+  vendorId: z.string(),
+  vendorName: z.string(),
+  provinceName: z.string(),
+  completedOrderCount: z.number().int(),
+  gmvMinor: z.number().int(),
+  commissionMinor: z.number().int(),
+  gmvShareBps: z.number().int(),
+});
+
+export const AdminRatingBucketSchema = z.object({
+  stars: z.number().int().min(1).max(5),
+  count: z.number().int(),
+  shareBps: z.number().int(),
+});
+
+export const AdminProductRatingItemSchema = z.object({
+  productId: z.string(),
+  productName: z.string(),
+  vendorName: z.string(),
+  reviewCount: z.number().int(),
+  averageRatingBps: z.number().int(),
+});
+
+export const AdminReviewsPulseSchema = z.object({
+  totalReviews: z.number().int(),
+  averageRatingBps: z.number().int(),
+  mediaReviews: z.number().int(),
+  mediaRateBps: z.number().int(),
+  distribution: z.array(AdminRatingBucketSchema),
+  topRatedProducts: z.array(AdminProductRatingItemSchema),
+  lowRatedAlerts: z.array(AdminProductRatingItemSchema),
+});
+
+export const AdminCancelReasonItemSchema = z.object({
+  initiator: z.enum(['BUYER', 'VENDOR', 'SYSTEM_SLA', 'SYSTEM_PAYMENT', 'ADMIN', 'UNKNOWN']),
+  count: z.number().int(),
+  shareBps: z.number().int(),
+});
+
+export const AdminDisputeReasonItemSchema = z.object({
+  reasonCode: z.enum([
+    'QUALITY_ISSUE',
+    'DAMAGED',
+    'WRONG_ITEM',
+    'MISSING_ITEM',
+    'NEAR_EXPIRY',
+    'OTHER',
+  ]),
+  count: z.number().int(),
+  claimedAmountMinor: z.number().int(),
+  shareBps: z.number().int(),
+});
+
+export const DashboardAnalyticsSchema = z.object({
+  currencyCode: z.string(),
+  period: PeriodSchema,
+  previousPeriod: PeriodSchema,
+  financials: DashboardAnalyticsFinancialsSchema,
+  categoryBreakdown: z.array(AdminCategorySliceSchema),
+  ocopStarBreakdown: z.array(AdminOcopStarSliceSchema),
+  regionalBreakdown: z.array(AdminRegionalItemSchema),
+  paymentMix: z.array(AdminPaymentMixItemSchema),
+  conversionFunnel: AdminConversionFunnelSchema,
+  topProducts: z.array(AdminTopProductItemSchema),
+  topVendors: z.array(AdminTopVendorItemSchema),
+  reviewsPulse: AdminReviewsPulseSchema,
+  lossBreakdown: z.object({
+    byCancelInitiator: z.array(AdminCancelReasonItemSchema),
+    byDisputeReason: z.array(AdminDisputeReasonItemSchema),
+  }),
+});
+
 /* ------------------------------------------------------------ response DTOs */
+
+export class DashboardAnalyticsResponseDto extends createZodDto(
+  z.object({ data: DashboardAnalyticsSchema }),
+) {}
 
 export class DashboardSummaryResponseDto extends createZodDto(
   z.object({ data: DashboardSummarySchema }),
@@ -189,6 +331,7 @@ export class CertificationExpiryStatsResponseDto extends createZodDto(
 
 export type DashboardTotals = z.infer<typeof DashboardTotalsSchema>;
 export type DashboardSummary = z.infer<typeof DashboardSummarySchema>;
+export type DashboardAnalytics = z.infer<typeof DashboardAnalyticsSchema>;
 export type DashboardRevenueSeries = z.infer<typeof DashboardRevenueSeriesSchema>;
 export type VendorOperationRow = z.infer<typeof VendorOperationRowSchema>;
 export type VendorOperationsStats = z.infer<typeof VendorOperationsStatsSchema>;

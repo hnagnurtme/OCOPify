@@ -6,10 +6,15 @@ import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 
 import {
   ApiAdminDashboard,
+  ApiDashboardAnalytics,
   ApiDashboardRevenueSeries,
   ApiDashboardSummary,
 } from './admin-insights.openapi.js';
-import type { DashboardRevenueSeries, DashboardSummary } from './admin-insights.response.js';
+import type {
+  DashboardAnalytics,
+  DashboardRevenueSeries,
+  DashboardSummary,
+} from './admin-insights.response.js';
 import { AdminInsightsService } from './admin-insights.service.js';
 import { QueryDashboardRevenueSeriesDto, QueryDashboardSummaryDto } from './dto/index.js';
 
@@ -43,5 +48,15 @@ export class AdminDashboardController {
     @CurrentUser() user: AuthContext,
   ): Promise<DashboardRevenueSeries> {
     return this.service.getRevenueSeries(query, user);
+  }
+
+  @Get('analytics')
+  @ApiDashboardAnalytics()
+  @ApiQuery({ type: QueryDashboardSummaryDto })
+  async getAnalytics(
+    @Query() query: QueryDashboardSummaryDto,
+    @CurrentUser() user: AuthContext,
+  ): Promise<DashboardAnalytics> {
+    return this.service.getAnalytics(query, user);
   }
 }

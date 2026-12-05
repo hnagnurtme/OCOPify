@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { AuthContext } from '@/common/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { AdminDashboardAnalyticsRepository } from '@/modules/admin-insights/admin-dashboard-analytics.repository.js';
 import {
   DISCIPLINE_THRESHOLDS,
   MAX_PERIOD_DAYS,
@@ -115,6 +116,105 @@ async function harness() {
       .mockResolvedValue({ rows: [], total: 0 }),
     findCertificationStats: vi.fn(),
   };
+  const analyticsRepo = {
+    findPeriodFinancials: vi
+      .fn()
+      .mockResolvedValueOnce({
+        gmvMinor: 10_000_000,
+        commissionMinor: 800_000,
+        revenueOrderCount: 20,
+      })
+      .mockResolvedValueOnce({
+        gmvMinor: 8_000_000,
+        commissionMinor: 640_000,
+        revenueOrderCount: 16,
+      }),
+    findEscrowLiability: vi
+      .fn()
+      .mockResolvedValue({ holdingMinor: 3_500_000, frozenMinor: 400_000 }),
+    findCategoryBreakdown: vi.fn().mockResolvedValue([
+      {
+        categoryId: 'c1',
+        categoryName: 'Trà & Đồ uống',
+        gmvMinor: 6_000_000,
+        quantitySold: 40,
+        orderCount: 12,
+      },
+      {
+        categoryId: 'c2',
+        categoryName: 'Đặc sản khô',
+        gmvMinor: 4_000_000,
+        quantitySold: 25,
+        orderCount: 8,
+      },
+    ]),
+    findOcopStarBreakdown: vi.fn().mockResolvedValue([
+      { starRating: 4, gmvMinor: 7_000_000, quantitySold: 45 },
+      { starRating: 3, gmvMinor: 3_000_000, quantitySold: 20 },
+    ]),
+    findRegionalBreakdown: vi.fn().mockResolvedValue([
+      {
+        provinceId: 'prov-1',
+        provinceCode: 'TN',
+        provinceName: 'Thái Nguyên',
+        regionName: 'Đông Bắc Bộ',
+        gmvMinor: 6_000_000,
+        vendorCount: 4,
+        quantitySold: 40,
+      },
+    ]),
+    findPaymentMix: vi.fn().mockResolvedValue([
+      { method: 'VIETQR', subOrderCount: 14, gmvMinor: 7_000_000, cancelledCount: 1 },
+      { method: 'COD', subOrderCount: 8, gmvMinor: 3_000_000, cancelledCount: 2 },
+    ]),
+    findConversionFunnel: vi.fn().mockResolvedValue({
+      productViews: 1000,
+      productClicks: 250,
+      paidSubOrders: 22,
+      completedSubOrders: 19,
+    }),
+    findTopProducts: vi.fn().mockResolvedValue([
+      {
+        productId: 'p1',
+        productName: 'Trà Đinh Hảo Hạng',
+        vendorId: 'v1',
+        vendorName: 'HTX Tân Cương',
+        provinceName: 'Thái Nguyên',
+        ocopStarRating: 5,
+        quantitySold: 30,
+        gmvMinor: 6_000_000,
+      },
+    ]),
+    findTopVendors: vi.fn().mockResolvedValue([
+      {
+        vendorId: 'v1',
+        vendorName: 'HTX Tân Cương',
+        provinceName: 'Thái Nguyên',
+        completedOrderCount: 12,
+        gmvMinor: 6_000_000,
+        commissionMinor: 480_000,
+      },
+    ]),
+    findReviewPulse: vi.fn().mockResolvedValue({
+      totalReviews: 20,
+      ratingSum: 95,
+      mediaReviews: 12,
+      star1: 0,
+      star2: 1,
+      star3: 1,
+      star4: 0,
+      star5: 18,
+    }),
+    findTopBayesianRatedProducts: vi.fn().mockResolvedValue([]),
+    findLowRatedProductAlerts: vi.fn().mockResolvedValue([]),
+    findCancelInitiatorBreakdown: vi.fn().mockResolvedValue([
+      { initiator: 'BUYER', count: 2 },
+      { initiator: 'VENDOR', count: 1 },
+    ]),
+    findDisputeReasonBreakdown: vi
+      .fn()
+      .mockResolvedValue([{ reasonCode: 'DAMAGED', count: 1, claimedAmountMinor: 250_000 }]),
+  };
   const runAsAdmin = vi
     .fn()
     .mockImplementation(async (_reason: string, fn: (tx: unknown) => Promise<unknown>) => fn({}));
@@ -123,11 +223,12 @@ async function harness() {
     providers: [
       AdminInsightsService,
       { provide: AdminInsightsRepository, useValue: repo },
+      { provide: AdminDashboardAnalyticsRepository, useValue: analyticsRepo },
       { provide: TransactionManager, useValue: { runAsAdmin } },
     ],
   }).compile();
 
-  return { service: moduleRef.get(AdminInsightsService), repo, runAsAdmin };
+  return { service: moduleRef.get(AdminInsightsService), repo, analyticsRepo, runAsAdmin };
 }
 
 describe('discipline rules (Spec §8.3)', () => {
@@ -344,5 +445,21 @@ describe('AdminInsightsService certification expiries', () => {
     expect(filter?.state).toBe('EXPIRED');
     expect(kinds).toEqual(['VENDOR_FACILITY']);
     expect(paging).toEqual({ page: 2, limit: 5 });
+  });
+
+  it('computes marketplace analytics shares, AOV, payment cancellation rates, and review pulse', async () => {
+    const { service } = await harness();
+
+    const analytics = await service.getAnalytics({}, ADMIN);
+
+    expect(analytics.financials.commissionMinor).toBe(800_000);
+    expect(analytics.financials.currentAovMinor).toBe(500_000);
+    expect(analytics.financials.escrowHoldingMinor).toBe(3_500_000);
+    expect(analytics.categoryBreakdown[0]?.gmvShareBps).toBe(6000);
+    expect(analytics.paymentMix[1]?.method).toBe('COD');
+    expect(analytics.paymentMix[1]?.cancellationRateBps).toBe(2500);
+    expect(analytics.reviewsPulse.averageRatingBps).toBe(475);
+    expect(analytics.reviewsPulse.mediaRateBps).toBe(6000);
+    expect(analytics.lossBreakdown.byCancelInitiator[0]?.shareBps).toBe(6667);
   });
 });

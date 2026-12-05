@@ -1,25 +1,37 @@
 import { useTranslation } from 'react-i18next';
 
-import { KpiTile } from '@/features/vendor-dashboard/components/kpi-tile';
-import { formatMoney } from '@/features/vendor-dashboard/format';
-import { DASHBOARD_PERIOD } from '@/features/vendor-dashboard/period';
+import { KpiTile, type KpiTileDelta } from '@/features/vendor-dashboard/components/kpi-tile';
+import { formatMoney, formatRelativeChange } from '@/features/vendor-dashboard/format';
+import { DASHBOARD_PERIOD, type VendorPeriodRange } from '@/features/vendor-dashboard/period';
+import type { VendorRevenueComparison } from '@/features/vendor-dashboard/types';
 import { useFinanceSummary } from '@/features/vendor-finance';
 import { Alert } from '@/shared/ui';
 
-/**
- * The two tiles of `KPI-Grid` that print money.
- *
- * The query lives inside this component rather than in the page, and the page
- * renders the component only inside `<CanAction I="manage" a="Payout">`. That
- * is not a styling choice: `/api/v1/vendor/finance/**` is guarded by the same
- * ability, so a STAFF session that rendered these tiles would fire two
- * requests that come back 403 and paint an error band on a screen the plan
- * says STAFF may open (plan/08 §4.3). Not rendering the component at all is
- * what keeps the request from being made.
- */
-export function MoneyKpiTiles({ vendorId }: { vendorId?: string | undefined } = {}) {
+export interface MoneyKpiTilesProps {
+  period?: Partial<VendorPeriodRange> | undefined;
+  vendorId?: string | undefined;
+  comparison?: VendorRevenueComparison | null | undefined;
+}
+
+function toDelta(language: string, current: number, previous: number): KpiTileDelta | undefined {
+  const label = formatRelativeChange(language, current, previous);
+  if (label === null) return undefined;
+  if (current === previous) return { label, tone: 'neutral' };
+  const isUp = current > previous;
+  return {
+    label,
+    tone: isUp ? 'success' : 'danger',
+    direction: isUp ? 'up' : 'down',
+  };
+}
+
+export function MoneyKpiTiles({
+  period = DASHBOARD_PERIOD,
+  vendorId,
+  comparison,
+}: MoneyKpiTilesProps = {}) {
   const { t, i18n } = useTranslation('vendorDashboard');
-  const summary = useFinanceSummary(DASHBOARD_PERIOD, vendorId);
+  const summary = useFinanceSummary(period, vendorId);
 
   if (summary.isError) {
     return (
@@ -30,19 +42,35 @@ export function MoneyKpiTiles({ vendorId }: { vendorId?: string | undefined } = 
   }
 
   const data = summary.data;
+  const revenueDelta =
+    comparison !== null && comparison !== undefined
+      ? toDelta(i18n.language, comparison.currentRevenueMinor, comparison.previousRevenueMinor)
+      : undefined;
+
+  const revenueHint =
+    comparison !== null && comparison !== undefined && comparison.currentAovMinor > 0
+      ? t('kpi.revenue.aovHint', { aov: formatMoney(i18n.language, comparison.currentAovMinor) })
+      : t('kpi.revenue.hint');
 
   return (
     <>
       <KpiTile
         label={t('kpi.revenue.label')}
         value={formatMoney(i18n.language, data?.periodRevenueMinor ?? 0)}
-        hint={t('kpi.revenue.hint')}
+        hint={revenueHint}
+        delta={revenueDelta}
         isLoading={data === undefined}
       />
       <KpiTile
         label={t('kpi.available.label')}
         value={formatMoney(i18n.language, data?.availableBalanceMinor ?? 0)}
-        hint={t('kpi.available.hint')}
+        hint={
+          data !== undefined && data.heldEarningsMinor > 0
+            ? t('kpi.available.escrowHint', {
+                held: formatMoney(i18n.language, data.heldEarningsMinor),
+              })
+            : t('kpi.available.hint')
+        }
         isLoading={data === undefined}
       />
     </>

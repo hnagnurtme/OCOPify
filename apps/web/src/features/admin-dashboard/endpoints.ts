@@ -13,6 +13,7 @@ import type { paths } from '@repo/api-contract';
 export const ADMIN_DASHBOARD_ENDPOINTS = {
   SUMMARY: '/api/v1/admin/dashboard/summary',
   REVENUE_SERIES: '/api/v1/admin/dashboard/revenue-series',
+  ANALYTICS: '/api/v1/admin/dashboard/analytics',
   VENDOR_OPERATIONS_STATS: '/api/v1/admin/vendor-operations/stats',
   PRODUCTS: '/api/v1/admin/products',
   VENDOR_APPLICATION_STATS: '/api/v1/admin/vendor-applications/stats',
@@ -27,5 +28,5 @@ export const ADMIN_DASHBOARD_LINKS = {
   PENDING_PRODUCTS: '/admin/products?tab=pending',
   VIOLATING_VENDORS: '/admin/operations?level=VIOLATION',
   VENDOR_APPLICATIONS: '/compliance/applications',
-  VENDOR_CERTIFICATIONS: '/compliance/vendor-certifications',
+  VENDOR_CERTIFICATIONS: '/compliance/certifications?tab=facility',
 } as const;

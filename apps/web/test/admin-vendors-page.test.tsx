@@ -149,6 +149,38 @@ function mockApi(options: MockOptions = {}) {
       return json({ data: { periodRevenueMinor: 0, availableBalanceMinor: 0 } });
     }
     if (path.endsWith('/finance/revenue-series')) return json({ data: { points: [] } });
+    if (path.endsWith('/insights/overview')) {
+      return json({
+        data: {
+          currencyCode: 'VND',
+          period: { from: '2026-11-01T00:00:00.000Z', to: '2026-12-01T00:00:00.000Z' },
+          previousPeriod: { from: '2026-10-01T00:00:00.000Z', to: '2026-11-01T00:00:00.000Z' },
+          canViewRevenue: true,
+          revenueComparison: null,
+          categoryBreakdown: [],
+          ocopStarBreakdown: [],
+          promoChannelBreakdown: [],
+          topProducts: [],
+          fulfillmentFunnel: {
+            placedCount: 0,
+            confirmedCount: 0,
+            shippedCount: 0,
+            completedCount: 0,
+            uniqueBuyerCount: 0,
+            repeatBuyerCount: 0,
+          },
+          reviewsSummary: {
+            totalReviews: 0,
+            averageRatingBps: 0,
+            repliedCount: 0,
+            replyRateBps: 0,
+            distribution: [],
+            topHelpful: [],
+            needsReply: [],
+          },
+        },
+      });
+    }
 
     const detail = /\/admin\/vendors\/([^/]+)$/.exec(path);
     if (detail !== null) {
