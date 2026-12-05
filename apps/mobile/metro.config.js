@@ -53,7 +53,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     moduleName === 'react' ||
     moduleName.startsWith('react/') ||
     moduleName === 'react-native' ||
-    moduleName.startsWith('react-native/')
+    moduleName.startsWith('react-native/') ||
+    moduleName === 'react-native-web' ||
+    moduleName.startsWith('react-native-web/')
   ) {
     return context.resolveRequest(
       {
