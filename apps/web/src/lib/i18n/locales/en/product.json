@@ -52,7 +52,11 @@
     "certSubtitle": "Official scan of OCOP certificate verified by authorities",
     "certNumber": "Certificate No: {{number}}",
     "authority": "Issuing Authority: {{authority}}",
-    "viewCertificate": "View Full Certificate"
+    "viewCertificate": "View Full Certificate",
+    "openDocument": "Open Certificate File",
+    "certPdfHint": "Verified official OCOP decision document in PDF format.",
+    "certEmpty": "Official certificate scan is not attached yet.",
+    "certUnavailable": "Unable to preview certificate scan inline in the browser."
   },
   "story": {
     "badge": "TERROIR STORY",

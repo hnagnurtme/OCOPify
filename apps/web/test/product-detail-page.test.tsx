@@ -81,7 +81,8 @@ describe('ProductDetailPage Feature Slice', () => {
       issuingAuthority: 'Bộ Nông nghiệp & PTNT',
       issuedAt: '2024-01-01T00:00:00.000Z',
       expiresAt: '2027-01-01T00:00:00.000Z',
-      documentUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f',
+      documentUrl:
+        'https://storage.ocopify.vn/vendor-certifications/prod-1/quyet-dinh-ocop.webp?X-Amz-Expires=600',
     },
   };
 
@@ -265,5 +266,53 @@ describe('ProductDetailPage Feature Slice', () => {
     const reviewsTab = screen.getByRole('button', { name: /Đánh giá sản phẩm/i });
     fireEvent.click(reviewsTab);
     expect(await screen.findByText('Trà rất thơm, nước vàng ong rất đẹp.')).toBeInTheDocument();
+  });
+
+  it('shows honest empty certificate scan state instead of mock Unsplash photo when documentUrl is null', async () => {
+    const productWithoutCertScan = {
+      ...mockProduct,
+      slug: 'sua-chua-hieu-con-bo-vang',
+      certification: {
+        ...mockProduct.certification,
+        documentUrl: null,
+      },
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.includes('/api/v1/products/sua-chua-hieu-con-bo-vang')) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ data: productWithoutCertScan }), {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ data: [] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }),
+    );
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <MemoryRouter initialEntries={['/products/sua-chua-hieu-con-bo-vang']}>
+            <Routes>
+              <Route path="/products/:slug" element={<ProductDetailPage />} />
+            </Routes>
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Chưa có bản chụp quyết định đính kèm.')).toBeInTheDocument();
+    expect(
+      screen.queryByAltText(`Giấy chứng nhận OCOP ${productWithoutCertScan.name}`),
+    ).not.toBeInTheDocument();
   });
 });

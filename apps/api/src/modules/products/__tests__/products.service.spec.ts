@@ -23,6 +23,7 @@ describe('ProductsService', () => {
   let mockCertificationService: Partial<ProductCertificationService>;
   let mockTxManager: Partial<TransactionManager>;
   let mockStorage: Partial<StorageProvider>;
+  let mockMedia: Partial<MediaService>;
 
   const mockUserId = '11111111-1111-1111-1111-111111111111';
   const mockVendorId = '22222222-2222-2222-2222-222222222222';
@@ -79,6 +80,14 @@ describe('ProductsService', () => {
 
     mockStorage = {
       getPublicUrl: vi.fn().mockReturnValue('https://cdn.ocopify.vn/media/public/product.png'),
+      generateSignedDownloadUrl: vi
+        .fn()
+        .mockResolvedValue('https://signed.ocopify.vn/vendor-certifications/cert.webp'),
+    };
+
+    mockMedia = {
+      requirePublicImages: vi.fn(),
+      findAssetById: vi.fn().mockResolvedValue(null),
     };
 
     service = new ProductsService(
@@ -87,7 +96,7 @@ describe('ProductsService', () => {
       mockCertificationService as ProductCertificationService,
       mockTxManager as TransactionManager,
       mockStorage as StorageProvider,
-      { requirePublicImages: vi.fn() } as unknown as MediaService,
+      mockMedia as MediaService,
       mockPublicRepo as ProductsPublicRepository,
       passThroughCache(),
     );
@@ -226,6 +235,76 @@ describe('ProductsService', () => {
     expect(result.certification.certificateNumber).toBe('OCOP-HN-2024-001');
     expect(result.variants).toHaveLength(1);
     expect(result.variants[0]?.priceMinor).toBe(180000);
+  });
+
+  it('phải ký URL 600s cho bản chụp chứng nhận PRIVATE đã VERIFIED trên Storefront', async () => {
+    const certAssetId = '77777777-7777-7777-7777-777777777777';
+    (mockPublicRepo.findPublicBySlug as ReturnType<typeof vi.fn>).mockResolvedValue({
+      product: {
+        id: mockProductId,
+        slug: 'sua-chua-hieu-con-bo-vang',
+        name: 'Sữa chua hiệu con bò vàng',
+        summary: 'Sữa chua sấy thăng hoa',
+        description: 'Mô tả chi tiết',
+      },
+      vendor: {
+        id: mockVendorId,
+        slug: 'sua-con-bo-vang-ba-vi',
+        displayName: 'Con Bò Vàng Ba Vì',
+      },
+      category: {
+        id: '44444444-4444-4444-4444-444444444444',
+        slug: 'sua-va-che-pham',
+        name: 'Sữa & Chế phẩm',
+        parentId: null,
+      },
+      province: { code: 'HN', name: 'Thành phố Hà Nội' },
+      region: { code: 'DBSH', name: 'Đồng bằng sông Hồng' },
+      defaultVariant: {
+        id: '55555555-5555-5555-5555-555555555555',
+        name: 'Hũ 50g',
+        priceMinor: 58000n,
+        currencyCode: 'VND',
+      },
+      currentCertification: {
+        starRating: 4,
+        certificateNumber: 'OCOP-2024-0057',
+        issuingAuthority: 'UBND Thành phố Hà Nội',
+        issuedAt: new Date('2026-06-07'),
+        expiresAt: new Date('2029-05-22'),
+        documentAssetId: certAssetId,
+      },
+      thumbnailAsset: null,
+      thumbnailAltText: null,
+    });
+    (mockRepo.findImagesByProductId as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    (mockRepo.findVariantsByProductId as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        id: '55555555-5555-5555-5555-555555555555',
+        sku: 'SC-50G',
+        name: 'Hũ 50g',
+        priceMinor: 58000n,
+        currencyCode: 'VND',
+        isDefault: true,
+      },
+    ]);
+    (mockMedia.findAssetById as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: certAssetId,
+      storageKey: 'vendor-certifications/seed/1655754c-8574-4c75-a266-8dd2914263e0.webp',
+      visibility: 'PRIVATE',
+      status: 'VERIFIED',
+      deletedAt: null,
+    });
+
+    const result = await service.getPublicProductBySlug('sua-chua-hieu-con-bo-vang');
+
+    expect(mockStorage.generateSignedDownloadUrl).toHaveBeenCalledWith(
+      'vendor-certifications/seed/1655754c-8574-4c75-a266-8dd2914263e0.webp',
+      600,
+    );
+    expect(result.certification.documentUrl).toBe(
+      'https://signed.ocopify.vn/vendor-certifications/cert.webp',
+    );
   });
 
   it('phải ném lỗi ProductSlugConflictError khi tạo sản phẩm có slug trùng lặp', async () => {
