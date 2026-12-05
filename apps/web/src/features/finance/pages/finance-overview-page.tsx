@@ -13,7 +13,7 @@ import {
   resolveFinancePeriod,
   toFinancePeriod,
 } from '@/features/finance/period';
-import { Alert, PageHeader, PageShell, Select } from '@/shared/ui';
+import { Alert, Button, PageHeader, PageShell, Select } from '@/shared/ui';
 
 /**
  * "Tổng quan" of the finance desk — `/finance`, Figma `282:9562` (DR-0045).
@@ -69,7 +69,22 @@ export function FinanceOverviewPage() {
         />
       }
     >
-      {summary.isError ? <Alert tone="danger">{t('overview.kpi.loadFailed')}</Alert> : null}
+      {summary.isError ? (
+        <Alert tone="danger">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t('overview.kpi.loadFailed')}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void summary.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
 
       <FinanceKpiGrid summary={summary.data} isLoading={summary.isPending} />
 

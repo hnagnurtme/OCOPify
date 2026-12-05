@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -8,28 +9,30 @@ import {
   formatPeriodDay,
 } from '@/features/finance/components/payout-dialogs';
 import { formatAmount, formatCount } from '@/features/finance/format';
-import { tableStateOf, type FilterParams } from '@/features/finance/hooks/use-filter-params';
+import type { FilterParams } from '@/features/finance/hooks/use-filter-params';
 import {
   PAYOUT_BATCH_STATUSES,
   type PayoutBatch,
   type PayoutBatchStatus,
 } from '@/features/finance/model';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Button,
-  DataTable,
   EmptyState,
   ErrorState,
-  Pagination,
   Select,
-  StatusChip,
   TEXT_LINK,
-  TableToolbar,
   TextCell,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
-
-const PAGE_SIZE = 20;
 
 export const BATCH_TONE: Record<PayoutBatchStatus, BadgeTone> = {
   DRAFT: 'neutral',
@@ -49,18 +52,18 @@ function toBatchStatus(value: string | null): PayoutBatchStatus | undefined {
  */
 export function PayoutBatchesPanel({ filters }: { filters: FilterParams }) {
   const { t, i18n } = useTranslation('finance');
-  const { params, setFilter, linkTo, page } = filters;
+  const { params, setFilter, linkTo, page, pageSize } = filters;
   const status = toBatchStatus(params.get('status'));
   const batches = usePayoutBatches({
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     ...(status === undefined ? {} : { status }),
   });
   const [isCreating, setIsCreating] = useState(false);
   const rows = batches.data?.items ?? [];
   const amount = (value: number) => formatAmount(i18n.language, value);
 
-  const columns: readonly DataTableColumn<PayoutBatch>[] = [
+  const columns: readonly OpsTableColumn<PayoutBatch>[] = [
     {
       id: 'code',
       header: t('payouts.columns.code'),
@@ -118,20 +121,49 @@ export function PayoutBatchesPanel({ filters }: { filters: FilterParams }) {
       kind: 'status',
       hideable: false,
       cell: (row) => (
-        <StatusChip tone={BATCH_TONE[row.status]} label={t(`payouts.status.${row.status}`)} />
+        <OpsStatusBadge tone={BATCH_TONE[row.status]} label={t(`payouts.status.${row.status}`)} />
+      ),
+    },
+    {
+      id: 'actions',
+      header: t('payouts.items.columns.actions'),
+      kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
+      hideable: false,
+      cell: (row) => (
+        <RowActions
+          actions={[
+            {
+              key: 'open',
+              label: `${t('tax.columns.detail')} ${row.batchCode}`,
+              icon: Eye,
+              to: linkTo({ batch: row.id, page: undefined, status: undefined }),
+            },
+          ]}
+        />
       ),
     },
   ];
 
   return (
     <>
-      <DataTable
+      <OpsDataTable
+        tableId="finance-payout-batches"
         caption={t('payouts.caption')}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
-        state={tableStateOf(batches, rows.length, status !== undefined)}
-        pageSize={PAGE_SIZE}
+        {...resolveTableState({
+          query: batches,
+          hasData: batches.data !== undefined,
+          rowCount: rows.length,
+          hasFilters: status !== undefined,
+        })}
+        pageSize={pageSize}
+        onRetry={() => {
+          void batches.refetch();
+        }}
         emptyState={
           <EmptyState
             isInline
@@ -148,7 +180,22 @@ export function PayoutBatchesPanel({ filters }: { filters: FilterParams }) {
             }
           />
         }
-        noResultsState={<EmptyState isInline title={t('table.noResults')} />}
+        noResultsState={
+          <EmptyState
+            isInline
+            title={t('table.noResults')}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setFilter('status', undefined);
+                }}
+              >
+                {t('table.clearFilters')}
+              </Button>
+            }
+          />
+        }
         errorState={
           <ErrorState
             isInline
@@ -165,8 +212,8 @@ export function PayoutBatchesPanel({ filters }: { filters: FilterParams }) {
             }
           />
         }
-        toolbar={
-          <TableToolbar
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
             filters={
               <Select
                 size="sm"
@@ -195,23 +242,29 @@ export function PayoutBatchesPanel({ filters }: { filters: FilterParams }) {
                 {t('payouts.create.open')}
               </Button>
             }
+            columnsControl={columnsControl}
             onReload={() => {
               void batches.refetch();
             }}
             reloadLabel={t('table.reload')}
             isReloading={batches.isFetching}
           />
-        }
+        )}
         footer={
           batches.data === undefined ? null : (
-            <Pagination
+            <OpsPagination
               page={batches.data.meta.page}
               totalPages={batches.data.meta.totalPages}
+              total={batches.data.meta.total}
+              pageSize={pageSize}
               summary={t('table.pageSummary', { total: batches.data.meta.total })}
               previousLabel={t('table.previous')}
               nextLabel={t('table.next')}
               onPageChange={(next) => {
                 setFilter('page', String(next));
+              }}
+              onPageSizeChange={(size) => {
+                setFilter('pageSize', String(size));
               }}
             />
           )

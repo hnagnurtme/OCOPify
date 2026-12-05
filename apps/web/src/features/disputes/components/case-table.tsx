@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
+import { Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -12,19 +13,22 @@ import {
 } from '@/features/disputes/types';
 import type { ApiError } from '@/lib/http/client';
 import {
-  Badge,
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Button,
-  Card,
-  DataTable,
   EmptyState,
   ErrorState,
-  Pagination,
   Select,
   TEXT_LINK,
-  TableToolbar,
+  TextCell,
   type BadgeTone,
-  type DataTableColumn,
-  type DataTableState,
 } from '@/shared/ui';
 
 export const CASE_PAGE_SIZE = 20;
@@ -54,12 +58,12 @@ function buildColumns(
   language: string,
   selectedId: string | null,
   linkToCase: (id: string) => string,
-): DataTableColumn<DisputeCase>[] {
+): OpsTableColumn<DisputeCase>[] {
   return [
     {
       id: 'subOrder',
       header: t('cases.columns.subOrder'),
-      kind: 'code',
+      kind: 'identity',
       hideable: false,
       cell: (row) => (
         <Link
@@ -74,19 +78,19 @@ function buildColumns(
     {
       id: 'customer',
       header: t('cases.columns.customer'),
-      cell: (row) => row.customer.fullName,
+      cell: (row) => <TextCell value={row.customer.fullName} />,
     },
     {
       id: 'vendor',
       header: t('cases.columns.vendor'),
-      cell: (row) => row.vendor.name,
+      cell: (row) => <TextCell value={row.vendor.name} />,
     },
     {
       id: 'amount',
       header: t('cases.columns.amount'),
       kind: 'number',
       cell: (row) => (
-        <span className="text-destructive font-medium">
+        <span className="text-destructive font-medium tabular-nums">
           {formatAmount(language, row.claimedAmountMinor)}
         </span>
       ),
@@ -95,14 +99,36 @@ function buildColumns(
       id: 'reason',
       header: t('cases.columns.reason'),
       priority: 2,
-      cell: (row) => t(`cases.reason.${row.reasonCode}`),
+      cell: (row) => <TextCell value={t(`cases.reason.${row.reasonCode}`)} />,
     },
     {
       id: 'status',
       header: t('cases.columns.status'),
       kind: 'status',
       cell: (row) => (
-        <Badge tone={DISPUTE_STATUS_TONE[row.status]}>{t(`cases.status.${row.status}`)}</Badge>
+        <OpsStatusBadge
+          variant={row.status === 'PENDING' ? 'solid' : 'status'}
+          tone={DISPUTE_STATUS_TONE[row.status]}
+          label={t(`cases.status.${row.status}`)}
+        />
+      ),
+    },
+    {
+      id: 'actions',
+      header: '',
+      kind: 'actions',
+      hideable: false,
+      cell: (row) => (
+        <RowActions
+          actions={[
+            {
+              key: 'open',
+              label: `${t('cases.columns.subOrder')} ${row.subOrder.code}`,
+              icon: Eye,
+              to: linkToCase(row.id),
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -113,9 +139,9 @@ function isDisputeStatus(value: string): value is DisputeStatus {
 }
 
 /**
- * "Danh sách Ticket Khiếu nại" (Figma `397:19330`). The filter next to the
- * search picks a status; the queue (`PENDING`) is the default. Choosing a row
- * is a link (`?case=`), so it works without a pointer and can be shared.
+ * "Danh sách Ticket Khiếu nại" (Figma `397:19330`), unified onto a single
+ * `OpsDataTable` card (`cardHeader` instead of nested `<Card>`, `highlightedRowId`
+ * in `bg-selected`, sticky right `RowActions`).
  */
 export function CaseTable({
   query,
@@ -131,101 +157,114 @@ export function CaseTable({
   const rows = query.data?.items ?? [];
   const meta = query.data?.meta;
 
-  const state: DataTableState = query.isError
-    ? 'error'
-    : query.isPending
-      ? 'loading'
-      : query.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? search === ''
-            ? 'empty'
-            : 'no-results'
-          : 'ready';
+  const resolvedState = resolveTableState({
+    query,
+    hasData: query.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: search !== '',
+  });
 
   return (
-    <Card isFlush>
-      <div className="border-border border-b p-4">
-        <h2 className="text-heading text-foreground font-semibold">{t('cases.title')}</h2>
-      </div>
-      <DataTable
-        caption={t('cases.title')}
-        columns={buildColumns(t, i18n.language, selectedId, linkToCase)}
-        rows={rows}
-        rowKey={(row) => row.id}
-        state={state}
-        pageSize={CASE_PAGE_SIZE}
-        rowClassName={(row) => (row.id === selectedId ? 'bg-primary-light' : undefined)}
-        toolbar={
-          <TableToolbar
-            searchValue={search}
-            searchLabel={t('cases.search.label')}
-            searchPlaceholder={t('cases.search.placeholder')}
-            clearSearchLabel={t('cases.search.clear')}
-            onSearchChange={onSearchChange}
-            filters={
-              <Select
-                size="sm"
-                aria-label={t('cases.filter.label')}
-                className="sm:w-52"
-                value={status}
-                options={DISPUTE_STATUSES.map((value) => ({
-                  value,
-                  label: t(`cases.status.${value}`),
-                }))}
-                onChange={(event) => {
-                  if (isDisputeStatus(event.target.value)) onStatusChange(event.target.value);
-                }}
-              />
-            }
-            onReload={() => {
-              void query.refetch();
-            }}
-            reloadLabel={t('cases.reload')}
-            isReloading={query.isFetching}
-          />
-        }
-        emptyState={
-          status === 'PENDING' ? (
-            <EmptyState
-              isInline
-              title={t('cases.empty.title')}
-              description={t('cases.empty.description')}
+    <OpsDataTable
+      tableId="disputes-cases"
+      caption={t('cases.title')}
+      cardHeader={{ title: t('cases.title') }}
+      columns={buildColumns(t, i18n.language, selectedId, linkToCase)}
+      rows={rows}
+      rowKey={(row) => row.id}
+      state={resolvedState.state}
+      isRefetchError={resolvedState.isRefetchError}
+      onRetry={() => {
+        void query.refetch();
+      }}
+      pageSize={CASE_PAGE_SIZE}
+      highlightedRowId={selectedId}
+      toolbar={(columnsControl) => (
+        <OpsTableToolbar
+          searchValue={search}
+          searchLabel={t('cases.search.label')}
+          searchPlaceholder={t('cases.search.placeholder')}
+          clearSearchLabel={t('cases.search.clear')}
+          onSearchChange={onSearchChange}
+          columnsControl={columnsControl}
+          filters={
+            <Select
+              size="sm"
+              aria-label={t('cases.filter.label')}
+              className="sm:w-52"
+              value={status}
+              options={DISPUTE_STATUSES.map((value) => ({
+                value,
+                label: t(`cases.status.${value}`),
+              }))}
+              onChange={(event) => {
+                if (isDisputeStatus(event.target.value)) onStatusChange(event.target.value);
+              }}
             />
-          ) : (
-            <EmptyState isInline title={t('cases.empty.otherStatus')} />
-          )
-        }
-        noResultsState={<EmptyState isInline title={t('cases.empty.noResults')} />}
-        errorState={
-          <ErrorState
+          }
+          onReload={() => {
+            void query.refetch();
+          }}
+          reloadLabel={t('cases.reload')}
+          isReloading={query.isFetching}
+        />
+      )}
+      emptyState={
+        status === 'PENDING' ? (
+          <EmptyState
             isInline
-            title={t('cases.loadFailed')}
-            action={
-              <Button
-                variant="outline"
-                onClick={() => {
-                  void query.refetch();
-                }}
-              >
-                {t('common.retry')}
-              </Button>
-            }
+            title={t('cases.empty.title')}
+            description={t('cases.empty.description')}
           />
-        }
-        footer={
-          meta === undefined || meta.totalPages <= 1 ? null : (
-            <Pagination
-              page={meta.page}
-              totalPages={meta.totalPages}
-              summary={t('cases.pageSummary', { total: meta.total })}
-              previousLabel={t('common.previous')}
-              nextLabel={t('common.next')}
-              onPageChange={onPageChange}
-            />
-          )
-        }
-      />
-    </Card>
+        ) : (
+          <EmptyState isInline title={t('cases.empty.otherStatus')} />
+        )
+      }
+      noResultsState={
+        <EmptyState
+          isInline
+          title={t('cases.empty.noResults')}
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                onSearchChange('');
+              }}
+            >
+              {t('cases.search.clear')}
+            </Button>
+          }
+        />
+      }
+      errorState={
+        <ErrorState
+          isInline
+          title={t('cases.loadFailed')}
+          action={
+            <Button
+              variant="outline"
+              onClick={() => {
+                void query.refetch();
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      }
+      footer={
+        meta === undefined ? null : (
+          <OpsPagination
+            page={meta.page}
+            pageSize={CASE_PAGE_SIZE}
+            total={meta.total}
+            totalPages={meta.totalPages}
+            summary={t('cases.pageSummary', { total: meta.total })}
+            hideWhenSinglePage
+            onPageChange={onPageChange}
+          />
+        )
+      }
+    />
   );
 }

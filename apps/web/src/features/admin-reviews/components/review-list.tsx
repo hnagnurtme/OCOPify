@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom';
 import { formatDateTime } from '@/features/admin-reviews/format';
 import type { AdminReview } from '@/features/admin-reviews/types';
 import { cn } from '@/lib/utils';
-import { FOCUS_RING_INSET, Skeleton, StatusChip } from '@/shared/ui';
+import { OpsStatusBadge } from '@/shared/components';
+import { FOCUS_RING_INSET, Skeleton } from '@/shared/ui';
 
 import { ReviewRating } from './review-rating';
 
@@ -68,10 +69,10 @@ export function ReviewList({ label, items, selectedId, isLoading, linkTo }: Revi
                 </span>
                 <ReviewRating rating={review.rating} />
                 {review.status === 'HIDDEN' ? (
-                  <StatusChip tone={STATUS_TONE.HIDDEN} label={t('status.HIDDEN')} />
+                  <OpsStatusBadge tone={STATUS_TONE.HIDDEN} label={t('status.HIDDEN')} />
                 ) : null}
                 {isSelected ? (
-                  <StatusChip tone="success" label={t('list.viewing')} className="ml-auto" />
+                  <OpsStatusBadge tone="success" label={t('list.viewing')} className="ml-auto" />
                 ) : null}
               </div>
               <p className="text-muted-foreground text-label truncate">

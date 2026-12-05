@@ -1,4 +1,13 @@
-import { ArrowUpRight, CircleCheck, Clock3, Inbox, Send, TriangleAlert } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CircleCheck,
+  Clock3,
+  Eye,
+  Inbox,
+  Send,
+  SlidersHorizontal,
+  TriangleAlert,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -23,25 +32,32 @@ import {
   type SlaWorkState,
 } from '@/features/compliance-review/sla-backlog';
 import {
+  ActionTooltip,
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import { parseTablePageSize } from '@/shared/hooks';
+import {
   Alert,
-  Badge,
   Button,
   CheckboxField,
-  DataTable,
   Dialog,
+  IdentityCell,
   PageHeader,
   PageShell,
-  Pagination,
   Select,
   StatTile,
-  TableToolbar,
   buttonVariants,
   useToast,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 const SEVERITY_TONES = {
   NORMAL: 'neutral',
@@ -75,7 +91,8 @@ export function SlaBacklogPage() {
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
 
-  const page = Number(params.get('page') ?? '1');
+  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
   const severity = pick(SLA_SEVERITIES, params.get('severity'));
   const overdue = pick(SLA_OVERDUE_BANDS, params.get('overdue'));
   const escalation = pick(SLA_ESCALATION_FILTERS, params.get('escalation'));
@@ -83,7 +100,7 @@ export function SlaBacklogPage() {
 
   const backlog = useSlaBacklog({
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     severity,
     overdue,
     escalation,
@@ -127,10 +144,12 @@ export function SlaBacklogPage() {
       ? '—'
       : new Date(iso).toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' });
 
-  const columns: readonly DataTableColumn<SlaBacklogItem>[] = [
+  const columns: readonly OpsTableColumn<SlaBacklogItem>[] = [
     {
       id: 'select',
       header: t('slaBacklog.columns.select'),
+      width: 'xs',
+      isStickyStart: true,
       hideable: false,
       cell: (row) =>
         row.escalatedAt === null ? (
@@ -149,17 +168,15 @@ export function SlaBacklogPage() {
     {
       id: 'application',
       header: t('slaBacklog.columns.application'),
+      kind: 'identity',
       width: 'fill',
       hideable: false,
       cell: (row) => (
-        <div className="flex flex-col">
-          <span className="text-muted-foreground text-caption tabular-nums">
-            {applicationCode(row.id)}
-          </span>
-          <Link className="text-primary hover:underline" to={`/compliance/applications/${row.id}`}>
-            {row.legalName}
-          </Link>
-        </div>
+        <IdentityCell
+          to={`/compliance/applications/${row.id}`}
+          primary={row.legalName}
+          secondary={applicationCode(row.id)}
+        />
       ),
     },
     {
@@ -181,19 +198,23 @@ export function SlaBacklogPage() {
     {
       id: 'severity',
       header: t('slaBacklog.columns.severity'),
+      kind: 'status',
       cell: (row) => (
-        <Badge tone={SEVERITY_TONES[row.severity]}>
-          {t(`slaBacklog.severities.${row.severity}`)}
-        </Badge>
+        <OpsStatusBadge
+          variant={row.severity === 'CRITICAL' ? 'solid' : 'status'}
+          tone={SEVERITY_TONES[row.severity]}
+          label={t(`slaBacklog.severities.${row.severity}`)}
+        />
       ),
     },
     {
       id: 'state',
       header: t('slaBacklog.columns.state'),
+      kind: 'status',
       priority: 2,
       cell: (row) => {
         const state = slaWorkState(row);
-        return <Badge tone={STATE_TONES[state]}>{t(`slaBacklog.states.${state}`)}</Badge>;
+        return <OpsStatusBadge tone={STATE_TONES[state]} label={t(`slaBacklog.states.${state}`)} />;
       },
     },
     {
@@ -208,47 +229,72 @@ export function SlaBacklogPage() {
     {
       id: 'escalation',
       header: t('slaBacklog.columns.escalation'),
+      kind: 'badge',
       cell: (row) =>
         row.escalatedAt === null ? (
-          <Badge tone="neutral">{t('slaBacklog.escalationStates.NOT_ESCALATED')}</Badge>
+          <OpsStatusBadge
+            variant="outline"
+            tone="neutral"
+            label={t('slaBacklog.escalationStates.NOT_ESCALATED')}
+          />
         ) : (
-          <Badge
-            tone="info"
-            title={
+          <ActionTooltip
+            content={
               row.escalatedToName === null
-                ? undefined
+                ? ''
                 : t('slaBacklog.escalatedTo', { name: row.escalatedToName })
             }
           >
-            {t('slaBacklog.escalationStates.ESCALATED')}
-          </Badge>
+            <span>
+              <OpsStatusBadge
+                variant="outline"
+                tone="info"
+                label={t('slaBacklog.escalationStates.ESCALATED')}
+              />
+            </span>
+          </ActionTooltip>
         ),
     },
     {
       id: 'action',
       header: t('slaBacklog.columns.action'),
+      kind: 'actions',
       hideable: false,
       cell: (row) => (
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setTriageItem(row);
-            }}
-          >
-            {t('slaBacklog.triage')}
-          </Button>
-          <Link
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            to={`/compliance/applications/${row.id}`}
-          >
-            {t('slaBacklog.detail')}
-          </Link>
-        </div>
+        <RowActions
+          maxInline={2}
+          actions={[
+            {
+              key: 'triage',
+              label: t('slaBacklog.triage'),
+              icon: SlidersHorizontal,
+              onClick: () => {
+                setTriageItem(row);
+              },
+            },
+            {
+              key: 'detail',
+              label: t('slaBacklog.detail'),
+              icon: Eye,
+              to: `/compliance/applications/${row.id}`,
+            },
+          ]}
+        />
       ),
     },
   ];
+
+  const hasFilters =
+    severity !== undefined ||
+    overdue !== undefined ||
+    escalation !== undefined ||
+    reviewerParam !== '';
+  const resolvedState = resolveTableState({
+    query: backlog,
+    hasData: backlog.data !== undefined,
+    rowCount: rows.length,
+    hasFilters,
+  });
 
   const awaitingEscalation = stats.data?.awaitingEscalation ?? 0;
 
@@ -340,23 +386,30 @@ export function SlaBacklogPage() {
           </Alert>
         ) : null}
 
-        <DataTable
+        <OpsDataTable
+          tableId="compliance-sla-backlog"
           caption={t('slaBacklog.tableTitle')}
           columns={columns}
           rows={rows}
           rowKey={(row) => row.id}
-          {...(backlog.isError
-            ? { state: 'error' as const }
-            : backlog.isPending
-              ? { state: 'loading' as const }
-              : backlog.isFetching
-                ? { state: 'reloading' as const }
-                : {})}
-          pageSize={PAGE_SIZE}
+          state={resolvedState.state}
+          isRefetchError={resolvedState.isRefetchError}
+          onRetry={() => {
+            void backlog.refetch();
+            void stats.refetch();
+          }}
+          pageSize={pageSize}
           emptyLabel={t('slaBacklog.empty')}
+          noResultsState={{
+            onClearFilters: () => {
+              setSelected(new Set());
+              setParams(new URLSearchParams());
+            },
+          }}
           rowClassName={(row) => (row.severity === 'CRITICAL' ? 'bg-destructive-light' : undefined)}
-          toolbar={
-            <TableToolbar
+          toolbar={(columnsControl) => (
+            <OpsTableToolbar
+              columnsControl={columnsControl}
               onReload={() => {
                 void backlog.refetch();
                 void stats.refetch();
@@ -467,17 +520,20 @@ export function SlaBacklogPage() {
                 </div>
               }
             />
-          }
+          )}
           footer={
             backlog.data === undefined ? null : (
-              <Pagination
+              <OpsPagination
                 page={backlog.data.meta.page}
+                pageSize={pageSize}
+                total={backlog.data.meta.total}
                 totalPages={backlog.data.meta.totalPages}
                 summary={t('slaBacklog.tableSummary', { count: backlog.data.meta.total })}
-                previousLabel={t('previous')}
-                nextLabel={t('next')}
                 onPageChange={(next) => {
                   setParam('page', String(next));
+                }}
+                onPageSizeChange={(nextSize) => {
+                  setParam('limit', nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize));
                 }}
               />
             )

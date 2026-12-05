@@ -3,6 +3,7 @@ import { Star } from 'lucide-react';
 
 import { formatDate, formatPrice, shortId } from '@/features/admin-products/format';
 import { toProductStatus, type AdminProductSummary } from '@/features/admin-products/types';
+import { OpsStatusBadge, type OpsTableColumn } from '@/shared/components';
 import {
   Badge,
   BooleanCell,
@@ -11,10 +12,8 @@ import {
   EmptyCell,
   IdentityCell,
   NumberCell,
-  StatusChip,
   TextCell,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
 
 import { ProductRowActions, type ProductRowAction } from './product-row-actions';
@@ -77,11 +76,12 @@ export function buildAdminProductColumns({
   onRequestAction,
   pendingId,
   dateColumn = 'submitted',
-}: AdminProductColumnsOptions): readonly DataTableColumn<AdminProductSummary>[] {
+}: AdminProductColumnsOptions): readonly OpsTableColumn<AdminProductSummary>[] {
   return [
     {
       id: 'name',
       header: t('columns.product'),
+      kind: 'identity',
       width: 'fill',
       sortable: true,
       hideable: false,
@@ -208,7 +208,7 @@ export function buildAdminProductColumns({
       cell: (row) => {
         const status = toProductStatus(row.status);
         return (
-          <StatusChip
+          <OpsStatusBadge
             tone={status === null ? 'neutral' : (STATUS_TONE[status] ?? 'neutral')}
             label={status === null ? t('status.unknown') : t(`status.${status}`)}
           />

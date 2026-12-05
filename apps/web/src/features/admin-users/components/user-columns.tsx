@@ -1,19 +1,13 @@
 import type { TFunction } from 'i18next';
+import { PanelRightOpen } from 'lucide-react';
 
 import { deskLabel } from '@/features/admin-users/components/user-desk';
 import { UserRoleBadge } from '@/features/admin-users/components/user-role-badge';
 import { UserStatusChips } from '@/features/admin-users/components/user-status-chips';
 import { formatDateTime } from '@/features/admin-users/format';
 import type { AdminUserSummary } from '@/features/admin-users/types';
-import {
-  ActionsCell,
-  BooleanCell,
-  Button,
-  DateTimeCell,
-  IdentityCell,
-  TextCell,
-  type DataTableColumn,
-} from '@/shared/ui';
+import { RowActions, type OpsTableColumn } from '@/shared/components';
+import { BooleanCell, DateTimeCell, IdentityCell, TextCell } from '@/shared/ui';
 
 export interface UserColumnsOptions {
   t: TFunction<'adminUsers'>;
@@ -29,7 +23,7 @@ export interface UserColumnsOptions {
  * header the API ignores is a button that lies. The phone column is the masked
  * value from the server; there is deliberately no reveal button on the list.
  */
-export function buildUserColumns(options: UserColumnsOptions): DataTableColumn<AdminUserSummary>[] {
+export function buildUserColumns(options: UserColumnsOptions): OpsTableColumn<AdminUserSummary>[] {
   const { t, language, linkTo, onOpen } = options;
 
   return [
@@ -94,18 +88,18 @@ export function buildUserColumns(options: UserColumnsOptions): DataTableColumn<A
       kind: 'actions',
       hideable: false,
       cell: (row) => (
-        <ActionsCell>
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={t('actions.openFor', { name: row.fullName })}
-            onClick={() => {
-              onOpen(row);
-            }}
-          >
-            {t('actions.open')}
-          </Button>
-        </ActionsCell>
+        <RowActions
+          actions={[
+            {
+              key: 'open',
+              label: t('actions.openFor', { name: row.fullName }),
+              icon: PanelRightOpen,
+              onClick: () => {
+                onOpen(row);
+              },
+            },
+          ]}
+        />
       ),
     },
   ];

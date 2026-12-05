@@ -1,3 +1,4 @@
+import { Eye, Wrench } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +15,7 @@ import {
   TaxVendorDialog,
 } from '@/features/finance/components/tax-dialogs';
 import { formatAmount, formatCount, formatDateTime, formatMoney } from '@/features/finance/format';
-import { tableStateOf, useFilterParams } from '@/features/finance/hooks/use-filter-params';
+import { useFilterParams } from '@/features/finance/hooks/use-filter-params';
 import {
   TAX_ISSUE_FIELDS,
   TAX_ISSUE_STATUSES,
@@ -27,26 +28,29 @@ import {
   type TaxReportRow,
 } from '@/features/finance/model';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Alert,
   Button,
-  DataTable,
   EmptyState,
   ErrorState,
   PageHeader,
   PageShell,
-  Pagination,
   Select,
   Stack,
   StatTile,
-  StatusChip,
-  TableToolbar,
   Tabs,
   TextCell,
   useToast,
-  type DataTableColumn,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
 const QUARTER_CHOICES = 6;
 
 function toIssueStatus(value: string | null): TaxIssueStatus | undefined {
@@ -108,7 +112,20 @@ export function FinanceTaxPage() {
     >
       <Stack gap="loose">
         {summary.isError ? (
-          <Alert tone="danger">{t('tax.summary.loadFailed')}</Alert>
+          <Alert tone="danger">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>{t('tax.summary.loadFailed')}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  void summary.refetch();
+                }}
+              >
+                {t('common.retry')}
+              </Button>
+            </div>
+          </Alert>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
@@ -192,14 +209,14 @@ function TaxReportPanel({
   const report = useTaxReport({
     quarter,
     page: filters.page,
-    limit: PAGE_SIZE,
+    limit: filters.pageSize,
     ...(search === '' ? {} : { q: search }),
   });
   const [vendorId, setVendorId] = useState<string | null>(null);
   const rows = report.data?.items ?? [];
   const amount = (value: number) => formatAmount(i18n.language, value);
 
-  const columns: readonly DataTableColumn<TaxReportRow>[] = [
+  const columns: readonly OpsTableColumn<TaxReportRow>[] = [
     {
       id: 'vendor',
       header: t('tax.columns.vendor'),
@@ -253,9 +270,10 @@ function TaxReportPanel({
       kind: 'status',
       cell: (row) =>
         row.openIssueCount === 0 ? (
-          <StatusChip tone="success" label={t('tax.data.ok')} />
+          <OpsStatusBadge tone="success" label={t('tax.data.ok')} />
         ) : (
-          <StatusChip
+          <OpsStatusBadge
+            variant={row.openErrorCount > 0 ? 'solid' : 'status'}
             tone={row.openErrorCount > 0 ? 'danger' : 'warning'}
             label={t('tax.data.issues', { count: row.openIssueCount })}
           />
@@ -265,30 +283,44 @@ function TaxReportPanel({
       id: 'actions',
       header: t('tax.columns.actions'),
       kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
       hideable: false,
       cell: (row) => (
-        <Button
-          size="xs"
-          variant="ghost"
-          onClick={() => {
-            setVendorId(row.vendorId);
-          }}
-        >
-          {t('tax.columns.detail')}
-        </Button>
+        <RowActions
+          actions={[
+            {
+              key: 'detail',
+              label: t('tax.columns.detail'),
+              icon: Eye,
+              onClick: () => {
+                setVendorId(row.vendorId);
+              },
+            },
+          ]}
+        />
       ),
     },
   ];
 
   return (
     <>
-      <DataTable
+      <OpsDataTable
+        tableId="finance-tax-report"
         caption={t('tax.caption')}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.vendorId}
-        state={tableStateOf(report, rows.length, search !== '')}
-        pageSize={PAGE_SIZE}
+        {...resolveTableState({
+          query: report,
+          hasData: report.data !== undefined,
+          rowCount: rows.length,
+          hasFilters: search !== '',
+        })}
+        pageSize={filters.pageSize}
+        onRetry={() => {
+          void report.refetch();
+        }}
         emptyState={
           <EmptyState
             isInline
@@ -296,7 +328,22 @@ function TaxReportPanel({
             description={t('tax.empty.description')}
           />
         }
-        noResultsState={<EmptyState isInline title={t('table.noResults')} />}
+        noResultsState={
+          <EmptyState
+            isInline
+            title={t('table.noResults')}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  filters.setFilter('q', undefined);
+                }}
+              >
+                {t('table.clearFilters')}
+              </Button>
+            }
+          />
+        }
         errorState={
           <ErrorState
             isInline
@@ -313,8 +360,8 @@ function TaxReportPanel({
             }
           />
         }
-        toolbar={
-          <TableToolbar
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
             searchValue={search}
             searchLabel={t('tax.search.label')}
             searchPlaceholder={t('tax.search.placeholder')}
@@ -322,23 +369,29 @@ function TaxReportPanel({
             onSearchChange={(value) => {
               filters.setFilter('q', value);
             }}
+            columnsControl={columnsControl}
             onReload={() => {
               void report.refetch();
             }}
             reloadLabel={t('table.reload')}
             isReloading={report.isFetching}
           />
-        }
+        )}
         footer={
           report.data === undefined ? null : (
-            <Pagination
+            <OpsPagination
               page={report.data.meta.page}
               totalPages={report.data.meta.totalPages}
+              total={report.data.meta.total}
+              pageSize={filters.pageSize}
               summary={t('table.pageSummary', { total: report.data.meta.total })}
               previousLabel={t('table.previous')}
               nextLabel={t('table.next')}
               onPageChange={(next) => {
                 filters.setFilter('page', String(next));
+              }}
+              onPageSizeChange={(size) => {
+                filters.setFilter('pageSize', String(size));
               }}
             />
           )
@@ -368,10 +421,11 @@ function TaxIssuesPanel({
   const { showToast } = useToast();
   const status = toIssueStatus(filters.params.get('status')) ?? 'OPEN';
   const field = toIssueField(filters.params.get('field'));
+  const isFiltered = field !== undefined || status !== 'OPEN';
   const issues = useTaxIssues({
     quarter,
     page: filters.page,
-    limit: PAGE_SIZE,
+    limit: filters.pageSize,
     status,
     ...(field === undefined ? {} : { field }),
   });
@@ -379,7 +433,14 @@ function TaxIssuesPanel({
   const [resolving, setResolving] = useState<TaxIssue | null>(null);
   const rows = issues.data?.items ?? [];
 
-  const columns: readonly DataTableColumn<TaxIssue>[] = [
+  const clearIssueFilters = () => {
+    const next = new URLSearchParams();
+    next.set('quarter', quarter);
+    next.set('tab', 'issues');
+    filters.setParams(next);
+  };
+
+  const columns: readonly OpsTableColumn<TaxIssue>[] = [
     {
       id: 'vendor',
       header: t('tax.issues.columns.vendor'),
@@ -400,7 +461,8 @@ function TaxIssuesPanel({
       header: t('tax.issues.columns.severity'),
       kind: 'status',
       cell: (row) => (
-        <StatusChip
+        <OpsStatusBadge
+          variant={row.severity === 'ERROR' ? 'solid' : 'status'}
           tone={row.severity === 'ERROR' ? 'danger' : 'warning'}
           label={t(`tax.severity.${row.severity}`)}
         />
@@ -417,33 +479,47 @@ function TaxIssuesPanel({
       id: 'actions',
       header: t('tax.columns.actions'),
       kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
       hideable: false,
       cell: (row) =>
         row.status === 'OPEN' ? (
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => {
-              setResolving(row);
-            }}
-          >
-            {t('tax.issues.resolve')}
-          </Button>
+          <RowActions
+            actions={[
+              {
+                key: 'resolve',
+                label: t('tax.issues.resolve'),
+                icon: Wrench,
+                onClick: () => {
+                  setResolving(row);
+                },
+              },
+            ]}
+          />
         ) : (
-          <StatusChip tone="neutral" label={t(`tax.issueStatus.${row.status}`)} />
+          <OpsStatusBadge tone="neutral" label={t(`tax.issueStatus.${row.status}`)} />
         ),
     },
   ];
 
   return (
     <>
-      <DataTable
+      <OpsDataTable
+        tableId="finance-tax-issues"
         caption={t('tax.issues.caption')}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
-        state={tableStateOf(issues, rows.length, field !== undefined || status !== 'OPEN')}
-        pageSize={PAGE_SIZE}
+        {...resolveTableState({
+          query: issues,
+          hasData: issues.data !== undefined,
+          rowCount: rows.length,
+          hasFilters: isFiltered,
+        })}
+        pageSize={filters.pageSize}
+        onRetry={() => {
+          void issues.refetch();
+        }}
         emptyState={
           <EmptyState
             isInline
@@ -451,10 +527,35 @@ function TaxIssuesPanel({
             description={t('tax.issues.empty.description')}
           />
         }
-        noResultsState={<EmptyState isInline title={t('table.noResults')} />}
-        errorState={<ErrorState isInline title={t('tax.issues.loadFailed')} />}
-        toolbar={
-          <TableToolbar
+        noResultsState={
+          <EmptyState
+            isInline
+            title={t('table.noResults')}
+            action={
+              <Button variant="outline" onClick={clearIssueFilters}>
+                {t('table.clearFilters')}
+              </Button>
+            }
+          />
+        }
+        errorState={
+          <ErrorState
+            isInline
+            title={t('tax.issues.loadFailed')}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void issues.refetch();
+                }}
+              >
+                {t('common.retry')}
+              </Button>
+            }
+          />
+        }
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
             filters={
               <>
                 <Select
@@ -507,23 +608,29 @@ function TaxIssuesPanel({
                 {t('tax.issues.run')}
               </Button>
             }
+            columnsControl={columnsControl}
             onReload={() => {
               void issues.refetch();
             }}
             reloadLabel={t('table.reload')}
             isReloading={issues.isFetching}
           />
-        }
+        )}
         footer={
           issues.data === undefined ? null : (
-            <Pagination
+            <OpsPagination
               page={issues.data.meta.page}
               totalPages={issues.data.meta.totalPages}
+              total={issues.data.meta.total}
+              pageSize={filters.pageSize}
               summary={t('table.pageSummary', { total: issues.data.meta.total })}
               previousLabel={t('table.previous')}
               nextLabel={t('table.next')}
               onPageChange={(next) => {
                 filters.setFilter('page', String(next));
+              }}
+              onPageSizeChange={(size) => {
+                filters.setFilter('pageSize', String(size));
               }}
             />
           )

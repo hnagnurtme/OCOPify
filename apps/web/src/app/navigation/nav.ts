@@ -347,14 +347,14 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     group: 'compliance',
   },
   {
-    // The facility (ATTP) certificate queue, moved from `/admin` with its API
-    // (DR-0043 step 0d, DR-0048). Not the OCOP product certificates above:
-    // a different table and a different decision.
+    // Consolidated as the `facility` tab under `/compliance/certifications`
+    // (DR-0062). Kept in the registry with `inSidebar: false` so `RouteGuard`
+    // still enforces `ComplianceDesk` before redirecting legacy bookmarks.
     path: '/compliance/vendor-certifications',
     labelKey: 'complianceVendorCertifications',
     icon: BadgeCheck,
     can: { action: 'manage', subject: 'ComplianceDesk' },
-    inSidebar: true,
+    inSidebar: false,
     group: 'compliance',
   },
   {

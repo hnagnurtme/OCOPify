@@ -1,7 +1,9 @@
 import type { TFunction } from 'i18next';
+import { Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
 
 import type { AdminHomeSection } from '@/features/admin-storefront/types';
-import { ActionsCell, Badge, Button, TextCell, type DataTableColumn } from '@/shared/ui';
+import { OpsStatusBadge, RowActions, type OpsTableColumn } from '@/shared/components';
+import { TextCell } from '@/shared/ui';
 
 import { SectionOrderControl } from './section-order-control';
 
@@ -20,11 +22,9 @@ export interface SectionColumnsOptions {
 }
 
 /**
- * The six columns of `449:23138`, in Figma's order. "Số lượng SP" counts in the
- * unit of the display type — a brand block does not count products (DR-0042
- * deviation #35) — and a carousel also says how many it has picked.
+ * The six columns of `449:23138`, in Figma's order.
  */
-export function buildSectionColumns(options: SectionColumnsOptions): DataTableColumn<SectionRow>[] {
+export function buildSectionColumns(options: SectionColumnsOptions): OpsTableColumn<SectionRow>[] {
   const { t, count, isReordering, onMove, onAction } = options;
 
   return [
@@ -83,9 +83,10 @@ export function buildSectionColumns(options: SectionColumnsOptions): DataTableCo
       header: t('sections.columns.status'),
       kind: 'status',
       cell: (row) => (
-        <Badge tone={row.isPublished ? 'success' : 'neutral'}>
-          {row.isPublished ? t('sections.status.shown') : t('sections.status.hidden')}
-        </Badge>
+        <OpsStatusBadge
+          tone={row.isPublished ? 'success' : 'neutral'}
+          label={row.isPublished ? t('sections.status.shown') : t('sections.status.hidden')}
+        />
       ),
     },
     {
@@ -94,35 +95,37 @@ export function buildSectionColumns(options: SectionColumnsOptions): DataTableCo
       kind: 'actions',
       hideable: false,
       cell: (row) => (
-        <ActionsCell>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              onAction(row, 'edit');
-            }}
-          >
-            {t('sections.actions.edit')}
-          </Button>
-          <Button
-            size="sm"
-            variant={row.isPublished ? 'subtle' : 'primary'}
-            onClick={() => {
-              onAction(row, row.isPublished ? 'hide' : 'show');
-            }}
-          >
-            {row.isPublished ? t('sections.actions.hide') : t('sections.actions.show')}
-          </Button>
-          <Button
-            size="sm"
-            variant="destructive"
-            onClick={() => {
-              onAction(row, 'delete');
-            }}
-          >
-            {t('sections.actions.delete')}
-          </Button>
-        </ActionsCell>
+        <RowActions
+          maxInline={3}
+          actions={[
+            {
+              key: 'edit',
+              label: t('sections.actions.edit'),
+              icon: Pencil,
+              onClick: () => {
+                onAction(row, 'edit');
+              },
+            },
+            {
+              key: row.isPublished ? 'hide' : 'show',
+              label: row.isPublished ? t('sections.actions.hide') : t('sections.actions.show'),
+              icon: row.isPublished ? EyeOff : Eye,
+              tone: row.isPublished ? 'default' : 'primary',
+              onClick: () => {
+                onAction(row, row.isPublished ? 'hide' : 'show');
+              },
+            },
+            {
+              key: 'delete',
+              label: t('sections.actions.delete'),
+              icon: Trash2,
+              tone: 'danger',
+              onClick: () => {
+                onAction(row, 'delete');
+              },
+            },
+          ]}
+        />
       ),
     },
   ];

@@ -13,24 +13,23 @@ import { useVendorParams } from '@/features/admin-vendors/hooks/use-vendor-param
 import type { AdminVendor } from '@/features/admin-vendors/types';
 import { cn } from '@/lib/utils';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import {
   Button,
-  ColumnVisibilityMenu,
-  DataTable,
   EmptyState,
   ErrorState,
-  FilterChips,
   PageHeader,
   PageShell,
-  Pagination,
-  TableToolbar,
   TEXT_LINK,
-  useColumnVisibility,
-  type DataTableState,
   type FilterChip,
 } from '@/shared/ui';
 
 /** Equal to the DTO's default `limit`, so a URL with `limit` stripped shows the same rows. */
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 const TABLE_ID = 'admin-vendors';
 
 type VendorDialog =
@@ -38,21 +37,17 @@ type VendorDialog =
 
 /**
  * `/admin/vendors` (plan/03, DR-0013): a list, a detail side panel and three
- * actions. There is no Figma frame for it; it is built from `shared/ui`.
- *
- * The view lives in the URL: `q`, `status`, `active`, `featured`, `page` and
- * `vendor` (the open panel). The table is never sortable (the endpoint takes no
- * `sortBy`), has no create button (shops are born from an accepted application)
- * and no delete (Q-V5). Suspension is not here: `/admin/operations` owns it.
+ * actions. Built on `OpsDataTable` + `RowActions` with sticky right actions
+ * and CASL permission gating.
  */
 export function AdminVendorsPage() {
   const { t, i18n } = useTranslation('adminVendors');
   const language = i18n.language;
-  const { filter, isFiltered, page, setFilter, clearFilters } = useVendorParams();
+  const { filter, isFiltered, page, pageSize, setFilter, clearFilters } = useVendorParams();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<VendorDialog | null>(null);
 
-  const list = useAdminVendors({ ...filter, page, limit: PAGE_SIZE });
+  const list = useAdminVendors({ ...filter, page, limit: pageSize });
   const rows = list.data?.items ?? [];
   const meta = list.data?.meta;
 
@@ -67,19 +62,13 @@ export function AdminVendorsPage() {
       setDialog({ kind: 'featured', vendor });
     },
   });
-  const visibility = useColumnVisibility(TABLE_ID, columns);
 
-  const tableState: DataTableState = list.isError
-    ? 'error'
-    : list.isPending
-      ? 'loading'
-      : list.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? isFiltered
-            ? 'no-results'
-            : 'empty'
-          : 'ready';
+  const resolvedState = resolveTableState({
+    query: list,
+    hasData: list.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: isFiltered,
+  });
 
   const chips: FilterChip[] = [
     ...(filter.q === undefined ? [] : [chip('q', t('chips.q', { value: filter.q }))]),
@@ -118,48 +107,40 @@ export function AdminVendorsPage() {
         }}
       />
 
-      <DataTable
+      <OpsDataTable
+        tableId={TABLE_ID}
         caption={t('table.caption')}
-        columns={visibility.visibleColumns}
+        columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
-        state={tableState}
-        pageSize={PAGE_SIZE}
+        state={resolvedState.state}
+        isRefetchError={resolvedState.isRefetchError}
+        onRetry={() => {
+          void list.refetch();
+        }}
+        pageSize={pageSize}
         isRowDimmed={(row) => !row.isActive || row.operationalStatus === 'OFFLINE'}
-        toolbar={
-          <>
-            <TableToolbar
-              searchValue={filter.q ?? ''}
-              searchLabel={t('filters.search')}
-              searchPlaceholder={t('filters.searchPlaceholder')}
-              clearSearchLabel={t('filters.clearSearch')}
-              onSearchChange={(value) => {
-                setFilter('q', value.slice(0, 100));
-              }}
-              filters={<VendorFilters filter={filter} onChange={setFilter} />}
-              columnsControl={
-                <ColumnVisibilityMenu
-                  hideableColumns={visibility.hideableColumns}
-                  hiddenIds={visibility.hiddenIds}
-                  toggle={visibility.toggle}
-                  reset={visibility.reset}
-                  label={t('table.columns')}
-                  resetLabel={t('table.columnsReset')}
-                />
-              }
-              onReload={() => {
-                void list.refetch();
-              }}
-              reloadLabel={t('actions.reload')}
-              isReloading={list.isFetching}
-            />
-            <FilterChips
-              chips={chips}
-              clearAllLabel={t('filters.clearAll')}
-              onClearAll={clearFilters}
-            />
-          </>
-        }
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
+            searchValue={filter.q ?? ''}
+            searchLabel={t('filters.search')}
+            searchPlaceholder={t('filters.searchPlaceholder')}
+            clearSearchLabel={t('filters.clearSearch')}
+            onSearchChange={(value) => {
+              setFilter('q', value.slice(0, 100));
+            }}
+            filters={<VendorFilters filter={filter} onChange={setFilter} />}
+            chips={chips}
+            clearAllLabel={t('filters.clearAll')}
+            onClearAllFilters={clearFilters}
+            columnsControl={columnsControl}
+            onReload={() => {
+              void list.refetch();
+            }}
+            reloadLabel={t('actions.reload')}
+            isReloading={list.isFetching}
+          />
+        )}
         emptyState={
           // Nothing exists yet: the way on is the application queue, not a create button.
           <EmptyState
@@ -204,15 +185,19 @@ export function AdminVendorsPage() {
           />
         }
         footer={
-          meta === undefined || meta.totalPages <= 1 ? null : (
-            <Pagination
+          meta === undefined ? null : (
+            <OpsPagination
               page={meta.page}
+              pageSize={pageSize}
+              total={meta.total}
               totalPages={meta.totalPages}
               summary={t('table.pageSummary', { total: formatCount(language, meta.total) })}
-              previousLabel={t('table.previous')}
-              nextLabel={t('table.next')}
+              hideWhenSinglePage
               onPageChange={(next) => {
                 setFilter('page', String(next));
+              }}
+              onPageSizeChange={(nextSize) => {
+                setFilter('limit', nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize));
               }}
             />
           )

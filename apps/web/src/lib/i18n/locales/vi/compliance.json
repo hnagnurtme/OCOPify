@@ -210,8 +210,13 @@
     }
   },
   "certifications": {
-    "title": "Quản lý Chứng nhận OCOP",
-    "subtitle": "Theo dõi thời hạn chứng nhận của các sản phẩm trên sàn.",
+    "title": "Quản lý chứng nhận",
+    "subtitle": "Theo dõi chứng nhận sản phẩm OCOP và xét duyệt giấy phép cơ sở của hợp tác xã.",
+    "tabsLabel": "Phân loại chứng nhận",
+    "tabs": {
+      "ocop": "Chứng nhận sản phẩm OCOP",
+      "facility": "Giấy phép cơ sở HTX"
+    },
     "addManual": "Thêm thủ công",
     "addManualBlocked": "Chưa mở cho bàn Kiểm duyệt: cần quyền tải giấy chứng nhận lên kho tệp quản trị.",
     "searchLabel": "Tìm theo số quyết định, sản phẩm hoặc gian hàng",

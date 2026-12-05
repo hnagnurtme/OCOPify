@@ -1,21 +1,17 @@
 import type { TFunction } from 'i18next';
-import { Link } from 'react-router-dom';
+import { Award, Eye, SlidersHorizontal } from 'lucide-react';
 
 import { VendorStatusChip } from '@/features/admin-vendors/components/vendor-status-chip';
 import { formatDateTime } from '@/features/admin-vendors/format';
 import type { AdminVendor } from '@/features/admin-vendors/types';
+import { RowActions, type OpsTableColumn } from '@/shared/components';
 import {
-  ActionsCell,
   BooleanCell,
-  Button,
-  buttonVariants,
-  CanAction,
   CodeCell,
   DateTimeCell,
   IdentityCell,
   NumberCell,
   TextCell,
-  type DataTableColumn,
 } from '@/shared/ui';
 
 export interface VendorColumnsOptions {
@@ -32,7 +28,7 @@ export interface VendorColumnsOptions {
  * endpoint's schema has no `sortBy` and is `.strict()`, so a sortable header
  * would be a button that earns a 400.
  */
-export function buildVendorColumns(options: VendorColumnsOptions): DataTableColumn<AdminVendor>[] {
+export function buildVendorColumns(options: VendorColumnsOptions): OpsTableColumn<AdminVendor>[] {
   const { t, language, detailLink, onChangeOperation, onChangeFeatured } = options;
 
   return [
@@ -121,36 +117,35 @@ export function buildVendorColumns(options: VendorColumnsOptions): DataTableColu
       width: 'sm',
       hideable: false,
       cell: (row) => (
-        <ActionsCell>
-          <Link
-            to={detailLink(row.id)}
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {t('actions.view')}
-          </Link>
-          <CanAction I="manage" a="Vendor">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
+        <RowActions
+          maxInline={3}
+          actions={[
+            {
+              key: 'view',
+              label: t('actions.view'),
+              icon: Eye,
+              to: detailLink(row.id),
+            },
+            {
+              key: 'operation',
+              label: t('actions.changeOperation'),
+              icon: SlidersHorizontal,
+              permission: { I: 'manage', a: 'Vendor' },
+              onClick: () => {
                 onChangeOperation(row);
-              }}
-            >
-              {t('actions.changeOperation')}
-            </Button>
-          </CanAction>
-          <CanAction I="manage" a="Vendor">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
+              },
+            },
+            {
+              key: 'featured',
+              label: t('actions.changeFeatured'),
+              icon: Award,
+              permission: { I: 'manage', a: 'Vendor' },
+              onClick: () => {
                 onChangeFeatured(row);
-              }}
-            >
-              {t('actions.changeFeatured')}
-            </Button>
-          </CanAction>
-        </ActionsCell>
+              },
+            },
+          ]}
+        />
       ),
     },
   ];

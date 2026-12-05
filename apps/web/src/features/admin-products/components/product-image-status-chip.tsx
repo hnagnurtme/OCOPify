@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import type { ProductImageStatus } from '@/features/admin-products/types';
-import { StatusChip, type BadgeTone } from '@/shared/ui';
+import { OpsStatusBadge } from '@/shared/components';
+import type { BadgeTone } from '@/shared/ui';
 
 /**
  * Image state to chip tone. `VERIFIED` is a certificate word the shared enum
@@ -21,7 +22,7 @@ export interface ProductImageStatusChipProps {
 export function ProductImageStatusChip({ status }: ProductImageStatusChipProps) {
   const { t } = useTranslation('adminProducts');
   return (
-    <StatusChip
+    <OpsStatusBadge
       tone={status === null ? 'neutral' : TONE[status]}
       label={t(`images.status.${status ?? 'unknown'}`)}
     />

@@ -20,24 +20,24 @@ import {
   type VendorOrderTab,
 } from '@/features/vendor-orders/types';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import {
   Alert,
   Button,
-  ColumnVisibilityMenu,
-  DataTable,
   EmptyState,
   ErrorState,
   PageHeader,
   PageShell,
-  Pagination,
   Select,
-  TableToolbar,
   Tabs,
-  useColumnVisibility,
   useToast,
-  type DataTableState,
 } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 const SORT_ORDERS = ['desc', 'asc'] as const;
 
@@ -73,12 +73,15 @@ export function VendorOrdersPage() {
   const tab: VendorOrderTab =
     VENDOR_ORDER_TABS.find((candidate) => candidate === params.get('status')) ?? 'all';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
+  const rawPageSize = Number(params.get('pageSize') ?? String(DEFAULT_PAGE_SIZE));
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE;
   const search = params.get('q') ?? '';
   const sortOrder = SORT_ORDERS.find((candidate) => candidate === params.get('sort')) ?? 'desc';
 
   const query: VendorOrderQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     sortOrder,
     ...(tab === 'all' ? {} : { status: tab }),
     ...(search === '' ? {} : { search }),
@@ -97,7 +100,8 @@ export function VendorOrdersPage() {
 
   function setFilter(key: string, value: string | undefined): void {
     const next = new URLSearchParams(params);
-    if (value === undefined || value === '') next.delete(key);
+    const isDefaultPageSize = key === 'pageSize' && value === String(DEFAULT_PAGE_SIZE);
+    if (value === undefined || value === '' || isDefaultPageSize) next.delete(key);
     else next.set(key, value);
     // Page 4 of an unfiltered queue is rarely page 4 of a filtered one, and the
     // empty table that results reads as "no orders" rather than "no page".
@@ -133,22 +137,9 @@ export function VendorOrdersPage() {
     pendingCode: isStepping ? pendingCode : null,
     onAdvance,
   });
-  const columnVisibility = useColumnVisibility('vendor-orders', columns);
 
   const rows = orders.data?.items ?? [];
   const isFiltered = tab !== 'all' || search !== '';
-
-  const state: DataTableState = orders.isError
-    ? 'error'
-    : orders.isPending
-      ? 'loading'
-      : orders.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? isFiltered
-            ? 'no-results'
-            : 'empty'
-          : 'ready';
 
   const counts = stats.data?.byStatus;
   const overdue = stats.data?.overdueConfirmationCount ?? 0;
@@ -200,15 +191,39 @@ export function VendorOrdersPage() {
           setFilter('status', value === 'all' ? undefined : value);
         }}
       >
-        <DataTable
+        <OpsDataTable
+          tableId="vendor-orders"
           caption={t('list.tableCaption')}
-          columns={columnVisibility.visibleColumns}
+          columns={columns}
           rows={rows}
           rowKey={(row) => row.id}
-          state={state}
-          pageSize={PAGE_SIZE}
+          {...resolveTableState({
+            query: orders,
+            hasData: orders.data !== undefined,
+            rowCount: rows.length,
+            hasFilters: isFiltered,
+          })}
+          pageSize={pageSize}
+          onRetry={() => {
+            void orders.refetch();
+          }}
           emptyState={<EmptyState isInline title={t('list.empty')} />}
-          noResultsState={<EmptyState isInline title={t('list.noResults')} />}
+          noResultsState={
+            <EmptyState
+              isInline
+              title={t('list.noResults')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setParams(new URLSearchParams());
+                  }}
+                >
+                  {t('table.clearFilters', { ns: 'common' })}
+                </Button>
+              }
+            />
+          }
           errorState={
             <ErrorState
               isInline
@@ -227,8 +242,8 @@ export function VendorOrdersPage() {
           }
           /* Figma `Filters-Bar`: one strip, inside the table's card and above
              the header row, not a second card stacked over it. */
-          toolbar={
-            <TableToolbar
+          toolbar={(columnsControl) => (
+            <OpsTableToolbar
               searchValue={search}
               searchLabel={t('list.search.label')}
               searchPlaceholder={t('list.search.placeholder')}
@@ -242,16 +257,7 @@ export function VendorOrdersPage() {
               }}
               reloadLabel={t('list.reload')}
               isReloading={orders.isFetching}
-              columnsControl={
-                <ColumnVisibilityMenu
-                  label={t('list.columns')}
-                  resetLabel={t('list.columnsReset')}
-                  hideableColumns={columnVisibility.hideableColumns}
-                  hiddenIds={columnVisibility.hiddenIds}
-                  toggle={columnVisibility.toggle}
-                  reset={columnVisibility.reset}
-                />
-              }
+              columnsControl={columnsControl}
               filters={
                 <Select
                   size="sm"
@@ -267,12 +273,14 @@ export function VendorOrdersPage() {
                 />
               }
             />
-          }
+          )}
           footer={
             orders.data === undefined || orders.data.meta.totalPages <= 1 ? null : (
-              <Pagination
+              <OpsPagination
                 page={orders.data.meta.page}
                 totalPages={orders.data.meta.totalPages}
+                total={orders.data.meta.total}
+                pageSize={pageSize}
                 summary={t('list.pageSummary', {
                   total: formatCount(i18n.language, orders.data.meta.total),
                 })}
@@ -280,6 +288,9 @@ export function VendorOrdersPage() {
                 nextLabel={t('common.next')}
                 onPageChange={(next) => {
                   setFilter('page', String(next));
+                }}
+                onPageSizeChange={(size) => {
+                  setFilter('pageSize', String(size));
                 }}
               />
             )

@@ -1,3 +1,4 @@
+import { Ban, Check, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -12,54 +13,69 @@ import { formatDate } from '@/features/vendor-ops/format';
 import {
   ADMIN_CERTIFICATION_TABS,
   type AdminCertificationTab,
+  type CertificationStatus,
   type VendorCertification,
 } from '@/features/vendor-ops/types';
+import { useAbility } from '@/lib/auth';
 import {
-  Badge,
+  OpsDataTable,
+  OpsPagination,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Button,
-  DataTable,
+  DateTimeCell,
   Dialog,
   EmptyState,
   ErrorState,
+  IdentityCell,
   PageHeader,
-  Pagination,
+  PageShell,
   Stack,
   Tabs,
   TextCell,
   Textarea,
   useToast,
-  type DataTableColumn,
-  type DataTableState,
+  type BadgeTone,
 } from '@/shared/ui';
 
 const PAGE_SIZE = 20;
+
+const STATUS_TONE: Record<CertificationStatus, BadgeTone> = {
+  DRAFT: 'neutral',
+  PENDING: 'warning',
+  VERIFIED: 'success',
+  REJECTED: 'danger',
+  REVOKED: 'danger',
+};
 
 interface RefusalFormValues {
   rejectionReason: string;
 }
 
 /**
- * The platform's queue for cooperative certificates.
- *
- * Approving is one click because the evidence is on screen; refusing always
- * asks for a reason, because "hồ sơ bị trả" with no reason is a dead end for
- * the cooperative that has to fix it (plan/07 §3.2).
- *
- * One endpoint covers both refusals: a certificate still waiting goes back as
- * `REJECTED`, one already in force is `REVOKED`. The server picks from the
- * status it finds, so this screen never has to.
+ * Cooperative facility licence review queue (`/compliance/certifications?tab=facility`),
+ * built on `OpsDataTable` + `RowActions` with confirmation before approving and
+ * reason dialog before rejecting/revoking.
  */
-export function AdminVendorCertificationsPage() {
+export function AdminVendorCertificationsPanel() {
   const { t, i18n } = useTranslation('vendorOps');
+  const ability = useAbility();
+  const canOpenAdminVendor = ability.can('manage', 'all');
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
   const [refusing, setRefusing] = useState<VendorCertification | null>(null);
 
-  const tab: AdminCertificationTab =
-    ADMIN_CERTIFICATION_TABS.find((candidate) => candidate === params.get('tab')) ?? 'PENDING';
+  const rawStatus = params.get('status') ?? params.get('tab');
+  const statusTab: AdminCertificationTab =
+    ADMIN_CERTIFICATION_TABS.find((candidate) => candidate === rawStatus) ?? 'PENDING';
   const page = Math.max(1, Number(params.get('page') ?? '1'));
 
-  const certifications = useAdminCertifications(tab, page);
+  const certifications = useAdminCertifications(statusTab, page);
   const verify = useVerifyCertification();
   const revoke = useRevokeCertification();
 
@@ -72,23 +88,32 @@ export function AdminVendorCertificationsPage() {
 
   const rows = certifications.data?.items ?? [];
 
-  function setParam(key: string, value: string | undefined): void {
+  function setStatusFilter(nextStatus: string | undefined): void {
     const next = new URLSearchParams(params);
-    if (value === undefined) next.delete(key);
-    else next.set(key, value);
-    if (key !== 'page') next.delete('page');
+    if (ADMIN_CERTIFICATION_TABS.some((candidate) => candidate === next.get('tab'))) {
+      next.delete('tab');
+    }
+    if (nextStatus === undefined) next.delete('status');
+    else next.set('status', nextStatus);
+    next.delete('page');
     setParams(next);
   }
 
-  function onApprove(id: string): void {
-    verify.mutate(id, {
-      onSuccess: () => {
-        showToast({ type: 'success', message: t('adminCertifications.toast.approved') });
-      },
-      onError: (error) => {
-        showToast({ type: 'error', message: error.message });
-      },
-    });
+  function setPageParam(nextPage: number): void {
+    const next = new URLSearchParams(params);
+    if (nextPage <= 1) next.delete('page');
+    else next.set('page', String(nextPage));
+    setParams(next);
+  }
+
+  async function onApprove(id: string): Promise<void> {
+    try {
+      await verify.mutateAsync(id);
+      showToast({ type: 'success', message: t('adminCertifications.toast.approved') });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : t('common.loadFailed');
+      showToast({ type: 'error', message });
+    }
   }
 
   function onRefuse(values: RefusalFormValues): void {
@@ -115,13 +140,22 @@ export function AdminVendorCertificationsPage() {
     );
   }
 
-  const columns: DataTableColumn<VendorCertification>[] = [
+  const columns: OpsTableColumn<VendorCertification>[] = [
     {
       id: 'vendorName',
       header: t('adminCertifications.columns.vendor'),
       kind: 'identity',
       hideable: false,
-      cell: (row) => <TextCell value={row.vendorName} secondary={row.certificateNumber} />,
+      cell: (row) =>
+        canOpenAdminVendor ? (
+          <IdentityCell
+            to={`/admin/vendors/${row.vendorId}`}
+            primary={row.vendorName ?? '—'}
+            secondary={row.certificateNumber}
+          />
+        ) : (
+          <TextCell value={row.vendorName} secondary={row.certificateNumber} />
+        ),
     },
     {
       id: 'certificationType',
@@ -137,15 +171,18 @@ export function AdminVendorCertificationsPage() {
     {
       id: 'expiresAt',
       header: t('adminCertifications.columns.expiresAt'),
-      cell: (row) => <TextCell value={formatDate(i18n.language, row.expiresAt)} />,
+      kind: 'datetime',
+      cell: (row) => <DateTimeCell value={formatDate(i18n.language, row.expiresAt)} />,
     },
     {
       id: 'status',
       header: t('adminCertifications.columns.status'),
+      kind: 'status',
       cell: (row) => (
-        <Badge tone={row.status === 'VERIFIED' ? 'success' : 'neutral'}>
-          {t(`certifications.status.${row.status}`)}
-        </Badge>
+        <OpsStatusBadge
+          tone={STATUS_TONE[row.status]}
+          label={t(`certifications.status.${row.status}`)}
+        />
       ),
     },
     {
@@ -154,117 +191,128 @@ export function AdminVendorCertificationsPage() {
       kind: 'actions',
       hideable: false,
       cell: (row) => (
-        <Stack direction="row" gap="snug">
-          {row.documentUrl === null ? null : (
-            <a
-              href={row.documentUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-primary text-label underline"
-            >
-              {t('adminCertifications.actions.review')}
-            </a>
-          )}
-          {row.status === 'PENDING' ? (
-            <Button
-              size="sm"
-              onClick={() => {
-                onApprove(row.id);
-              }}
-            >
-              {t('adminCertifications.actions.approve')}
-            </Button>
-          ) : null}
-          {row.status === 'PENDING' || row.status === 'VERIFIED' ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
+        <RowActions
+          maxInline={3}
+          actions={[
+            {
+              key: 'document',
+              label: t('adminCertifications.actions.review'),
+              icon: ExternalLink,
+              hidden: row.documentUrl === null,
+              externalHref: row.documentUrl ?? undefined,
+            },
+            {
+              key: 'approve',
+              label: t('adminCertifications.actions.approve'),
+              icon: Check,
+              tone: 'primary',
+              hidden: row.status !== 'PENDING',
+              confirm: {
+                title: t('adminCertifications.actions.approve'),
+                message: `${row.vendorName ?? '—'} — ${row.certificateNumber}`,
+              },
+              onClick: () => onApprove(row.id),
+            },
+            {
+              key: 'refuse',
+              label:
+                row.status === 'VERIFIED'
+                  ? t('adminCertifications.actions.revoke')
+                  : t('adminCertifications.actions.reject'),
+              icon: Ban,
+              tone: 'danger',
+              hidden: row.status !== 'PENDING' && row.status !== 'VERIFIED',
+              onClick: () => {
                 setRefusing(row);
-              }}
-            >
-              {row.status === 'VERIFIED'
-                ? t('adminCertifications.actions.revoke')
-                : t('adminCertifications.actions.reject')}
-            </Button>
-          ) : null}
-        </Stack>
+              },
+            },
+          ]}
+        />
       ),
     },
   ];
 
-  const state: DataTableState = certifications.isError
-    ? 'error'
-    : certifications.isPending
-      ? 'loading'
-      : certifications.isFetching
-        ? 'reloading'
-        : rows.length === 0
-          ? 'empty'
-          : 'ready';
+  const resolvedState = resolveTableState({
+    query: certifications,
+    hasData: certifications.data !== undefined,
+    rowCount: rows.length,
+    hasFilters: statusTab !== 'PENDING',
+  });
 
   const meta = certifications.data?.meta;
 
   return (
-    <div className="p-4 sm:p-6">
-      <Stack gap="loose">
-        <PageHeader
-          title={t('adminCertifications.title')}
-          subtitle={t('adminCertifications.subtitle')}
-        />
-
-        <Tabs
-          label={t('adminCertifications.tabsLabel')}
-          value={tab}
-          options={ADMIN_CERTIFICATION_TABS.map((candidate) => ({
-            value: candidate,
-            label: t(`adminCertifications.tabs.${candidate}`),
-          }))}
-          onValueChange={(value) => {
-            setParam('tab', value === 'PENDING' ? undefined : value);
+    <>
+      <Tabs
+        label={t('adminCertifications.tabsLabel')}
+        value={statusTab}
+        options={ADMIN_CERTIFICATION_TABS.map((candidate) => ({
+          value: candidate,
+          label: t(`adminCertifications.tabs.${candidate}`),
+        }))}
+        onValueChange={(value) => {
+          setStatusFilter(value === 'PENDING' ? undefined : value);
+        }}
+      >
+        <OpsDataTable
+          tableId="compliance-facility-certs"
+          caption={t('adminCertifications.tableCaption')}
+          columns={columns}
+          rows={rows}
+          rowKey={(row) => row.id}
+          state={resolvedState.state}
+          isRefetchError={resolvedState.isRefetchError}
+          onRetry={() => {
+            void certifications.refetch();
           }}
-        >
-          <DataTable
-            caption={t('adminCertifications.tableCaption')}
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            state={state}
-            pageSize={PAGE_SIZE}
-            emptyState={<EmptyState isInline title={t('adminCertifications.empty')} />}
-            errorState={
-              <ErrorState
-                isInline
-                title={t('common.loadFailed')}
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void certifications.refetch();
-                    }}
-                  >
-                    {t('common.retry')}
-                  </Button>
-                }
-              />
-            }
-            footer={
-              meta === undefined || meta.totalPages <= 1 ? null : (
-                <Pagination
-                  page={meta.page}
-                  totalPages={meta.totalPages}
-                  summary={t('common.pageSummary', { total: meta.total })}
-                  previousLabel={t('common.previous')}
-                  nextLabel={t('common.next')}
-                  onPageChange={(next) => {
-                    setParam('page', String(next));
+          pageSize={PAGE_SIZE}
+          toolbar={(columnsControl) => (
+            <OpsTableToolbar
+              columnsControl={columnsControl}
+              onReload={() => {
+                void certifications.refetch();
+              }}
+              isReloading={certifications.isFetching}
+            />
+          )}
+          emptyState={<EmptyState isInline title={t('adminCertifications.empty')} />}
+          noResultsState={{
+            title: t('adminCertifications.empty'),
+            onClearFilters: () => {
+              setStatusFilter(undefined);
+            },
+          }}
+          errorState={
+            <ErrorState
+              isInline
+              title={t('common.loadFailed')}
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void certifications.refetch();
                   }}
-                />
-              )
-            }
-          />
-        </Tabs>
-      </Stack>
+                >
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          }
+          footer={
+            meta === undefined ? null : (
+              <OpsPagination
+                page={meta.page}
+                pageSize={PAGE_SIZE}
+                total={meta.total}
+                totalPages={meta.totalPages}
+                summary={t('common.pageSummary', { total: meta.total })}
+                hideWhenSinglePage
+                onPageChange={setPageParam}
+              />
+            )
+          }
+        />
+      </Tabs>
 
       {refusing === null ? null : (
         <Dialog
@@ -314,6 +362,25 @@ export function AdminVendorCertificationsPage() {
           </form>
         </Dialog>
       )}
-    </div>
+    </>
+  );
+}
+
+/** Standalone page wrapper preserved for backwards compatibility. */
+export function AdminVendorCertificationsPage() {
+  const { t } = useTranslation('vendorOps');
+
+  return (
+    <PageShell
+      width="full"
+      header={
+        <PageHeader
+          title={t('adminCertifications.title')}
+          subtitle={t('adminCertifications.subtitle')}
+        />
+      }
+    >
+      <AdminVendorCertificationsPanel />
+    </PageShell>
   );
 }

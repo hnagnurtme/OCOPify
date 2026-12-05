@@ -1,16 +1,20 @@
 import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 
 import { toBooleanParam, toUserRole, type AdminUserFilter } from '@/features/admin-users/types';
+import { parseTablePageSize, type TablePageSize } from '@/shared/hooks';
+
+const DEFAULT_PAGE_SIZE: TablePageSize = 20;
 
 export interface UserParams {
   params: URLSearchParams;
   setParams: SetURLSearchParams;
   filter: AdminUserFilter;
   page: number;
+  pageSize: TablePageSize;
   /** The user whose panel is open: a uuid, never an email (plan/04 §8.3). */
   selectedId: string | null;
   /** Writes one filter; anything but the page itself goes back to page 1. */
-  setFilter: (key: keyof AdminUserFilter | 'page', value: string | undefined) => void;
+  setFilter: (key: keyof AdminUserFilter | 'page' | 'limit', value: string | undefined) => void;
   /** A `?…` string with `patch` applied to the current parameters. */
   linkTo: (patch: Record<string, string | undefined>) => string;
   closePanel: () => void;
@@ -31,6 +35,7 @@ function uuidOrNull(value: string | null): string | null {
 export function useUserParams(): UserParams {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
 
   const filter: AdminUserFilter = {
     role: toUserRole(params.get('role')),
@@ -40,16 +45,20 @@ export function useUserParams(): UserParams {
     q: params.get('q') ?? undefined,
   };
 
-  const paramName: Record<keyof AdminUserFilter | 'page', string> = {
+  const paramName: Record<keyof AdminUserFilter | 'page' | 'limit', string> = {
     role: 'role',
     isActive: 'active',
     isEmailVerified: 'verified',
     vendorId: 'vendorId',
     q: 'q',
     page: 'page',
+    limit: 'limit',
   };
 
-  function setFilter(key: keyof AdminUserFilter | 'page', value: string | undefined) {
+  function setFilter(
+    key: keyof AdminUserFilter | 'page' | 'limit',
+    value: string | undefined,
+  ): void {
     const next = new URLSearchParams(params);
     const name = paramName[key];
     if (value === undefined || value === '') next.delete(name);
@@ -73,6 +82,7 @@ export function useUserParams(): UserParams {
     setParams,
     filter,
     page,
+    pageSize,
     selectedId: uuidOrNull(params.get('user')),
     setFilter,
     linkTo,

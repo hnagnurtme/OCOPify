@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { StatusChip } from '@/shared/ui';
+import { OpsStatusBadge } from '@/shared/components';
 
 export interface UserStatusChipsProps {
   isActive: boolean;
@@ -8,20 +8,21 @@ export interface UserStatusChipsProps {
 }
 
 /**
- * `isActive` as the chip, plus a second one when the row is soft-deleted. The
- * screen cannot delete (DR-0011 Q-U4), but a row deleted elsewhere is still
- * listed and must say so.
+ * `isActive` as the status dot+text badge, plus a solid danger badge when the
+ * row is soft-deleted.
  */
 export function UserStatusChips({ isActive, deletedAt }: UserStatusChipsProps) {
   const { t } = useTranslation('adminUsers');
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1">
-      <StatusChip
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <OpsStatusBadge
         tone={isActive ? 'success' : 'neutral'}
         label={t(isActive ? 'status.active' : 'status.inactive')}
       />
-      {deletedAt === null ? null : <StatusChip tone="danger" label={t('status.deleted')} />}
+      {deletedAt === null ? null : (
+        <OpsStatusBadge variant="solid" tone="danger" label={t('status.deleted')} />
+      )}
     </span>
   );
 }

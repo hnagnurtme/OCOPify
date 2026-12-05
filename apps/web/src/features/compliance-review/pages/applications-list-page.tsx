@@ -1,3 +1,4 @@
+import { FileCheck, FileSearch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -11,44 +12,47 @@ import { applicationCode } from '@/features/compliance-review/format';
 import { isOverdue, slaState } from '@/features/compliance-review/sla';
 import type { VendorApplication } from '@/features/vendor-onboarding';
 import {
-  DataTable,
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  RowActions,
+  resolveTableState,
+  type OpsTableColumn,
+} from '@/shared/components';
+import { parseTablePageSize } from '@/shared/hooks';
+import {
+  CodeCell,
+  DateTimeCell,
   DateTimeField,
-  FilterChips,
+  EmptyCell,
+  IdentityCell,
   PageHeader,
-  Pagination,
+  PageShell,
   Select,
-  TableToolbar,
+  TextCell,
   buttonVariants,
-  type DataTableColumn,
   type FilterChip,
 } from '@/shared/ui';
 
-/*
- * Which verb the row's one action gets. A reviewer scanning the queue reads the
- * column to decide where to go next, so the label has to say what happens:
- * "Thẩm định" is work to do, "Xem lại" is work that came back, "Xem kết quả" is
- * work that is finished (plan §5.4).
- */
 function actionKeyFor(status: VendorApplication['status']): 'review' | 'revisit' | 'result' {
   if (status === 'SUBMITTED') return 'review';
   if (status === 'RESUBMITTED' || status === 'NEED_INFO') return 'revisit';
   return 'result';
 }
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
- * The reviewer's queue.
- *
- * Filters and paging live in the URL (rule 04 §C3): a reviewer sends a
- * colleague "the overdue ones", and back/forward has to work while walking a
- * queue. None of it is in component state.
+ * The reviewer's queue (`/compliance/applications`), built on `OpsDataTable` +
+ * `OpsTableToolbar` + `RowActions` with sticky right actions and guaranteed
+ * error/no-results states.
  */
 export function ApplicationsListPage() {
   const { t, i18n } = useTranslation('compliance');
   const [params, setParams] = useSearchParams();
 
-  const page = Number(params.get('page') ?? '1');
+  const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
   const statusParam = params.get('status');
   const status = APPLICATION_STATUSES.find((candidate) => candidate === statusParam);
   const search = params.get('q') ?? '';
@@ -56,9 +60,9 @@ export function ApplicationsListPage() {
   const submittedTo = params.get('to') ?? '';
   const overdueOnly = params.get('overdue') === 'true';
 
-  const { data, isPending, isFetching, isError, refetch } = useApplications({
+  const applications = useApplications({
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     status,
     search,
     submittedFrom: submittedFrom === '' ? undefined : submittedFrom,
@@ -68,12 +72,10 @@ export function ApplicationsListPage() {
 
   const stats = useQueueStats();
 
-  const setParam = (key: string, value: string | undefined) => {
+  const setParam = (key: string, value: string | undefined): void => {
     const next = new URLSearchParams(params);
     if (value === undefined || value === '') next.delete(key);
     else next.set(key, value);
-    // Any filter change returns to page 1: page 4 of an unfiltered queue is
-    // rarely page 4 of a filtered one, and an empty table reads as no results.
     if (key !== 'page') next.delete('page');
     setParams(next);
   };
@@ -129,33 +131,38 @@ export function ApplicationsListPage() {
       : []),
   ];
 
-  const columns: readonly DataTableColumn<VendorApplication>[] = [
+  const rows = applications.data?.items ?? [];
+  const hasFilters = chips.length > 0 || search !== '';
+  const resolvedState = resolveTableState({
+    query: applications,
+    hasData: applications.data !== undefined,
+    rowCount: rows.length,
+    hasFilters,
+  });
+
+  const columns: readonly OpsTableColumn<VendorApplication>[] = [
     {
-      /* "Mã HS" of Figma `225:12208`: hồ sơ have no sequential number, so the
-         UUID prefix stands in (DR-0044 Lệch). */
       id: 'code',
       header: t('columns.code'),
+      kind: 'code',
       priority: 3,
-      cell: (row) => (
-        <span className="text-muted-foreground tabular-nums">{applicationCode(row.id)}</span>
-      ),
+      cell: (row) => <CodeCell value={applicationCode(row.id)} />,
     },
     {
       id: 'legalName',
       header: t('columns.legalName'),
+      kind: 'identity',
       width: 'fill',
-      cell: (row) => (
-        <Link className="text-primary hover:underline" to={`/compliance/applications/${row.id}`}>
-          {row.legalName}
-        </Link>
-      ),
       hideable: false,
+      cell: (row) => (
+        <IdentityCell to={`/compliance/applications/${row.id}`} primary={row.legalName} />
+      ),
     },
     {
       id: 'entityType',
       header: t('columns.entityType'),
       priority: 2,
-      cell: (row) => t(`entityTypes.${row.entityType}`),
+      cell: (row) => <TextCell value={t(`entityTypes.${row.entityType}`)} />,
     },
     {
       id: 'submittedAt',
@@ -163,103 +170,102 @@ export function ApplicationsListPage() {
       kind: 'datetime',
       priority: 2,
       cell: (row) =>
-        row.submittedAt === null || row.submittedAt === undefined
-          ? '—'
-          : new Date(row.submittedAt).toLocaleDateString(i18n.language),
+        row.submittedAt === null || row.submittedAt === undefined ? (
+          <EmptyCell />
+        ) : (
+          <DateTimeCell value={new Date(row.submittedAt).toLocaleDateString(i18n.language)} />
+        ),
     },
     {
       id: 'reviewDueAt',
       header: t('columns.sla'),
-      /*
-       * Time remaining, not a timestamp. "còn 6 giờ" is a decision; "2026-10-18
-       * 17:00" is arithmetic the reviewer has to do for every row.
-       */
       cell: (row) => {
         const sla = slaState(row.reviewDueAt);
-        if (sla.kind === 'none') return '—';
-        return t(`sla.${sla.kind}`, { hours: sla.hours });
+        if (sla.kind === 'none') return <EmptyCell />;
+        return <span className="tabular-nums">{t(`sla.${sla.kind}`, { hours: sla.hours })}</span>;
       },
     },
     {
       id: 'status',
       header: t('columns.status'),
+      kind: 'status',
       cell: (row) => <ApplicationStatusBadge status={row.status} />,
     },
     {
       id: 'action',
       header: t('columns.action'),
+      kind: 'actions',
       hideable: false,
-      cell: (row) => (
-        <Link
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          to={`/compliance/applications/${row.id}`}
-        >
-          {t(`actionLabels.${actionKeyFor(row.status)}`)}
-        </Link>
-      ),
+      cell: (row) => {
+        const actionKey = actionKeyFor(row.status);
+        return (
+          <RowActions
+            actions={[
+              {
+                key: actionKey,
+                label: t(`actionLabels.${actionKey}`),
+                icon: actionKey === 'result' ? FileSearch : FileCheck,
+                tone: actionKey === 'review' ? 'primary' : 'default',
+                showLabelInline: true,
+                to: `/compliance/applications/${row.id}`,
+              },
+            ]}
+          />
+        );
+      },
     },
   ];
 
   return (
-    <div className="p-6">
-      <PageHeader
-        title={t('title')}
-        subtitle={t('subtitle')}
-        actions={
-          <Link
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            to="/compliance/applications/sla"
-          >
-            {t('slaBacklog.openLink')}
-          </Link>
-        }
-      />
-
-      <div className="mb-4">
-        <QueueStatsBar
-          stats={stats.data}
-          isPending={stats.isPending}
-          isOverdueFilterOn={overdueOnly}
-          onShowOverdue={() => {
-            setParam('overdue', 'true');
-          }}
+    <PageShell
+      width="full"
+      header={
+        <PageHeader
+          title={t('title')}
+          subtitle={t('subtitle')}
+          actions={
+            <Link
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              to="/compliance/applications/sla"
+            >
+              {t('slaBacklog.openLink')}
+            </Link>
+          }
         />
-      </div>
-
-      {/* Above the table, not inside it: a narrowed list has to be
-          distinguishable from an empty one before the reviewer reads the rows. */}
-      <FilterChips
-        chips={chips}
-        clearAllLabel={t('filters.clearAll')}
-        onClearAll={() => {
-          setParams(new URLSearchParams());
+      }
+    >
+      <QueueStatsBar
+        stats={stats.data}
+        isPending={stats.isPending}
+        isOverdueFilterOn={overdueOnly}
+        onShowOverdue={() => {
+          setParam('overdue', 'true');
         }}
       />
 
-      <DataTable
+      <OpsDataTable
+        tableId="compliance-applications"
         caption={t('title')}
         columns={columns}
-        rows={data?.items ?? []}
+        rows={rows}
         rowKey={(row) => row.id}
-        /* The six states are the point of this table: `reloading` keeps the
-           toolbar and the rows in place so changing a filter does not blank
-           the page. `undefined` lets it derive `ready`/`empty` from the rows. */
-        {...(isError
-          ? { state: 'error' as const }
-          : isPending
-            ? { state: 'loading' as const }
-            : isFetching
-              ? { state: 'reloading' as const }
-              : {})}
-        pageSize={PAGE_SIZE}
+        state={resolvedState.state}
+        isRefetchError={resolvedState.isRefetchError}
+        onRetry={() => {
+          void applications.refetch();
+        }}
+        pageSize={pageSize}
         emptyLabel={t('empty')}
-        /* Overdue rows are tinted, not just worded: the colour is the alarm and
-           the badge is the detail (rule 11 §G2 keeps both). */
+        noResultsState={{
+          onClearFilters: () => {
+            setParams(new URLSearchParams());
+          },
+        }}
         rowClassName={(row) =>
           isOverdue(row.reviewDueAt, row.status) ? 'bg-destructive-light' : undefined
         }
-        toolbar={
-          <TableToolbar
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
             searchValue={search}
             searchLabel={t('searchLabel')}
             searchPlaceholder={t('searchPlaceholder')}
@@ -267,11 +273,18 @@ export function ApplicationsListPage() {
             onSearchChange={(value) => {
               setParam('q', value);
             }}
+            chips={chips}
+            clearAllLabel={t('filters.clearAll')}
+            onClearAllFilters={() => {
+              setParams(new URLSearchParams());
+            }}
+            columnsControl={columnsControl}
             onReload={() => {
-              void refetch();
+              void applications.refetch();
+              void stats.refetch();
             }}
             reloadLabel={t('reload')}
-            isReloading={isFetching}
+            isReloading={applications.isFetching}
             filters={
               <>
                 <Select
@@ -287,8 +300,6 @@ export function ApplicationsListPage() {
                     setParam('status', event.target.value);
                   }}
                 />
-                {/* A range, not a single day: "what came in last week" is the
-                  question, and two bounds are the shortest way to ask it. */}
                 <DateTimeField
                   size="sm"
                   mode="date"
@@ -312,23 +323,26 @@ export function ApplicationsListPage() {
               </>
             }
           />
-        }
+        )}
         footer={
-          data === undefined ? null : (
-            <Pagination
-              page={data.meta.page}
-              totalPages={data.meta.totalPages}
-              summary={t('pageSummary', { total: data.meta.total })}
-              previousLabel={t('previous')}
-              nextLabel={t('next')}
+          applications.data === undefined ? null : (
+            <OpsPagination
+              page={applications.data.meta.page}
+              pageSize={pageSize}
+              total={applications.data.meta.total}
+              totalPages={applications.data.meta.totalPages}
+              summary={t('pageSummary', { total: applications.data.meta.total })}
               onPageChange={(next) => {
                 setParam('page', String(next));
+              }}
+              onPageSizeChange={(nextSize) => {
+                setParam('limit', nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize));
               }}
             />
           )
         }
       />
-    </div>
+    </PageShell>
   );
 }
 

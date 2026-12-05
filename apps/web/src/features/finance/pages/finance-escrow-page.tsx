@@ -6,7 +6,7 @@ import { useEscrowHold } from '@/features/finance/api/use-finance-ops';
 import { messageOf } from '@/features/finance/components/error-message';
 import { buildEscrowColumns } from '@/features/finance/components/escrow-columns';
 import { NoteDialog } from '@/features/finance/components/note-dialog';
-import { tableStateOf, useFilterParams } from '@/features/finance/hooks/use-filter-params';
+import { useFilterParams } from '@/features/finance/hooks/use-filter-params';
 import {
   ESCROW_STATUSES,
   toEscrowStatus,
@@ -14,19 +14,20 @@ import {
   type EscrowRow,
 } from '@/features/finance/types';
 import {
+  OpsDataTable,
+  OpsPagination,
+  OpsTableToolbar,
+  resolveTableState,
+} from '@/shared/components';
+import {
   Button,
-  DataTable,
   EmptyState,
   ErrorState,
   PageHeader,
   PageShell,
-  Pagination,
   Select,
-  TableToolbar,
   useToast,
 } from '@/shared/ui';
-
-const PAGE_SIZE = 20;
 
 /**
  * "Quản lý Ký quỹ" — `/finance/escrow`, Figma `287:10604` (DR-0045).
@@ -39,14 +40,14 @@ const PAGE_SIZE = 20;
  */
 export function FinanceEscrowPage() {
   const { t, i18n } = useTranslation('finance');
-  const { params, setParams, setFilter, page } = useFilterParams();
+  const { params, setParams, setFilter, page, pageSize } = useFilterParams();
 
   const escrowStatus = toEscrowStatus(params.get('escrowStatus'));
   const search = params.get('q') ?? '';
 
   const query: EscrowQuery = {
     page,
-    limit: PAGE_SIZE,
+    limit: pageSize,
     ...(escrowStatus === undefined ? {} : { escrowStatus }),
     ...(search === '' ? {} : { q: search }),
   };
@@ -64,7 +65,8 @@ export function FinanceEscrowPage() {
 
   return (
     <PageShell width="full" header={<PageHeader subtitle={t('escrow.subtitle')} />}>
-      <DataTable
+      <OpsDataTable
+        tableId="finance-escrow"
         caption={t('escrow.caption')}
         columns={buildEscrowColumns({
           t,
@@ -77,11 +79,17 @@ export function FinanceEscrowPage() {
         })}
         rows={rows}
         rowKey={(row) => row.subOrderId}
-        state={tableStateOf(escrow, rows.length, isFiltered)}
-        pageSize={PAGE_SIZE}
-        rowClassName={(row) =>
-          row.escrowStatus === 'FROZEN' ? 'bg-destructive-light/30' : undefined
-        }
+        {...resolveTableState({
+          query: escrow,
+          hasData: escrow.data !== undefined,
+          rowCount: rows.length,
+          hasFilters: isFiltered,
+        })}
+        pageSize={pageSize}
+        onRetry={() => {
+          void escrow.refetch();
+        }}
+        rowClassName={(row) => (row.escrowStatus === 'FROZEN' ? 'bg-destructive-light' : undefined)}
         emptyState={
           <EmptyState
             isInline
@@ -121,8 +129,8 @@ export function FinanceEscrowPage() {
             }
           />
         }
-        toolbar={
-          <TableToolbar
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
             searchValue={search}
             searchLabel={t('escrow.search.label')}
             searchPlaceholder={t('escrow.search.placeholder')}
@@ -148,23 +156,29 @@ export function FinanceEscrowPage() {
                 }}
               />
             }
+            columnsControl={columnsControl}
             onReload={() => {
               void escrow.refetch();
             }}
             reloadLabel={t('table.reload')}
             isReloading={escrow.isFetching}
           />
-        }
+        )}
         footer={
           escrow.data === undefined ? null : (
-            <Pagination
+            <OpsPagination
               page={escrow.data.meta.page}
               totalPages={escrow.data.meta.totalPages}
+              total={escrow.data.meta.total}
+              pageSize={pageSize}
               summary={t('table.pageSummary', { total: escrow.data.meta.total })}
               previousLabel={t('table.previous')}
               nextLabel={t('table.next')}
               onPageChange={(next) => {
                 setFilter('page', String(next));
+              }}
+              onPageSizeChange={(size) => {
+                setFilter('pageSize', String(size));
               }}
             />
           )

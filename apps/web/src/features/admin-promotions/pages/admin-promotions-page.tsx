@@ -24,9 +24,10 @@ import {
   type PlatformVoucher,
   type PlatformVoucherQuery,
 } from '@/features/admin-promotions/types';
+import { parseTablePageSize } from '@/shared/hooks';
 import { Button, PageHeader, PageShell, useToast } from '@/shared/ui';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * "Quản lý ưu đãi" — `/admin/promotions` (plan/09 §3.4, DR-0042 §4).
@@ -47,8 +48,9 @@ export function AdminPromotionsPage() {
   const stateParam = params.get('state') ?? '';
   const state = isPlatformVoucherState(stateParam) ? stateParam : undefined;
   const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const pageSize = parseTablePageSize(params.get('limit'), DEFAULT_PAGE_SIZE);
 
-  const query: PlatformVoucherQuery = { page, limit: PAGE_SIZE, state };
+  const query: PlatformVoucherQuery = { page, limit: pageSize, state };
   const vouchers = usePlatformVouchers(query);
   const stats = usePlatformVoucherStats(month);
   const previousStats = usePlatformVoucherStats(previousMonth(month));
@@ -149,6 +151,7 @@ export function AdminPromotionsPage() {
       <VoucherTable
         query={vouchers}
         state={state}
+        pageSize={pageSize}
         runningCount={stats.data?.runningCount}
         resumingId={setActivation.isPending ? setActivation.variables.id : null}
         onStateChange={(next) => {
@@ -156,6 +159,9 @@ export function AdminPromotionsPage() {
         }}
         onPageChange={(next) => {
           setParam('page', String(next));
+        }}
+        onPageSizeChange={(nextSize) => {
+          setParam('limit', nextSize === DEFAULT_PAGE_SIZE ? undefined : String(nextSize));
         }}
         onEdit={(voucher) => {
           setDialog({ kind: 'edit', voucher });

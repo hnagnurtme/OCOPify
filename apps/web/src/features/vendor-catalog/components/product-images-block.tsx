@@ -12,13 +12,13 @@ import type { MediaQueue } from '@/features/vendor-catalog/hooks/use-media-queue
 import { MAX_ALBUM_IMAGES, moveToFront } from '@/features/vendor-catalog/media-queue';
 import type { ImageReviewStatus, VendorProductImage } from '@/features/vendor-catalog/types';
 import { IMAGE_MIME_TYPES, rejectionFor, uploadVendorMedia } from '@/features/vendor-ops';
+import { ConfirmActionButton, OpsStatusBadge } from '@/shared/components';
 import {
   Alert,
   Button,
   FileInput,
   IconButton,
   Stack,
-  StatusChip,
   UploadProgress,
   type BadgeTone,
 } from '@/shared/ui';
@@ -186,7 +186,7 @@ export function ProductImagesBlock({
               </div>
 
               {tile.status === null ? null : (
-                <StatusChip
+                <OpsStatusBadge
                   tone={tile.status === 'QUEUED' ? 'neutral' : STATUS_TONE[tile.status]}
                   label={t(`images.status.${tile.status}`)}
                 />
@@ -203,13 +203,30 @@ export function ProductImagesBlock({
                       onClick={tile.onMakeCover}
                     />
                   )}
-                  <IconButton
-                    size="sm"
-                    label={t('images.remove', { position: index + 1 })}
-                    icon={<Trash2 className="size-4" aria-hidden="true" />}
-                    disabled={isBusy}
-                    onClick={tile.onRemove}
-                  />
+                  {isEditing ? (
+                    <ConfirmActionButton
+                      isIconOnly
+                      size="sm"
+                      variant="subtle"
+                      icon={Trash2}
+                      label={t('images.remove', { position: index + 1 })}
+                      disabled={isBusy}
+                      confirm={{
+                        title: t('images.remove', { position: index + 1 }),
+                        message: t('images.hint'),
+                        tone: 'danger',
+                      }}
+                      onConfirm={tile.onRemove}
+                    />
+                  ) : (
+                    <IconButton
+                      size="sm"
+                      label={t('images.remove', { position: index + 1 })}
+                      icon={<Trash2 className="size-4" aria-hidden="true" />}
+                      disabled={isBusy}
+                      onClick={tile.onRemove}
+                    />
+                  )}
                 </div>
               )}
             </li>

@@ -8,7 +8,7 @@ import { OcopReminderCard } from '@/features/vendor-ops/components/ocop/ocop-rem
 import { OcopRenewalCard } from '@/features/vendor-ops/components/ocop/ocop-renewal-card';
 import { daysUntil } from '@/features/vendor-ops/components/ocop/ocop-status';
 import { OcopTable } from '@/features/vendor-ops/components/ocop/ocop-table';
-import { Alert, EmptyState, PageLoader } from '@/shared/ui';
+import { Alert, Button, EmptyState, PageLoader } from '@/shared/ui';
 
 /**
  * "Quản lý chứng nhận OCOP", Figma `497:42506` (DR-0054).
@@ -26,7 +26,24 @@ export function OcopCertificationsPanel() {
   const [now] = useState(() => new Date());
 
   if (certifications.isPending) return <PageLoader />;
-  if (certifications.isError) return <Alert tone="danger">{t('common.loadFailed')}</Alert>;
+  if (certifications.isError) {
+    return (
+      <Alert tone="danger">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{t('common.loadFailed')}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void certifications.refetch();
+            }}
+          >
+            {t('common.retry')}
+          </Button>
+        </div>
+      </Alert>
+    );
+  }
 
   const { items, stats } = certifications.data;
   const current = items.filter((row) => row.isCurrent);
@@ -62,7 +79,16 @@ export function OcopCertificationsPanel() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-5">
-          <OcopTable rows={current} now={now} selectedId={selected?.id} onRenew={setPickedId} />
+          <OcopTable
+            rows={current}
+            now={now}
+            selectedId={selected?.id}
+            isReloading={certifications.isFetching}
+            onReload={() => {
+              void certifications.refetch();
+            }}
+            onRenew={setPickedId}
+          />
           {selected === undefined ? null : (
             <OcopRenewalCard key={selected.id} certification={selected} openRenewal={openRenewal} />
           )}

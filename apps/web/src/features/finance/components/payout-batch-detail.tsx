@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FileText, PauseCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -22,21 +22,26 @@ import { saveFinanceFile } from '@/features/finance/download';
 import { formatAmount, formatCount, formatDateTime, formatMoney } from '@/features/finance/format';
 import type { PayoutItem, PayoutItemStatus } from '@/features/finance/model';
 import {
+  OpsDataTable,
+  OpsStatusBadge,
+  OpsTableToolbar,
+  RowActions,
+  type OpsTableColumn,
+} from '@/shared/components';
+import {
   Alert,
   Button,
   Card,
+  CheckboxField,
   ConfirmDialog,
-  DataTable,
   ErrorState,
   IconText,
   Skeleton,
   StatTile,
-  StatusChip,
   TEXT_LINK,
   TextCell,
   useToast,
   type BadgeTone,
-  type DataTableColumn,
 } from '@/shared/ui';
 
 const ITEM_TONE: Record<PayoutItemStatus, BadgeTone> = {
@@ -117,6 +122,7 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
   const openItems = items.filter(isOpen);
   const selectedItems = openItems.filter((item) => selected.includes(item.id));
   const bulkTargets = selectedItems.length > 0 ? selectedItems : openItems;
+  const isAllOpenSelected = openItems.length > 0 && selectedItems.length === openItems.length;
   const amount = (value: number) => formatAmount(i18n.language, value);
   const period = `${formatPeriodDay(i18n.language, batch.periodStart)} – ${formatPeriodDay(
     i18n.language,
@@ -129,7 +135,7 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
     );
   };
 
-  const columns: readonly DataTableColumn<PayoutItem>[] = [
+  const columns: readonly OpsTableColumn<PayoutItem>[] = [
     {
       id: 'select',
       header: t('payouts.items.columns.select'),
@@ -137,10 +143,13 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
       hideable: false,
       cell: (row) =>
         isLocked && isOpen(row) ? (
-          <input
-            type="checkbox"
-            className="border-border text-primary size-4 cursor-pointer rounded"
-            aria-label={t('payouts.items.selectRow', { vendor: row.vendor.name })}
+          <CheckboxField
+            id={`payout-select-${row.id}`}
+            label={
+              <span className="sr-only">
+                {t('payouts.items.selectRow', { vendor: row.vendor.name })}
+              </span>
+            }
             checked={selected.includes(row.id)}
             onChange={() => {
               toggle(row.id);
@@ -206,7 +215,7 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
       kind: 'status',
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
-          <StatusChip
+          <OpsStatusBadge
             tone={ITEM_TONE[row.status]}
             label={t(`payouts.items.status.${row.status}`)}
           />
@@ -223,43 +232,42 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
       id: 'actions',
       header: t('payouts.items.columns.actions'),
       kind: 'actions',
+      width: 'xs',
+      sticky: 'right',
       hideable: false,
       cell: (row) => (
-        <div className="flex flex-wrap justify-end gap-2">
-          {isLocked && isOpen(row) ? (
-            <>
-              <Button
-                size="xs"
-                onClick={() => {
-                  setApproving([row]);
-                }}
-              >
-                {t('payouts.items.approve')}
-              </Button>
-              {row.status === 'PENDING' ? (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  onClick={() => {
-                    hold.reset();
-                    setHolding(row);
-                  }}
-                >
-                  {t('payouts.items.hold')}
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() => {
-              setStatementOf(row);
-            }}
-          >
-            {t('payouts.items.statement')}
-          </Button>
-        </div>
+        <RowActions
+          maxInline={3}
+          actions={[
+            {
+              key: 'approve',
+              label: t('payouts.items.approve'),
+              icon: CheckCircle2,
+              hidden: !(isLocked && isOpen(row)),
+              onClick: () => {
+                setApproving([row]);
+              },
+            },
+            {
+              key: 'hold',
+              label: t('payouts.items.hold'),
+              icon: PauseCircle,
+              hidden: !(isLocked && row.status === 'PENDING'),
+              onClick: () => {
+                hold.reset();
+                setHolding(row);
+              },
+            },
+            {
+              key: 'statement',
+              label: t('payouts.items.statement'),
+              icon: FileText,
+              onClick: () => {
+                setStatementOf(row);
+              },
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -273,7 +281,7 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-heading text-foreground">{batch.batchCode}</h2>
-              <StatusChip
+              <OpsStatusBadge
                 tone={BATCH_TONE[batch.status]}
                 label={t(`payouts.status.${batch.status}`)}
               />
@@ -365,13 +373,40 @@ export function PayoutBatchDetailView({ batchId, backTo }: { batchId: string; ba
         ) : null}
       </Card>
 
-      <DataTable
+      <OpsDataTable
+        tableId="finance-payout-items"
         caption={t('payouts.items.caption')}
         columns={columns}
         rows={items}
         rowKey={(row) => row.id}
         state={detail.isFetching ? 'reloading' : items.length === 0 ? 'empty' : 'ready'}
         pageSize={Math.max(items.length, 1)}
+        headerCellOverride={
+          isLocked && openItems.length > 0
+            ? {
+                select: (
+                  <CheckboxField
+                    id="payout-select-all"
+                    label={<span className="sr-only">{t('payouts.items.columns.select')}</span>}
+                    checked={isAllOpenSelected}
+                    onChange={(event) => {
+                      setSelected(event.target.checked ? openItems.map((item) => item.id) : []);
+                    }}
+                  />
+                ),
+              }
+            : undefined
+        }
+        toolbar={(columnsControl) => (
+          <OpsTableToolbar
+            columnsControl={columnsControl}
+            onReload={() => {
+              void detail.refetch();
+            }}
+            reloadLabel={t('table.reload')}
+            isReloading={detail.isFetching}
+          />
+        )}
       />
 
       {approving === null ? null : (

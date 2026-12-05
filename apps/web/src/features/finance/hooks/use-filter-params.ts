@@ -2,6 +2,8 @@ import { useSearchParams, type SetURLSearchParams } from 'react-router-dom';
 
 import type { DataTableState } from '@/shared/ui';
 
+const DEFAULT_PAGE_SIZE = 20;
+
 export interface FilterParams {
   params: URLSearchParams;
   setParams: SetURLSearchParams;
@@ -10,6 +12,7 @@ export interface FilterParams {
   /** A `?…` string with `patch` applied to the current parameters. */
   linkTo: (patch: Record<string, string | undefined>) => string;
   page: number;
+  pageSize: number;
 }
 
 /**
@@ -23,10 +26,15 @@ export function useFilterParams(
 ): FilterParams {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page') ?? '1') || 1);
+  const rawPageSize = Number(params.get('pageSize') ?? String(DEFAULT_PAGE_SIZE));
+  const pageSize =
+    Number.isInteger(rawPageSize) && rawPageSize > 0 ? rawPageSize : DEFAULT_PAGE_SIZE;
 
   function setFilter(key: string, value: string | undefined) {
     const next = new URLSearchParams(params);
-    const isDefault = options.defaults?.[key] === value;
+    const isDefault =
+      options.defaults?.[key] === value ||
+      (key === 'pageSize' && value === String(DEFAULT_PAGE_SIZE));
     if (value === undefined || value === '' || isDefault) next.delete(key);
     else next.set(key, value);
     // Page 4 of one filter is rarely page 4 of another.
@@ -44,7 +52,7 @@ export function useFilterParams(
     return `?${next.toString()}`;
   }
 
-  return { params, setParams, setFilter, linkTo, page };
+  return { params, setParams, setFilter, linkTo, page, pageSize };
 }
 
 /** The six `DataTable` states from one query (rule 11 §D8). */
