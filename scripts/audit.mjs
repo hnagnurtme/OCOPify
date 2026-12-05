@@ -10,7 +10,10 @@ const allowedUnfixableAdvisories = new Set([
   '1243066',
   '1243857', // decode-uri-component GHSA-qr28-fpjm-wq7f (expo-router -> query-string CJS requirement)
 ]);
-const audit = spawnSync('pnpm', ['audit', '--json'], { encoding: 'utf8' });
+const audit = spawnSync('pnpm', ['audit', '--json'], {
+  encoding: 'utf8',
+  maxBuffer: 16 * 1024 * 1024,
+});
 
 if (audit.error) {
   throw audit.error;

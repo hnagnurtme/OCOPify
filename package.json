@@ -64,7 +64,12 @@
       "proxy-addr": "2.0.8",
       "systeminformation": ">=5.33.18",
       "qs": ">=6.17.1",
-      "node-forge": ">=1.4.1"
+      "node-forge": ">=1.4.4",
+      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
+      "react-router": ">=7.18.5",
+      "react-router-dom": ">=7.18.5",
+      "ws@<7.5.14": "^7.5.14",
+      "ws@>=8.0.0 <8.23.1": "^8.23.1"
     }
   },
   "lint-staged": {
