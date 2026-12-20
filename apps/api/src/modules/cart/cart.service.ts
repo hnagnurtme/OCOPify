@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 
@@ -7,6 +9,7 @@ import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { BrowsingSessionsService } from '@/modules/browsing-sessions/index.js';
 
+import type { CartGuestIdentity } from './cart-guest-session.js';
 import { CartFinancialCalculator } from './cart.calculator.js';
 import { CartRepository } from './cart.repository.js';
 import type {
@@ -35,7 +38,7 @@ export class CartService {
    */
   async getOrCreateCart(
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<{ cart: schema.Cart; newGuestToken?: string | undefined }> {
     return this.txManager.run({ accessMode: 'admin', reason: 'get-or-create-cart' }, async (tx) => {
       // 1. Nếu User đã đăng nhập
@@ -69,8 +72,8 @@ export class CartService {
         }
 
         // Tự động merge giỏ hàng khách vãng lai nếu có cookie visitor_session
-        if (guestCookieToken) {
-          const guestSession = await this.sessionsService.findActiveSession(guestCookieToken);
+        if (guest?.cookieToken) {
+          const guestSession = await this.sessionsService.findActiveSession(guest.cookieToken);
           if (guestSession) {
             await this.mergeGuestCart(tx, cart.id, guestSession.id);
           }
@@ -79,8 +82,15 @@ export class CartService {
         return { cart };
       }
 
+      if (guest?.headerSessionId) {
+        const tokenHash = createHash('sha256')
+          .update(`mobile-cart:${guest.headerSessionId}`)
+          .digest('hex');
+        return { cart: await this.cartRepo.findOrCreateHeaderCart(tx, tokenHash) };
+      }
+
       // 2. Khách vãng lai (Guest)
-      const sessionResult = await this.sessionsService.resolveOrCreateSession(guestCookieToken);
+      const sessionResult = await this.sessionsService.resolveOrCreateSession(guest?.cookieToken);
       const sessionId = sessionResult.body.id;
 
       let guestCart = await this.cartRepo.findCartBySessionId(tx, sessionId);
@@ -100,9 +110,9 @@ export class CartService {
    */
   async getCartDetail(
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     return this.txManager.run({ accessMode: 'admin', reason: 'get-cart-detail' }, async (tx) => {
       const items = await this.cartRepo.findCartItemsWithDetails(tx, cart.id);
@@ -150,9 +160,9 @@ export class CartService {
   /** Lấy số lượng badge giỏ hàng */
   async getCartCount(
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartCountResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
     return this.txManager.run({ accessMode: 'admin', reason: 'get-cart-count' }, async (tx) => {
       return this.cartRepo.countCartItems(tx, cart.id);
     });
@@ -162,9 +172,9 @@ export class CartService {
   async addItem(
     dto: AddToCartDto,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run({ accessMode: 'admin', reason: 'add-cart-item' }, async (tx) => {
       // 1. Kiểm tra tồn tại của variant và product
@@ -237,7 +247,7 @@ export class CartService {
       }
     });
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Cập nhật số lượng hoặc tick chọn lẻ */
@@ -245,9 +255,9 @@ export class CartService {
     itemId: string,
     dto: UpdateCartItemDto,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run({ accessMode: 'admin', reason: 'update-cart-item' }, async (tx) => {
       const [item] = await tx
@@ -283,16 +293,16 @@ export class CartService {
         .where(eq(schema.cartItems.id, itemId));
     });
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Chọn / Bỏ chọn hàng loạt (toàn giỏ hoặc theo HTX) */
   async toggleSelection(
     dto: ToggleCartSelectionDto,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run(
       { accessMode: 'admin', reason: 'toggle-cart-selection' },
@@ -316,16 +326,16 @@ export class CartService {
       },
     );
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Xóa 1 dòng sản phẩm khỏi giỏ */
   async removeItem(
     itemId: string,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run({ accessMode: 'admin', reason: 'remove-cart-item' }, async (tx) => {
       await tx
@@ -333,15 +343,15 @@ export class CartService {
         .where(and(eq(schema.cartItems.id, itemId), eq(schema.cartItems.cartId, cart.id)));
     });
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Xóa tất cả các sản phẩm đang được tick chọn */
   async clearSelectedItems(
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run(
       { accessMode: 'admin', reason: 'clear-selected-cart-items' },
@@ -352,7 +362,7 @@ export class CartService {
       },
     );
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Áp dụng hoặc gỡ bỏ Voucher HTX */
@@ -360,9 +370,9 @@ export class CartService {
     vendorId: string,
     dto: ApplyVoucherDto,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run(
       { accessMode: 'admin', reason: 'apply-vendor-voucher' },
@@ -414,16 +424,16 @@ export class CartService {
       },
     );
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Áp dụng hoặc gỡ bỏ Voucher Toàn sàn (FREESHIP_OCOP, OCOP50K...) */
   async applyPlatformVoucher(
     dto: ApplyVoucherDto,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run(
       { accessMode: 'admin', reason: 'apply-platform-voucher' },
@@ -459,16 +469,16 @@ export class CartService {
       },
     );
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Chọn địa chỉ nhận hàng để cập nhật cước vận chuyển */
   async setDeliveryAddress(
     addressId: string,
     actor?: AuthContext,
-    guestCookieToken?: string,
+    guest?: CartGuestIdentity,
   ): Promise<CartDetailResponseDto> {
-    const { cart } = await this.getOrCreateCart(actor, guestCookieToken);
+    const { cart } = await this.getOrCreateCart(actor, guest);
 
     await this.txManager.run(
       { accessMode: 'admin', reason: 'set-cart-delivery-address' },
@@ -490,7 +500,7 @@ export class CartService {
       },
     );
 
-    return this.getCartDetail(actor, guestCookieToken);
+    return this.getCartDetail(actor, guest);
   }
 
   /** Lấy danh sách voucher toàn sàn đang khả dụng */

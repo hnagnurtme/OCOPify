@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import {
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { BottomNavigation } from './components/bottom-navigation';
 import type { TabKey } from './components/bottom-navigation';
@@ -16,7 +10,10 @@ import { ApiError } from '@/services/api-client';
 import { getProducts } from '@/services/products';
 import type { ProductCard as Product } from '@/services/products';
 import { ApiFeedback } from '@/shared/ui/api-feedback';
+import { showToast } from '@/shared/ui/toast';
 import { COLORS, FONT_SIZE, SPACING } from '@/shared/ui/tokens';
+import { selectCartCount, useCartStore } from '@/entities/cart/store';
+import { useSessionStore } from '@/entities/session/store';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof ApiError || error instanceof Error) {
@@ -27,10 +24,12 @@ function getErrorMessage(error: unknown): string {
 
 export function HomeScreen() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
+  const cartItems = useCartStore((state) => state.items);
+  const addVariant = useCartStore((state) => state.addVariant);
+  const accessToken = useSessionStore((state) => state.accessToken);
 
   const loadProducts = useCallback(async () => {
     setIsLoading(true);
@@ -42,6 +41,7 @@ export function HomeScreen() {
     } catch (error: unknown) {
       setProducts([]);
       setLoadError(getErrorMessage(error));
+      showToast(getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
@@ -61,6 +61,7 @@ export function HomeScreen() {
         if (isActive) {
           setProducts([]);
           setLoadError(getErrorMessage(error));
+          showToast(getErrorMessage(error));
         }
       })
       .finally(() => {
@@ -80,24 +81,21 @@ export function HomeScreen() {
   };
 
   const handleTabChange = (tab: TabKey) => {
-    setActiveTab(tab);
     if (tab === 'profile') {
-      router.push('/login');
+      router.push('/profile');
     } else if (tab === 'cart') {
-      Alert.alert('Giỏ hàng', 'Giỏ hàng chưa được kết nối với máy chủ.');
+      router.push('/cart');
     } else if (tab === 'qr') {
-      Alert.alert('Quét QR', 'Tính năng quét mã QR chưa được kết nối.');
+      router.push('/qr');
     } else if (tab === 'catalog') {
-      Alert.alert('Danh mục', 'Hãy dùng thanh tìm kiếm để tìm sản phẩm OCOP.');
+      router.push('/catalog');
     }
   };
 
   return (
     <View style={styles.container}>
       <HomeHeader
-        onNotificationsPress={() =>
-          Alert.alert('Thông báo', 'Thông báo chưa được kết nối với máy chủ.')
-        }
+        onNotificationsPress={() => router.push('/profile/notifications')}
         onSearchPress={() => router.push('/search')}
       />
 
@@ -122,9 +120,15 @@ export function HomeScreen() {
         numColumns={2}
         renderItem={({ item }) => (
           <ProductCard
-            onPress={() =>
-              router.push({ pathname: '/product/[id]', params: { id: item.slug } })
-            }
+            onPress={() => router.push({ pathname: '/product/[id]', params: { id: item.slug } })}
+            onAddToCart={async () => {
+              try {
+                await addVariant(item.defaultVariantId, 1, accessToken ?? undefined);
+                showToast('Đã thêm sản phẩm vào giỏ.', 'success');
+              } catch (error: unknown) {
+                showToast(getErrorMessage(error));
+              }
+            }}
             product={item}
           />
         )}
@@ -132,8 +136,8 @@ export function HomeScreen() {
       />
 
       <BottomNavigation
-        activeTab={activeTab}
-        cartCount={0}
+        activeTab="home"
+        cartCount={selectCartCount(cartItems)}
         onTabChange={handleTabChange}
       />
     </View>

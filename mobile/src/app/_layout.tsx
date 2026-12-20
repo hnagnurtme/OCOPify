@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ToastHost } from '@/shared/ui/toast';
 
 const ICON_FONTS = {
   ...Ionicons.font,
@@ -24,6 +25,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }} />
+      <ToastHost />
     </SafeAreaProvider>
   );
 }

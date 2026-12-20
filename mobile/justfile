@@ -1,0 +1,15 @@
+# This standalone Expo app is separate from the root workspace's apps/mobile.
+typecheck:
+    ./node_modules/.bin/tsc --noEmit
+
+lint:
+    ./node_modules/.bin/eslint src tests --max-warnings=0
+
+test:
+    ../node_modules/.bin/tsx --test tests/*.test.ts
+
+start port="8083":
+    ./node_modules/.bin/expo start --lan --port {{port}}
+
+install-guest-storage:
+    ./node_modules/.bin/expo install @react-native-async-storage/async-storage --npm

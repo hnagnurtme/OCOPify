@@ -5,15 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SPACING } from '@/shared/ui/tokens';
 
 type HomeHeaderProps = {
-  onSearchPress?: () => void;
-  onNotificationsPress?: () => void;
+  onSearchPress: () => void;
+  onNotificationsPress: () => void;
   hasUnreadNotifications?: boolean;
 };
 
 export function HomeHeader({
   onSearchPress,
   onNotificationsPress,
-  hasUnreadNotifications = true,
+  hasUnreadNotifications = false,
 }: HomeHeaderProps) {
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, 44);
@@ -103,4 +103,3 @@ const styles = StyleSheet.create({
     width: 8,
   },
 });
-

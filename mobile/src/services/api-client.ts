@@ -1,7 +1,10 @@
+import { guestSession } from '@/lib/storage/guest-session';
+
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -11,7 +14,7 @@ export class ApiError extends Error {
 type RequestOptions = {
   accessToken?: string;
   body?: unknown;
-  method?: 'GET' | 'POST';
+  method?: 'DELETE' | 'GET' | 'PATCH' | 'POST' | 'PUT';
 };
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -36,9 +39,34 @@ function errorMessage(payload: unknown, status: number, statusText: string): str
   return statusText || `Yêu cầu thất bại (HTTP ${status}).`;
 }
 
-export async function apiRequest(
+export async function apiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
+  let sessionId: string;
+  try {
+    sessionId = await guestSession.getId();
+  } catch {
+    throw new ApiError('Không thể lưu phiên giỏ hàng trên thiết bị. Vui lòng thử lại.');
+  }
+  try {
+    return await sendApiRequest(path, options, sessionId);
+  } catch (error: unknown) {
+    if (
+      !options.accessToken &&
+      (path === '/cart' || path.startsWith('/cart/')) &&
+      error instanceof ApiError &&
+      error.status === 410 &&
+      (error.code === 'BROWSING_SESSION_EXPIRED' || error.code === 'BROWSING_SESSION_REVOKED')
+    ) {
+      const renewedId = await guestSession.renewId(sessionId);
+      return sendApiRequest(path, options, renewedId);
+    }
+    throw error;
+  }
+}
+
+async function sendApiRequest(
   path: string,
-  { accessToken, body, method = 'GET' }: RequestOptions = {},
+  { accessToken, body, method = 'GET' }: RequestOptions,
+  sessionId: string,
 ): Promise<unknown> {
   const configuredBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
   if (!configuredBaseUrl) {
@@ -51,6 +79,7 @@ export async function apiRequest(
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'x-client-type': 'mobile',
+    'X-Session-Id': sessionId,
   };
 
   if (body !== undefined) {
@@ -83,7 +112,13 @@ export async function apiRequest(
     }
 
     if (!response.ok) {
-      throw new ApiError(errorMessage(payload, response.status, response.statusText), response.status);
+      const code =
+        isRecord(payload) && typeof payload['code'] === 'string' ? payload['code'] : undefined;
+      throw new ApiError(
+        errorMessage(payload, response.status, response.statusText),
+        response.status,
+        code,
+      );
     }
 
     return payload;

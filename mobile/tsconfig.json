@@ -2,6 +2,7 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "paths": {
+      "@repo/api-contract": ["../packages/api-contract/src/index.ts"],
       "@/app/*": ["./src/app/*"],
       "@/config/*": ["./src/config/*"],
       "@/entities/*": ["./src/entities/*"],

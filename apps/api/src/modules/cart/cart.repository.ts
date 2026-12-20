@@ -4,6 +4,10 @@ import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { STORAGE_PROVIDER, type StorageProvider } from '@/integrations/storage/index.js';
+import {
+  BrowsingSessionExpiredError,
+  BrowsingSessionRevokedError,
+} from '@/modules/browsing-sessions/index.js';
 
 import type {
   AppliedPlatformVoucherRecord,
@@ -15,6 +19,33 @@ import type {
 @Injectable()
 export class CartRepository {
   constructor(@Inject(STORAGE_PROVIDER) private readonly storage: StorageProvider) {}
+
+  /** Resolve the client header to an internal session, never to a supplied DB primary key. */
+  async findOrCreateHeaderCart(tx: Tx, tokenHash: string): Promise<schema.Cart> {
+    await tx
+      .insert(schema.browsingSessions)
+      .values({
+        tokenHash,
+        expiresAt: sql`now() + interval '30 days'`,
+      })
+      .onConflictDoNothing({ target: schema.browsingSessions.tokenHash });
+    const [session] = await tx
+      .select({
+        id: schema.browsingSessions.id,
+        revokedAt: schema.browsingSessions.revokedAt,
+        isExpired: sql<boolean>`${schema.browsingSessions.expiresAt} <= now()`,
+      })
+      .from(schema.browsingSessions)
+      .where(eq(schema.browsingSessions.tokenHash, tokenHash))
+      .limit(1);
+    if (!session) throw new Error('Không thể khởi tạo phiên giỏ hàng');
+    if (session.revokedAt) throw new BrowsingSessionRevokedError();
+    if (session.isExpired) throw new BrowsingSessionExpiredError();
+    await tx.insert(schema.carts).values({ browsingSessionId: session.id }).onConflictDoNothing();
+    const cart = await this.findCartBySessionId(tx, session.id);
+    if (!cart) throw new Error('Không thể khởi tạo giỏ hàng');
+    return cart;
+  }
   /** Tìm giỏ hàng theo User ID */
   async findCartByUserId(tx: Tx, userId: string): Promise<schema.Cart | null> {
     const [cart] = await tx

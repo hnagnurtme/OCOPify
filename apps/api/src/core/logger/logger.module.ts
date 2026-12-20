@@ -14,6 +14,7 @@ import { CLS_KEYS, type AppClsStore } from '@/core/database/request-context.js';
  */
 const REDACT_PATHS = [
   'req.headers.authorization',
+  'req.headers["x-session-id"]',
   'req.headers.cookie',
   'res.headers["set-cookie"]',
   '*.password',

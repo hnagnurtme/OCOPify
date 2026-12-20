@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
 
 import type { ProductCard as Product } from '@/services/products';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/shared/ui/tokens';
@@ -7,6 +8,7 @@ import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/shared/ui/tokens';
 type ProductCardProps = {
   onPress: () => void;
   product: Product;
+  onAddToCart?: () => void | Promise<void>;
 };
 
 function formatPrice(amount: number, currencyCode: string): string {
@@ -17,7 +19,20 @@ function formatPrice(amount: number, currencyCode: string): string {
   }).format(amount);
 }
 
-export function ProductCard({ onPress, product }: ProductCardProps) {
+export function ProductCard({ onPress, product, onAddToCart }: ProductCardProps) {
+  const [isAdding, setIsAdding] = useState(false);
+  const isPending = useRef(false);
+  const handleAdd = async () => {
+    if (!onAddToCart || isPending.current) return;
+    isPending.current = true;
+    setIsAdding(true);
+    try {
+      await onAddToCart();
+    } finally {
+      isPending.current = false;
+      setIsAdding(false);
+    }
+  };
   return (
     <Pressable
       accessibilityLabel={`Xem chi tiết ${product.name}`}
@@ -61,6 +76,25 @@ export function ProductCard({ onPress, product }: ProductCardProps) {
           </Text>
         </View>
         <Text style={styles.price}>{formatPrice(product.priceMinor, product.currencyCode)}</Text>
+        {onAddToCart ? (
+          <Pressable
+            accessibilityLabel={`Thêm ${product.name} vào giỏ hàng`}
+            disabled={isAdding}
+            accessibilityState={{ busy: isAdding }}
+            onPress={(event) => {
+              event.stopPropagation();
+              void handleAdd();
+            }}
+            style={styles.cartButton}
+          >
+            {isAdding ? (
+              <ActivityIndicator color={COLORS.primary} size="small" />
+            ) : (
+              <Ionicons color={COLORS.primary} name="cart-outline" size={15} />
+            )}
+            <Text style={styles.cartButtonText}>Thêm vào giỏ</Text>
+          </Pressable>
+        ) : null}
       </View>
     </Pressable>
   );
@@ -148,4 +182,14 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.86,
   },
+  cartButton: {
+    alignItems: 'center',
+    backgroundColor: COLORS.mintContainer,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    gap: SPACING.xs,
+    justifyContent: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  cartButtonText: { color: COLORS.primary, fontSize: FONT_SIZE.sm, fontWeight: '700' },
 });
