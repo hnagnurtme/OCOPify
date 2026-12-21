@@ -2,7 +2,7 @@
 title: Tài liệu Kỹ thuật
 description: Mục lục tài liệu thiết kế và quy tắc code của boilerplate
 status: stable
-updated: 2026-10-16
+updated: 2026-12-21
 owner: Platform Team
 ---
 
@@ -18,18 +18,18 @@ Tài liệu chia làm ba nhóm, đọc theo thứ tự khi onboard:
 
 ## 1. Tài liệu Thiết kế
 
-| #   | Tài liệu                                                            | Phạm vi                                                  | Trạng thái |
-| :-- | :------------------------------------------------------------------ | :------------------------------------------------------- | :--------- |
-| 00  | [Tổng quan Boilerplate](00-tong-quan-boilerplate.md)                | Triết lý, tech stack, layout monorepo, nhân bản dự án    | ✅ stable  |
-| 01  | [Monorepo & Tooling](01-monorepo-va-tooling.md)                     | Turborepo, pnpm, tsconfig, ESLint boundaries             | ✅ stable  |
-| 02  | [Backend Core & RLS](02-backend-core-va-drizzle-rls.md)             | 5 tầng NestJS, Drizzle, Postgres RLS, envelope, RFC 9457 | ✅ stable  |
-| 03  | [Auth & Phân quyền](03-auth-flow-va-casl-abac.md)                   | Xác thực kép, token rotation, CASL ABAC 3 lớp            | ✅ stable  |
-| 04  | [Frontend Web](04-frontend-react-va-shadcn.md)                      | React 19, Vite, Tailwind v4, shadcn/ui, TanStack Query   | ✅ stable  |
-| 05  | [Mobile App](05-mobile-expo-va-secure-storage.md)                   | Expo trong monorepo, Metro resolver, secure storage      | 🚧 draft   |
-| 06  | [Observability & CI/CD](06-observability-va-ci-cd.md)               | Pino, OpenTelemetry, GitHub Actions                      | 🚧 draft   |
-| 07  | [Integrations & AI Worker](07-integrations-va-ai-worker-fastapi.md) | Outbound adapters, FastAPI, bảo mật M2M                  | ✅ stable  |
-| 08  | [Kiến trúc production](08-kien-truc-he-thong-production.md)         | Frontend, backend, AI, dữ liệu, monitoring, backup       | 🚧 draft   |
-| 09  | [Quy trình phát triển](09-quy-trinh-phat-trien.md)                  | Lệnh `just`, workflow feature, AI agent, test, security  | ✅ stable  |
+| #   | Tài liệu                                                            | Phạm vi                                                    | Trạng thái |
+| :-- | :------------------------------------------------------------------ | :--------------------------------------------------------- | :--------- |
+| 00  | [Tổng quan Boilerplate](00-tong-quan-boilerplate.md)                | Triết lý, tech stack, layout monorepo, nhân bản dự án      | ✅ stable  |
+| 01  | [Monorepo & Tooling](01-monorepo-va-tooling.md)                     | Turborepo, pnpm, tsconfig, ESLint boundaries               | ✅ stable  |
+| 02  | [Backend Core & RLS](02-backend-core-va-drizzle-rls.md)             | 5 tầng NestJS, Drizzle, Postgres RLS, envelope, RFC 9457   | ✅ stable  |
+| 03  | [Auth & Phân quyền](03-auth-flow-va-casl-abac.md)                   | Xác thực kép, token rotation, CASL ABAC 3 lớp              | ✅ stable  |
+| 04  | [Frontend Web](04-frontend-react-va-shadcn.md)                      | React 19, Vite, Tailwind v4, shadcn/ui, TanStack Query     | ✅ stable  |
+| 05  | [Mobile App](05-mobile-expo-va-secure-storage.md)                   | Expo Router trong monorepo, Metro resolver, secure storage | ✅ stable  |
+| 06  | [Observability & CI/CD](06-observability-va-ci-cd.md)               | Pino, OpenTelemetry, Grafana Alloy, GitHub Actions CI/CD   | ✅ stable  |
+| 07  | [Integrations & AI Worker](07-integrations-va-ai-worker-fastapi.md) | Outbound adapters, FastAPI, bảo mật M2M                    | ✅ stable  |
+| 08  | [Kiến trúc production](08-kien-truc-he-thong-production.md)         | Frontend, backend, AI, dữ liệu, monitoring, backup         | ✅ stable  |
+| 09  | [Quy trình phát triển](09-quy-trinh-phat-trien.md)                  | Lệnh `just`, workflow feature, AI agent, test, security    | ✅ stable  |
 
 ## 2. Quy tắc Code — [`rules/`](rules/)
 
