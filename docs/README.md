@@ -68,6 +68,7 @@ Xem [adr/README.md](adr/README.md).
 
 ## 4. Tham khảo
 
+- [Hướng dẫn Tổng quan Hệ thống (Người dùng, Chức năng & Luồng nghiệp vụ)](system-guide/README.md) — tổng hợp trực quan bằng Markdown & Mermaid theo trạng thái mới nhất của `main`.
 - [Bảng thuật ngữ](glossary.md) — chốt từ vựng để tên bảng, tên API và tên biến không loạn.
 
 ## 5. Tài liệu Nghiệp vụ Dự án — [`business-docs/`](business-docs/)
