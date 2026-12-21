@@ -23,6 +23,23 @@ corepack enable
 corepack prepare pnpm@9.15.4 --activate
 ```
 
+Recommended installs on Windows (PowerShell):
+
+```powershell
+# 1. Install pnpm@9.15.4 and just (ensure Git for Windows is installed so `sh.exe` is available)
+npm install -g pnpm@9.15.4 rust-just
+
+# 2. Install uv and Python 3.12 for apps/ai-worker
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+uv python install 3.12
+```
+
+Windows notes:
+
+- **`just` shell requirement:** `just` invokes `sh` by default. Ensure `C:\Program Files\Git\bin` (from Git for Windows) is on your `PATH`.
+- **PowerShell script execution:** If PowerShell blocks `.ps1` shims (`npm`, `pnpm`, `just`), run `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser` or run commands via Git Bash.
+- **Line endings (LF):** Prettier enforces `endOfLine: "lf"`. Keep `git config core.autocrlf input` (or run `just format-files <files>` before committing) so CI `format-check` stays green.
+
 ## First-Time Setup
 
 From the repository root:
@@ -37,13 +54,20 @@ Create local environment files:
 cp .env.example .env
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
+cp apps/mobile/.env.example apps/mobile/.env
 ```
 
-The API reads `apps/api/.env`. The web app reads `apps/web/.env`.
+Sync Python dependencies for the AI worker:
+
+```bash
+cd apps/ai-worker && uv sync
+```
+
+The API reads `apps/api/.env`. The web app reads `apps/web/.env`. The mobile app reads `apps/mobile/.env`.
 
 ## Local Infrastructure
 
-Start Postgres and Redis:
+Start local infrastructure (Postgres, Redis, Mailpit, MinIO):
 
 ```bash
 just up
@@ -57,8 +81,10 @@ docker compose ps
 
 Expected services:
 
-- Postgres on `localhost:5432`
-- Redis on `localhost:6379`
+- Postgres 16 on `localhost:5432`
+- Redis 7 on `localhost:6379`
+- Mailpit on `localhost:1025` (SMTP) and `http://localhost:8025` (Web inbox for local OTP emails, shortcut: `just mail`)
+- MinIO on `localhost:9000` (S3 API) and `http://localhost:9001` (Console, default `minioadmin`/`minioadmin`, shortcut: `just storage`)
 
 Stop infrastructure:
 
@@ -91,6 +117,14 @@ COOKIE_SECURE=false
 
 Use `WEB_ORIGIN=http://localhost:5173` if the web app runs through Vite dev server. Use `WEB_ORIGIN=http://localhost:4173` if the web app runs through Vite preview. The CSRF middleware checks this value exactly.
 
+Additional variable groups declared in `apps/api/.env.example`:
+
+- **SMTP (Mailpit):** `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_USER=dev`, `SMTP_PASS=dev`. Leave `SMTP_USER`/`SMTP_PASS` blank to log OTP codes to the console instead of sending to Mailpit.
+- **Media storage (MinIO / Cloudflare R2):** `R2_ENDPOINT=http://localhost:9000`, `R2_ACCESS_KEY_ID=minioadmin`, `R2_SECRET_ACCESS_KEY=minioadmin`, `R2_MEDIA_PUBLIC_BUCKET_NAME`, `R2_MEDIA_PRIVATE_BUCKET_NAME` (public and private bucket names must differ). Leave `R2_ENDPOINT` blank in staging/production to use Cloudflare R2.
+- **Payment gateways (optional sandbox):** `PAYOS_*`, `VNPAY_*`, and `ZALOPAY_*` credentials for online checkout testing.
+- **AI Assistant & M2M HMAC:** `AI_ASSISTANT_ENABLED`, `AI_ASSISTANT_ROLES`, `AI_WORKER_URL=http://localhost:8000`, and `INTERNAL_HMAC_SECRET` (at least 32 characters, shared with `apps/ai-worker`).
+- **Google OAuth2 (optional):** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_CALLBACK_URL`. Leave all three blank to disable Google sign-in locally; when configured, all three are required.
+
 ### Web
 
 `apps/web/.env` must contain:
@@ -101,6 +135,15 @@ VITE_APP_ENV=development
 ```
 
 The web client uses this value for typed API calls through `@/lib/http`.
+
+### Mobile
+
+`apps/mobile/.env` must contain:
+
+```env
+EXPO_PUBLIC_API_URL=http://localhost:3000
+EXPO_PUBLIC_APP_ENV=development
+```
 
 ## Database Setup
 
@@ -161,6 +204,8 @@ Typical local URLs:
 | Web preview       | `http://localhost:4173`          |
 | Mobile web export | `http://localhost:8081`          |
 | AI worker         | `http://localhost:8000`          |
+| Mailpit UI        | `http://localhost:8025`          |
+| MinIO console     | `http://localhost:9001`          |
 
 ## Contract Generation
 
