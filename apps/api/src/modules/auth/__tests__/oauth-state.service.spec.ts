@@ -49,6 +49,16 @@ describe('OAuthStateService', () => {
     );
   });
 
+  it('stores the app redirect URI alongside the state', async () => {
+    const created = await service.createState(undefined, 'ocopify://login');
+
+    expect(mockRedis.setWithTtl).toHaveBeenCalledWith(
+      `auth:oauth:state:${created.stateHash}`,
+      expect.stringContaining('"appRedirectUri":"ocopify://login"'),
+      600,
+    );
+  });
+
   it('consumes state atomically when cookie state hash matches', async () => {
     const state = 'valid-random-state-value-1234567890';
     const stateHash = createHash('sha256').update(state).digest('hex');
@@ -67,6 +77,7 @@ describe('OAuthStateService', () => {
       codeVerifier: 'v'.repeat(43),
       nonce: 'n'.repeat(24),
       redirectTo: '/vendor',
+      appRedirectUri: null,
     });
   });
 

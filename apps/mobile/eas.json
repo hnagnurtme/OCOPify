@@ -15,14 +15,14 @@
     "preview": {
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://preview-api.ocopify.app",
+        "EXPO_PUBLIC_API_URL": "https://api.trunganh.tech/api/v1",
         "EXPO_PUBLIC_APP_ENV": "preview"
       }
     },
     "production": {
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.ocopify.app",
+        "EXPO_PUBLIC_API_URL": "https://api.trunganh.tech/api/v1",
         "EXPO_PUBLIC_APP_ENV": "production"
       }
     }

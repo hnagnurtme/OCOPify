@@ -4,9 +4,12 @@ import { z } from 'zod';
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 256;
 const MAX_REDIRECT_PATH_LENGTH = 256;
+const MAX_APP_REDIRECT_URI_LENGTH = 512;
 
 export const googleOAuthStartQuerySchema = z.object({
   redirectTo: z.string().max(MAX_REDIRECT_PATH_LENGTH).optional(),
+  /** Native app deep link that receives the exchange code instead of the SPA. */
+  appRedirectUri: z.string().max(MAX_APP_REDIRECT_URI_LENGTH).optional(),
 });
 
 export class GoogleOAuthStartQueryDto extends createZodDto(googleOAuthStartQuerySchema) {}
