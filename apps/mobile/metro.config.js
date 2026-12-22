@@ -30,7 +30,9 @@ function resolveReactNativeSubpath(subpath) {
 
   for (const candidate of candidates) {
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      return candidate;
+      // Return the real path so Metro resolves react-native's own dependencies
+      // (e.g. `invariant`) from the pnpm store instead of the app's symlink.
+      return fs.realpathSync(candidate);
     }
   }
   return null;
