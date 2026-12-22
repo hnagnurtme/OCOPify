@@ -1,5 +1,4 @@
 import { AntDesign, Ionicons } from '@expo/vector-icons';
-import * as Google from 'expo-auth-session/providers/google';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,10 +16,10 @@ import {
 
 import { useSessionStore } from '@/entities/session';
 import { activateAuthSession } from '@/features/auth/auth-session';
+import { signInWithGoogle } from '@/features/auth/google-oauth';
 import { getSessionHome } from '@/navigation/session-routing';
-import { ApiError } from '@/services/api-client';
 import type { AuthSession } from '@/services/auth';
-import { loginWithGoogleIdToken, loginWithPassword } from '@/services/auth';
+import { loginWithPassword } from '@/services/auth';
 import { useResponsiveLayout } from '@/shared/hooks/use-responsive-layout';
 import { AppButton } from '@/shared/ui/app-button';
 import { AppTextInput } from '@/shared/ui/app-text-input';
@@ -28,23 +27,12 @@ import { COLORS, FONT_SIZE, SPACING } from '@/shared/ui/tokens';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const GOOGLE_WEB_CLIENT_ID =
-  '935162047785-ila1a6mls6f6ejtaei6uadqt7kheqbig.apps.googleusercontent.com';
-const GOOGLE_IOS_CLIENT_ID =
-  '935162047785-4d5tqhkt98sd9e63t1l0gq9bmuvg3esg.apps.googleusercontent.com';
-
 export function LoginScreen() {
   const { insets, viewportWidth, height } = useResponsiveLayout();
   const router = useRouter();
   const accessToken = useSessionStore((state) => state.accessToken);
   const user = useSessionStore((state) => state.user);
   const isHydrated = useSessionStore((state) => state.isHydrated);
-  const [googleRequest, googleResponse, promptGoogleAuth] = Google.useIdTokenAuthRequest({
-    clientId: GOOGLE_WEB_CLIENT_ID,
-    iosClientId: GOOGLE_IOS_CLIENT_ID,
-    webClientId: GOOGLE_WEB_CLIENT_ID,
-    selectAccount: true,
-  });
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -52,7 +40,8 @@ export function LoginScreen() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [formError, setFormError] = useState<string>();
 
-  const isGoogleAvailable = Platform.OS === 'ios' || Platform.OS === 'web';
+  // The API can only redirect back to a native deep link, not to a web origin.
+  const isGoogleAvailable = Platform.OS !== 'web';
 
   useEffect(() => {
     if (isHydrated && accessToken) {
@@ -66,71 +55,23 @@ export function LoginScreen() {
     // The session effect (or root guard for Vendor) selects the destination.
   }, []);
 
-  useEffect(() => {
-    if (!googleResponse) {
-      return;
-    }
-
-    if (googleResponse.type !== 'success' && googleResponse.type !== 'error') {
-      return;
-    }
-
-    let isMounted = true;
-    const finishGoogleLogin = async () => {
-      try {
-        if (googleResponse.type === 'error') {
-          throw new Error(
-            googleResponse.error?.message ??
-              'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
-          );
-        }
-
-        const { id_token: idToken } = googleResponse.params;
-        if (!idToken) {
-          throw new Error('Google không trả về ID token. Vui lòng thử lại.');
-        }
-
-        const response = await loginWithGoogleIdToken(idToken);
-        if (isMounted) {
-          await completeLogin(response);
-        }
-      } catch (error: unknown) {
-        if (isMounted) {
-          setFormError(
-            error instanceof ApiError && error.status === 404
-              ? 'Backend hiện chưa cung cấp đăng nhập Google. Vui lòng dùng email và mật khẩu.'
-              : error instanceof Error
-                ? error.message
-                : 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
-          );
-        }
-      } finally {
-        if (isMounted) {
-          setIsGoogleLoading(false);
-          setIsLoading(false);
-        }
-      }
-    };
-
-    void finishGoogleLogin();
-    return () => {
-      isMounted = false;
-    };
-  }, [completeLogin, googleResponse]);
-
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     setIsGoogleLoading(true);
     setFormError(undefined);
 
     try {
-      await promptGoogleAuth();
+      const session = await signInWithGoogle();
+      if (session) {
+        await completeLogin(session);
+      }
     } catch (error: unknown) {
       setFormError(
         error instanceof Error
           ? error.message
           : 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
       );
+    } finally {
       setIsGoogleLoading(false);
       setIsLoading(false);
     }
@@ -295,10 +236,8 @@ export function LoginScreen() {
 
             {/* Google Sign In */}
             <AppButton
-              label={
-                isGoogleAvailable ? 'Đăng nhập bằng Google' : 'Google chưa khả dụng trên Android'
-              }
-              disabled={isLoading || !googleRequest || !isGoogleAvailable}
+              label={isGoogleAvailable ? 'Đăng nhập bằng Google' : 'Google chưa khả dụng trên web'}
+              disabled={isLoading || !isGoogleAvailable}
               loading={isGoogleLoading}
               leftIcon={<AntDesign color="#EA4335" name="google" size={18} />}
               onPress={handleGoogleLogin}

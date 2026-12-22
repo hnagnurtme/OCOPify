@@ -82,8 +82,11 @@ export class AuthService {
     return this.deliver(user, issued, client);
   }
 
-  async initiateGoogleOAuth(redirectTo?: string): Promise<AuthResult<OAuthRedirectTarget>> {
-    return this.oauth.initiateGoogle(redirectTo);
+  async initiateGoogleOAuth(
+    redirectTo?: string,
+    appRedirectUri?: string,
+  ): Promise<AuthResult<OAuthRedirectTarget>> {
+    return this.oauth.initiateGoogle(redirectTo, appRedirectUri);
   }
 
   async handleGoogleOAuthCallback(

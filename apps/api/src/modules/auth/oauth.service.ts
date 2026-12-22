@@ -21,15 +21,18 @@ import { AuthCookieFactory, OAUTH_STATE_COOKIE_NAME } from './auth-cookie.factor
 import { AuthResult, type OAuthRedirectTarget } from './auth.types.js';
 import type { GoogleOAuthCallbackQueryDto } from './dto/index.js';
 import {
+  hasControlChar,
   OAUTH_STATE_TTL_MS,
   OAuthStateService,
   type ConsumedExchangeCode,
+  type ConsumedOAuthState,
 } from './oauth-state.service.js';
 import { OtpService } from './otp.service.js';
 import { UserDirectory } from './user-directory.service.js';
 
 const LOGIN_HINT_COOLDOWN_PREFIX = 'auth:oauth-login-hint-cooldown:';
 const LOGIN_HINT_COOLDOWN_SECONDS = 900;
+const WEB_SCHEMES = new Set(['http:', 'https:', 'javascript:', 'data:', 'file:', 'blob:']);
 
 export type OAuthCallbackErrorCode =
   | 'cancelled'
@@ -59,14 +62,23 @@ export class OAuthService {
     @Inject(AuthCookieFactory) private readonly cookies: AuthCookieFactory,
   ) {}
 
-  async initiateGoogle(redirectTo?: string): Promise<AuthResult<OAuthRedirectTarget>> {
-    const googleConfig = this.config.googleOauth;
-    if (googleConfig === undefined) {
-      return this.redirectWithError('not_configured');
+  async initiateGoogle(
+    redirectTo?: string,
+    appRedirectUri?: string,
+  ): Promise<AuthResult<OAuthRedirectTarget>> {
+    if (appRedirectUri !== undefined && !this.isAllowedAppRedirect(appRedirectUri)) {
+      throw new OAuthStateInvalidError('OAuth2 app redirect URI is not allowed');
     }
 
-    const { state, stateHash, codeChallenge, nonce } =
-      await this.oauthState.createState(redirectTo);
+    const googleConfig = this.config.googleOauth;
+    if (googleConfig === undefined) {
+      return this.redirectWithError('not_configured', appRedirectUri ?? null);
+    }
+
+    const { state, stateHash, codeChallenge, nonce } = await this.oauthState.createState(
+      redirectTo,
+      appRedirectUri,
+    );
     const authorizationUrl = this.google.buildAuthorizationUrl({
       clientId: googleConfig.clientId,
       redirectUri: googleConfig.callbackUrl,
@@ -91,18 +103,26 @@ export class OAuthService {
       return this.redirectWithError('not_configured');
     }
 
-    if (query.error !== undefined) {
+    let consumedState: ConsumedOAuthState;
+    try {
+      consumedState = await this.oauthState.consumeState(query.state, cookieStateHash);
+    } catch {
+      // Without a valid state the caller's origin is unknown, so the error goes to the SPA.
       return this.redirectWithError(
-        query.error === 'access_denied' ? 'cancelled' : 'provider_error',
+        query.error === undefined ? 'state_invalid' : this.mapProviderError(query.error),
       );
     }
+    const appRedirectUri = consumedState.appRedirectUri;
 
-    if (query.code === undefined || query.state === undefined) {
-      return this.redirectWithError('state_invalid');
+    if (query.error !== undefined) {
+      return this.redirectWithError(this.mapProviderError(query.error), appRedirectUri);
+    }
+
+    if (query.code === undefined) {
+      return this.redirectWithError('state_invalid', appRedirectUri);
     }
 
     try {
-      const consumedState = await this.oauthState.consumeState(query.state, cookieStateHash);
       const idToken = await this.google.exchangeCodeForIdToken({
         code: query.code,
         clientId: googleConfig.clientId,
@@ -132,7 +152,10 @@ export class OAuthService {
         redirectTo: consumedState.redirectTo,
       });
 
-      const callbackUrl = new URL('/auth/oauth/callback', this.config.webOrigin);
+      const callbackUrl =
+        appRedirectUri === null
+          ? new URL('/auth/oauth/callback', this.config.webOrigin)
+          : new URL(appRedirectUri);
       callbackUrl.searchParams.set('code', exchangeCode);
 
       return new AuthResult<OAuthRedirectTarget>(
@@ -142,7 +165,7 @@ export class OAuthService {
       );
     } catch (error: unknown) {
       const mapped = this.mapCallbackError(error, client);
-      return this.redirectWithError(mapped);
+      return this.redirectWithError(mapped, appRedirectUri);
     }
   }
 
@@ -251,8 +274,35 @@ export class OAuthService {
     return 'provider_error';
   }
 
-  private redirectWithError(code: OAuthCallbackErrorCode): AuthResult<OAuthRedirectTarget> {
-    const loginUrl = new URL('/login', this.config.webOrigin);
+  private mapProviderError(error: string): OAuthCallbackErrorCode {
+    return error === 'access_denied' ? 'cancelled' : 'provider_error';
+  }
+
+  /**
+   * A native app redirect must start with an allowlisted prefix and use a
+   * non-web scheme: an `https://` target would turn the callback into an open
+   * redirect that hands the exchange code to any site.
+   */
+  private isAllowedAppRedirect(uri: string): boolean {
+    let parsed: URL;
+    try {
+      parsed = new URL(uri);
+    } catch {
+      return false;
+    }
+    if (WEB_SCHEMES.has(parsed.protocol)) return false;
+    if (uri.includes('\\') || hasControlChar(uri)) return false;
+    return this.config.oauthAppRedirectPrefixes.some(
+      (prefix) => prefix.length > 0 && uri.startsWith(prefix),
+    );
+  }
+
+  private redirectWithError(
+    code: OAuthCallbackErrorCode,
+    appRedirectUri: string | null = null,
+  ): AuthResult<OAuthRedirectTarget> {
+    const loginUrl =
+      appRedirectUri === null ? new URL('/login', this.config.webOrigin) : new URL(appRedirectUri);
     loginUrl.searchParams.set('oauthError', code);
 
     return new AuthResult<OAuthRedirectTarget>(

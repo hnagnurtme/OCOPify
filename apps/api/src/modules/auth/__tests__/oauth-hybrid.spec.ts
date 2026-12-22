@@ -9,6 +9,7 @@ import {
   OAuthAccountDisabledError,
   OAuthAdminAutoLinkDeniedError,
   OAuthEmailNotVerifiedError,
+  OAuthStateInvalidError,
   PasswordAlreadySetError,
 } from '@/core/errors/index.js';
 import type { MailService } from '@/core/mail/mail.service.js';
@@ -341,6 +342,7 @@ describe('OAuthService — Redirects, Error Mapping & Cooldown Hint', () => {
     const mockConfig = {
       appName: 'OCOPify',
       webOrigin: 'http://localhost:5173',
+      oauthAppRedirectPrefixes: ['ocopify://', 'exp://192.168.1.10:8081/'],
       googleOauth: {
         clientId: 'client-id',
         clientSecret: 'client-secret',
@@ -393,6 +395,7 @@ describe('OAuthService — Redirects, Error Mapping & Cooldown Hint', () => {
       codeVerifier: 'v'.repeat(43),
       nonce: 'nonce-1',
       redirectTo: null,
+      appRedirectUri: null,
     });
     mockUsers.resolveGoogleIdentity.mockRejectedValue(new OAuthAdminAutoLinkDeniedError());
 
@@ -411,6 +414,7 @@ describe('OAuthService — Redirects, Error Mapping & Cooldown Hint', () => {
       codeVerifier: 'v'.repeat(43),
       nonce: 'nonce-1',
       redirectTo: '/profile',
+      appRedirectUri: null,
     });
     mockUsers.resolveGoogleIdentity.mockResolvedValue({
       user: {
@@ -434,5 +438,109 @@ describe('OAuthService — Redirects, Error Mapping & Cooldown Hint', () => {
     expect(mockOtp.clearRegistrationOtp).toHaveBeenCalledWith(googleProfile.email);
     expect(res.body.url).toBe('http://localhost:5173/auth/oauth/callback?code=exchange-code-1');
     expect(res.clearCookies).toContain('oauth_state');
+  });
+
+  describe('native app redirect', () => {
+    const appUri = 'ocopify://login';
+    const consumedForApp = {
+      codeVerifier: 'v'.repeat(43),
+      nonce: 'nonce-1',
+      redirectTo: null,
+      appRedirectUri: appUri,
+    };
+
+    it('initiateGoogle stores an allowlisted app redirect in the OAuth state', async () => {
+      const res = await service.initiateGoogle(undefined, appUri);
+
+      expect(mockState.createState).toHaveBeenCalledWith(undefined, appUri);
+      expect(res.body.url).toBe('https://accounts.google.com/o/oauth2/v2/auth?x=1');
+    });
+
+    it('initiateGoogle accepts an Expo Go URL under an allowlisted prefix', async () => {
+      await service.initiateGoogle(undefined, 'exp://192.168.1.10:8081/--/login');
+
+      expect(mockState.createState).toHaveBeenCalledWith(
+        undefined,
+        'exp://192.168.1.10:8081/--/login',
+      );
+    });
+
+    it.each([
+      'https://evil.test/steal',
+      'http://localhost:5173/x',
+      'javascript:alert(1)',
+      'evilapp://login',
+      'exp://10.0.0.5:8081/--/login',
+      'not a url',
+      'ocopify://login\\x',
+    ])('initiateGoogle rejects app redirect %s', async (uri) => {
+      await expect(service.initiateGoogle(undefined, uri)).rejects.toBeInstanceOf(
+        OAuthStateInvalidError,
+      );
+      expect(mockState.createState).not.toHaveBeenCalled();
+    });
+
+    it('handleGoogleCallback sends the exchange code to the app redirect', async () => {
+      mockState.consumeState.mockResolvedValue(consumedForApp);
+      mockUsers.resolveGoogleIdentity.mockResolvedValue({
+        user: {
+          id: '11111111-1111-4111-8111-111111111111',
+          email: googleProfile.email,
+          fullName: googleProfile.fullName,
+          role: 'CUSTOMER',
+          vendorId: undefined,
+          avatarUrl: googleProfile.avatarUrl,
+          hasPassword: true,
+        },
+        outcome: 'existing_link',
+      });
+
+      const res = await service.handleGoogleCallback(
+        { code: 'google-code', state: 'state-1' },
+        'state-hash-1',
+        clientInfo,
+      );
+
+      expect(res.body.url).toBe('ocopify://login?code=exchange-code-1');
+      expect(res.clearCookies).toContain('oauth_state');
+    });
+
+    it('handleGoogleCallback sends a cancelled consent back to the app', async () => {
+      mockState.consumeState.mockResolvedValue(consumedForApp);
+
+      const res = await service.handleGoogleCallback(
+        { error: 'access_denied', state: 'state-1' },
+        'state-hash-1',
+        clientInfo,
+      );
+
+      expect(res.body.url).toBe('ocopify://login?oauthError=cancelled');
+      expect(mockGoogle.exchangeCodeForIdToken).not.toHaveBeenCalled();
+    });
+
+    it('handleGoogleCallback sends provider failures back to the app', async () => {
+      mockState.consumeState.mockResolvedValue(consumedForApp);
+      mockUsers.resolveGoogleIdentity.mockRejectedValue(new OAuthAdminAutoLinkDeniedError());
+
+      const res = await service.handleGoogleCallback(
+        { code: 'google-code', state: 'state-1' },
+        'state-hash-1',
+        clientInfo,
+      );
+
+      expect(res.body.url).toBe('ocopify://login?oauthError=admin_auto_link_denied');
+    });
+
+    it('handleGoogleCallback falls back to the SPA when the state cannot be consumed', async () => {
+      mockState.consumeState.mockRejectedValue(new OAuthStateInvalidError());
+
+      const res = await service.handleGoogleCallback(
+        { error: 'access_denied', state: 'state-1' },
+        undefined,
+        clientInfo,
+      );
+
+      expect(res.body.url).toBe('http://localhost:5173/login?oauthError=cancelled');
+    });
   });
 });

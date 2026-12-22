@@ -120,7 +120,7 @@ export class AuthController {
   initiateGoogleOAuth(
     @Query() query: GoogleOAuthStartQueryDto,
   ): Promise<AuthResult<OAuthRedirectTarget>> {
-    return this.auth.initiateGoogleOAuth(query.redirectTo);
+    return this.auth.initiateGoogleOAuth(query.redirectTo, query.appRedirectUri);
   }
 
   @Get('oauth/google/callback')

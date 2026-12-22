@@ -121,11 +121,11 @@ export async function loginWithPassword(email: string, password: string): Promis
   );
 }
 
-export async function loginWithGoogleIdToken(idToken: string): Promise<AuthSession> {
+export async function exchangeOAuthCode(code: string): Promise<AuthSession> {
   return parseAuthSession(
-    await apiRequest('/auth/google', {
+    await apiRequest('/auth/oauth/exchange', {
       method: 'POST',
-      body: { idToken },
+      body: { code },
     }),
   );
 }

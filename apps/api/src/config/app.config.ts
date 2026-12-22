@@ -197,4 +197,8 @@ export class AppConfig {
 
     return { clientId, clientSecret, callbackUrl };
   }
+
+  get oauthAppRedirectPrefixes(): string[] {
+    return this.env.OAUTH_APP_REDIRECT_PREFIXES;
+  }
 }

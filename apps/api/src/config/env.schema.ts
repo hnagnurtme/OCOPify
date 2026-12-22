@@ -178,6 +178,12 @@ export const envSchema = z
       (value) => (value === '' ? undefined : value),
       z.string().url().optional(),
     ),
+    /**
+     * Prefixes a native app may ask the OAuth callback to redirect to, comma-separated.
+     * Keep it to the app's own scheme in production; add an `exp://<host>:<port>`
+     * prefix only to test with Expo Go.
+     */
+    OAUTH_APP_REDIRECT_PREFIXES: z.string().default('ocopify://').transform(csvToArray),
   })
   .superRefine((env, ctx) => {
     const googleFields = [

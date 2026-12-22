@@ -18,6 +18,8 @@ const storedStateSchema = z.object({
   codeVerifier: z.string().min(32),
   nonce: z.string().min(16),
   redirectTo: z.string().nullable(),
+  // States written before the field existed have no key; treat them as web flows.
+  appRedirectUri: z.string().nullable().default(null),
 });
 
 const storedExchangeSchema = z.object({
@@ -36,6 +38,7 @@ export interface ConsumedOAuthState {
   codeVerifier: string;
   nonce: string;
   redirectTo: string | null;
+  appRedirectUri: string | null;
 }
 
 export interface ConsumedExchangeCode {
@@ -56,7 +59,7 @@ export function sanitizeRedirectPath(raw: string | undefined): string | null {
   return trimmed;
 }
 
-function hasControlChar(value: string): boolean {
+export function hasControlChar(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);
     if (code < 0x20 || code === 0x7f) return true;
@@ -74,7 +77,11 @@ function hasControlChar(value: string): boolean {
 export class OAuthStateService {
   constructor(@Inject(RedisService) private readonly redis: RedisService) {}
 
-  async createState(redirectTo?: string): Promise<CreatedOAuthState> {
+  /**
+   * `appRedirectUri` must already be checked against the allowlist by the caller:
+   * this service stores it verbatim.
+   */
+  async createState(redirectTo?: string, appRedirectUri?: string): Promise<CreatedOAuthState> {
     const state = randomBytes(32).toString('base64url');
     const codeVerifier = randomBytes(32).toString('base64url');
     const nonce = randomBytes(24).toString('base64url');
@@ -85,6 +92,7 @@ export class OAuthStateService {
       codeVerifier,
       nonce,
       redirectTo: sanitizeRedirectPath(redirectTo),
+      appRedirectUri: appRedirectUri ?? null,
     });
 
     await this.redis.setWithTtl(
