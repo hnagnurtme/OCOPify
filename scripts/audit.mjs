@@ -9,10 +9,17 @@ const allowedUnfixableAdvisories = new Set([
   '1240992',
   '1243066',
   '1243857', // decode-uri-component GHSA-qr28-fpjm-wq7f (expo-router -> query-string CJS requirement)
+  // plist GHSA-rwwr-mcmf-whxp: fixed only in plist 5, a major bump. Reached only through
+  // @expo/config-plugins > xcode > simple-plist (build-time prebuild tooling, not shipped in the app).
+  '1253785',
+  // parse5 GHSA-wp8c-jm64-5g84: fixed only in parse5 8, which jsdom 26 does not accept.
+  // Reached only through vitest > jsdom (test environment, not shipped).
+  '1253787',
 ]);
 const audit = spawnSync('pnpm', ['audit', '--json'], {
   encoding: 'utf8',
-  maxBuffer: 16 * 1024 * 1024,
+  // The JSON report is >100 MiB since the mobile app joined the workspace.
+  maxBuffer: 512 * 1024 * 1024,
 });
 
 if (audit.error) {
