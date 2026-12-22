@@ -1,8 +1,0 @@
-{
-  "servers": {
-    "figma": {
-      "command": "npx",
-      "args": ["-y", "figma-developer-mcp", "--figma-api-key=figd_7ynjANVKjcbcJSNcB190l1fe89SH3h-KKhtxvmBs", "--stdio"]
-    }
-  }
-}
