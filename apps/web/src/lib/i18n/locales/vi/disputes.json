@@ -114,6 +114,13 @@
       "reject": "Từ chối khiếu nại",
       "returnRequiredHint": "Khách đã chọn trả hàng khi gửi yêu cầu.",
       "noReturnHint": "Khách không chọn trả hàng khi gửi yêu cầu.",
+      "destinationLabel": "Phương thức nhận hoàn",
+      "destinationHint": "Hình thức nhận hoàn: {{method}}.",
+      "destination": {
+        "PLATFORM_VOUCHER": "Voucher Sàn OCOPify",
+        "BANK_ACCOUNT": "Chuyển khoản ngân hàng",
+        "ORIGINAL_PAYMENT": "Phương thức thanh toán gốc"
+      },
       "quota": {
         "within": "Đã dùng {{used}}/{{limit}} lượt hoàn tiền nhanh trong {{months}} tháng",
         "withinDetail": "Khách còn trong hạn mức hoàn tiền nhanh không cần trả hàng.",

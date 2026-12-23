@@ -96,6 +96,14 @@ function DecidedPanel({ dispute }: { dispute: DisputeCase }) {
               : t(`cases.verdict.decided.actor.${dispute.decidedByActor}`),
         },
         {
+          id: 'destination',
+          label: t('cases.verdict.destinationLabel'),
+          value:
+            dispute.refund === null
+              ? null
+              : t(`cases.verdict.destination.${dispute.refund.destinationType}`),
+        },
+        {
           id: 'approved',
           label: t('cases.verdict.decided.approvedAmount'),
           value:
@@ -234,6 +242,11 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
                 {dispute.isReturnRequired
                   ? t('cases.verdict.returnRequiredHint')
                   : t('cases.verdict.noReturnHint')}
+                {dispute.refund === null
+                  ? null
+                  : ` ${t('cases.verdict.destinationHint', {
+                      method: t(`cases.verdict.destination.${dispute.refund.destinationType}`),
+                    })}`}
               </p>
             </div>
           </>

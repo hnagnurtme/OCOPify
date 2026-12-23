@@ -70,8 +70,10 @@ export class CartController {
   @Get('platform-vouchers')
   @ApiOperation({ summary: 'Lấy danh sách mã ưu đãi sàn khả dụng cho giỏ hàng' })
   @ApiResponse({ status: 200, type: [PlatformVoucherItemResponseDto] })
-  async getAvailablePlatformVouchers(): Promise<PlatformVoucherItemResponseDto[]> {
-    return this.cartService.getAvailablePlatformVouchers();
+  async getAvailablePlatformVouchers(
+    @CurrentUser() user: AuthContext | undefined,
+  ): Promise<PlatformVoucherItemResponseDto[]> {
+    return this.cartService.getAvailablePlatformVouchers(user?.id);
   }
 
   @Post('items')

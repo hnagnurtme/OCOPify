@@ -334,6 +334,18 @@ export class CheckoutService {
             );
           }
 
+          const [refundOwner] = await tx
+            .select({ buyerId: schema.refunds.buyerId })
+            .from(schema.refunds)
+            .where(eq(schema.refunds.voucherId, lockedPv.id))
+            .limit(1);
+
+          if (refundOwner && refundOwner.buyerId !== userId) {
+            throw new BadRequestException(
+              `Mã voucher hoàn tiền "${appliedPlatformVoucher.code}" chỉ áp dụng cho tài khoản chủ đơn hàng.`,
+            );
+          }
+
           await tx
             .update(schema.platformVouchers)
             .set({

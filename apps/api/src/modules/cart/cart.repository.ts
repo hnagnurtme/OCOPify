@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, ne, notExists, or, sql } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
@@ -262,9 +262,29 @@ export class CartRepository {
     return addr ?? null;
   }
 
-  /** Lấy danh sách mã ưu đãi toàn sàn khả dụng */
-  async findAvailablePlatformVouchers(tx: Tx): Promise<schema.PlatformVoucher[]> {
+  /** Lấy danh sách mã ưu đãi toàn sàn khả dụng (ẩn voucher hoàn tiền RFD-... của người khác) */
+  async findAvailablePlatformVouchers(tx: Tx, userId?: string): Promise<schema.PlatformVoucher[]> {
     const now = new Date();
+    const refundOwnershipFilter =
+      userId !== undefined
+        ? notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(schema.refunds)
+              .where(
+                and(
+                  eq(schema.refunds.voucherId, schema.platformVouchers.id),
+                  ne(schema.refunds.buyerId, userId),
+                ),
+              ),
+          )
+        : notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(schema.refunds)
+              .where(eq(schema.refunds.voucherId, schema.platformVouchers.id)),
+          );
+
     return tx
       .select()
       .from(schema.platformVouchers)
@@ -274,6 +294,11 @@ export class CartRepository {
           isNull(schema.platformVouchers.deletedAt),
           sql`${schema.platformVouchers.startsAt} <= ${now}`,
           sql`${schema.platformVouchers.expiresAt} > ${now}`,
+          or(
+            isNull(schema.platformVouchers.usageLimit),
+            sql`${schema.platformVouchers.usedCount} < ${schema.platformVouchers.usageLimit}`,
+          ),
+          refundOwnershipFilter,
         ),
       )
       .orderBy(asc(schema.platformVouchers.minOrderValueMinor));

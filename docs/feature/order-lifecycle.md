@@ -438,12 +438,11 @@ Endpoint `POST logistics/refunds/request` → `RefundService.requestRefund`.
 
 Chi tiết đơn trả `refundRequestDeadlineAt` cho mỗi đơn con; web chỉ hiện nút khi giá trị khác `null`.
 
-| Đích                                | Hoàn tiền                                  | Đơn con      | Escrow       |
-| ----------------------------------- | ------------------------------------------ | ------------ | ------------ |
-| `PLATFORM_VOUCHER`                  | `SUCCEEDED` ngay, voucher 100% hạn 90 ngày | → `RETURNED` | → `REFUNDED` |
-| `BANK_ACCOUNT` / `ORIGINAL_PAYMENT` | `PROCESSING`                               | → `DISPUTED` | → `FROZEN`   |
+| Đích                                                     | Hoàn tiền                                                                  | Đơn con      | Escrow     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- | ------------ | ---------- |
+| `PLATFORM_VOUCHER` / `BANK_ACCOUNT` / `ORIGINAL_PAYMENT` | `PROCESSING` (voucher 90 ngày chỉ sinh sau khi được duyệt / nhận lại hàng) | → `DISPUTED` | → `FROZEN` |
 
-Hoàn về ngân hàng mở hồ sơ khiếu nại khi lý do là `QUALITY_DISPUTE`; hạn phân xử `decideByAt = +7 ngày`.
+Mọi lý do khiếu nại từ khách hàng (`PERISHABLE_DAMAGED`, `QUALITY_DISPUTE`, `GOODS_RETURNED`) đều mở hồ sơ tranh chấp dù chọn hoàn về ngân hàng hay voucher; hạn phân xử `decideByAt = +7 ngày`. Mã voucher hoàn tiền `RFD-...` chỉ hiển thị và áp dụng cho đúng `refunds.buyer_id` chủ đơn.
 
 ### 9.2 Duyệt nhanh tự động
 
@@ -485,15 +484,15 @@ Hoàn về ngân hàng mở hồ sơ khiếu nại khi lý do là `QUALITY_DISPU
 
 ## 10. Hoàn tiền: tổng hợp nguồn phát sinh
 
-| Nguyên nhân                    | Lý do (`reason`)    | Đích               | Trạng thái tạo ra                                                      |
-| ------------------------------ | ------------------- | ------------------ | ---------------------------------------------------------------------- |
-| Khách hủy đơn đã trả tiền      | `USER_CANCEL`       | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                       |
-| Người bán duyệt yêu cầu hủy    | `USER_CANCEL`       | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                       |
-| Người bán chủ động hủy         | `VENDOR_REJECT`     | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                       |
-| IPN muộn, hết hàng             | `LATE_IPN_NO_STOCK` | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                       |
-| Khách yêu cầu, chọn voucher    | theo khách          | `PLATFORM_VOUCHER` | `SUCCEEDED` ngay                                                       |
-| Khách yêu cầu, chọn ngân hàng  | theo khách          | `BANK_ACCOUNT`     | `PROCESSING` → `SUCCEEDED`/`FAILED` khi duyệt hoặc khi hàng thu hồi về |
-| Hàng hoàn (RTO), đơn trả trước | `RTO_RETURNED`      | `ORIGINAL_PAYMENT` | `PENDING` → `SUCCEEDED` khi có kết luận lỗi                            |
+| Nguyên nhân                    | Lý do (`reason`)    | Đích               | Trạng thái tạo ra                                                                                                      |
+| ------------------------------ | ------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Khách hủy đơn đã trả tiền      | `USER_CANCEL`       | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                                                                       |
+| Người bán duyệt yêu cầu hủy    | `USER_CANCEL`       | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                                                                       |
+| Người bán chủ động hủy         | `VENDOR_REJECT`     | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                                                                       |
+| IPN muộn, hết hàng             | `LATE_IPN_NO_STOCK` | `ORIGINAL_PAYMENT` | `SUCCEEDED` ngay                                                                                                       |
+| Khách yêu cầu, chọn voucher    | theo khách          | `PLATFORM_VOUCHER` | `PROCESSING` → `SUCCEEDED`/`FAILED` khi duyệt hoặc khi hàng thu hồi về (voucher `RFD-...` 90 ngày chỉ cấp cho chủ đơn) |
+| Khách yêu cầu, chọn ngân hàng  | theo khách          | `BANK_ACCOUNT`     | `PROCESSING` → `SUCCEEDED`/`FAILED` khi duyệt hoặc khi hàng thu hồi về                                                 |
+| Hàng hoàn (RTO), đơn trả trước | `RTO_RETURNED`      | `ORIGINAL_PAYMENT` | `PENDING` → `SUCCEEDED` khi có kết luận lỗi                                                                            |
 
 **`SUCCEEDED` hiện chỉ là bút toán sổ cái.** Chưa có lệnh gọi hoàn tiền tới cổng thanh toán hay chuyển khoản ngân hàng thật.
 

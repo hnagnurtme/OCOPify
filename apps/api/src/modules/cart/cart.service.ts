@@ -463,6 +463,22 @@ export class CartService {
           throw new BadRequestException('Mã giảm giá sàn không hợp lệ hoặc đã hết hạn');
         }
 
+        if (voucher.usageLimit !== null && voucher.usedCount >= voucher.usageLimit) {
+          throw new BadRequestException('Mã giảm giá sàn đã hết lượt sử dụng');
+        }
+
+        const [refundOwner] = await tx
+          .select({ buyerId: schema.refunds.buyerId })
+          .from(schema.refunds)
+          .where(eq(schema.refunds.voucherId, voucher.id))
+          .limit(1);
+
+        if (refundOwner && refundOwner.buyerId !== actor?.id) {
+          throw new BadRequestException(
+            'Mã voucher hoàn tiền này chỉ áp dụng cho tài khoản chủ đơn hàng',
+          );
+        }
+
         await tx
           .update(schema.carts)
           .set({ appliedPlatformVoucherId: voucher.id, updatedAt: new Date() })
@@ -505,11 +521,11 @@ export class CartService {
   }
 
   /** Lấy danh sách voucher toàn sàn đang khả dụng */
-  async getAvailablePlatformVouchers(): Promise<PlatformVoucherItemResponseDto[]> {
+  async getAvailablePlatformVouchers(userId?: string): Promise<PlatformVoucherItemResponseDto[]> {
     return this.txManager.run(
       { accessMode: 'admin', reason: 'get-available-platform-vouchers' },
       async (tx) => {
-        const vouchers = await this.cartRepo.findAvailablePlatformVouchers(tx);
+        const vouchers = await this.cartRepo.findAvailablePlatformVouchers(tx, userId);
         return vouchers.map((v) => ({
           id: v.id,
           code: v.code,

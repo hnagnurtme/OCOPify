@@ -579,7 +579,7 @@ function RefundRequestBottomSheetContent({
                           styles.dropdownOptionLabelActive,
                       ]}
                     >
-                      Voucher Hoàn Tiền 100% (Mã RFD-... nhận ngay)
+                      Voucher Sàn OCOPify (Mã RFD-...)
                     </Text>
                     <Text style={styles.dropdownOptionSub}>
                       Phát hành ngay lập tức vào Kho Voucher khi Admin duyệt yêu cầu

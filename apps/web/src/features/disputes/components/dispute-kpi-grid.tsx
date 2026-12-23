@@ -35,7 +35,7 @@ function dayDelta(
  *
  * 1. "Khiếu nại chờ xử lý": `disputes` waiting for a verdict.
  * 2. "Ký quỹ đang Đóng băng": the frozen escrow total; the hint counts frozen
- *    sub-orders, not cases (Lệch: a voucher refund never freezes escrow).
+ *    sub-orders, not cases.
  * 3. "Đơn RTO chờ thẩm định": `rto_assessments` not yet assessed.
  *
  * "Yesterday" is the count at Vietnam midnight, from `decided_at` / `assessed_at`.
