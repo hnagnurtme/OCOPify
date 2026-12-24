@@ -114,6 +114,13 @@
       "reject": "Reject complaint",
       "returnRequiredHint": "The customer chose to return the goods when filing.",
       "noReturnHint": "The customer chose not to return the goods when filing.",
+      "destinationLabel": "Refund method",
+      "destinationHint": "Refund destination: {{method}}.",
+      "destination": {
+        "PLATFORM_VOUCHER": "OCOPify platform voucher",
+        "BANK_ACCOUNT": "Bank transfer",
+        "ORIGINAL_PAYMENT": "Original payment method"
+      },
       "quota": {
         "within": "{{used}}/{{limit}} fast refunds used in {{months}} months",
         "withinDetail": "The customer is within the no-return fast refund quota.",

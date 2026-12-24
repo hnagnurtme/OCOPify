@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, notExists, or, sql } from 'drizzle-orm';
 
 import type { PaginationMeta } from '@repo/shared-types';
 
@@ -484,6 +484,23 @@ export class UserProfileService {
             and(
               eq(schema.platformVouchers.isActive, true),
               isNull(schema.platformVouchers.deletedAt),
+              sql`${schema.platformVouchers.expiresAt} > ${now}`,
+              or(
+                isNull(schema.platformVouchers.usageLimit),
+                sql`${schema.platformVouchers.usedCount} < ${schema.platformVouchers.usageLimit}`,
+              ),
+              // Voucher hoàn tiền RFD-... chỉ hiển thị cho đúng chủ đơn hàng
+              notExists(
+                tx
+                  .select({ one: sql`1` })
+                  .from(schema.refunds)
+                  .where(
+                    and(
+                      eq(schema.refunds.voucherId, schema.platformVouchers.id),
+                      ne(schema.refunds.buyerId, _userId),
+                    ),
+                  ),
+              ),
             ),
           )
           .orderBy(desc(schema.platformVouchers.createdAt))

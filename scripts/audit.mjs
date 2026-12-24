@@ -15,6 +15,11 @@ const allowedUnfixableAdvisories = new Set([
   // parse5 GHSA-wp8c-jm64-5g84: fixed only in parse5 8, which jsdom 26 does not accept.
   // Reached only through vitest > jsdom (test environment, not shipped).
   '1253787',
+  // domutils GHSA-42h4-gpjh-8xhf & GHSA-67qx-9g9r-35qr: fixed only in domutils 4.1.0 (ESM-only major bump),
+  // incompatible with react-native-svg@15 > css-select@5 (CJS, domutils ^3.0.1). Reached only by static
+  // bundled SVGs in apps/mobile; getFeed() is never called and untrusted external DOMs are not parsed.
+  '1254456',
+  '1254538',
 ]);
 const audit = spawnSync('pnpm', ['audit', '--json'], {
   encoding: 'utf8',

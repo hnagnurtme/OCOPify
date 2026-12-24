@@ -14,7 +14,24 @@ import * as schema from '@/core/database/schema/index.js';
  */
 
 /** Refund reasons a dispute officer arbitrates. Every other reason is settled by the system. */
-export const DISPUTE_INTAKE_REASONS = ['QUALITY_DISPUTE', 'DISPUTE_WON'] as const;
+export const DISPUTE_INTAKE_REASONS = [
+  'QUALITY_DISPUTE',
+  'DISPUTE_WON',
+  'PERISHABLE_DAMAGED',
+  'GOODS_RETURNED',
+] as const;
+
+export function defaultDisputeReasonCode(reason: DisputeIntakeReason): schema.DisputeReasonCode {
+  switch (reason) {
+    case 'PERISHABLE_DAMAGED':
+      return 'DAMAGED';
+    case 'GOODS_RETURNED':
+      return 'WRONG_ITEM';
+    case 'QUALITY_DISPUTE':
+    case 'DISPUTE_WON':
+      return 'QUALITY_ISSUE';
+  }
+}
 
 /**
  * Small-claim ceiling, inclusive (Q51: "ca ≤150k"; Figma writes "<150k", the

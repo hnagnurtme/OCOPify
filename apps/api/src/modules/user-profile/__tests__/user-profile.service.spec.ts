@@ -449,6 +449,7 @@ describe('UserProfileService - getOrders granular status mapping', () => {
               leftJoin: vi.fn().mockReturnValue({
                 where: vi.fn().mockResolvedValue([]),
               }),
+              where: vi.fn().mockResolvedValue([]),
             };
           }
           if (table === schema.platformVouchers) {

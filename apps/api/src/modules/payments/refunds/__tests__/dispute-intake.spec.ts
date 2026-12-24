@@ -6,7 +6,9 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import {
   assessDispute,
+  defaultDisputeReasonCode,
   isAcceptedEvidenceUrl,
+  isDisputeIntakeReason,
   openDisputeForRefund,
   quotaWindowStart,
 } from '@/modules/payments/refunds/dispute-intake.js';
@@ -55,6 +57,25 @@ describe('assessDispute', () => {
       isNearExpiryException: false,
       isFastTrack: false,
     });
+  });
+});
+
+describe('isDisputeIntakeReason & defaultDisputeReasonCode', () => {
+  it('routes all buyer-facing complaint reasons into the dispute queue', () => {
+    expect(isDisputeIntakeReason('PERISHABLE_DAMAGED')).toBe(true);
+    expect(isDisputeIntakeReason('QUALITY_DISPUTE')).toBe(true);
+    expect(isDisputeIntakeReason('GOODS_RETURNED')).toBe(true);
+    expect(isDisputeIntakeReason('DISPUTE_WON')).toBe(true);
+    expect(isDisputeIntakeReason('USER_CANCEL')).toBe(false);
+    expect(isDisputeIntakeReason('VENDOR_REJECT')).toBe(false);
+    expect(isDisputeIntakeReason('RTO_RETURNED')).toBe(false);
+  });
+
+  it('maps buyer refund reasons to sensible default dispute reason codes', () => {
+    expect(defaultDisputeReasonCode('PERISHABLE_DAMAGED')).toBe('DAMAGED');
+    expect(defaultDisputeReasonCode('GOODS_RETURNED')).toBe('WRONG_ITEM');
+    expect(defaultDisputeReasonCode('QUALITY_DISPUTE')).toBe('QUALITY_ISSUE');
+    expect(defaultDisputeReasonCode('DISPUTE_WON')).toBe('QUALITY_ISSUE');
   });
 });
 

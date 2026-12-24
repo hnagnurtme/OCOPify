@@ -361,7 +361,8 @@ export const RefundRequestModal: React.FC<RefundRequestModalProps> = ({
                   <span className="text-label font-semibold">Voucher Sàn OCOPify 100%</span>
                 </span>
                 <span className="text-caption text-muted-foreground block">
-                  Hoàn ngay tức thì, mua sắm sản phẩm khác không cần chờ ngân hàng
+                  Nhận mã giảm giá ngay vào Kho Voucher sau khi khiếu nại được duyệt, không cần chờ
+                  chuyển khoản ngân hàng
                 </span>
               </ChoiceCard>
             </div>
