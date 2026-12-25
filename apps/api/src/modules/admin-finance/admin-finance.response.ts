@@ -48,7 +48,7 @@ export const FinanceEscrowBalanceSchema = z.object({
 });
 
 export const FinancePayoutForecastSchema = z.object({
-  /** `vendor_net_earning_minor` of sub-orders with `payout_status = 'ELIGIBLE'`. */
+  /** The shops' net of every sub-order a payout batch could draw now (`payableConditions`). */
   amountMinor: z.number().int(),
   subOrderCount: z.number().int(),
   /** Distinct shops that would receive a payout ("Đối tác nhận"). */

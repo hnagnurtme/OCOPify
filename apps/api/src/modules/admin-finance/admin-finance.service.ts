@@ -5,6 +5,7 @@ import type { PaginationMeta } from '@repo/shared-types';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 
 import {
+  ESCROW_HOLD_MS,
   CURRENCY_CODE,
   DEFAULT_PERIOD_DAYS,
   FINANCE_AUDIT_ACTIONS,
@@ -68,7 +69,10 @@ export class AdminFinanceService {
       const current = await this.repo.findPeriodTotals(period, tx);
       const before = await this.repo.findPeriodTotals(previous, tx);
       const escrow = await this.repo.findEscrowBalance(tx);
-      const payoutForecast = await this.repo.findPayoutForecast(tx);
+      const payoutForecast = await this.repo.findPayoutForecast(
+        new Date(Date.now() - ESCROW_HOLD_MS),
+        tx,
+      );
       const queue = await this.repo.findQueue(tx);
       const activity = await this.repo.findRecentEscrowActivity(RECENT_ACTIVITY_LIMIT, tx);
 

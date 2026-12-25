@@ -23,6 +23,7 @@ import {
   type RefundStatusValue,
   type SubOrderStatusValue,
 } from './admin-finance.constants.js';
+import { REFUND_VENDOR_SHARE, payableConditions } from './payable-sub-orders.js';
 
 /**
  * Every read of the finance desk's 1b/2a surface (DR-0045 §3). Read-only by
@@ -246,15 +247,17 @@ export class AdminFinanceRepository {
     };
   }
 
-  async findPayoutForecast(tx: Tx): Promise<PayoutForecastRow> {
+  /** What the next payout batch could draw, over every delivery day (DR-0064). */
+  async findPayoutForecast(holdCutoff: Date, tx: Tx): Promise<PayoutForecastRow> {
     const rows = await tx
       .select({
-        amount: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor}), 0)`,
+        amount: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${REFUND_VENDOR_SHARE}), 0)`,
         subOrders: sql<number>`COUNT(*)::int`,
         vendors: sql<number>`COUNT(DISTINCT ${subOrders.vendorId})::int`,
       })
       .from(subOrders)
-      .where(eq(subOrders.payoutStatus, 'ELIGIBLE'));
+      .innerJoin(orders, eq(orders.id, subOrders.orderId))
+      .where(and(...payableConditions(holdCutoff)));
 
     const row = rows[0];
     return {

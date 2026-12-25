@@ -28,7 +28,7 @@ export function ApiFinanceSummary(): MethodDecorator {
     ApiOperation({
       summary: 'Kế toán sàn xem tổng quan dòng tiền của một kỳ và kỳ liền trước',
       description:
-        'Tổng giá trị giao dịch là tổng bút toán CREDIT vào `PLATFORM_ESCROW` trong kỳ; doanh thu dịch vụ là CREDIT trừ DEBIT của `PLATFORM_REVENUE` trong kỳ. Số dư ký quỹ, dự chi giải ngân, hàng việc và hoạt động gần nhất là số "hiện tại", không theo kỳ. Số dư ký quỹ cộng `payable_minor` của đơn con `HOLDING`/`FROZEN` đã có tiền về sàn (trả trước có `paid_at`, COD đã giao). Dự chi cộng `vendor_net_earning_minor` của đơn con `ELIGIBLE`. Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu (DR-0045).',
+        'Tổng giá trị giao dịch là tổng bút toán CREDIT vào `PLATFORM_ESCROW` trong kỳ; doanh thu dịch vụ là CREDIT trừ DEBIT của `PLATFORM_REVENUE` trong kỳ. Số dư ký quỹ, dự chi giải ngân, hàng việc và hoạt động gần nhất là số "hiện tại", không theo kỳ. Số dư ký quỹ cộng `payable_minor` của đơn con `HOLDING`/`FROZEN` đã có tiền về sàn (trả trước có `paid_at`, COD đã giao). Dự chi là phần gian hàng thực nhận của mọi đơn con mà một kỳ chi trả lập lúc này lấy được, cùng điều kiện với bước lập kỳ. Kỳ liền trước dài bằng kỳ hiện tại và kết thúc đúng lúc kỳ hiện tại bắt đầu (DR-0045).',
     }),
     ApiResponse({ type: FinanceSummaryResponseDto, status: 200, description: 'Tổng quan kế toán' }),
   );
