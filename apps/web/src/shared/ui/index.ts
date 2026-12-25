@@ -41,6 +41,8 @@ export { DataList } from './data-list';
 export type { DataListEntry, DataListProps } from './data-list';
 export { DateTimeField } from './datetime-field';
 export type { DateTimeFieldProps, DateTimeMode } from './datetime-field';
+export { DeviceFrame } from './device-frame';
+export type { DeviceFrameProps } from './device-frame';
 export { Dialog } from './dialog';
 export type { DialogProps, DialogWidth } from './dialog';
 export { DividerLabel } from './divider-label';

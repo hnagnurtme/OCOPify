@@ -245,7 +245,9 @@
   --color-tooltip: var(--color-base-900);
   --color-tooltip-foreground: var(--color-base-50);
 
-  --font-sans: 'Inter Variable', 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans:
+    'Inter Variable', 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
   /* Tax ids, order codes, error codes: proportional digits make them unscannable. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -345,6 +347,15 @@
    * at, named so no step page repeats the number.
    */
   --container-wizard: 48rem;
+
+  /*
+   * The handset `DeviceFrame` draws, from `public/images/device/iphone-frame.png`
+   * (389 x 800). The width caps it at the image's own size, so the raster is
+   * never blown up past 1:1.
+   */
+  --aspect-phone: 389 / 800;
+  --container-phone: 24.3125rem;
+  --radius-phone-screen: 2.75rem;
 
   /*
    * Overlay entrances. A panel that appears instantly reads as a page swap; the

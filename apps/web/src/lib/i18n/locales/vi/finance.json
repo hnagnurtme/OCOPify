@@ -576,5 +576,37 @@
       "done_other": "Đã xuất báo cáo {{count}} đối tác",
       "failed": "Không xuất được báo cáo thuế."
     }
+  },
+  "reconciliation": {
+    "subtitle": "Đối chiếu tiền COD hãng vận chuyển đã thu và xác nhận khoản chuyển về sàn.",
+    "caption": "Bảng kê đối soát COD",
+    "loadFailed": "Không tải được bảng kê đối soát",
+    "create": "Tạo bảng kê",
+    "created": "Đã lập bảng kê {{code}}.",
+    "createFailed": "Không lập được bảng kê.",
+    "settled": "Đã tất toán",
+    "open": "Chờ tất toán",
+    "empty": {
+      "title": "Chưa có bảng kê nào",
+      "description": "Tạo bảng kê sau khi có kiện COD đã giao và đã thu tiền."
+    },
+    "columns": {
+      "code": "Mã bảng kê",
+      "parcels": "Số kiện",
+      "collected": "COD đã thu (VND)",
+      "fee": "Cước khấu trừ (VND)",
+      "net": "Thực nhận về sàn (VND)",
+      "status": "Trạng thái",
+      "settlement": "Tất toán"
+    },
+    "settle": {
+      "open": "Xác nhận tất toán",
+      "title": "Tất toán {{code}}",
+      "description": "Xác nhận hãng vận chuyển đã chuyển đủ {{amount}} vào tài khoản sàn.",
+      "reference": "Mã tham chiếu chuyển khoản",
+      "confirm": "Xác nhận",
+      "done": "Đã tất toán bảng kê.",
+      "failed": "Không tất toán được bảng kê."
+    }
   }
 }

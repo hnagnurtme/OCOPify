@@ -164,8 +164,8 @@ Nguyên tắc bất biến: $\sum \text{DEBIT (Nợ)} \equiv \sum \text{CREDIT (
 
 ## 7. Màn hình Điều hành Bưu chính & Đối soát Ảo (`/dev/shipper-simulator`)
 
-Phục vụ công tác kiểm thử và bảo vệ đồ án trực tiếp trước Hội đồng, giao diện Developer Simulator được chia thành 3 phân vùng độc lập:
+Phục vụ công tác kiểm thử và bảo vệ đồ án trực tiếp trước Hội đồng, luồng demo gồm 3 phân vùng. Vùng 1 ở `/dev/shipper-simulator`; vùng 2 và 3 thuộc bàn kế toán (DR-0064), cần quyền `FinanceDesk`:
 
 1. **Vùng 1 (Shipment Dispatcher):** Điều khiển luân chuyển trạng thái vận đơn bưu cục (Lấy hàng $\rightarrow$ Luân chuyển $\rightarrow$ Giao hàng & Thu COD 250k $\rightarrow$ Giao thất bại).
-2. **Vùng 2 (Carrier Batch Reconciliation):** Quản lý danh sách các vận đơn COD đã thu tiền mặt nhưng chưa đối soát, nút "Chốt Bảng Kê Đối Soát Bưu Cục" gạch nợ `CARRIER_RECEIVABLE` chuyển tiền về ngân hàng Sàn.
-3. **Vùng 3 (Time Travel & Payout Engine):** Nút "Tua nhanh 72 giờ" giả lập hết hạn đồng kiểm, tự động quét điều kiện 4 cổng an toàn và kích hoạt Payout doanh thu vào ví HTX trong vòng 1 giây.
+2. **Vùng 2 (Carrier Batch Reconciliation, `/finance/reconciliation`):** Quản lý danh sách các vận đơn COD đã thu tiền mặt nhưng chưa đối soát, nút "Chốt Bảng Kê Đối Soát Bưu Cục" gạch nợ `CARRIER_RECEIVABLE` chuyển tiền về ngân hàng Sàn.
+3. **Vùng 3 (Chi trả, `/finance/payouts`):** Kế toán lập kỳ chi trả; bước lập kỳ tự kiểm tra 4 cổng an toàn, gồm cả mốc 72 giờ (DR-0052). Nút "Tua nhanh 72 giờ" đã bỏ vì không làm tiền được chi sớm hơn (DR-0064).

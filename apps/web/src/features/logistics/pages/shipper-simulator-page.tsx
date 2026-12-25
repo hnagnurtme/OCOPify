@@ -1,29 +1,26 @@
 import {
   CheckCircle2,
-  Clock,
   ExternalLink,
-  FastForward,
   Package,
   RotateCcw,
-  ShieldCheck,
+  Smartphone,
   Store,
   Truck,
   XCircle,
 } from 'lucide-react';
+import {} from 'react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import {
   useConfirmSubOrder,
-  useGenerateReconciliation,
-  useReconciliations,
-  useRunPayoutCycle,
-  useSettleReconciliation,
   useShipments,
   useUpdateShipmentStatus,
-  type ReconciliationBatch,
   type ShipmentItem,
 } from '@/features/logistics/api';
+import { ShipperPhone } from '@/features/logistics/components/shipper-phone';
+import { SimulatorLoginDialog } from '@/features/logistics/components/simulator-login-dialog';
+import { useAbility } from '@/lib/auth';
 import {
   OpsDataTable,
   OpsStatusBadge,
@@ -35,29 +32,18 @@ import {
 } from '@/shared/components';
 import {
   Button,
-  Card,
   CodeCell,
   EmptyState,
   ErrorState,
   IconText,
-  Input,
   PageHeader,
   PageShell,
-  Stack,
   TEXT_LINK,
-  Tabs,
   TextCell,
   buttonVariants,
   useToast,
   type BadgeTone,
 } from '@/shared/ui';
-
-type SimulatorTab = 'shipments' | 'reconciliation' | 'escrow';
-
-function toSimulatorTab(value: string | null): SimulatorTab {
-  if (value === 'reconciliation' || value === 'escrow') return value;
-  return 'shipments';
-}
 
 function formatVnd(amountMinor: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(amountMinor)} ₫`;
@@ -78,30 +64,25 @@ function codToneOf(status: string): BadgeTone {
 
 export function ShipperSimulatorPage() {
   const { showToast } = useToast();
-  const [params, setParams] = useSearchParams();
-  const activeTab = toSimulatorTab(params.get('tab'));
+  const [params] = useSearchParams();
+  const selectedShipmentId = params.get('shipment');
 
-  const shipmentsQuery = useShipments();
-  const reconciliationsQuery = useReconciliations();
+  const phoneHrefFor = (shipmentId: string | null): string => {
+    const nextParams = new URLSearchParams(params);
+    if (shipmentId === null) nextParams.delete('shipment');
+    else nextParams.set('shipment', shipmentId);
+    return `?${nextParams.toString()}`;
+  };
+
+  // The shipment API answers a full admin only, so ask for one before calling it.
+  const canSimulate = useAbility().can('manage', 'all');
+  const [isLoginOpen, setIsLoginOpen] = useState(true);
+
+  const shipmentsQuery = useShipments(canSimulate);
   const shipments = shipmentsQuery.data ?? [];
-  const reconciliations = reconciliationsQuery.data ?? [];
 
   const updateStatusMutation = useUpdateShipmentStatus();
   const confirmSubOrderMutation = useConfirmSubOrder();
-  const generateReconMutation = useGenerateReconciliation();
-  const settleReconMutation = useSettleReconciliation();
-  const runPayoutMutation = useRunPayoutCycle();
-
-  const [settleBankRef, setSettleBankRef] = useState('VIB-FT-OCOP-20261023');
-
-  const handleTabChange = (next: string) => {
-    const tab = toSimulatorTab(next);
-    const nextParams = new URLSearchParams(params);
-    if (tab === 'shipments') nextParams.delete('tab');
-    else nextParams.set('tab', tab);
-    setParams(nextParams, { replace: true });
-  };
-
   const handleConfirmSubOrder = (subOrderId: string) => {
     confirmSubOrderMutation.mutate(
       { subOrderId },
@@ -149,81 +130,6 @@ export function ShipperSimulatorPage() {
           showToast({
             type: 'error',
             message: err.message || 'Lỗi cập nhật trạng thái vận đơn',
-          });
-        },
-      },
-    );
-  };
-
-  const handleGenerateRecon = () => {
-    generateReconMutation.mutate(
-      { carrierCode: 'GHTK' },
-      {
-        onSuccess: (res) => {
-          const code = typeof res.reconciliationCode === 'string' ? res.reconciliationCode : '';
-          showToast({
-            type: 'success',
-            message: `Đã lập bảng đối soát ${code} thành công!`,
-          });
-        },
-        onError: (err) => {
-          showToast({
-            type: 'error',
-            message: err.message || 'Không có kiện COD nào đủ điều kiện',
-          });
-        },
-      },
-    );
-  };
-
-  const handleSettleRecon = (reconId: string, expectedAmount: number) => {
-    settleReconMutation.mutate(
-      {
-        id: reconId,
-        body: {
-          actualReceivedAmountMinor: expectedAmount,
-          bankTransferReference: settleBankRef,
-          notes: 'Nhà xe chuyển khoản đúng khớp 100%',
-        },
-      },
-      {
-        onSuccess: () => {
-          showToast({
-            type: 'success',
-            message: 'Tất toán đối soát thành công! Tiền COD đã kết chuyển vào tài khoản đảm bảo.',
-          });
-        },
-        onError: (err) => {
-          showToast({
-            type: 'error',
-            message: err.message || 'Lỗi tất toán đối soát',
-          });
-        },
-      },
-    );
-  };
-
-  const handleRunPayout = (bypassTimeLock: boolean) => {
-    runPayoutMutation.mutate(
-      { bypassTimeLock },
-      {
-        onSuccess: (res) => {
-          if (res.processedCount > 0) {
-            showToast({
-              type: 'success',
-              message: `Đã giải ngân Payout thành công cho ${String(res.processedCount)} đơn con: ${res.settledSubOrderCodes.join(', ')}`,
-            });
-          } else {
-            showToast({
-              type: 'info',
-              message: `Chưa có đơn nào đủ 4 Gate để giải ngân (${String(res.skippedCount)} đơn bị bỏ qua do chưa đủ điều kiện)`,
-            });
-          }
-        },
-        onError: (err) => {
-          showToast({
-            type: 'error',
-            message: err.message || 'Lỗi xử lý Payout',
           });
         },
       },
@@ -461,105 +367,22 @@ export function ShipperSimulatorPage() {
         if (actions.length === 0 && s.shippingStatus === 'RETURNED') {
           return <OpsStatusBadge tone="neutral" label="Đã hoàn về kho HTX" />;
         }
-        return <RowActions maxInline={2} actions={actions} />;
-      },
-    },
-  ];
-
-  const reconciliationColumns: readonly OpsTableColumn<ReconciliationBatch>[] = [
-    {
-      id: 'code',
-      header: 'Mã bảng kê',
-      kind: 'code',
-      hideable: false,
-      cell: (recon) => (
-        <div className="flex flex-col items-start gap-1">
-          <CodeCell value={recon.reconciliationCode} />
-          <OpsStatusBadge variant="outline" tone="neutral" label={recon.carrierCode} />
-        </div>
-      ),
-    },
-    {
-      id: 'shipmentsCount',
-      header: 'Số kiện',
-      kind: 'number',
-      cell: (recon) => (
-        <span className="tabular-nums">{`${String(recon.totalShipmentsCount)} kiện`}</span>
-      ),
-    },
-    {
-      id: 'codCollected',
-      header: 'Tổng COD thu',
-      kind: 'number',
-      priority: 2,
-      cell: (recon) => (
-        <span className="text-foreground tabular-nums">
-          {formatVnd(recon.totalCodCollectedMinor)}
-        </span>
-      ),
-    },
-    {
-      id: 'shippingFee',
-      header: 'Cước khấu trừ',
-      kind: 'number',
-      priority: 2,
-      cell: (recon) => (
-        <span className="text-destructive tabular-nums">
-          {`- ${formatVnd(recon.totalShippingFeeDeductedMinor)}`}
-        </span>
-      ),
-    },
-    {
-      id: 'netPayout',
-      header: 'Thực nhận về Sàn',
-      kind: 'number',
-      cell: (recon) => (
-        <span className="text-foreground font-semibold tabular-nums">
-          {formatVnd(recon.netExpectedPayoutMinor)}
-        </span>
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Trạng thái',
-      kind: 'status',
-      hideable: false,
-      cell: (recon) => (
-        <OpsStatusBadge
-          tone={recon.status === 'SETTLED' ? 'success' : 'warning'}
-          label={recon.status === 'SETTLED' ? 'Đã tất toán về Sàn' : 'Chờ tất toán (MATCHED)'}
-        />
-      ),
-    },
-    {
-      id: 'actions',
-      header: 'Tất toán',
-      kind: 'actions',
-      width: 'lg',
-      sticky: 'right',
-      hideable: false,
-      cell: (recon) =>
-        recon.status === 'SETTLED' ? (
-          <TextCell
-            value={recon.bankTransferReference ?? 'Đã tất toán'}
-            secondary={recon.settledAt ? new Date(recon.settledAt).toLocaleString('vi-VN') : null}
-          />
-        ) : (
+        return (
           <RowActions
+            maxInline={2}
             actions={[
+              ...actions,
               {
-                key: 'settle',
-                label: 'Xác nhận tất toán (Settle)',
-                icon: ShieldCheck,
-                showLabelInline: true,
-                disabled: settleReconMutation.isPending,
-                onClick: () => {
-                  handleSettleRecon(recon.id, recon.netExpectedPayoutMinor);
-                },
+                key: 'open-on-phone',
+                label: 'Mở trên điện thoại bưu tá',
+                icon: Smartphone,
+                to: phoneHrefFor(s.id),
+                replace: true,
               },
             ]}
           />
-        ),
+        );
+      },
     },
   ];
 
@@ -568,11 +391,17 @@ export function ShipperSimulatorPage() {
       width="full"
       header={
         <PageHeader
-          title="Simulator Shipper & Đối soát COD"
-          subtitle="Mô phỏng bưu tá nhận hàng, giao hàng, thu COD, đối soát với sàn và giải ngân Payout"
+          title="Simulator bưu tá"
+          subtitle="Mô phỏng bưu tá lấy hàng, giao hàng và thu COD"
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <OpsStatusBadge variant="outline" tone="info" label="Dev Sandbox" />
+              <Link
+                to="/finance/reconciliation"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                Đối soát COD
+              </Link>
               <Link to="/cart" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                 Giỏ hàng
               </Link>
@@ -581,237 +410,100 @@ export function ShipperSimulatorPage() {
         />
       }
     >
-      <Tabs
-        label="Phân khu giả lập vận chuyển"
-        value={activeTab}
-        options={[
-          {
-            value: 'shipments',
-            label: `Vận đơn & Giao hàng (${String(shipments.length)})`,
-          },
-          {
-            value: 'reconciliation',
-            label: `Đối soát COD Nhà xe (${String(reconciliations.length)})`,
-          },
-          {
-            value: 'escrow',
-            label: '4-Gate Escrow & Payout HTX',
-          },
-        ]}
-        onValueChange={handleTabChange}
-      >
-        {activeTab === 'shipments' ? (
-          <OpsDataTable
-            tableId="logistics-shipments"
-            caption="Danh sách vận đơn vận chuyển"
-            cardHeader={{
-              title: 'Danh sách Vận đơn Vận chuyển',
-              subtitle: 'Tự động làm mới mỗi 5 giây',
-            }}
-            columns={shipmentColumns}
-            rows={shipments}
-            rowKey={(s) => s.id}
-            {...resolveTableState({
-              query: shipmentsQuery,
-              hasData: shipmentsQuery.data !== undefined,
-              rowCount: shipments.length,
-              hasFilters: false,
-            })}
-            onRetry={() => {
-              void shipmentsQuery.refetch();
-            }}
-            emptyState={
-              <EmptyState
-                isInline
-                title="Chưa có vận đơn nào"
-                description="Hãy vào Giỏ hàng và tiến hành Đặt hàng bằng phương thức COD để tạo kiện hàng mới."
-                action={
-                  <Link to="/cart" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
-                    Tới Giỏ hàng
-                  </Link>
+      <div className="flex flex-col items-center gap-6 xl:flex-row xl:items-start">
+        <ShipperPhone
+          onSignIn={
+            canSimulate
+              ? undefined
+              : () => {
+                  setIsLoginOpen(true);
                 }
-              />
-            }
-            errorState={
-              <ErrorState
-                isInline
-                title="Không tải được danh sách vận đơn"
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void shipmentsQuery.refetch();
-                    }}
-                  >
-                    Thử lại
-                  </Button>
-                }
-              />
-            }
-            toolbar={(columnsControl) => (
-              <OpsTableToolbar
-                columnsControl={columnsControl}
-                onReload={() => {
-                  void shipmentsQuery.refetch();
-                }}
-                reloadLabel="Làm mới"
-                isReloading={shipmentsQuery.isFetching}
-              />
-            )}
-          />
-        ) : null}
-
-        {activeTab === 'reconciliation' ? (
-          <OpsDataTable
-            tableId="logistics-reconciliations"
-            caption="Bảng kê đối soát COD nhà xe"
-            cardHeader={{
-              title: 'Bảng kê Đối soát COD (GHTK)',
-              subtitle:
-                'Gom tất cả kiện hàng đã giao thành công (DELIVERED) và thu COD để đối soát cước phí',
-            }}
-            columns={reconciliationColumns}
-            rows={reconciliations}
-            rowKey={(r) => r.id}
-            {...resolveTableState({
-              query: reconciliationsQuery,
-              hasData: reconciliationsQuery.data !== undefined,
-              rowCount: reconciliations.length,
-              hasFilters: false,
-            })}
-            onRetry={() => {
-              void reconciliationsQuery.refetch();
-            }}
-            emptyState={
-              <EmptyState
-                isInline
-                title="Chưa có bảng kê đối soát nào"
-                description="Nhấn nút Tạo bảng kê đối soát mới sau khi bưu tá đã giao hàng thành công."
-                action={
-                  <Button isLoading={generateReconMutation.isPending} onClick={handleGenerateRecon}>
-                    Tạo bảng kê đối soát mới
-                  </Button>
-                }
-              />
-            }
-            errorState={
-              <ErrorState
-                isInline
-                title="Không tải được dữ liệu đối soát"
-                action={
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void reconciliationsQuery.refetch();
-                    }}
-                  >
-                    Thử lại
-                  </Button>
-                }
-              />
-            }
-            toolbar={(columnsControl) => (
-              <OpsTableToolbar
-                filters={
-                  <div className="w-full sm:w-64">
-                    <Input
-                      aria-label="Mã UNC ngân hàng"
-                      placeholder="Mã UNC ngân hàng"
-                      value={settleBankRef}
-                      onChange={(e) => {
-                        setSettleBankRef(e.target.value);
+          }
+          shipments={shipments}
+          isLoading={shipmentsQuery.isPending}
+          isError={shipmentsQuery.isError}
+          onRetry={() => {
+            void shipmentsQuery.refetch();
+          }}
+          selectedId={selectedShipmentId}
+          hrefFor={phoneHrefFor}
+          actionsFor={buildShipmentActions}
+          onDeliveryFailed={(shipment, reason) => {
+            handleUpdateStatus(shipment.id, 'DELIVERY_FAILED', false, reason);
+          }}
+        />
+        {canSimulate ? (
+          <div className="w-full min-w-0 flex-1">
+            <OpsDataTable
+              tableId="logistics-shipments"
+              caption="Danh sách vận đơn vận chuyển"
+              cardHeader={{
+                title: 'Danh sách Vận đơn Vận chuyển',
+                subtitle: 'Tự động làm mới mỗi 5 giây',
+              }}
+              columns={shipmentColumns}
+              rows={shipments}
+              rowKey={(s) => s.id}
+              highlightedRowId={selectedShipmentId}
+              {...resolveTableState({
+                query: shipmentsQuery,
+                hasData: shipmentsQuery.data !== undefined,
+                rowCount: shipments.length,
+                hasFilters: false,
+              })}
+              onRetry={() => {
+                void shipmentsQuery.refetch();
+              }}
+              emptyState={
+                <EmptyState
+                  isInline
+                  title="Chưa có vận đơn nào"
+                  description="Hãy vào Giỏ hàng và tiến hành Đặt hàng bằng phương thức COD để tạo kiện hàng mới."
+                  action={
+                    <Link to="/cart" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+                      Tới Giỏ hàng
+                    </Link>
+                  }
+                />
+              }
+              errorState={
+                <ErrorState
+                  isInline
+                  title="Không tải được danh sách vận đơn"
+                  action={
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        void shipmentsQuery.refetch();
                       }}
-                    />
-                  </div>
-                }
-                actions={
-                  <Button
-                    size="sm"
-                    isLoading={generateReconMutation.isPending}
-                    onClick={handleGenerateRecon}
-                  >
-                    <IconText icon={<ShieldCheck aria-hidden="true" className="size-4" />}>
-                      Tạo bảng kê đối soát mới
-                    </IconText>
-                  </Button>
-                }
-                columnsControl={columnsControl}
-                onReload={() => {
-                  void reconciliationsQuery.refetch();
-                }}
-                reloadLabel="Làm mới"
-                isReloading={reconciliationsQuery.isFetching}
-              />
-            )}
-          />
-        ) : null}
-
-        {activeTab === 'escrow' ? (
-          <Card className="flex flex-col gap-6">
-            <div>
-              <h2 className="text-heading text-foreground">
-                Động cơ 4 Cổng Giải ngân Quỹ Escrow (4-Gate Payout Engine)
-              </h2>
-              <p className="text-muted-foreground text-label">
-                Chỉ những đơn con thỏa mãn đầy đủ 4 cổng mới được quyết toán chuyển tiền về HTX.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-inner border-border bg-muted border p-4">
-                <p className="text-label text-foreground font-semibold">Gate 1: Trạng thái</p>
-                <p className="text-muted-foreground text-caption mt-1.5">
-                  Đơn con phải có trạng thái DELIVERED.
-                </p>
-              </div>
-              <div className="rounded-inner border-border bg-muted border p-4">
-                <p className="text-label text-foreground font-semibold">Gate 2: Dòng tiền</p>
-                <p className="text-muted-foreground text-caption mt-1.5">
-                  Đã thu COD và bảng đối soát nhà xe đã SETTLED về Sàn.
-                </p>
-              </div>
-              <div className="rounded-inner border-border bg-muted border p-4">
-                <p className="text-label text-foreground font-semibold">Gate 3: Hạn giữ 72h</p>
-                <p className="text-muted-foreground text-caption mt-1.5">
-                  Đủ 72 giờ tính từ lúc giao hàng thành công.
-                </p>
-              </div>
-              <div className="rounded-inner border-border bg-muted border p-4">
-                <p className="text-label text-foreground font-semibold">Gate 4: Tranh chấp</p>
-                <p className="text-muted-foreground text-caption mt-1.5">
-                  Không có khiếu nại (Dispute) đang đóng băng.
-                </p>
-              </div>
-            </div>
-
-            <Stack gap="tight">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  isLoading={runPayoutMutation.isPending}
-                  onClick={() => {
-                    handleRunPayout(true);
+                    >
+                      Thử lại
+                    </Button>
+                  }
+                />
+              }
+              toolbar={(columnsControl) => (
+                <OpsTableToolbar
+                  columnsControl={columnsControl}
+                  onReload={() => {
+                    void shipmentsQuery.refetch();
                   }}
-                >
-                  <IconText icon={<FastForward aria-hidden="true" className="size-4" />}>
-                    Chạy giải ngân ngay (Bypass 72h Time-lock cho Demo)
-                  </IconText>
-                </Button>
-                <Button
-                  variant="outline"
-                  isLoading={runPayoutMutation.isPending}
-                  onClick={() => {
-                    handleRunPayout(false);
-                  }}
-                >
-                  <IconText icon={<Clock aria-hidden="true" className="size-4" />}>
-                    Quét chuẩn 72 giờ thực tế
-                  </IconText>
-                </Button>
-              </div>
-            </Stack>
-          </Card>
+                  reloadLabel="Làm mới"
+                  isReloading={shipmentsQuery.isFetching}
+                />
+              )}
+            />
+          </div>
         ) : null}
-      </Tabs>
+      </div>
+
+      {canSimulate || !isLoginOpen ? null : (
+        <SimulatorLoginDialog
+          onClose={() => {
+            setIsLoginOpen(false);
+          }}
+        />
+      )}
     </PageShell>
   );
 }

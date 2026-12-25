@@ -7,6 +7,7 @@ export const financeKeys = {
   escrowFlow: (days: number) => [...financeKeys.all, 'escrow-flow', days] as const,
   escrow: (query: EscrowQuery) => [...financeKeys.all, 'escrow', query] as const,
   refunds: (query: RefundQuery) => [...financeKeys.all, 'refunds', query] as const,
+  reconciliations: () => [...financeKeys.all, 'reconciliations'] as const,
   rto: (query: PageQuery & { recorded?: string }) => [...financeKeys.all, 'rto', query] as const,
   adjustments: (query: PageQuery & { status?: string }) =>
     [...financeKeys.all, 'shipping-adjustments', query] as const,

@@ -180,6 +180,12 @@ const FinanceTaxPage = lazy(() =>
     default: module.FinanceTaxPage,
   })),
 );
+const FinanceReconciliationPage = lazy(() =>
+  import('@/features/finance').then((module) => ({
+    default: module.FinanceReconciliationPage,
+  })),
+);
+
 const FinanceRefundsPage = lazy(() =>
   import('@/features/finance').then((module) => ({
     default: module.FinanceRefundsPage,
@@ -553,6 +559,7 @@ export function AppRouter() {
             <Route path="/finance" element={<FinanceOverviewPage />} />
             <Route path="/finance/escrow" element={<FinanceEscrowPage />} />
             <Route path="/finance/payouts" element={<FinancePayoutsPage />} />
+            <Route path="/finance/reconciliation" element={<FinanceReconciliationPage />} />
             <Route path="/finance/refunds" element={<FinanceRefundsPage />} />
             <Route path="/finance/tax" element={<FinanceTaxPage />} />
             <Route path="/disputes" element={<DisputeOverviewPage />} />
