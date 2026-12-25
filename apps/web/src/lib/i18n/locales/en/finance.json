@@ -576,5 +576,37 @@
       "done_other": "Exported the report for {{count}} partners",
       "failed": "The tax report could not be exported."
     }
+  },
+  "reconciliation": {
+    "subtitle": "Match the COD cash the carrier collected and confirm its transfer to the platform.",
+    "caption": "COD reconciliation statements",
+    "loadFailed": "Could not load the statements",
+    "create": "New statement",
+    "created": "Statement {{code}} created.",
+    "createFailed": "The statement could not be created.",
+    "settled": "Settled",
+    "open": "Awaiting settlement",
+    "empty": {
+      "title": "No statement yet",
+      "description": "Create one once COD parcels are delivered and collected."
+    },
+    "columns": {
+      "code": "Statement code",
+      "parcels": "Parcels",
+      "collected": "COD collected (VND)",
+      "fee": "Shipping fee deducted (VND)",
+      "net": "Net to platform (VND)",
+      "status": "Status",
+      "settlement": "Settlement"
+    },
+    "settle": {
+      "open": "Confirm settlement",
+      "title": "Settle {{code}}",
+      "description": "Confirm the carrier transferred the full {{amount}} to the platform account.",
+      "reference": "Bank transfer reference",
+      "confirm": "Confirm",
+      "done": "Statement settled.",
+      "failed": "The statement could not be settled."
+    }
   }
 }

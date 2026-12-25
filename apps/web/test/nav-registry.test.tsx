@@ -48,6 +48,7 @@ const REGISTERED_PATHS = [
   '/compliance/vendor-certifications',
   '/finance',
   '/finance/escrow',
+  '/finance/reconciliation',
   '/finance/payouts',
   '/finance/refunds',
   '/finance/tax',
@@ -180,6 +181,7 @@ describe('platform desks (DR-0043)', () => {
     expect(paths('finance')).toEqual([
       '/finance',
       '/finance/escrow',
+      '/finance/reconciliation',
       '/finance/payouts',
       '/finance/refunds',
       '/finance/tax',

@@ -312,7 +312,7 @@ Tiền ở `PLATFORM_ESCROW` đến khi đủ bốn điều kiện (`payments/es
 3. Đã qua **72 giờ** từ `deliveredAt`. Bỏ qua nếu khách đã xác nhận (`COMPLETED`).
 4. Escrow không `FROZEN` (không đang khiếu nại).
 
-Đủ điều kiện thì `payoutStatus` → `ELIGIBLE`. Bộ lập lịch **chỉ chạy tay** qua `POST logistics/escrow/run-payout-cycle` (bàn tài chính). Tài chính tạo lô payout (đơn con → `PROCESSING`), rồi chi trả: `payoutStatus = PAID`, `escrowStatus = RELEASED`, ghi sổ giải ngân và payout cho người bán.
+Đủ điều kiện thì `payoutStatus` → `ELIGIBLE`. Bộ lập lịch **chỉ chạy tay** qua `POST logistics/escrow/run-payout-cycle` (bàn tài chính) và không còn nút trên web (DR-0064). Đây không phải bước bắt buộc: lập lô nhận cả đơn `HOLDING` và tự kiểm bốn điều kiện trên; số "Dự chi Giải ngân" dùng cùng điều kiện. Tài chính tạo lô payout (đơn con → `PROCESSING`), rồi chi trả: `payoutStatus = PAID`, `escrowStatus = RELEASED`, ghi sổ giải ngân và payout cho người bán.
 
 Lô payout chỉ lấy đơn con escrow `HOLDING` và không có hoàn tiền đang mở. Tài chính có thể đóng băng / mở băng escrow thủ công (`HOLDING` ↔ `FROZEN`).
 

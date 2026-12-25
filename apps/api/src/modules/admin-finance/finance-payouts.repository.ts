@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
@@ -18,10 +18,14 @@ import {
 } from '@/core/database/schema/index.js';
 
 import {
-  OPEN_REFUND_STATUSES,
   type PayoutBatchStatusValue,
   type PayoutItemStatusValue,
 } from './admin-finance.constants.js';
+import {
+  REFUND_PLATFORM_SHARE,
+  REFUND_VENDOR_SHARE,
+  payableConditions,
+} from './payable-sub-orders.js';
 
 /*
  * Payout batches of the finance desk (step 4c, migration 0040). Runs inside
@@ -144,10 +148,6 @@ function withTotals(
   return { ...batch, paidNetMinor: Number(paidNet), pendingItemCount: pending };
 }
 
-/** Shares of refunds already paid on the package (DR-0057 C1): off the shop's net and the commission. */
-const REFUND_VENDOR_SHARE: SQL = sql`COALESCE((SELECT SUM(r.vendor_borne_minor) FROM refunds r WHERE r.sub_order_id = ${subOrders.id} AND r.status = 'SUCCEEDED'), 0)`;
-const REFUND_PLATFORM_SHARE: SQL = sql`COALESCE((SELECT SUM(r.platform_borne_minor) FROM refunds r WHERE r.sub_order_id = ${subOrders.id} AND r.status = 'SUCCEEDED'), 0)`;
-
 @Injectable()
 export class FinancePayoutsRepository {
   async findBatchPage(
@@ -210,13 +210,6 @@ export class FinancePayoutsRepository {
   }
 
   /**
-   * Sub-orders a batch may draw (mirrors the four gates of
-   * `EscrowSchedulerService.processEligiblePayouts`): delivered in the window
-   * and past the 72-hour hold (or confirmed by the buyer), escrow still `HOLDING` (not frozen), not yet
-   * paid, money actually in — online paid, or COD collected and settled with
-   * the carrier — no open refund, and never drawn before.
-   */
-  /**
    * The shop's and the platform's shares of the refunds already paid on a
    * package (DR-0057 C1, B8). Only a partial refund leaves a package payable;
    * its shares come off the shop's net and the platform's commission.
@@ -252,38 +245,16 @@ export class FinancePayoutsRepository {
     );
   }
 
+  /** What a batch over this delivery window may draw; see `payableConditions`. */
   async findEligibleSubOrders(
     window: Window,
     holdCutoff: Date,
     tx: Tx,
   ): Promise<EligibleSubOrderRow[]> {
     const conditions: SQL[] = [
-      inArray(subOrders.status, ['DELIVERED', 'COMPLETED']),
-      inArray(subOrders.payoutStatus, ['HOLDING', 'ELIGIBLE']),
-      eq(subOrders.escrowStatus, 'HOLDING'),
+      ...payableConditions(holdCutoff),
       gte(subOrders.deliveredAt, window.from),
       lt(subOrders.deliveredAt, window.to),
-      // `COMPLETED` = the buyer confirmed receipt, which waives the 72-hour hold.
-      or(eq(subOrders.status, 'COMPLETED'), lte(subOrders.deliveredAt, holdCutoff)) ?? sql`true`,
-      sql`${subOrders.vendorNetEarningMinor} - ${REFUND_VENDOR_SHARE} > 0`,
-      sql`(
-        (${orders.selectedPaymentMethod} <> 'COD' AND ${orders.paidAt} IS NOT NULL)
-        OR (${orders.selectedPaymentMethod} = 'COD' AND EXISTS (
-          SELECT 1 FROM shipments sh
-          JOIN carrier_reconciliations cr ON cr.id = sh.reconciliation_id
-          WHERE sh.sub_order_id = ${subOrders.id}
-            AND sh.cod_status = 'COLLECTED'
-            AND cr.status = 'SETTLED'
-        ))
-      )`,
-      sql`NOT EXISTS (
-        SELECT 1 FROM payout_item_sub_orders p WHERE p.sub_order_id = ${subOrders.id}
-      )`,
-      sql`NOT EXISTS (
-        SELECT 1 FROM refunds r
-        WHERE r.sub_order_id = ${subOrders.id}
-          AND r.status IN (${sql.raw(OPEN_REFUND_STATUSES.map((s) => `'${s}'`).join(', '))})
-      )`,
     ];
 
     return tx

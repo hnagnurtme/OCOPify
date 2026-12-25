@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AbilityProvider, useAuthStore } from '@/entities/session';
-import { FinancePayoutsPage, FinanceTaxPage } from '@/features/finance';
+import { FinancePayoutsPage, FinanceReconciliationPage, FinanceTaxPage } from '@/features/finance';
 import { quarterOf, recentQuarters } from '@/features/finance/model';
 import { resetHttpClientForTests, setTokenProvider } from '@/lib/http/client';
 import i18n from '@/lib/i18n';
@@ -94,6 +94,19 @@ const TAX_ROWS = [
   },
 ];
 
+const RECONCILIATION = {
+  id: 'r1',
+  reconciliationCode: 'DS-GHTK-1',
+  carrierCode: 'GHTK',
+  totalShipmentsCount: 3,
+  totalCodCollectedMinor: 900_000,
+  totalShippingFeeDeductedMinor: 90_000,
+  netExpectedPayoutMinor: 810_000,
+  status: 'MATCHED',
+  bankTransferReference: null,
+  settledAt: null,
+};
+
 function mockApi(options: { missingAccount?: boolean } = {}) {
   const items =
     options.missingAccount === true ? [ITEMS[0], item('i2', 'HTX Thiếu TK', 1, false)] : ITEMS;
@@ -101,6 +114,13 @@ function mockApi(options: { missingAccount?: boolean } = {}) {
     await Promise.resolve();
     const path = new URL(url, 'http://localhost').pathname;
 
+    if (path.endsWith('/logistics/reconciliations/r1/settle')) {
+      return json({ data: { ...RECONCILIATION, status: 'SETTLED' } });
+    }
+    if (path.endsWith('/logistics/reconciliations/generate')) {
+      return json({ data: RECONCILIATION });
+    }
+    if (path.endsWith('/logistics/reconciliations')) return json({ data: [RECONCILIATION] });
     if (path.endsWith('/finance/payout-batches/b1/approval')) {
       return json({ data: { batch: { ...BATCH, status: 'PAID' }, items } });
     }
@@ -294,6 +314,37 @@ describe('FinancePayoutsPage', () => {
     expect(screen.getByRole('button', { name: 'Khấu trừ' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Khiếu nại' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Miễn trừ' })).toBeInTheDocument();
+  });
+});
+
+describe('FinanceReconciliationPage', () => {
+  it('settles a statement for the expected amount with the typed reference', async () => {
+    const { fetchMock } = mockApi();
+    renderAt(<FinanceReconciliationPage />, '/finance/reconciliation');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận tất toán' }));
+    const dialog = within(screen.getByRole('dialog'));
+    const confirm = dialog.getByRole('button', { name: 'Xác nhận' });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'VIB-FT-001' } });
+    fireEvent.click(confirm);
+
+    await waitFor(() => {
+      expect(bodyOf(fetchMock, '/reconciliations/r1/settle')).toEqual({
+        actualReceivedAmountMinor: 810_000,
+        bankTransferReference: 'VIB-FT-001',
+      });
+    });
+  });
+
+  it('creates a statement for the carrier', async () => {
+    const { fetchMock } = mockApi();
+    renderAt(<FinanceReconciliationPage />, '/finance/reconciliation');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo bảng kê' }));
+    expect(await screen.findByText(/Đã lập bảng kê DS-GHTK-1/)).toBeInTheDocument();
+    expect(bodyOf(fetchMock, '/reconciliations/generate')).toEqual({ carrierCode: 'GHTK' });
   });
 });
 

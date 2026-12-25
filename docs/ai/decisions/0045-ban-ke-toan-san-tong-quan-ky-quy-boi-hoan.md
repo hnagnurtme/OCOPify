@@ -32,7 +32,7 @@ Lane `finance` làm bước 1b và 2a của `plan/10-platform-staff-roles.md` §
 - _Tổng giá trị giao dịch_ (`transactionVolumeMinor`): tổng bút toán `CREDIT` vào `PLATFORM_ESCROW` trong kỳ (`PAYMENT_IN_ESCROW` của đơn trả trước, `COD_ESCROW_ALLOCATED` của COD đã đối soát). Đây là tiền thực vào quỹ, không phải GMV đặt hàng của `admin/dashboard` (Q40).
 - _Doanh thu dịch vụ_ (`serviceRevenueMinor`): `CREDIT − DEBIT` của `PLATFORM_REVENUE` trong kỳ. Tỷ lệ phí không ghi cứng (Q56); bút toán đã mang `commission_*` thật của từng đơn con.
 - _Số dư ký quỹ_ (`escrow.heldMinor`): tổng `sub_orders.payable_minor` có `escrow_status IN ('HOLDING','FROZEN')`, trừ `PENDING_PAYMENT` và `CANCELLED`, và tiền đã thật sự về sàn: đơn trả trước có `orders.paid_at`, đơn COD đã giao (`delivered_at` có giá trị). `frozen*` là phần `FROZEN` trong đó. Đọc từ `sub_orders` chứ không từ `balance_after_minor` của sổ cái, vì sổ cái không có bút toán cho trạng thái đóng băng.
-- _Dự chi giải ngân_ (`payoutForecast`): `vendor_net_earning_minor` của đơn con `payout_status = 'ELIGIBLE'`; `vendorCount` đếm gian hàng khác nhau ("Đối tác nhận").
+- _Dự chi giải ngân_ (`payoutForecast`): `vendor_net_earning_minor` của đơn con `payout_status = 'ELIGIBLE'` (DR-0064 thay định nghĩa này: mọi đơn con mà bước lập kỳ lấy được); `vendorCount` đếm gian hàng khác nhau ("Đối tác nhận").
 - _Biến động dòng tiền_ (`escrow-flow`): theo ngày `Asia/Ho_Chi_Minh` của `occurred_at`. `inflowMinor` = `CREDIT` vào `PLATFORM_ESCROW`; `releasedMinor` = `DEBIT` `ESCROW_RELEASE_TO_VENDOR` khỏi `PLATFORM_ESCROW`. Hoàn tiền (`REFUND_OUT`) không tính là "giải ngân".
 - _Danh sách ký quỹ_: mọi đơn con đã rời `PENDING_PAYMENT`, trừ đơn huỷ mà ký quỹ vẫn `HOLDING` (đơn huỷ trước khi có tiền). Sắp theo `created_at` giảm dần.
 

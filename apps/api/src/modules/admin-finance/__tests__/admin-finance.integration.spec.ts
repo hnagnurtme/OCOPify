@@ -250,6 +250,38 @@ afterAll(async () => {
 });
 
 describe('AdminFinanceRepository (integration)', () => {
+  it('forecasts what a batch could draw, with no scan having marked it ELIGIBLE', async () => {
+    const cutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
+    const forecast = () => asAdmin((tx) => repo.findPayoutForecast(cutoff, tx));
+    const before = await forecast();
+
+    const paid = await seedOrder({ paidAt: '2001-03-10T20:00:00Z', method: 'VNPAY' });
+    const cod = await seedOrder({ paidAt: null, method: 'COD' });
+    const base = { status: 'DELIVERED', escrowStatus: 'HOLDING', payableMinor: 100_000 };
+    const old = '2001-03-12T03:30:00Z';
+    await seedSubOrder({ ...base, orderId: paid.id, netMinor: 92_000, deliveredAt: old });
+    // Not payable: inside the 72-hour hold, frozen, and COD the carrier has not settled.
+    await seedSubOrder({
+      ...base,
+      orderId: paid.id,
+      netMinor: 1_000,
+      deliveredAt: new Date().toISOString(),
+    });
+    await seedSubOrder({
+      ...base,
+      orderId: paid.id,
+      escrowStatus: 'FROZEN',
+      netMinor: 2_000,
+      deliveredAt: old,
+    });
+    await seedSubOrder({ ...base, orderId: cod.id, netMinor: 4_000, deliveredAt: old });
+
+    const after = await forecast();
+    expect(after.amountMinor - before.amountMinor).toBe(92_000);
+    expect(after.subOrderCount - before.subOrderCount).toBe(1);
+    expect(after.vendorCount - before.vendorCount).toBe(1);
+  });
+
   it('sums escrow inflow and net service revenue inside the window only', async () => {
     const totals = await asAdmin((tx) => repo.findPeriodTotals(MARCH, tx));
     expect(totals).toEqual({ transactionVolumeMinor: 750_000, serviceRevenueMinor: 24_000 });

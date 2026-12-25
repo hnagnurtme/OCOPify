@@ -169,6 +169,8 @@ _(Tài liệu Handover Document - Enterprise Grade)_
 
 **8. Màn hình Giả lập Bưu chính & Đối soát COD (`/dev/shipper-simulator`)**
 
+> Từ DR-0064: phần đối soát COD nằm ở `/finance/reconciliation`, nút quét 4 cổng và tua nhanh 72 giờ đã bỏ vì bước lập kỳ ở `/finance/payouts` tự kiểm tra. Trang simulator chỉ còn vận đơn và điện thoại bưu tá.
+
 - **Tên màn hình:** Trung tâm Điều hành Bưu chính & Đối soát COD Ảo (Developer Simulator)
 - **Dữ liệu tối thiểu (Data Fields):** Danh sách vận đơn đang xử lý, Trạng thái vận chuyển bưu tá, Trạng thái thu tiền mặt COD, Bảng kê các vận đơn chưa đối soát bưu cục, Đồng hồ Escrow 72h.
 - **Các nút bấm tối thiểu (Call to Action):** [Bưu tá lấy hàng], [Đang phát hàng], [Giao thành công & Thu tiền COD 250k], [Giao thất bại / Bom hàng], [Chốt bảng kê đối soát bưu cục (Settled)], [Tua nhanh 72 giờ (Fast-Forward Payout)].
