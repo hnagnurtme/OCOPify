@@ -635,7 +635,7 @@ function buyerTotals(
   return [
     {
       id: 'rawSubtotal',
-      label: t('money.rawSubtotal', { count: detail.totalQuantity }),
+      label: t('money.rawSubtotal', { quantity: detail.totalQuantity }),
       value: formatMoney(language, detail.rawSubtotalMinor),
     },
     {

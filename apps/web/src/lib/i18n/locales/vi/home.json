@@ -1,5 +1,8 @@
 {
   "header": {
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "map": "Bản đồ OCOP",
     "home": "Trang chủ",
     "categories": "Danh mục",
     "categoriesTitle": "Ngành hàng OCOP",

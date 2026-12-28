@@ -127,6 +127,7 @@
     "detail": "Details",
     "approveCancel": "Approve cancellation",
     "rejectCancel": "Reject cancellation",
+    "cancelOrder": "Cancel order",
     "receiveResellable": "Received, can be resold",
     "receiveDiscarded": "Received, must be discarded",
     "receiveMismatch": "Goods do not match the claim"

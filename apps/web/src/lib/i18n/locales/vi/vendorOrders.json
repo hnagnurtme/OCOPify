@@ -127,6 +127,7 @@
     "detail": "Chi tiết",
     "approveCancel": "Đồng ý huỷ đơn",
     "rejectCancel": "Từ chối huỷ đơn",
+    "cancelOrder": "Huỷ đơn",
     "receiveResellable": "Đã nhận, còn bán được",
     "receiveDiscarded": "Đã nhận, phải huỷ bỏ",
     "receiveMismatch": "Hàng không khớp khiếu nại"
