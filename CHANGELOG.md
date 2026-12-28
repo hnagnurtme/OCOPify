@@ -8,6 +8,14 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Fixed
+
+- `POST vendor/orders/:code/cancel-review` refuses sub-orders that are `PENDING_PAYMENT`, `DISPUTED` or
+  `RETURNED`, and refuses to approve while the escrow is not `HOLDING`. An approval there could refund
+  a prepaid order twice.
+- The same endpoint refuses to approve once the parcel is `RETURNING` or `RETURNED`, COD included, so
+  stock goes back only after the shop inspects the goods.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
