@@ -387,6 +387,8 @@ Endpoint `POST orders/:orderCode/cancel` → `cancelOrder` (`checkout.service.ts
 
 `POST vendor/orders/:subOrderCode/cancel-review` với `{ approved, rejectionReason?, cancelReason? }` → `MockCarrierService.reviewCancelRequest` (`mock-carrier.service.ts:385-620`). Lý do là văn bản tự do, không có enum.
 
+Chỉ xử lý được khi đơn con ở `AWAITING_CONFIRMATION`, `CONFIRMED`, `PACKING` hoặc `SHIPPING`; trạng thái khác trả 400. Đồng ý hủy còn cần `escrowStatus = HOLDING`, để kiện chuyển hoàn đã mở khoản hoàn RTO không bị hoàn lần hai. Vận đơn ở `RETURNING` hoặc `RETURNED` cũng không đồng ý hủy được, cả COD: người bán phải xác nhận nhận lại hàng để kiểm hàng trước khi cộng kho.
+
 **Từ chối** (`approved = false`): `cancelReason = "[TỪ CHỐI HỦY] ..."`, trạng thái giữ nguyên, ghi lịch sử. Không thông báo khách. Đơn đi tiếp luồng giao hàng.
 
 **Đồng ý** (`approved = true`), đơn con → `CANCELLED`:
@@ -402,7 +404,7 @@ Endpoint `POST orders/:orderCode/cancel` → `cancelOrder` (`checkout.service.ts
 
 Cùng endpoint `cancel-review`, `approved = true`, không có yêu cầu của khách.
 
-- Cho phép khi đơn con chưa `SHIPPING` (không cho ở `SHIPPING`, `DELIVERED`, `COMPLETED`, `CANCELLED`).
+- Chỉ cho phép ở `AWAITING_CONFIRMATION`, `CONFIRMED`, `PACKING`.
 - Tác dụng như 8.2, khác ở: `cancelInitiator = VENDOR` (tính vào tỷ lệ hủy của người bán), `cancelReason = "Người bán chủ động hủy...: <lý do>"`, lý do hoàn tiền `VENDOR_REJECT`.
 - Đơn COD: không có tiền để hoàn.
 - Không có thông báo hủy riêng cho khách (chỉ `ORDER_REFUNDED` khi có hoàn tiền).

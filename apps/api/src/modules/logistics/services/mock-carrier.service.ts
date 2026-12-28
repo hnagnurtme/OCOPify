@@ -33,6 +33,18 @@ export type EnrichedShipment = schema.Shipment & {
  */
 export const BUYER_CANCEL_REQUEST_PREFIX = '[YÊU CẦU HỦY]';
 
+/**
+ * The states in which a cancellation can still be reviewed. An allowlist, so a
+ * state that settles its money elsewhere (`DISPUTED`, `RETURNED`) can never
+ * reach the refund below and pay the buyer twice.
+ */
+const REVIEWABLE_CANCEL_STATUSES: readonly schema.SubOrderStatus[] = [
+  'AWAITING_CONFIRMATION',
+  'CONFIRMED',
+  'PACKING',
+  'SHIPPING',
+];
+
 export interface ReviewCancelResult {
   subOrderId: string;
   status: schema.SubOrderStatus;
@@ -425,7 +437,7 @@ export class MockCarrierService {
         throw new NotFoundException(`Không tìm thấy đơn con ${subOrderId}`);
       }
 
-      if (['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(subOrder.status)) {
+      if (!REVIEWABLE_CANCEL_STATUSES.includes(subOrder.status)) {
         throw new BadRequestException(
           `Đơn con đang ở trạng thái "${subOrder.status}", không thể xử lý yêu cầu hủy.`,
         );
@@ -459,6 +471,37 @@ export class MockCarrierService {
         if (subOrder.status === 'SHIPPING') {
           throw new BadRequestException(
             'Đơn hàng đã bàn giao cho đơn vị vận chuyển, người bán không thể tự hủy.',
+          );
+        }
+      }
+
+      // An undelivered parcel stays `SHIPPING` after it comes back, but its RTO
+      // refund already froze the escrow. Cancelling here would refund it again.
+      if (dto.approved && subOrder.escrowStatus !== 'HOLDING') {
+        throw new BadRequestException(
+          'Tiền ký quỹ của đơn này đang bị đóng băng hoặc đã được xử lý, không thể hủy đơn.',
+        );
+      }
+
+      // Once the courier is bringing the parcel back, the return flow owns it:
+      // the shop inspects the goods before any stock goes back. COD has no
+      // frozen escrow to tell, so the waybill itself is checked.
+      if (dto.approved && subOrder.status === 'SHIPPING') {
+        const [parcel] = await tx
+          .select({ shippingStatus: schema.shipments.shippingStatus })
+          .from(schema.shipments)
+          .where(
+            and(
+              eq(schema.shipments.subOrderId, subOrder.id),
+              eq(schema.shipments.direction, 'FORWARD'),
+            ),
+          )
+          .limit(1)
+          .for('update');
+
+        if (parcel?.shippingStatus === 'RETURNING' || parcel?.shippingStatus === 'RETURNED') {
+          throw new BadRequestException(
+            'Kiện hàng đang chuyển hoàn về gian hàng. Hãy xác nhận nhận lại hàng thay vì hủy đơn.',
           );
         }
       }

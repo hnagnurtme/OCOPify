@@ -319,6 +319,7 @@ describe('MockCarrierService (TDD)', () => {
       status: 'CONFIRMED',
       cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
       vendorVoucherId: null,
+      escrowStatus: 'HOLDING',
       payableMinor: 120000,
     };
     const mockOrder = {
@@ -373,6 +374,7 @@ describe('MockCarrierService (TDD)', () => {
           buyerId: 'buyer-1',
           status: 'CONFIRMED',
           cancelReason: null,
+          escrowStatus: 'HOLDING',
           vendorVoucherId: null,
           payableMinor: 120000,
         },
@@ -412,5 +414,115 @@ describe('MockCarrierService (TDD)', () => {
     await expect(service.reviewCancelRequest(subOrderId, { approved: false })).rejects.toThrow(
       'chưa có yêu cầu hủy',
     );
+  });
+
+  describe('không hoàn tiền lần hai qua cancel-review', () => {
+    const PREPAID_ORDER = {
+      id: orderId,
+      status: 'PAID',
+      selectedPaymentMethod: 'PAYOS',
+      paidAt: new Date('2026-12-01T00:00:00.000Z'),
+      appliedPlatformVoucherId: null,
+    };
+
+    const givenSubOrder = (overrides: Record<string, unknown>) => {
+      mockTx.select.mockImplementationOnce(() =>
+        createMockDbQuery([
+          {
+            id: subOrderId,
+            orderId,
+            vendorId: 'vendor-1',
+            buyerId: 'buyer-1',
+            escrowStatus: 'HOLDING',
+            cancelReason: null,
+            vendorVoucherId: null,
+            payableMinor: 120000,
+            ...overrides,
+          },
+        ]),
+      );
+      mockTx.select.mockImplementationOnce(() => createMockDbQuery([PREPAID_ORDER]));
+      mockTx.select.mockImplementation(() => createMockDbQuery([]));
+    };
+
+    it.each(['PENDING_PAYMENT', 'DISPUTED', 'RETURNED', 'DELIVERED', 'COMPLETED', 'CANCELLED'])(
+      'từ chối khi đơn con ở %s, kể cả khi còn yêu cầu hủy cũ của khách',
+      async (status) => {
+        for (const cancelReason of [null, '[YÊU CẦU HỦY] Tôi đổi ý']) {
+          mockTx.select.mockReset();
+          givenSubOrder({ status, cancelReason });
+
+          await expect(service.reviewCancelRequest(subOrderId, { approved: true })).rejects.toThrow(
+            'không thể xử lý yêu cầu hủy',
+          );
+        }
+        expect(mockTx.update).not.toHaveBeenCalled();
+        expect(mockTx.insert).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['FROZEN', 'REFUNDED', 'RELEASED'])(
+      'từ chối đồng ý hủy kiện SHIPPING khi ký quỹ đã %s (kiện chuyển hoàn đã mở khoản hoàn)',
+      async (escrowStatus) => {
+        givenSubOrder({
+          status: 'SHIPPING',
+          escrowStatus,
+          cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
+        });
+
+        await expect(service.reviewCancelRequest(subOrderId, { approved: true })).rejects.toThrow(
+          'ký quỹ',
+        );
+        expect(mockTx.update).not.toHaveBeenCalled();
+        expect(mockTx.insert).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('kiện đang chuyển hoàn', () => {
+    const givenShippingCod = (shippingStatus: string) => {
+      mockTx.select.mockImplementationOnce(() =>
+        createMockDbQuery([
+          {
+            id: subOrderId,
+            orderId,
+            vendorId: 'vendor-1',
+            buyerId: 'buyer-1',
+            status: 'SHIPPING',
+            escrowStatus: 'HOLDING',
+            cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
+            vendorVoucherId: null,
+            payableMinor: 120000,
+          },
+        ]),
+      );
+      mockTx.select.mockImplementationOnce(() =>
+        createMockDbQuery([
+          { id: orderId, selectedPaymentMethod: 'COD', appliedPlatformVoucherId: null },
+        ]),
+      );
+      mockTx.select.mockImplementationOnce(() => createMockDbQuery([{ shippingStatus }]));
+      mockTx.select.mockImplementation(() => createMockDbQuery([]));
+    };
+
+    it.each(['RETURNING', 'RETURNED'])(
+      'từ chối đồng ý hủy khi vận đơn ở %s, không cộng lại kho',
+      async (shippingStatus) => {
+        givenShippingCod(shippingStatus);
+
+        await expect(service.reviewCancelRequest(subOrderId, { approved: true })).rejects.toThrow(
+          'chuyển hoàn',
+        );
+        expect(mockTx.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('vẫn đồng ý hủy được khi kiện còn trên đường giao', async () => {
+      givenShippingCod('IN_TRANSIT');
+
+      const result = await service.reviewCancelRequest(subOrderId, { approved: true });
+
+      expect(result.status).toBe('CANCELLED');
+    });
   });
 });
