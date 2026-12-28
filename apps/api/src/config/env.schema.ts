@@ -49,6 +49,15 @@ export const envSchema = z
     CORS_ORIGINS: z.string().default('http://localhost:5173').transform(csvToArray),
     /** Origin of the SPA, used for the CSRF `Origin` allowlist check. */
     WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    /**
+     * Public base URL of this API, without the `/api` prefix. Payment gateways
+     * post callbacks here. It is separate from WEB_ORIGIN because the web host
+     * serves only the SPA and rejects POST.
+     */
+    API_PUBLIC_URL: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().url().optional(),
+    ),
 
     COOKIE_DOMAIN: z.preprocess(
       (value) => (value === '' ? undefined : value),
@@ -238,6 +247,14 @@ export const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['COOKIE_DOMAIN'],
         message: 'Required in production',
+      });
+    }
+
+    if (env.API_PUBLIC_URL === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['API_PUBLIC_URL'],
+        message: 'Required in production: payment gateways send callbacks to this URL',
       });
     }
   });

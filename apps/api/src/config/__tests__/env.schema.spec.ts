@@ -61,6 +61,11 @@ describe('envSchema', () => {
     expect(issuePaths({ ...base, NODE_ENV: 'production' })).toContain('COOKIE_DOMAIN');
   });
 
+  it('requires the public API URL in production', () => {
+    // Without it payment callbacks have no reachable address and paid orders stay pending.
+    expect(issuePaths({ ...base, NODE_ENV: 'production' })).toContain('API_PUBLIC_URL');
+  });
+
   it('allows a blank OTLP endpoint to mean "export disabled"', () => {
     const result = envSchema.safeParse({ ...base, OTEL_EXPORTER_OTLP_ENDPOINT: '' });
 
