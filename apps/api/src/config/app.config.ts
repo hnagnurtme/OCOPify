@@ -132,6 +132,15 @@ export class AppConfig {
     return this.env.WEB_ORIGIN;
   }
 
+  /** Callback URL a payment gateway posts to; must resolve to the API, not the SPA. */
+  paymentWebhookUrl(providerCode: string): string {
+    const base = this.env.API_PUBLIC_URL ?? `http://localhost:${String(this.env.PORT)}`;
+    return new URL(
+      `/${this.env.API_PREFIX}/v1/webhooks/payments/${providerCode.toLowerCase()}`,
+      base,
+    ).toString();
+  }
+
   get appName(): string {
     return this.env.APP_NAME;
   }

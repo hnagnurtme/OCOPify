@@ -689,7 +689,7 @@ export class CheckoutService {
     const adapter = this.gatewayRegistry.getAdapterByMethod(createdMeta.paymentMethod);
     const returnUrl = `${this.config.webOrigin}/orders/${createdMeta.orderCode}`;
     const cancelUrl = `${this.config.webOrigin}/orders/${createdMeta.orderCode}`;
-    const webhookUrl = `${this.config.webOrigin}/api/v1/webhooks/payments/${adapter.providerCode.toLowerCase()}`;
+    const webhookUrl = this.config.paymentWebhookUrl(adapter.providerCode);
 
     try {
       const gatewayResult = await adapter.createPaymentIntent({
@@ -1283,7 +1283,7 @@ export class CheckoutService {
     const adapter = this.gatewayRegistry.getAdapterByMethod(dto.paymentMethod);
     const returnUrl = `${this.config.webOrigin}/orders/${orderCode}`;
     const cancelUrl = `${this.config.webOrigin}/orders/${orderCode}`;
-    const webhookUrl = `${this.config.webOrigin}/api/v1/webhooks/payments/${adapter.providerCode.toLowerCase()}`;
+    const webhookUrl = this.config.paymentWebhookUrl(adapter.providerCode);
 
     try {
       const gatewayResult = await adapter.createPaymentIntent({
