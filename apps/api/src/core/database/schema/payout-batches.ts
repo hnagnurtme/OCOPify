@@ -48,9 +48,10 @@ export const payoutBatches = pgTable(
     }),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     note: text('note'),
-    createdByUserId: uuid('created_by_user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'restrict' }),
+    /** `null` when the system drew the batch on a payout day (DR-0066). */
+    createdByUserId: uuid('created_by_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

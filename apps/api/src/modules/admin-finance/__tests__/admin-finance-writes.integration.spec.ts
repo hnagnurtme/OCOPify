@@ -17,6 +17,7 @@ import { FinancePayoutsRepository } from '@/modules/admin-finance/finance-payout
 import { FinancePayoutsService } from '@/modules/admin-finance/finance-payouts.service.js';
 import { FinanceTaxRepository } from '@/modules/admin-finance/finance-tax.repository.js';
 import { FinanceTaxService } from '@/modules/admin-finance/finance-tax.service.js';
+import { findOutstandingShippingDebts } from '@/modules/admin-finance/shipping-debts.js';
 import { FinancialLedgerService } from '@/modules/payments/index.js';
 
 /**
@@ -142,13 +143,20 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await ownerPool.query('DELETE FROM audit_logs WHERE actor_id = $1', [ids.admin]);
+  await ownerPool.query(
+    `DELETE FROM audit_logs WHERE actor_id = $1 OR resource_id IN
+       (SELECT id::text FROM payout_batches WHERE locked_by_user_id = $1)`,
+    [ids.admin],
+  );
   await ownerPool.query('DELETE FROM tax_validation_issues WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM vendor_ledger_entries WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM financial_ledger_entries WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM payout_item_sub_orders WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM payout_items WHERE vendor_id = $1', [ids.vendor]);
-  await ownerPool.query('DELETE FROM payout_batches WHERE created_by_user_id = $1', [ids.admin]);
+  await ownerPool.query(
+    'DELETE FROM payout_batches WHERE created_by_user_id = $1 OR locked_by_user_id = $1',
+    [ids.admin],
+  );
   await ownerPool.query('DELETE FROM shipping_adjustments WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM shipments WHERE vendor_id = $1', [ids.vendor]);
   await ownerPool.query('DELETE FROM sub_orders WHERE order_id = ANY($1)', [orderIds]);
@@ -260,6 +268,83 @@ describe('shipping adjustment (4d)', () => {
     );
     expect(debt.rows[0]).toMatchObject({ entry_type: 'SHIPPING_DEBT_WEIGHT' });
     expect(Number(debt.rows[0]?.amount_minor)).toBe(12_000);
+  });
+});
+
+describe('shipping debt netting and the automatic batch (DR-0066)', () => {
+  const debtOf = async (): Promise<number> =>
+    (await asAdmin((tx) => findOutstandingShippingDebts([ids.vendor], tx))).get(ids.vendor) ?? 0;
+
+  it('takes the debt off the transfer, frees it on cancel, settles it on payment', async () => {
+    // Booked before DR-0057: the return leg of an undelivered parcel is never the shop's.
+    await asAdmin((tx) =>
+      ledger.appendVendorEntry(tx, {
+        vendorId: ids.vendor,
+        entryType: 'SHIPPING_DEBT_RETURN',
+        direction: 'DEBIT',
+        amountMinor: 99_000,
+        dedupeKey: `SHIPPING_DEBT_RETURN:SHIPMENT:${randomUUID()}`,
+        description: 'RTO cũ',
+      }),
+    );
+    expect(await debtOf()).toBe(12_000);
+
+    const orderId = await seedOrder();
+    const subOrderId = await seedSubOrder(orderId, '2001-05-05T03:00:00Z');
+    const period = { periodStart: '2001-05-01', periodEnd: '2001-05-31' };
+
+    const cancelled = await payouts.createBatch(period, ids.admin);
+    expect(cancelled.items[0]).toMatchObject({
+      deductionAmountMinor: 12_000,
+      netAmountMinor: 80_000,
+    });
+    expect(await debtOf()).toBe(0);
+    await payouts.cancelBatch(cancelled.batch.id, { note: 'Lập lại' }, ids.admin);
+    expect(await debtOf()).toBe(12_000);
+    expect(await payouts.createAutomaticBatch(period)).toBeNull();
+
+    const code = await payouts.createAutomaticBatch({ ...period, periodStart: '2001-04-30' });
+    expect(code).toMatch(/^KCT-20010531-/);
+    const batch = await ownerPool.query<{ id: string; status: string; created_by_user_id: null }>(
+      'SELECT id, status, created_by_user_id FROM payout_batches WHERE batch_code = $1',
+      [code],
+    );
+    expect(batch.rows[0]).toMatchObject({ status: 'DRAFT', created_by_user_id: null });
+    const batchId = batch.rows[0]?.id ?? '';
+    const itemId = (await payouts.getBatch(batchId)).items[0]?.id ?? '';
+    await ownerPool.query(
+      `UPDATE payout_items SET beneficiary_bank_code = 'VCB', beneficiary_account_number = '0123456789',
+              beneficiary_account_holder = 'HTX' WHERE id = $1`,
+      [itemId],
+    );
+    await payouts.lockBatch(batchId, ids.admin);
+    const paid = await payouts.decide(
+      batchId,
+      { itemIds: [itemId], decision: 'APPROVE' },
+      ids.admin,
+    );
+    expect(paid.batch.status).toBe('PAID');
+    expect(await debtOf()).toBe(0);
+
+    const entries = await ownerPool.query<{
+      account_bucket: string;
+      direction: string;
+      amount_minor: string;
+    }>(
+      `SELECT account_bucket, direction, amount_minor FROM financial_ledger_entries
+        WHERE sub_order_id = $1 AND account_bucket IN ('VENDOR_PAYABLE', 'PLATFORM_BANK', 'PLATFORM_SHIPPING_CLEARING')
+        ORDER BY sequence_no`,
+      [subOrderId],
+    );
+    expect(entries.rows.map((r) => `${r.account_bucket} ${r.direction} ${r.amount_minor}`)).toEqual(
+      [
+        'VENDOR_PAYABLE CREDIT 92000',
+        'VENDOR_PAYABLE DEBIT 12000',
+        'PLATFORM_SHIPPING_CLEARING CREDIT 12000',
+        'VENDOR_PAYABLE DEBIT 80000',
+        'PLATFORM_BANK CREDIT 80000',
+      ],
+    );
   });
 });
 

@@ -27,11 +27,12 @@ describe('OrderExpirationWorker cancel_initiator', () => {
       return chain;
     };
 
-    // Statement order inside expireSingleOrder: order, reservations, sub-orders.
+    // Statement order inside expireSingleOrder: order, reservations, sub-orders, buyer.
     const selects = [
       [
         {
           id: orderId,
+          orderCode: 'OCOP-1',
           status: 'PENDING_PAYMENT',
           buyerId: 'buyer-1',
           appliedPlatformVoucherId: null,
@@ -39,8 +40,10 @@ describe('OrderExpirationWorker cancel_initiator', () => {
       ],
       [],
       [{ id: 'sub-1', vendorVoucherId: null }],
+      [{ email: 'buyer@example.test', fullName: 'Khách mua' }],
     ];
 
+    const inserted: Record<string, unknown>[] = [];
     let updateTarget: unknown;
     const tx = {
       select: vi.fn(() => selectChain(selects.shift() ?? [])),
@@ -59,7 +62,10 @@ describe('OrderExpirationWorker cancel_initiator', () => {
         return chain;
       }),
       insert: vi.fn(() => ({
-        values: vi.fn(() => ({ onConflictDoNothing: vi.fn() })),
+        values: vi.fn((values: Record<string, unknown>) => {
+          inserted.push(values);
+          return { onConflictDoNothing: vi.fn() };
+        }),
       })),
     };
 
@@ -84,5 +90,16 @@ describe('OrderExpirationWorker cancel_initiator', () => {
     expect(subOrderSets).toHaveLength(2);
     expect(subOrderSets[0]).toMatchObject({ cancelInitiator: 'SYSTEM_PAYMENT' });
     expect(subOrderSets[1]).not.toHaveProperty('cancelInitiator');
+    expect(inserted).toContainEqual(
+      expect.objectContaining({
+        eventType: 'ORDER_CANCELLED_BUYER_EMAIL',
+        aggregateId: orderId,
+        payload: expect.objectContaining({
+          buyerEmail: 'buyer@example.test',
+          orderCode: 'OCOP-1',
+          refundAmountMinor: 0,
+        }) as unknown,
+      }),
+    );
   });
 });

@@ -137,7 +137,7 @@ Lane `finance` làm bước 1b và 2a của `plan/10-platform-staff-roles.md` §
 
 - `TODO(tax-xml-format)` (Q54), `TODO(plan10-finance-tax-rates)`, `TODO(plan10-finance-tax-rules)` (chỉ kiểm định dạng).
 - `TODO(plan10-finance-tax-export-storage)`: chưa ghi `tax_exports`; cần `StorageProvider.putObject` (lane sở hữu `src/integrations/**`). Xuất thuế ghi `audit_logs` `FINANCE_TAX_EXPORTED`.
-- `TODO(plan10-finance-payout-deduction)`: cấn trừ công nợ vào dòng chi cần method mới của `FinancialLedgerService`.
+- Cấn trừ công nợ vào dòng chi: đã làm ở DR-0066.
 - `TODO(plan10-finance-rto-liability)`: ai chịu cước chiều về.
 - `TODO(plan10-finance-payment-order-email)`, `TODO(plan10-finance-statement-pdf)`, `TODO(plan10-finance-shipment-picker)`.
 - Q51–Q53 không áp ở lane này (thuộc lane `dispute`, bước 4f).

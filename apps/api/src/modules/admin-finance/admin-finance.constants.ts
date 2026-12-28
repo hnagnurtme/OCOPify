@@ -130,6 +130,12 @@ export const MAX_PAYOUT_APPROVAL_ITEMS = 100;
 /** A batch covers at most one quarter of deliveries. */
 export const MAX_PAYOUT_PERIOD_DAYS = 92;
 
+/** Spec 6.4: the system draws a batch on these days of the month (Vietnam time). */
+export const PAYOUT_DAYS_OF_MONTH: readonly number[] = [1, 15];
+
+/** How often the batch job looks whether today is a payout day. */
+export const PAYOUT_BATCH_SWEEP_MS = 60 * 60 * 1000;
+
 export const REFUND_SCOPES = ['FULL', 'PARTIAL'] as const;
 export type RefundScopeValue = (typeof REFUND_SCOPES)[number];
 
