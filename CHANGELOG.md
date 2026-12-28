@@ -8,6 +8,18 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Added
+
+- The system draws a payout batch on the 1st and the 15th (Vietnam time) as a `DRAFT` for the
+  accountant to lock, approve and pay. Needs migration `0053`.
+- A payout batch takes a shop's shipping debt off its transfer, down to zero at most. The rest waits
+  for the next batch.
+
+### Changed
+
+- Platform commission is 3–5% by product category instead of a flat 8%. Existing orders keep the rate
+  they were placed with.
+
 ### Fixed
 
 - `POST vendor/orders/:code/cancel-review` refuses sub-orders that are `PENDING_PAYMENT`, `DISPUTED` or
@@ -19,6 +31,11 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
   phones, where it was missing.
 - The shop's order page shows the item count and a translated cancel button instead of `{{quantity}}`
   and `actions.cancelOrder`.
+- Outbox events left `PROCESSING` by a stopped worker are taken back after 10 minutes instead of being
+  lost.
+- Buyers get an email when an order is cancelled by them, by the shop, or because payment expired.
+- A shop's revenue, commission and net earnings per period, and its held balance, now take partial
+  refunds off.
 
 ## [1.4.0] - 2026-12-28
 

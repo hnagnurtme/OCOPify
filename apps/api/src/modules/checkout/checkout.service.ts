@@ -10,6 +10,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import type { ClientInfo } from '@/common/types/index.js';
 import { AppConfig } from '@/config/index.js';
@@ -21,7 +22,10 @@ import {
   codBlockReason,
   codRefusalWindowStart,
 } from '@/modules/cart/index.js';
-import { BUYER_CANCEL_REQUEST_PREFIX } from '@/modules/logistics/index.js';
+import {
+  BUYER_CANCEL_REQUEST_PREFIX,
+  enqueueOrderCancelledEmail,
+} from '@/modules/logistics/index.js';
 import {
   checkRefundRequestable,
   FinancialLedgerService,
@@ -31,6 +35,7 @@ import {
   settleCancelRefund,
 } from '@/modules/payments/index.js';
 
+import { commissionBpsFor, DEFAULT_COMMISSION_BPS, packageCommission } from './commission.js';
 import type {
   CancelOrderDto,
   OrderDetailResponseDto,
@@ -43,7 +48,6 @@ import { OutboxWorkerService } from './outbox-worker.service.js';
 import { PaymentWebhookService } from './payment-webhook.service.js';
 
 const STOCK_RESERVATION_TTL_MS = 15 * 60 * 1000; // 15 phút
-const DEFAULT_PLATFORM_COMMISSION_BPS = 800; // 8.00%
 
 function generateOrderCode(): string {
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -390,6 +394,25 @@ export class CheckoutService {
 
         const certByProductId = new Map(certifications.map((c) => [c.productId, c]));
 
+        // Tỷ lệ hoa hồng theo ngành hàng (DR-0066), chốt vào đơn con lúc đặt
+        const parentCategories = alias(schema.categories, 'parent_categories');
+        const productCategories =
+          productIds.length > 0
+            ? await tx
+                .select({
+                  productId: schema.products.id,
+                  slug: schema.categories.slug,
+                  parentSlug: parentCategories.slug,
+                })
+                .from(schema.products)
+                .leftJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+                .leftJoin(parentCategories, eq(parentCategories.id, schema.categories.parentId))
+                .where(inArray(schema.products.id, productIds))
+            : [];
+        const commissionBpsByProductId = new Map(
+          productCategories.map((c) => [c.productId, commissionBpsFor(c.slug, c.parentSlug)]),
+        );
+
         // 8. Tạo bản ghi Đơn hàng tổng (orders)
         const orderCode = generateOrderCode();
         const numericOrderCode = generateNumericCode();
@@ -454,10 +477,16 @@ export class CheckoutService {
           const subOrderCode = `${orderCode}-P${String(packageIndex)}`;
           const q = group.subOrderQuote;
 
-          const commissionRateBps = DEFAULT_PLATFORM_COMMISSION_BPS;
-          const commissionAmountMinor = Math.floor(
-            (q.subOrderValueAfterVendorVoucherMinor * commissionRateBps) / 10_000,
-          );
+          const { rateBps: commissionRateBps, amountMinor: commissionAmountMinor } =
+            packageCommission(
+              group.items
+                .filter((item) => item.isSelected)
+                .map((item) => ({
+                  lineTotalMinor: item.lineTotalMinor,
+                  rateBps: commissionBpsByProductId.get(item.productId) ?? DEFAULT_COMMISSION_BPS,
+                })),
+              q.subOrderValueAfterVendorVoucherMinor,
+            );
           const vendorNetEarningMinor = Math.max(
             0,
             q.subOrderValueAfterVendorVoucherMinor - commissionAmountMinor,
@@ -1585,6 +1614,16 @@ export class CheckoutService {
         ipAddress: clientInfo?.ipAddress ?? null,
         userAgent: clientInfo?.userAgent ?? null,
         reason: cancelReason,
+      });
+
+      await enqueueOrderCancelledEmail(tx, {
+        buyerId: order.buyerId,
+        aggregateType: 'ORDER',
+        aggregateId: order.id,
+        code: order.orderCode,
+        cancelReason,
+        refundAmountMinor: isPaidOnline ? order.grandTotalMinor : 0,
+        now,
       });
 
       for (const p of pendingPayments) {

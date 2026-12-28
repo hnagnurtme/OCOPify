@@ -232,6 +232,7 @@ describe('payout approval (4c)', () => {
             subOrderCode: 'SO-1',
             escrowStatus: 'HOLDING',
             payoutStatus: 'PROCESSING',
+            vendorNetEarningMinor: 92_000,
           },
           order: { id: 'o1' },
         },
@@ -266,6 +267,53 @@ describe('payout approval (4c)', () => {
       expect.anything(),
     );
     expect(repo.settleBatchStatus).toHaveBeenCalledWith('b1', ACTOR, expect.anything());
+  });
+
+  it('spreads the shipping debt over the sub-orders of the line', async () => {
+    const line = (id: string, vendorNetEarningMinor: number) => ({
+      subOrder: {
+        id,
+        subOrderCode: id,
+        escrowStatus: 'HOLDING',
+        payoutStatus: 'PROCESSING',
+        vendorNetEarningMinor,
+      },
+      order: { id: 'o1' },
+    });
+    const { service, ledger } = payouts({
+      lockItems: vi
+        .fn()
+        .mockResolvedValue([{ ...item, deductionAmountMinor: 50_000, netAmountMinor: 42_000 }]),
+      lockLineSubOrders: vi.fn().mockResolvedValue([line('s1', 40_000), line('s2', 52_000)]),
+    });
+    await service.decide('b1', { itemIds: [item.id], decision: 'APPROVE' }, ACTOR);
+    expect(
+      ledger.recordVendorPayout.mock.calls.map(
+        (call) => (call[1] as { deductionMinor: number }).deductionMinor,
+      ),
+    ).toEqual([40_000, 10_000]);
+  });
+
+  it('refuses to pay when the goods no longer cover the deduction', async () => {
+    const { service, repo } = payouts({
+      lockItems: vi.fn().mockResolvedValue([{ ...item, deductionAmountMinor: 50_000 }]),
+      lockLineSubOrders: vi.fn().mockResolvedValue([
+        {
+          subOrder: {
+            id: 's1',
+            subOrderCode: 'SO-1',
+            escrowStatus: 'HOLDING',
+            payoutStatus: 'PROCESSING',
+            vendorNetEarningMinor: 40_000,
+          },
+          order: { id: 'o1' },
+        },
+      ]),
+    });
+    await expect(
+      service.decide('b1', { itemIds: [item.id], decision: 'APPROVE' }, ACTOR),
+    ).rejects.toThrow(/cấn trừ/);
+    expect(repo.markItemPaid).not.toHaveBeenCalled();
   });
 
   it('refuses a draft batch: figures must be locked first', async () => {

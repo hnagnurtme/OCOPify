@@ -6,6 +6,9 @@ import type { TransactionManager } from '@/core/database/transaction.manager.js'
 import { MockCarrierService } from '@/modules/logistics/services/mock-carrier.service.js';
 import type { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
 
+/** Read last on a cancellation, for the buyer's email. */
+const BUYER = { email: 'buyer@example.test', fullName: 'Khách mua' };
+
 describe('MockCarrierService (TDD)', () => {
   let service: MockCarrierService;
   let mockTxManager: Partial<TransactionManager>;
@@ -50,6 +53,7 @@ describe('MockCarrierService (TDD)', () => {
       select: vi.fn(),
       insert: vi.fn().mockReturnValue({
         values: vi.fn().mockReturnValue({
+          onConflictDoNothing: vi.fn().mockResolvedValue([]),
           execute: vi.fn().mockResolvedValue([]),
         }),
       }),
@@ -345,6 +349,7 @@ describe('MockCarrierService (TDD)', () => {
     mockTx.select.mockImplementationOnce(() =>
       createMockDbQuery([{ id: subOrderId, status: 'CANCELLED' }]),
     );
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([BUYER]));
 
     const result = await service.reviewCancelRequest(subOrderId, {
       approved: true,
@@ -389,6 +394,7 @@ describe('MockCarrierService (TDD)', () => {
     mockTx.select.mockImplementationOnce(() =>
       createMockDbQuery([{ id: subOrderId, status: 'CANCELLED' }]),
     );
+    mockTx.select.mockImplementationOnce(() => createMockDbQuery([BUYER]));
 
     await service.reviewCancelRequest(subOrderId, { approved: true, cancelReason: 'Hết hàng' });
 
@@ -401,6 +407,14 @@ describe('MockCarrierService (TDD)', () => {
       cancelInitiator: 'VENDOR',
       cancelReason: 'Người bán chủ động hủy đơn hàng: Hết hàng',
     });
+    expect(mockTx.insert.mock.results[0].value.values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: 'ORDER_CANCELLED_BUYER_EMAIL',
+        aggregateType: 'SUB_ORDER',
+        aggregateId: subOrderId,
+        payload: expect.objectContaining({ buyerEmail: BUYER.email }),
+      }),
+    );
   });
 
   it('HTX từ chối khi khách chưa gửi yêu cầu hủy: báo lỗi', async () => {

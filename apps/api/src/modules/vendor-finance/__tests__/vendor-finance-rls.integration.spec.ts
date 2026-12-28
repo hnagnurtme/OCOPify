@@ -1,15 +1,19 @@
 import { randomUUID } from 'node:crypto';
 
+import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool, type PoolClient } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getEnv } from '@/config/index.js';
+import type { Tx } from '@/core/database/drizzle.module.js';
 import {
   ACCESS_MODE_SETTING,
   USER_SETTING,
   VENDOR_SETTING,
   type AccessContext,
 } from '@/core/database/request-context.js';
+import { VendorFinanceRepository } from '@/modules/vendor-finance/vendor-finance.repository.js';
+import { VendorInsightsRepository } from '@/modules/vendor-insights/vendor-insights.repository.js';
 
 /**
  * "Doanh số & Đối soát" reads two tables a shop must never see across the
@@ -45,6 +49,11 @@ const orderB = { id: randomUUID(), code: `FIN-B-${suffix.slice(0, 8)}` };
 const subOrderA1 = { id: randomUUID(), code: `SOA1-${suffix.slice(0, 8)}`, netMinor: 920_000 };
 const subOrderA2 = { id: randomUUID(), code: `SOA2-${suffix.slice(0, 8)}`, netMinor: 1_380_000 };
 const subOrderB1 = { id: randomUUID(), code: `SOB1-${suffix.slice(0, 8)}`, netMinor: 500_000 };
+
+/** Still in escrow, partly refunded: 100.000 paid, 20.000 back at 8% commission. */
+const partial = { id: randomUUID(), code: `SOC1-${suffix.slice(0, 8)}`, netMinor: 92_000 };
+const vendorC = { id: randomUUID(), slug: `fin-c-${suffix}` };
+const refundC = randomUUID();
 
 const payoutA1 = randomUUID();
 const payoutA2 = randomUUID();
@@ -161,8 +170,8 @@ beforeAll(async () => {
   ownerPool = new Pool({ connectionString: env.MIGRATION_DATABASE_URL, max: 1 });
 
   await ownerPool.query(
-    `INSERT INTO vendors (id, name, slug, is_active) VALUES ($1, 'Doanh số A', $2, true), ($3, 'Doanh số B', $4, true)`,
-    [vendorA.id, vendorA.slug, vendorB.id, vendorB.slug],
+    `INSERT INTO vendors (id, name, slug, is_active) VALUES ($1, 'Doanh số A', $2, true), ($3, 'Doanh số B', $4, true), ($5, 'Doanh số C', $6, true)`,
+    [vendorA.id, vendorA.slug, vendorB.id, vendorB.slug, vendorC.id, vendorC.slug],
   );
   await ownerPool.query(
     `INSERT INTO users (id, email, password_hash, full_name, role)
@@ -178,6 +187,20 @@ beforeAll(async () => {
   await seedSubOrder(subOrderA2, orderA.id, vendorA.id);
   await seedSubOrder(subOrderB1, orderB.id, vendorB.id);
 
+  await seedSubOrder(partial, orderB.id, vendorC.id);
+  await ownerPool.query(
+    `UPDATE sub_orders SET escrow_status = 'HOLDING', payout_status = 'HOLDING' WHERE id = $1`,
+    [partial.id],
+  );
+  await ownerPool.query(
+    `INSERT INTO refunds
+       (id, refund_code, order_id, sub_order_id, buyer_id, vendor_id, amount_minor, reason, status,
+        refund_scope, prorata_basis_minor, vendor_borne_minor, platform_borne_minor)
+     VALUES ($1, $2, $3, $4, $5, $6, 20000, 'QUALITY_DISPUTE', 'SUCCEEDED',
+             'PARTIAL', 100000, 18400, 1600)`,
+    [refundC, `RFD-${partial.code}`, orderB.id, partial.id, buyer.id, vendorC.id],
+  );
+
   await seedPayout(payoutA1, vendorA.id, orderA.id, subOrderA1, 3_000_000);
   await seedPayout(payoutA2, vendorA.id, orderA.id, subOrderA2, 3_000_000 - subOrderA1.netMinor);
   await seedPayout(payoutB1, vendorB.id, orderB.id, subOrderB1, 2_000_000);
@@ -187,12 +210,15 @@ afterAll(async () => {
   await ownerPool.query('DELETE FROM vendor_ledger_entries WHERE id = ANY($1)', [
     [payoutA1, payoutA2, payoutB1],
   ]);
+  await ownerPool.query('DELETE FROM refunds WHERE id = $1', [refundC]);
   await ownerPool.query('DELETE FROM sub_orders WHERE id = ANY($1)', [
-    [subOrderA1.id, subOrderA2.id, subOrderB1.id],
+    [subOrderA1.id, subOrderA2.id, subOrderB1.id, partial.id],
   ]);
   await ownerPool.query('DELETE FROM orders WHERE id = ANY($1)', [[orderA.id, orderB.id]]);
   await ownerPool.query('DELETE FROM users WHERE id = $1', [buyer.id]);
-  await ownerPool.query('DELETE FROM vendors WHERE id = ANY($1)', [[vendorA.id, vendorB.id]]);
+  await ownerPool.query('DELETE FROM vendors WHERE id = ANY($1)', [
+    [vendorA.id, vendorB.id, vendorC.id],
+  ]);
   await appPool.end();
   await ownerPool.end();
 });
@@ -264,6 +290,33 @@ describe('vendor finance RLS', () => {
       );
 
       expect(result.rows.map((row) => row.id)).toEqual([payoutA2, payoutA1]);
+    });
+  });
+
+  it('takes a partial refund off revenue, commission and net earnings', async () => {
+    const period = {
+      from: new Date(Date.now() - 86_400_000),
+      to: new Date(Date.now() + 86_400_000),
+    };
+    const net = {
+      revenueMinor: 80_000,
+      commissionMinor: 6_400,
+      netEarningMinor: 73_600,
+      subOrderCount: 1,
+    };
+
+    await withContext({ accessMode: 'vendor', vendorId: vendorC.id }, async (client) => {
+      const tx = drizzle(client) as unknown as Tx;
+      const finance = new VendorFinanceRepository();
+
+      expect(await finance.sumPeriodTotals(vendorC.id, period, tx)).toEqual(net);
+      expect(await finance.findRevenueSeries(vendorC.id, period, 'day', tx)).toEqual([
+        expect.objectContaining(net),
+      ]);
+      expect(await finance.sumHeldEarningsMinor(vendorC.id, tx)).toBe(net.netEarningMinor);
+      expect(
+        await new VendorInsightsRepository().sumRevenueTotals(vendorC.id, period, tx),
+      ).toMatchObject({ revenueMinor: net.revenueMinor, netEarningMinor: net.netEarningMinor });
     });
   });
 

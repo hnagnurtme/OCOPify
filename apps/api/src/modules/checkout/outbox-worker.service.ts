@@ -5,7 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { and, asc, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, lte, or, sql } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
@@ -15,6 +15,12 @@ import { PaymentGatewayRegistry } from '@/modules/payments/index.js';
 
 const OUTBOX_POLL_INTERVAL_MS = 5000;
 const OUTBOX_BATCH_SIZE = 20;
+/**
+ * An event still `PROCESSING` after this long lost its worker (crash, deploy,
+ * database error), so the next sweep takes it back. Far above the time one
+ * batch needs, because taking a live event back sends its email twice.
+ */
+const OUTBOX_STALE_CLAIM_MS = 10 * 60 * 1000;
 const OUTBOX_WAKEUP_REDIS_KEY = 'ocopify:outbox:wakeup';
 
 function formatVndCurrency(amountMinor: number): string {
@@ -93,9 +99,18 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
             .select()
             .from(schema.outboxEvents)
             .where(
-              and(
-                eq(schema.outboxEvents.status, 'PENDING'),
-                lte(schema.outboxEvents.nextRetryAt, now),
+              or(
+                and(
+                  eq(schema.outboxEvents.status, 'PENDING'),
+                  lte(schema.outboxEvents.nextRetryAt, now),
+                ),
+                and(
+                  eq(schema.outboxEvents.status, 'PROCESSING'),
+                  lte(
+                    schema.outboxEvents.updatedAt,
+                    new Date(now.getTime() - OUTBOX_STALE_CLAIM_MS),
+                  ),
+                ),
               ),
             )
             .orderBy(asc(schema.outboxEvents.createdAt))
@@ -106,7 +121,22 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
             return [];
           }
 
+          const live: schema.OutboxEvent[] = [];
           for (const evt of claimed) {
+            // Every attempt was used up by workers that never reported back.
+            if (evt.attempts >= evt.maxAttempts) {
+              await tx
+                .update(schema.outboxEvents)
+                .set({
+                  status: 'FAILED',
+                  lastError: 'Worker dừng giữa chừng ở lần thử cuối cùng',
+                  updatedAt: now,
+                })
+                .where(eq(schema.outboxEvents.id, evt.id));
+              continue;
+            }
+
+            live.push(evt);
             await tx
               .update(schema.outboxEvents)
               .set({
@@ -117,7 +147,7 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
               .where(eq(schema.outboxEvents.id, evt.id));
           }
 
-          return claimed;
+          return live;
         },
       );
 
@@ -282,7 +312,7 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
               value: formatVndCurrency(subOrderValueMinor),
             },
             {
-              label: 'Thực nhận dự kiến (sau phí sàn 8%)',
+              label: 'Thực nhận dự kiến (sau phí sàn)',
               value: formatVndCurrency(vendorNetEarningMinor),
             },
           ],
@@ -304,19 +334,24 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
           'Đơn hàng đã được hủy theo yêu cầu hoặc hết thời gian chờ thanh toán',
         );
 
+        const refundAmountMinor = readNumberField(payload, 'refundAmountMinor');
+
         await this.mailService.sendNotificationMail({
           toEmail,
           recipientName,
           subject: `[OCOPify] Thông báo hủy đơn hàng #${orderCode}`,
-          preheader: `Đơn hàng #${orderCode} đã được hủy và hoàn trả tồn kho.`,
+          preheader: `Đơn hàng #${orderCode} đã được hủy.`,
           headline: `Đơn hàng #${orderCode} đã được hủy`,
           body: 'Đơn hàng của bạn đã được chuyển sang trạng thái Đã hủy. Nếu bạn vẫn có nhu cầu mua đặc sản OCOP, bạn có thể đặt lại đơn hàng mới bất kỳ lúc nào.',
           facts: [
             { label: 'Mã đơn hàng', value: `#${orderCode}` },
             { label: 'Lý do hủy', value: cancelReason },
+            ...(refundAmountMinor > 0
+              ? [{ label: 'Số tiền hoàn', value: formatVndCurrency(refundAmountMinor) }]
+              : []),
           ],
           ctaLabel: 'Khám phá sản phẩm OCOP',
-          ctaPath: '/products',
+          ctaPath: '/catalog',
         });
         return;
       }

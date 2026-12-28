@@ -550,10 +550,17 @@ export class FinancialLedgerService {
     }
   }
 
+  /**
+   * Pays one sub-order out. `deductionMinor` is the part of the shop's net kept
+   * back for its shipping debt (DR-0066): the platform owes the shop that much
+   * less and recovers the freight, and only the rest leaves the bank. On the
+   * shop's ledger the debt is already a debit, so the smaller payout settles it.
+   */
   async recordVendorPayout(
     tx: Tx,
     params: {
       subOrder: schema.SubOrder;
+      deductionMinor?: number;
       bankTransferRef?: string | null;
       recipientBankSnapshot?: Record<string, unknown> | null;
     },
@@ -561,12 +568,42 @@ export class FinancialLedgerService {
     const { subOrder, bankTransferRef } = params;
     if (subOrder.vendorNetEarningMinor <= 0) return;
 
+    const deductionMinor = params.deductionMinor ?? 0;
+    const transferMinor = subOrder.vendorNetEarningMinor - deductionMinor;
+
+    if (deductionMinor > 0) {
+      await this.appendFinancialEntry(tx, {
+        entryType: 'SHIPPING_CLEARING',
+        direction: 'DEBIT',
+        accountBucket: 'VENDOR_PAYABLE',
+        amountMinor: deductionMinor,
+        orderId: subOrder.orderId,
+        subOrderId: subOrder.id,
+        vendorId: subOrder.vendorId,
+        description: `Cấn trừ nợ cước vận chuyển của HTX vào tiền hàng đơn ${subOrder.subOrderCode}`,
+        dedupeKey: `SHIPPING_DEBT_OFFSET_DEBIT:SUB_ORDER:${subOrder.id}`,
+      });
+      await this.appendFinancialEntry(tx, {
+        entryType: 'SHIPPING_CLEARING',
+        direction: 'CREDIT',
+        accountBucket: 'PLATFORM_SHIPPING_CLEARING',
+        amountMinor: deductionMinor,
+        orderId: subOrder.orderId,
+        subOrderId: subOrder.id,
+        vendorId: subOrder.vendorId,
+        description: `Thu hồi nợ cước vận chuyển của HTX từ đơn ${subOrder.subOrderCode}`,
+        dedupeKey: `SHIPPING_DEBT_OFFSET_CREDIT:SUB_ORDER:${subOrder.id}`,
+      });
+    }
+
+    if (transferMinor <= 0) return;
+
     // Giảm công nợ phải trả HTX (VENDOR_PAYABLE - DEBIT)
     await this.appendFinancialEntry(tx, {
       entryType: 'PAYOUT_OUT',
       direction: 'DEBIT',
       accountBucket: 'VENDOR_PAYABLE',
-      amountMinor: subOrder.vendorNetEarningMinor,
+      amountMinor: transferMinor,
       orderId: subOrder.orderId,
       subOrderId: subOrder.id,
       vendorId: subOrder.vendorId,
@@ -580,7 +617,7 @@ export class FinancialLedgerService {
       entryType: 'PAYOUT_OUT',
       direction: 'CREDIT',
       accountBucket: 'PLATFORM_BANK',
-      amountMinor: subOrder.vendorNetEarningMinor,
+      amountMinor: transferMinor,
       orderId: subOrder.orderId,
       subOrderId: subOrder.id,
       vendorId: subOrder.vendorId,
@@ -596,11 +633,12 @@ export class FinancialLedgerService {
       subOrderId: subOrder.id,
       entryType: 'PAYOUT',
       direction: 'DEBIT',
-      amountMinor: subOrder.vendorNetEarningMinor,
+      amountMinor: transferMinor,
       dedupeKey: `VENDOR_PAYOUT_RECORD:SUB_ORDER:${subOrder.id}`,
-      description: `Rút tiền / Nhận quyết toán doanh thu đơn hàng ${subOrder.subOrderCode}`,
+      description: `Rút tiền / Nhận quyết toán doanh thu đơn hàng ${subOrder.subOrderCode}${deductionMinor > 0 ? ` (đã cấn trừ ${String(deductionMinor)}₫ nợ cước)` : ''}`,
       metadata: {
         bankTransferRef: bankTransferRef ?? null,
+        shippingDebtDeductedMinor: deductionMinor,
         recipientBankSnapshot: params.recipientBankSnapshot ?? null,
       },
     });

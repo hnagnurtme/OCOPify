@@ -10,6 +10,10 @@ import {
   products,
   subOrders,
 } from '@/core/database/schema/index.js';
+import {
+  SUB_ORDER_REFUND_PLATFORM_SHARE,
+  SUB_ORDER_REFUND_VENDOR_SHARE,
+} from '@/modules/payments/index.js';
 
 const VOID_SUB_ORDER_STATUSES = ['PENDING_PAYMENT', 'CANCELLED', 'RETURNED'] as const;
 
@@ -105,8 +109,8 @@ export class VendorInsightsRepository {
   ): Promise<VendorPeriodRevenueRow> {
     const rows = await tx
       .select({
-        revenueMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor}), 0)`,
-        netEarningMinor: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor}), 0)`,
+        revenueMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE} - ${SUB_ORDER_REFUND_PLATFORM_SHARE}), 0)`,
+        netEarningMinor: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE}), 0)`,
         subOrderCount: sql<number>`COUNT(*)::int`,
       })
       .from(subOrders)

@@ -180,6 +180,36 @@ describe('payout batches (4c)', () => {
     });
     expect(first?.beneficiary?.applicationId).toBe('a1');
     expect(second?.beneficiary).toBeUndefined();
+    expect(first?.deductionAmountMinor).toBe(0);
+  });
+
+  it('takes the shipping debt off the transfer, down to zero at most', () => {
+    const row = {
+      subOrderId: 's1',
+      subOrderValueMinor: 100_000,
+      commissionAmountMinor: 4_000,
+      vendorNetEarningMinor: 96_000,
+    };
+    const items = groupIntoItems(
+      [
+        { ...row, vendorId: 'v1' },
+        { ...row, subOrderId: 's2', vendorId: 'v2' },
+      ],
+      [],
+      new Map([
+        ['v1', 12_000],
+        ['v2', 150_000],
+      ]),
+    );
+    expect(items.map((i) => [i.deductionAmountMinor, i.netAmountMinor])).toEqual([
+      [12_000, 84_000],
+      [96_000, 0],
+    ]);
+    for (const i of items) {
+      expect(i.netAmountMinor).toBe(
+        i.grossAmountMinor - i.commissionAmountMinor - i.deductionAmountMinor,
+      );
+    }
   });
 
   it('needs bank code, account number and holder before a line can be paid', () => {

@@ -82,56 +82,88 @@ export class FinancePayoutsService {
 
   /** "Lập kỳ": draw every eligible sub-order delivered in the period. */
   async createBatch(dto: CreatePayoutBatchDto, actorId: string): Promise<PayoutBatchDetail> {
-    const window = payoutWindow(dto.periodStart, dto.periodEnd);
-    const holdCutoff = new Date(Date.now() - ESCROW_HOLD_MS);
-
     return this.txManager.runAsAdmin('finance:create-payout-batch', async (tx) => {
-      const eligible = await this.repo.findEligibleSubOrders(window, holdCutoff, tx);
-      if (eligible.length === 0) {
+      const batch = await this.drawBatch(dto, actorId, tx);
+      if (batch === null) {
         throw new FinanceStateConflictError('Không có đơn con nào đủ điều kiện chi trả trong kỳ');
       }
-
-      const vendorIds = [...new Set(eligible.map((row) => row.vendorId))];
-      const beneficiaries = await this.repo.findBeneficiaries(vendorIds, tx);
-      const items = groupIntoItems(eligible, beneficiaries);
-      const totalNetMinor = items.reduce((sum, item) => sum + item.netAmountMinor, 0);
-
-      const batchId = await this.repo.insertBatch(
-        {
-          batchCode: newBatchCode(dto.periodEnd),
-          periodStart: dto.periodStart,
-          periodEnd: dto.periodEnd,
-          itemCount: items.length,
-          totalNetMinor,
-          note: dto.note ?? null,
-          createdByUserId: actorId,
-        },
-        tx,
-      );
-      await this.repo.insertItems(batchId, items, tx);
-      await this.repo.setSubOrdersPayoutStatus(
-        eligible.map((row) => row.subOrderId),
-        ['HOLDING', 'ELIGIBLE'],
-        'PROCESSING',
-        tx,
-      );
-      await insertFinanceAudit(tx, {
-        actorId,
-        vendorId: null,
-        action: FINANCE_AUDIT_ACTIONS.PAYOUT_BATCH_CREATED,
-        resourceType: 'PayoutBatch',
-        resourceId: batchId,
-        afterState: {
-          periodStart: dto.periodStart,
-          periodEnd: dto.periodEnd,
-          itemCount: items.length,
-          subOrderCount: eligible.length,
-          totalNetMinor,
-        },
-      });
-
-      return this.detail(batchId, tx);
+      return this.detail(batch.id, tx);
     });
+  }
+
+  /**
+   * The batch the system draws on a payout day (DR-0066). A period that already
+   * has a batch is left alone even when that batch was cancelled: cancelling is
+   * the accountant's decision. Returns the batch code, or `null` for no batch.
+   */
+  async createAutomaticBatch(period: {
+    periodStart: string;
+    periodEnd: string;
+  }): Promise<string | null> {
+    return this.txManager.runAsAdmin('finance:auto-payout-batch', async (tx) => {
+      if (await this.repo.hasBatchForPeriod(period.periodStart, period.periodEnd, tx)) return null;
+      const batch = await this.drawBatch(
+        { ...period, note: 'Hệ thống tự lập kỳ, chờ kế toán duyệt' },
+        null,
+        tx,
+      );
+      return batch?.batchCode ?? null;
+    });
+  }
+
+  private async drawBatch(
+    dto: CreatePayoutBatchDto,
+    actorId: string | null,
+    tx: Tx,
+  ): Promise<{ id: string; batchCode: string } | null> {
+    const window = payoutWindow(dto.periodStart, dto.periodEnd);
+    const holdCutoff = new Date(Date.now() - ESCROW_HOLD_MS);
+    const eligible = await this.repo.findEligibleSubOrders(window, holdCutoff, tx);
+    if (eligible.length === 0) return null;
+
+    const vendorIds = [...new Set(eligible.map((row) => row.vendorId))];
+    const beneficiaries = await this.repo.findBeneficiaries(vendorIds, tx);
+    const debts = await this.repo.lockOutstandingDebts(vendorIds, tx);
+    const items = groupIntoItems(eligible, beneficiaries, debts);
+    const totalNetMinor = items.reduce((sum, item) => sum + item.netAmountMinor, 0);
+    const totalDeductionMinor = items.reduce((sum, item) => sum + item.deductionAmountMinor, 0);
+    const batchCode = newBatchCode(dto.periodEnd);
+
+    const id = await this.repo.insertBatch(
+      {
+        batchCode,
+        periodStart: dto.periodStart,
+        periodEnd: dto.periodEnd,
+        itemCount: items.length,
+        totalNetMinor,
+        note: dto.note ?? null,
+        createdByUserId: actorId,
+      },
+      tx,
+    );
+    await this.repo.insertItems(id, items, tx);
+    await this.repo.setSubOrdersPayoutStatus(
+      eligible.map((row) => row.subOrderId),
+      ['HOLDING', 'ELIGIBLE'],
+      'PROCESSING',
+      tx,
+    );
+    await insertFinanceAudit(tx, {
+      actorId,
+      vendorId: null,
+      action: FINANCE_AUDIT_ACTIONS.PAYOUT_BATCH_CREATED,
+      resourceType: 'PayoutBatch',
+      resourceId: id,
+      afterState: {
+        periodStart: dto.periodStart,
+        periodEnd: dto.periodEnd,
+        itemCount: items.length,
+        subOrderCount: eligible.length,
+        totalNetMinor,
+        totalDeductionMinor,
+      },
+    });
+    return { id, batchCode };
   }
 
   /** "Khoá số liệu": `DRAFT → PENDING_APPROVAL`. */
@@ -241,6 +273,8 @@ export class FinancePayoutsService {
       lines.map(({ subOrder }) => subOrder.id),
       tx,
     );
+    // The shop's debt comes off its sub-orders in turn until it is used up.
+    let deductionLeftMinor = item.deductionAmountMinor;
     for (const { subOrder: fullSubOrder, order } of lines) {
       const share = shares.get(fullSubOrder.id);
       const subOrder = share === undefined ? fullSubOrder : netOfRefund(fullSubOrder, share);
@@ -263,8 +297,11 @@ export class FinancePayoutsService {
           });
         }
       }
+      const deductionMinor = Math.min(deductionLeftMinor, subOrder.vendorNetEarningMinor);
+      deductionLeftMinor -= deductionMinor;
       await this.ledger.recordVendorPayout(tx, {
         subOrder,
+        deductionMinor,
         bankTransferRef: paymentOrderCode,
         recipientBankSnapshot: {
           bankCode: item.beneficiaryBankCode,
@@ -274,6 +311,13 @@ export class FinancePayoutsService {
           payoutBatchCode: batch.batchCode,
         },
       });
+    }
+
+    if (deductionLeftMinor > 0) {
+      throw new FinanceStateConflictError(
+        'Tiền hàng còn lại không đủ cấn trừ nợ cước: huỷ kỳ và lập lại',
+        { itemId: item.id },
+      );
     }
 
     await this.repo.markItemPaid(item.id, { paymentOrderCode, userId: actorId, at }, tx);
@@ -288,6 +332,7 @@ export class FinancePayoutsService {
         status: 'PAID',
         paymentOrderCode,
         netAmountMinor: item.netAmountMinor,
+        deductionAmountMinor: item.deductionAmountMinor,
         subOrderCount: lines.length,
       },
     });
@@ -408,16 +453,33 @@ export class FinancePayoutsService {
         'Phí dịch vụ (đ)',
         'Thực nhận (đ)',
       ],
-      rows: statement.lines.map((line, index) => [
-        index + 1,
-        line.subOrderCode,
-        line.orderCode,
-        line.deliveredAt === null ? null : line.deliveredAt.slice(0, 10),
-        line.subOrderValueMinor,
-        line.commissionRateBps / 100,
-        line.commissionAmountMinor,
-        line.netAmountMinor,
-      ]),
+      rows: statement.lines
+        .map((line, index) => [
+          index + 1,
+          line.subOrderCode,
+          line.orderCode,
+          line.deliveredAt === null ? null : line.deliveredAt.slice(0, 10),
+          line.subOrderValueMinor,
+          line.commissionRateBps / 100,
+          line.commissionAmountMinor,
+          line.netAmountMinor,
+        ])
+        .concat(
+          statement.item.deductionAmountMinor === 0
+            ? []
+            : [
+                [
+                  null,
+                  'Cấn trừ nợ cước vận chuyển',
+                  null,
+                  null,
+                  null,
+                  null,
+                  null,
+                  -statement.item.deductionAmountMinor,
+                ],
+              ],
+        ),
       widths: [6, 22, 22, 12, 16, 12, 16, 16],
     });
     const slug = statement.item.vendor.name
@@ -474,15 +536,14 @@ export function payoutWindow(periodStart: string, periodEnd: string): Window {
 }
 
 /**
- * One line per shop. `gross = net + commission`, so the CHECK
- * `net = gross − commission − deduction` holds with no deduction.
- * TODO(plan10-finance-payout-deduction): netting the shop's shipping debts
- * against the transfer needs a ledger method that books the offset; until
- * then `deduction_amount_minor` is 0 and debts stay on the shop's ledger.
+ * One line per shop. The shop's shipping debt comes off the transfer, down to
+ * zero at most; the rest waits for the next batch (DR-0066). The CHECK
+ * `net = gross − commission − deduction` holds.
  */
 export function groupIntoItems(
   rows: readonly EligibleSubOrderRow[],
   beneficiaries: readonly BeneficiaryRow[],
+  debts: ReadonlyMap<string, number> = new Map(),
 ): NewItemInput[] {
   const byVendor = new Map<string, NewItemInput>();
   const accounts = new Map(beneficiaries.map((row) => [row.vendorId, row]));
@@ -493,6 +554,7 @@ export function groupIntoItems(
       orderCount: 0,
       grossAmountMinor: 0,
       commissionAmountMinor: 0,
+      deductionAmountMinor: 0,
       netAmountMinor: 0,
       beneficiary: accounts.get(row.vendorId),
       subOrders: [],
@@ -505,7 +567,14 @@ export function groupIntoItems(
     byVendor.set(row.vendorId, item);
   }
 
-  return [...byVendor.values()];
+  return [...byVendor.values()].map((item) => {
+    const deductionAmountMinor = Math.min(debts.get(item.vendorId) ?? 0, item.netAmountMinor);
+    return {
+      ...item,
+      deductionAmountMinor,
+      netAmountMinor: item.netAmountMinor - deductionAmountMinor,
+    };
+  });
 }
 
 export function isBeneficiaryComplete(item: {

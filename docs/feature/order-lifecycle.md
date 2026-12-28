@@ -58,7 +58,7 @@ Các trường phụ trên đơn con:
 - `payoutStatus`: `HOLDING` → `ELIGIBLE` → `PROCESSING` → `PAID` (hoặc `ON_HOLD`).
 - `cancelInitiator`: `BUYER`, `VENDOR`, `SYSTEM_PAYMENT`, `SYSTEM_SLA`, `ADMIN`. Hiện chỉ `BUYER`, `VENDOR`, `SYSTEM_PAYMENT` được ghi.
 - `confirmByAt`: hạn người bán xác nhận (chỉ đặt cho đơn thanh toán trước, +24h).
-- `commissionRateBps`: mặc định 800 (8%).
+- `commissionRateBps`: tỷ lệ hoa hồng của đơn con, chốt lúc đặt hàng. Mỗi dòng hàng tính theo ngành hàng (3–5%, `modules/checkout/commission.ts`, DR-0066); kiện có nhiều ngành thì lưu tỷ lệ hiệu dụng. Đơn đặt trước DR-0066 giữ 800 (8%).
 
 ### 1.3 Trạng thái vận đơn (`shipments.shippingStatus`)
 
@@ -203,7 +203,7 @@ Với mỗi đơn hết hạn:
 5. Đơn cha → `CANCELLED`, lịch sử actor `SYSTEM_CRON`.
 6. Outbox `CANCEL_GATEWAY_PAYMENT_INTENT`: hủy intent ở cổng. Chỉ PayOS gọi thật; VNPay, ZaloPay chỉ ghi log.
 
-Không gửi email báo hủy cho khách.
+Gửi email báo hủy cho khách qua outbox (`ORDER_CANCELLED_BUYER_EMAIL`).
 
 ### 4.4 IPN muộn: tiền về khi đơn đã hủy
 
@@ -314,6 +314,10 @@ Tiền ở `PLATFORM_ESCROW` đến khi đủ bốn điều kiện (`payments/es
 
 Đủ điều kiện thì `payoutStatus` → `ELIGIBLE`. Bộ lập lịch **chỉ chạy tay** qua `POST logistics/escrow/run-payout-cycle` (bàn tài chính) và không còn nút trên web (DR-0064). Đây không phải bước bắt buộc: lập lô nhận cả đơn `HOLDING` và tự kiểm bốn điều kiện trên; số "Dự chi Giải ngân" dùng cùng điều kiện. Tài chính tạo lô payout (đơn con → `PROCESSING`), rồi chi trả: `payoutStatus = PAID`, `escrowStatus = RELEASED`, ghi sổ giải ngân và payout cho người bán.
 
+Hệ thống tự lập lô vào ngày 1 và 15 hằng tháng, giờ Việt Nam (`finance-payout-batch.job.ts`, DR-0066). Lô ở trạng thái `DRAFT`: kế toán vẫn khóa số liệu, duyệt và chi. Lô gom đơn giao trong 92 ngày gần nhất chưa được chi. Hủy lô tự động thì hệ thống không lập lại kỳ đó.
+
+Nợ cước của người bán (`SHIPPING_DEBT_WEIGHT`, cước thu hồi hàng khiếu nại) được trừ vào tiền chi, tối đa về 0; phần còn lại chờ kỳ sau. Lô bị hủy thì khoản trừ được trả lại. Cước hoàn của đơn giao thất bại không bao giờ bị trừ (DR-0057 A6). Sổ cái ghi `VENDOR_PAYABLE` DEBIT và `PLATFORM_SHIPPING_CLEARING` CREDIT cho phần cấn trừ.
+
 Lô payout chỉ lấy đơn con escrow `HOLDING` và không có hoàn tiền đang mở. Tài chính có thể đóng băng / mở băng escrow thủ công (`HOLDING` ↔ `FROZEN`).
 
 ### 7.4 Giao thất bại và hoàn hàng (RTO)
@@ -407,7 +411,7 @@ Cùng endpoint `cancel-review`, `approved = true`, không có yêu cầu của k
 - Chỉ cho phép ở `AWAITING_CONFIRMATION`, `CONFIRMED`, `PACKING`.
 - Tác dụng như 8.2, khác ở: `cancelInitiator = VENDOR` (tính vào tỷ lệ hủy của người bán), `cancelReason = "Người bán chủ động hủy...: <lý do>"`, lý do hoàn tiền `VENDOR_REJECT`.
 - Đơn COD: không có tiền để hoàn.
-- Không có thông báo hủy riêng cho khách (chỉ `ORDER_REFUNDED` khi có hoàn tiền).
+- Khách nhận email báo hủy; trong ứng dụng chỉ có `ORDER_REFUNDED` khi có hoàn tiền.
 
 ### 8.4 Hệ thống hủy
 
@@ -524,15 +528,15 @@ Khiếu nại bị từ chối (hoàn tiền `FAILED`, đơn con về `DELIVERED
 
 **Email (qua outbox, `modules/checkout/outbox-worker.service.ts`):**
 
-| Sự kiện                          | Người nhận      | Khi nào                                         |
-| -------------------------------- | --------------- | ----------------------------------------------- |
-| `ORDER_PLACED_BUYER_EMAIL`       | Khách           | Đặt hàng (cả COD và thanh toán trước)           |
-| `ORDER_PAID_BUYER_RECEIPT_EMAIL` | Khách           | Webhook thanh toán thành công                   |
-| `SUB_ORDER_NEW_VENDOR_EMAIL`     | Người bán       | Webhook thanh toán thành công. **COD không có** |
-| `ORDER_CANCELLED_BUYER_EMAIL`    | Khách           | Có handler nhưng **không nơi nào phát**         |
-| `CANCEL_GATEWAY_PAYMENT_INTENT`  | Cổng thanh toán | Hết hạn, khách hủy tức thì, đổi phương thức     |
+| Sự kiện                          | Người nhận      | Khi nào                                                      |
+| -------------------------------- | --------------- | ------------------------------------------------------------ |
+| `ORDER_PLACED_BUYER_EMAIL`       | Khách           | Đặt hàng (cả COD và thanh toán trước)                        |
+| `ORDER_PAID_BUYER_RECEIPT_EMAIL` | Khách           | Webhook thanh toán thành công                                |
+| `SUB_ORDER_NEW_VENDOR_EMAIL`     | Người bán       | Webhook thanh toán thành công. **COD không có**              |
+| `ORDER_CANCELLED_BUYER_EMAIL`    | Khách           | Khách hủy, hết hạn thanh toán, người bán hủy hoặc đồng ý hủy |
+| `CANCEL_GATEWAY_PAYMENT_INTENT`  | Cổng thanh toán | Hết hạn, khách hủy tức thì, đổi phương thức                  |
 
-Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây.
+Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây. Sự kiện kẹt ở `PROCESSING` quá 10 phút (worker dừng giữa chừng) được nhận lại; đã hết lượt thử thì chuyển `FAILED`. Nhận lại có thể gửi trùng một email nếu worker dừng sau khi gửi mà chưa kịp ghi `PROCESSED`.
 
 **Thông báo trong ứng dụng** (`user_notifications`, ghi đồng bộ):
 
@@ -548,7 +552,7 @@ Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây.
 | `ORDER_REFUNDED`         | Hoàn tiền thành công (hủy đơn đã trả, voucher, duyệt khiếu nại, RTO) |
 | `ORDER_DISPUTE_REJECTED` | Khiếu nại bị từ chối (cán bộ hoặc hệ thống)                          |
 
-**Không có thông báo cho:** khách hủy, người bán từ chối yêu cầu hủy, người bán chủ động hủy đơn COD, khách xác nhận nhận hàng.
+**Không có thông báo trong ứng dụng cho:** khách hủy, người bán từ chối yêu cầu hủy, người bán chủ động hủy đơn COD, khách xác nhận nhận hàng.
 
 ---
 
@@ -618,11 +622,6 @@ Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây.
 
 **Tài chính**
 
-- Chu kỳ payout chỉ chạy tay. Nợ cước của HTX (`SHIPPING_DEBT_*`) ghi sổ nhưng chưa cấn trừ vào kỳ chi trả (`TODO(plan10-finance-payout-deduction)`, có từ trước).
-- Báo cáo doanh thu theo kỳ của HTX chưa trừ phần hoàn một phần (số dư tạm giữ và kỳ chi trả đã trừ).
-- Hoa hồng theo ngành hàng 3–5% (spec) chưa thay cho 8% cố định.
-
-**Email**
-
-- `ORDER_CANCELLED_BUYER_EMAIL` không có nơi phát.
-- Outbox bị kẹt ở `PROCESSING` sau sự cố không được nhận lại.
+- Hệ thống tự lập lô chi trả nhưng không tự khóa sổ và không tự chuyển khoản. Máy chủ ngừng cả ngày 1 hoặc 15 thì kế toán lập kỳ bằng tay.
+- Doanh thu theo danh mục, hạng sao, kênh và sản phẩm của HTX tính theo dòng hàng nên chưa trừ phần hoàn một phần (tổng doanh thu theo kỳ đã trừ).
+- Tỷ lệ hoa hồng theo ngành hàng nằm trong code, chưa có màn chỉnh; đơn con chỉ lưu tỷ lệ hiệu dụng, chưa lưu tỷ lệ từng dòng.

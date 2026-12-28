@@ -2,7 +2,8 @@ import { type Tx } from '@/core/database/drizzle.module.js';
 import { auditLogs } from '@/core/database/schema/index.js';
 
 export interface FinanceAuditInput {
-  actorId: string;
+  /** `null` when the system acted on its own (a scheduled job). */
+  actorId: string | null;
   vendorId: string | null;
   action: string;
   resourceType: string;

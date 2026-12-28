@@ -226,7 +226,11 @@ describe('CheckoutService - Order Cancellation Flow (TDD)', () => {
         },
       ]),
     );
-    // 6. subOrders query in getOrderDetail (or post-update)
+    // 6. buyer, for the cancellation email
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([{ email: 'buyer@example.test', fullName: 'Khách mua' }]),
+    );
+    // 7. subOrders query in getOrderDetail (or post-update)
     vi.spyOn(service, 'getOrderDetail').mockResolvedValue({
       id: orderId,
       orderCode,
@@ -250,6 +254,14 @@ describe('CheckoutService - Order Cancellation Flow (TDD)', () => {
     );
     expect(cancelledSubOrderWrites).toHaveLength(1);
     expect(cancelledSubOrderWrites[0]).toMatchObject({ cancelInitiator: 'BUYER' });
+
+    const queued: unknown[] = mockTx.insert.mock.results.flatMap(
+      (r: { value: { values: { mock: { calls: unknown[][] } } } }) =>
+        r.value.values.mock.calls.map((c) => c[0]),
+    );
+    expect(queued).toContainEqual(
+      expect.objectContaining({ eventType: 'ORDER_CANCELLED_BUYER_EMAIL', aggregateId: orderId }),
+    );
   });
 
   it('gửi Yêu cầu hủy (Cancel Request) khi kiện hàng đã CONFIRMED hoặc PACKING', async () => {

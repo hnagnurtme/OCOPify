@@ -9,6 +9,7 @@ import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm';
 
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
+import { enqueueOrderCancelledEmail } from '@/modules/logistics/index.js';
 
 import { OutboxWorkerService } from './outbox-worker.service.js';
 
@@ -229,6 +230,16 @@ export class OrderExpirationWorker implements OnModuleInit, OnModuleDestroy {
         toStatus: 'CANCELLED',
         actorType: 'SYSTEM_CRON',
         reason: cancelReason,
+      });
+
+      await enqueueOrderCancelledEmail(tx, {
+        buyerId: order.buyerId,
+        aggregateType: 'ORDER',
+        aggregateId: order.id,
+        code: order.orderCode,
+        cancelReason,
+        refundAmountMinor: 0,
+        now,
       });
 
       // 4. Đưa yêu cầu hủy link thanh toán trên cổng PayOS vào Outbox

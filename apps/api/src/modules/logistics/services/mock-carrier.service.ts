@@ -8,6 +8,7 @@ import {
   ReviewCancelRequestDto,
   UpdateShipmentStatusDto,
 } from '@/modules/logistics/dto/logistics.dto.js';
+import { enqueueOrderCancelledEmail } from '@/modules/logistics/order-cancelled-email.js';
 import {
   FinancialLedgerService,
   openRtoRefund,
@@ -683,6 +684,16 @@ export class MockCarrierService {
         actorType: 'VENDOR',
         actorId: subOrder.vendorId,
         reason: cancelReason,
+      });
+
+      await enqueueOrderCancelledEmail(tx, {
+        buyerId: subOrder.buyerId,
+        aggregateType: 'SUB_ORDER',
+        aggregateId: subOrder.id,
+        code: subOrder.subOrderCode,
+        cancelReason,
+        refundAmountMinor: isPaidOnline ? subOrder.payableMinor : 0,
+        now,
       });
 
       return {

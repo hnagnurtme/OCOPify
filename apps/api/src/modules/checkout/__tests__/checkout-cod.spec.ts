@@ -334,6 +334,11 @@ describe('CheckoutService - COD Checkout Flow (TDD)', () => {
       ]),
     );
 
+    // 7. Query category of each product, for the commission rate
+    mockTx.select.mockImplementationOnce(() =>
+      createMockDbQuery([{ productId: 'prod-dry', slug: 'thao-duoc-va-tra', parentSlug: null }]),
+    );
+
     // Capture inserted records
     let insertedOrderData: any = null;
     let insertedSubOrderData: any = null;
@@ -416,6 +421,11 @@ describe('CheckoutService - COD Checkout Flow (TDD)', () => {
       buyerNote: 'Giao hàng cẩn thận',
       idempotencyKey: 'test-idemp-02',
     });
+
+    expect(insertedSubOrderData.commissionRateBps).toBe(400);
+    expect(insertedSubOrderData.commissionAmountMinor).toBe(
+      Math.floor(insertedSubOrderData.subOrderValueMinor * 0.04),
+    );
 
     // 1. Kiểm tra Order được tạo với trạng thái PROCESSING ngay (không chờ quét QR hay thanh toán online)
     expect(insertedOrderData.status).toBe('PROCESSING');

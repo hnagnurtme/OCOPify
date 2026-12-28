@@ -7,6 +7,10 @@ import {
   vendorLedgerEntries,
   type VendorLedgerEntryType,
 } from '@/core/database/schema/index.js';
+import {
+  SUB_ORDER_REFUND_PLATFORM_SHARE,
+  SUB_ORDER_REFUND_VENDOR_SHARE,
+} from '@/modules/payments/index.js';
 
 import { type RevenueSeriesGranularity } from './dto/index.js';
 
@@ -108,7 +112,7 @@ export class VendorFinanceRepository {
     const rows = await tx
       .select({
         // A partial refund (DR-0057 B8) leaves the package payable minus the shop's share.
-        total: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - COALESCE((SELECT SUM(r.vendor_borne_minor) FROM refunds r WHERE r.sub_order_id = ${subOrders.id} AND r.status = 'SUCCEEDED'), 0)), 0)`,
+        total: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE}), 0)`,
       })
       .from(subOrders)
       .where(
@@ -129,13 +133,16 @@ export class VendorFinanceRepository {
    * The window is matched on `sub_orders.created_at` — the day the shopper
    * placed the order. Matching on the payout date instead would make a month's
    * revenue change weeks after the month ended.
+   *
+   * A partial refund (DR-0057 C1) comes off the month of its order: the shop's
+   * share off its net, the platform's off the commission, both off the revenue.
    */
   async sumPeriodTotals(vendorId: string, period: Period, tx: Tx): Promise<PeriodTotals> {
     const rows = await tx
       .select({
-        revenueMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor}), 0)`,
-        commissionMinor: sql<string>`COALESCE(SUM(${subOrders.commissionAmountMinor}), 0)`,
-        netEarningMinor: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor}), 0)`,
+        revenueMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE} - ${SUB_ORDER_REFUND_PLATFORM_SHARE}), 0)`,
+        commissionMinor: sql<string>`COALESCE(SUM(${subOrders.commissionAmountMinor} - ${SUB_ORDER_REFUND_PLATFORM_SHARE}), 0)`,
+        netEarningMinor: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE}), 0)`,
         subOrderCount: count(),
       })
       .from(subOrders)
@@ -177,9 +184,9 @@ export class VendorFinanceRepository {
     const rows = await tx
       .select({
         bucket,
-        revenueMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor}), 0)`,
-        commissionMinor: sql<string>`COALESCE(SUM(${subOrders.commissionAmountMinor}), 0)`,
-        netEarningMinor: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor}), 0)`,
+        revenueMinor: sql<string>`COALESCE(SUM(${subOrders.payableMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE} - ${SUB_ORDER_REFUND_PLATFORM_SHARE}), 0)`,
+        commissionMinor: sql<string>`COALESCE(SUM(${subOrders.commissionAmountMinor} - ${SUB_ORDER_REFUND_PLATFORM_SHARE}), 0)`,
+        netEarningMinor: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE}), 0)`,
         subOrderCount: count(),
       })
       .from(subOrders)
@@ -199,6 +206,8 @@ export class VendorFinanceRepository {
   /**
    * Net earnings of the sub-orders already paid out in the window.
    *
+   * Shipping debts taken off a payout (DR-0066) are the one legitimate gap.
+   *
    * The mirror of `sumPayoutAmountMinor`: one number comes from `sub_orders`,
    * the other from the ledger, and the integration test asserts they agree —
    * the cheapest possible check that `EscrowSchedulerService` wrote what it
@@ -206,7 +215,9 @@ export class VendorFinanceRepository {
    */
   async sumPaidSubOrderEarningsMinor(vendorId: string, period: Period, tx: Tx): Promise<number> {
     const rows = await tx
-      .select({ total: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor}), 0)` })
+      .select({
+        total: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${SUB_ORDER_REFUND_VENDOR_SHARE}), 0)`,
+      })
       .from(subOrders)
       .where(
         and(

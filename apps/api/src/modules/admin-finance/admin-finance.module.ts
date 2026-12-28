@@ -8,6 +8,7 @@ import { AdminFinanceService } from './admin-finance.service.js';
 import { FinanceOperationsController } from './finance-operations.controller.js';
 import { FinanceOperationsRepository } from './finance-operations.repository.js';
 import { FinanceOperationsService } from './finance-operations.service.js';
+import { FinancePayoutBatchJob } from './finance-payout-batch.job.js';
 import { FinancePayoutsController } from './finance-payouts.controller.js';
 import { FinancePayoutsRepository } from './finance-payouts.repository.js';
 import { FinancePayoutsService } from './finance-payouts.service.js';
@@ -38,6 +39,7 @@ import { FinanceTaxService } from './finance-tax.service.js';
     FinanceOperationsService,
     FinancePayoutsRepository,
     FinancePayoutsService,
+    FinancePayoutBatchJob,
     FinanceTaxRepository,
     FinanceTaxService,
     FinanceTaxValidationJob,

@@ -26,6 +26,7 @@ import {
   REFUND_VENDOR_SHARE,
   payableConditions,
 } from './payable-sub-orders.js';
+import { findOutstandingShippingDebts, lockShippingDebts } from './shipping-debts.js';
 
 /*
  * Payout batches of the finance desk (step 4c, migration 0040). Runs inside
@@ -87,6 +88,7 @@ export interface NewItemInput {
   orderCount: number;
   grossAmountMinor: number;
   commissionAmountMinor: number;
+  deductionAmountMinor: number;
   netAmountMinor: number;
   beneficiary: BeneficiaryRow | undefined;
   subOrders: { subOrderId: string; netAmountMinor: number }[];
@@ -297,6 +299,24 @@ export class FinancePayoutsRepository {
       );
   }
 
+  /** Shipping debts the new batch may take, held until the transaction ends. */
+  async lockOutstandingDebts(vendorIds: readonly string[], tx: Tx): Promise<Map<string, number>> {
+    await lockShippingDebts(tx);
+    return findOutstandingShippingDebts(vendorIds, tx);
+  }
+
+  /** In any status, cancelled included. */
+  async hasBatchForPeriod(periodStart: string, periodEnd: string, tx: Tx): Promise<boolean> {
+    const rows = await tx
+      .select({ id: payoutBatches.id })
+      .from(payoutBatches)
+      .where(
+        and(eq(payoutBatches.periodStart, periodStart), eq(payoutBatches.periodEnd, periodEnd)),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async insertBatch(
     values: {
       batchCode: string;
@@ -305,7 +325,7 @@ export class FinancePayoutsRepository {
       itemCount: number;
       totalNetMinor: number;
       note: string | null;
-      createdByUserId: string;
+      createdByUserId: string | null;
     },
     tx: Tx,
   ): Promise<string> {
@@ -327,7 +347,7 @@ export class FinancePayoutsRepository {
           orderCount: item.orderCount,
           grossAmountMinor: item.grossAmountMinor,
           commissionAmountMinor: item.commissionAmountMinor,
-          deductionAmountMinor: 0,
+          deductionAmountMinor: item.deductionAmountMinor,
           netAmountMinor: item.netAmountMinor,
           sourceApplicationId: item.beneficiary?.applicationId ?? null,
           beneficiaryBankCode: item.beneficiary?.bankCode ?? null,
@@ -435,10 +455,13 @@ export class FinancePayoutsRepository {
       .where(inArray(payoutItems.id, [...itemIds]));
   }
 
-  /** After an approval: `APPROVED` once any line is paid, `PAID` when none is left open. */
+  /**
+   * Called after a line is paid: `APPROVED`, or `PAID` when none is left open.
+   * A paid line may transfer 0 when the shop's debt took all of it.
+   */
   async settleBatchStatus(id: string, userId: string, tx: Tx): Promise<void> {
     const batch = await this.findBatch(id, tx);
-    if (batch === undefined || batch.paidNetMinor === 0) return;
+    if (batch === undefined) return;
     const now = new Date();
     const approval = batch.approvedAt === null ? { approvedAt: now, approvedByUserId: userId } : {};
     const done = batch.pendingItemCount === 0;

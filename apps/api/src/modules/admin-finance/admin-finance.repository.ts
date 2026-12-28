@@ -24,6 +24,7 @@ import {
   type SubOrderStatusValue,
 } from './admin-finance.constants.js';
 import { REFUND_VENDOR_SHARE, payableConditions } from './payable-sub-orders.js';
+import { findOutstandingShippingDebts } from './shipping-debts.js';
 
 /**
  * Every read of the finance desk's 1b/2a surface (DR-0045 §3). Read-only by
@@ -251,19 +252,26 @@ export class AdminFinanceRepository {
   async findPayoutForecast(holdCutoff: Date, tx: Tx): Promise<PayoutForecastRow> {
     const rows = await tx
       .select({
+        vendorId: subOrders.vendorId,
         amount: sql<string>`COALESCE(SUM(${subOrders.vendorNetEarningMinor} - ${REFUND_VENDOR_SHARE}), 0)`,
         subOrders: sql<number>`COUNT(*)::int`,
-        vendors: sql<number>`COUNT(DISTINCT ${subOrders.vendorId})::int`,
       })
       .from(subOrders)
       .innerJoin(orders, eq(orders.id, subOrders.orderId))
-      .where(and(...payableConditions(holdCutoff)));
+      .where(and(...payableConditions(holdCutoff)))
+      .groupBy(subOrders.vendorId);
 
-    const row = rows[0];
+    const debts = await findOutstandingShippingDebts(
+      rows.map((row) => row.vendorId),
+      tx,
+    );
     return {
-      amountMinor: toMinor(row?.amount),
-      subOrderCount: row?.subOrders ?? 0,
-      vendorCount: row?.vendors ?? 0,
+      amountMinor: rows.reduce(
+        (sum, row) => sum + Math.max(0, toMinor(row.amount) - (debts.get(row.vendorId) ?? 0)),
+        0,
+      ),
+      subOrderCount: rows.reduce((sum, row) => sum + row.subOrders, 0),
+      vendorCount: rows.length,
     };
   }
 
