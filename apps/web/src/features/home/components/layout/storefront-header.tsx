@@ -5,11 +5,13 @@ import {
   Compass,
   LogOut,
   Map,
+  Menu,
   MessageCircle,
   Search,
   ShoppingCart,
   Store,
   User,
+  X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +23,7 @@ import { useCartCount } from '@/features/cart';
 import { useCustomerConversations, useChatDockStore } from '@/features/chat';
 import { useCategories, useRegions } from '@/features/home/api';
 import { HeaderNotificationDropdown } from '@/features/home/components/layout/header-notification-dropdown';
+import { StorefrontMobileMenu } from '@/features/home/components/layout/storefront-mobile-menu';
 import { StorefrontSearchModal } from '@/features/home/components/search';
 import { useUserProfile } from '@/features/profile';
 import { useAbility } from '@/lib/auth';
@@ -36,6 +39,7 @@ export function StorefrontHeader() {
   const [isOcopMenuOpen, setIsOcopMenuOpen] = useState(false);
   const [isRegionMenuOpen, setIsRegionMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.status === 'authenticated');
@@ -71,15 +75,29 @@ export function StorefrontHeader() {
 
   return (
     <header className="border-border sticky top-0 z-40 border-b bg-white/95 backdrop-blur-md">
-      <div className="h-18 max-w-storefront mx-auto flex items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8 xl:gap-8">
+      <div className="h-18 max-w-storefront mx-auto flex items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:px-8 2xl:gap-8">
         {/* 1. Left: Brand Logo matching Figma logo_OCOPify_3 */}
-        <OcopifyLogo variant="full" size="md" className="shrink-0" />
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileMenuOpen((isOpen) => !isOpen);
+            }}
+            className="text-foreground hover:bg-muted rounded-overlay flex size-9 shrink-0 cursor-pointer items-center justify-center transition-colors xl:hidden"
+            aria-expanded={isMobileMenuOpen}
+            aria-label={t(isMobileMenuOpen ? 'header.closeMenu' : 'header.openMenu')}
+          >
+            {isMobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+          <OcopifyLogo variant="emblem" size="md" className="shrink-0 sm:hidden" />
+          <OcopifyLogo variant="full" size="md" className="hidden shrink-0 sm:flex" />
+        </div>
 
         {/* 2. Center: Navigation Links matching Figma Nav */}
-        <nav className="2xl:gap-6.5 hidden shrink-0 items-center gap-3.5 lg:flex xl:gap-5">
+        <nav className="hidden shrink-0 items-center gap-3.5 xl:flex 2xl:gap-5">
           <Link
             to="/"
-            className="text-primary hover:text-primary-hover xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-bold transition-colors"
+            className="text-primary hover:text-primary-hover 2xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-bold transition-colors"
           >
             {t('header.home')}
           </Link>
@@ -97,12 +115,12 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
+                '2xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
                 isCategoryMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
               <span>{t('header.categories')}</span>
-              <ChevronDown className="size-3.5 opacity-70 xl:size-4" />
+              <ChevronDown className="size-3.5 opacity-70 2xl:size-4" />
             </button>
 
             {isCategoryMenuOpen && (
@@ -150,12 +168,12 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
+                '2xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
                 isOcopMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
               <span>{t('header.ocop')}</span>
-              <ChevronDown className="size-3.5 opacity-70 xl:size-4" />
+              <ChevronDown className="size-3.5 opacity-70 2xl:size-4" />
             </button>
 
             {isOcopMenuOpen && (
@@ -212,12 +230,12 @@ export function StorefrontHeader() {
             <button
               type="button"
               className={cn(
-                'xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
+                '2xl:text-body flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap py-2 text-[13.5px] font-semibold transition-colors',
                 isRegionMenuOpen ? 'text-primary' : 'text-foreground hover:text-primary',
               )}
             >
               <span>{t('header.regions')}</span>
-              <ChevronDown className="size-3.5 opacity-70 xl:size-4" />
+              <ChevronDown className="size-3.5 opacity-70 2xl:size-4" />
             </button>
 
             {isRegionMenuOpen && (
@@ -255,21 +273,21 @@ export function StorefrontHeader() {
 
           <Link
             to="/map"
-            className="text-foreground hover:text-primary xl:text-body flex shrink-0 items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
+            className="text-foreground hover:text-primary 2xl:text-body flex shrink-0 items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
           >
-            <span>Bản đồ OCOP</span>
+            <span>{t('header.map')}</span>
           </Link>
 
           <Link
             to="/catalog?flashSale=true"
-            className="text-foreground hover:text-terracotta xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
+            className="text-foreground hover:text-terracotta 2xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
           >
             {t('header.deals')}
           </Link>
 
           <Link
             to="/stories"
-            className="text-foreground hover:text-primary xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
+            className="text-foreground hover:text-primary 2xl:text-body shrink-0 whitespace-nowrap text-[13.5px] font-semibold transition-colors"
           >
             {t('header.stories')}
           </Link>
@@ -325,7 +343,7 @@ export function StorefrontHeader() {
           {isVendor ? (
             <Link
               to="/vendor"
-              className="text-primary hover:bg-primary-light border-primary/20 rounded-pill text-label hidden shrink-0 items-center gap-1.5 whitespace-nowrap border px-2.5 py-1.5 font-bold transition-colors xl:flex"
+              className="text-primary hover:bg-primary-light border-primary/20 rounded-pill text-label hidden shrink-0 items-center gap-1.5 whitespace-nowrap border px-2.5 py-1.5 font-bold transition-colors 2xl:flex"
             >
               <Store className="size-4" />
               <span>{t('header.vendorPortal')}</span>
@@ -340,6 +358,8 @@ export function StorefrontHeader() {
                 onClick={() => {
                   setIsUserMenuOpen(!isUserMenuOpen);
                 }}
+                aria-label={user.fullName}
+                aria-expanded={isUserMenuOpen}
                 className="text-foreground rounded-overlay hover:bg-muted flex shrink-0 cursor-pointer items-center gap-1.5 p-1 transition-colors sm:gap-2 sm:p-1.5"
               >
                 <div className="shadow-2xs rounded-pill border-border bg-primary-subtle text-body text-primary flex size-8 shrink-0 items-center justify-center overflow-hidden border font-bold">
@@ -355,12 +375,15 @@ export function StorefrontHeader() {
                     'U'
                   )}
                 </div>
-                <div className="hidden text-left sm:block">
+                {/* Beside the full nav, a shop's extra button takes the room the name needs. */}
+                <div
+                  className={cn('hidden text-left md:block xl:hidden', !isVendor && '2xl:block')}
+                >
                   <p className="text-label text-foreground max-w-24 truncate font-bold leading-tight sm:max-w-28 xl:max-w-36">
                     {user.fullName}
                   </p>
                 </div>
-                <ChevronDown className="size-3.5 shrink-0 opacity-60" />
+                <ChevronDown className="hidden size-3.5 shrink-0 opacity-60 sm:block" />
               </button>
 
               {isUserMenuOpen && (
@@ -454,14 +477,26 @@ export function StorefrontHeader() {
           ) : (
             <Link
               to="/login"
+              aria-label={t('header.login')}
               className="bg-primary hover:bg-primary-hover text-primary-foreground shadow-2xs rounded-overlay text-label sm:text-body flex items-center gap-1.5 px-3.5 py-2 font-semibold transition-colors"
             >
               <User className="size-4" />
-              <span>{t('header.login')}</span>
+              <span className="hidden sm:inline">{t('header.login')}</span>
             </Link>
           )}
         </div>
       </div>
+
+      {isMobileMenuOpen ? (
+        <StorefrontMobileMenu
+          categories={categories}
+          regions={regions}
+          isVendor={isVendor}
+          onClose={() => {
+            setIsMobileMenuOpen(false);
+          }}
+        />
+      ) : null}
 
       {/* Global Search Modal matching Figma 424:22007 */}
       <StorefrontSearchModal

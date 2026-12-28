@@ -78,5 +78,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0062](0062-port-table-kit-va-row-actions-tu-device-service.md) | Chuẩn hoá Table UI và Row-item Actions từ `device-service` vào `shared/components/table` cho 18 phân hệ Admin & Vendor | `ui-foundation` | Đã chốt | 2026-12-04 |
 | [DR-0063](0063-bo-bieu-do-enterprise-va-dashboard-analytics.md) | Bộ primitive biểu đồ Enterprise trong `shared/ui/chart` và nâng cấp toàn diện Dashboard Analytics cho Vendor & Platform Admin | `ui-foundation` + `vendor-insights` + `admin-insights` | Đã chốt | 2026-12-04 |
 | [DR-0064](0064-port-device-frame-cho-simulator-buu-ta.md) | Simulator bưu tá chạy trong khung điện thoại `DeviceFrame` port từ `rts`; đối soát COD sang bàn kế toán, bỏ nút quét 4 cổng, dự chi tính theo điều kiện lập kỳ | `ui-foundation` + `finance` | Đã chốt | 2026-12-25 |
+| [DR-0065](0065-header-storefront-thu-gon-theo-be-rong.md) | Header trang bán hàng thu menu vào nút bấm dưới 1280px và ẩn dần phần phụ | `ui-foundation` | Đã chốt | 2026-12-28 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

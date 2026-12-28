@@ -1,5 +1,8 @@
 {
   "header": {
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "map": "OCOP Map",
     "home": "Home",
     "categories": "Categories",
     "categoriesTitle": "National OCOP Categories",

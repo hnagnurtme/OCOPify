@@ -15,6 +15,10 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
   a prepaid order twice.
 - The same endpoint refuses to approve once the parcel is `RETURNING` or `RETURNED`, COD included, so
   stock goes back only after the shop inspects the goods.
+- The storefront header no longer overflows. Below 1280px its menu opens from a button, including on
+  phones, where it was missing.
+- The shop's order page shows the item count and a translated cancel button instead of `{{quantity}}`
+  and `actions.cancelOrder`.
 
 ## [1.4.0] - 2026-12-28
 
