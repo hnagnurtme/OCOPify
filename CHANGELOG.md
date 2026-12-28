@@ -1,0 +1,212 @@
+# Changelog
+
+All notable changes to OCOPify are listed here, newest first.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries come from the Conventional
+Commits merged between two release tags. Pushing a `v*` tag deploys the backend to production.
+
+## [Unreleased]
+
+## [1.4.0] - 2026-12-28
+
+### Added
+
+- Courier phone simulator at `/dev/shipper-simulator`: pickup, delivery and done lists, shipment
+  detail and a failure-reason picker, next to the shipment table ([#76]).
+- COD reconciliation page on the finance desk at `/finance/reconciliation` ([#76]).
+
+### Changed
+
+- `payoutForecast` in `GET /finance/summary` counts every sub-order that a payout batch created now
+  would include. Before, it counted only `ELIGIBLE` ones. The response shape is the same ([#76]).
+
+### Removed
+
+- The escrow scan and "skip 72h" buttons in the web app. The endpoint
+  `POST /logistics/escrow/run-payout-cycle` is unchanged ([#76]).
+
+### Fixed
+
+- Payment callback URLs point to the API host instead of the web host, which rejected them with
+  `405`. This affects ZaloPay orders when the buyer closes the tab before the redirect ([#78]).
+- Approving a refund on `/disputes/cases` asks for confirmation, so a second click can no longer
+  approve the next customer's claim ([#77]).
+- Order status and payment labels on `/orders/:code` follow the real state of the packages.
+  Refunded orders no longer show as awaiting payment ([#77]).
+
+### Deployment
+
+- New environment variable `API_PUBLIC_URL`, required in production. The API does not start without
+  it. Use the API host without the `/api` suffix ([#78]).
+- No database migrations.
+
+## [1.3.2] - 2026-12-24
+
+### Changed
+
+- Every buyer refund claim opens a dispute case, including claims refunded as a platform voucher.
+  The 90-day voucher is issued only after the claim is approved or the goods are back ([#75]).
+
+### Security
+
+- Refund vouchers can be used only by the buyer who owns the refunded order ([#75]).
+
+## [1.3.1] - 2026-12-22
+
+First deployed build of the 1.3 line. It includes everything in 1.3.0.
+
+### Security
+
+- Upgrade `filelock` to 4.7.0 in the AI worker to clear the advisories reported by `pip-audit`
+  ([#74]).
+
+## [1.3.0] - 2026-12-22
+
+The backend deploy of this tag failed. Its changes reached production with 1.3.1.
+
+### Added
+
+- Mobile sign-in with Google through the API OAuth flow, now also on Android ([#73]).
+
+### Fixed
+
+- Mobile preview and production builds use the live API. Both profiles share production data
+  ([#73]).
+- `expo export` for the mobile app no longer fails on `Unable to resolve module invariant`. The
+  duplicate root `mobile/` directory added in [#71] is removed ([#72]).
+
+### Documentation
+
+- User roles, feature list and flow diagrams ([#67]), final architecture and production docs
+  ([#68]), specs for the AI assistant, digital map and Google sign-in ([#69]), and Windows setup
+  notes ([#70]).
+
+### Deployment
+
+- New optional environment variable `OAUTH_APP_REDIRECT_PREFIXES`, default `ocopify://` ([#73]).
+- No database migrations.
+
+## [1.2.0] - 2026-12-05
+
+### Added
+
+- Analytics dashboards for vendors and platform admins, with a shared chart suite ([#65]).
+- Shared table kit for admin and vendor tables: toolbar, filter chips, column visibility and row
+  actions ([#65]).
+
+### Changed
+
+- The two certification pages of the compliance desk are merged into one page with two tabs. Old
+  URLs redirect ([#65]).
+
+### Fixed
+
+- Public product pages serve verified OCOP certificates through signed URLs instead of a
+  placeholder image ([#65]).
+- The Expo web export finds the asset registry again ([#65]).
+
+### Security
+
+- Pin patched versions of `cross-spawn`, `node-forge`, `react-router` and `ws` ([#65]).
+
+### Documentation
+
+- Report diagrams and a data dictionary generated from the schema ([#64]).
+
+## [1.1.0] - 2026-11-28
+
+### Added
+
+- React Native mobile app with the customer features, Goong map and AI assistant ([#57]).
+- Daily Postgres backup to Cloudflare R2, with a tested restore script ([#62]).
+
+### Changed
+
+- CI on a pull request runs only the jobs that its changed paths need ([#62]).
+
+### Documentation
+
+- Production architecture diagram ([#63]).
+
+## [1.0.0] - 2026-11-28
+
+First production release.
+
+### Added
+
+- **Accounts:** sign-up, login and account lifecycle ([#3], [#11], [#17]), Google sign-in on the web
+  ([#56]), user profile ([#32]).
+- **Storefront:** product catalog ([#23]) with real filter counts ([#51]), product detail with
+  reviews ([#27]), search ([#32]), verified-purchase photo reviews ([#41]), interactive OCOP digital
+  map ([#40]), help center and platform policies ([#44]).
+- **Cart and checkout:** cart, vouchers and addresses ([#29]), delivery and payment selection
+  ([#30]), PayOS, VNPay and ZaloPay payments ([#35]), cash on delivery ([#38]), shipping progress and
+  best voucher suggestion ([#42]).
+- **Orders and refunds:** cancellation and refunds ([#38]). Returns and refunds settle only once the
+  goods are back ([#52]).
+- **Vendors:** onboarding and registration wizard ([#28], [#33]), catalog and self-serve screens
+  ([#31], [#34]), order desk, revenue reconciliation and shop overview ([#39]), shop settings and
+  certificates ([#47]).
+- **Platform operations:** compliance review queue ([#28]), platform admin area and staff desks
+  ([#46]), vendor and user management ([#47]).
+- **Communication:** notifications ([#43]), customer-vendor chat ([#45]) and an AI assistant for
+  several roles ([#49]).
+- **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
+  monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
+
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.2...v1.4.0
+[1.3.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/hnagnurtme/OCOPify/releases/tag/v1.0.0
+[#3]: https://github.com/hnagnurtme/OCOPify/pull/3
+[#11]: https://github.com/hnagnurtme/OCOPify/pull/11
+[#17]: https://github.com/hnagnurtme/OCOPify/pull/17
+[#23]: https://github.com/hnagnurtme/OCOPify/pull/23
+[#27]: https://github.com/hnagnurtme/OCOPify/pull/27
+[#28]: https://github.com/hnagnurtme/OCOPify/pull/28
+[#29]: https://github.com/hnagnurtme/OCOPify/pull/29
+[#30]: https://github.com/hnagnurtme/OCOPify/pull/30
+[#31]: https://github.com/hnagnurtme/OCOPify/pull/31
+[#32]: https://github.com/hnagnurtme/OCOPify/pull/32
+[#33]: https://github.com/hnagnurtme/OCOPify/pull/33
+[#34]: https://github.com/hnagnurtme/OCOPify/pull/34
+[#35]: https://github.com/hnagnurtme/OCOPify/pull/35
+[#38]: https://github.com/hnagnurtme/OCOPify/pull/38
+[#39]: https://github.com/hnagnurtme/OCOPify/pull/39
+[#40]: https://github.com/hnagnurtme/OCOPify/pull/40
+[#41]: https://github.com/hnagnurtme/OCOPify/pull/41
+[#42]: https://github.com/hnagnurtme/OCOPify/pull/42
+[#43]: https://github.com/hnagnurtme/OCOPify/pull/43
+[#44]: https://github.com/hnagnurtme/OCOPify/pull/44
+[#45]: https://github.com/hnagnurtme/OCOPify/pull/45
+[#46]: https://github.com/hnagnurtme/OCOPify/pull/46
+[#47]: https://github.com/hnagnurtme/OCOPify/pull/47
+[#49]: https://github.com/hnagnurtme/OCOPify/pull/49
+[#51]: https://github.com/hnagnurtme/OCOPify/pull/51
+[#52]: https://github.com/hnagnurtme/OCOPify/pull/52
+[#54]: https://github.com/hnagnurtme/OCOPify/pull/54
+[#55]: https://github.com/hnagnurtme/OCOPify/pull/55
+[#56]: https://github.com/hnagnurtme/OCOPify/pull/56
+[#57]: https://github.com/hnagnurtme/OCOPify/pull/57
+[#60]: https://github.com/hnagnurtme/OCOPify/pull/60
+[#62]: https://github.com/hnagnurtme/OCOPify/pull/62
+[#63]: https://github.com/hnagnurtme/OCOPify/pull/63
+[#64]: https://github.com/hnagnurtme/OCOPify/pull/64
+[#65]: https://github.com/hnagnurtme/OCOPify/pull/65
+[#67]: https://github.com/hnagnurtme/OCOPify/pull/67
+[#68]: https://github.com/hnagnurtme/OCOPify/pull/68
+[#69]: https://github.com/hnagnurtme/OCOPify/pull/69
+[#70]: https://github.com/hnagnurtme/OCOPify/pull/70
+[#71]: https://github.com/hnagnurtme/OCOPify/pull/71
+[#72]: https://github.com/hnagnurtme/OCOPify/pull/72
+[#73]: https://github.com/hnagnurtme/OCOPify/pull/73
+[#74]: https://github.com/hnagnurtme/OCOPify/pull/74
+[#75]: https://github.com/hnagnurtme/OCOPify/pull/75
+[#76]: https://github.com/hnagnurtme/OCOPify/pull/76
+[#77]: https://github.com/hnagnurtme/OCOPify/pull/77
+[#78]: https://github.com/hnagnurtme/OCOPify/pull/78
