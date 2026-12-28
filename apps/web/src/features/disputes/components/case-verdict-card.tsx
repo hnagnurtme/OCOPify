@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { formatAmount, formatDateTime } from '@/features/disputes/format';
 import type { DisputeCase, DisputeDecision } from '@/features/disputes/types';
-import { Alert, Button, Card, DataList, Input, Textarea } from '@/shared/ui';
+import { Alert, Button, Card, ConfirmDialog, DataList, Input, Textarea } from '@/shared/ui';
 
 /** Matches the API: "Từ chối Khiếu nại" needs a reason of at least five characters. */
 const MIN_REJECT_REASON = 5;
+
+type ApprovalDecision = Exclude<DisputeDecision, 'REJECT'>;
 
 export interface CaseVerdictCardProps {
   dispute: DisputeCase;
@@ -139,9 +141,14 @@ function DecidedPanel({ dispute }: { dispute: DisputeCase }) {
  * refund and a return waybill is created, or reject with a reason. The
  * customer's own return choice is shown as a hint, not enforced: the officer
  * decides.
+ *
+ * Both approvals ask first, naming the package, the customer and the amount:
+ * they cannot be undone, and after a decision the page moves on to the next
+ * case, so a second click would land on another customer.
  */
 export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerdictCardProps) {
-  const { t } = useTranslation('disputes');
+  const { t, i18n } = useTranslation('disputes');
+  const [confirming, setConfirming] = useState<ApprovalDecision | null>(null);
   const [notes, setNotes] = useState('');
   const [isRejectAttempted, setRejectAttempted] = useState(false);
   const [approvedAmount, setApprovedAmount] = useState('');
@@ -162,6 +169,11 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
       parsedAmount > dispute.claimedAmountMinor)
       ? t('cases.verdict.partialAmountInvalid')
       : undefined;
+  // A return always refunds the whole claim; only "customer disposes" can be partial.
+  const confirmAmount =
+    confirming === 'APPROVE_CUSTOMER_DISPOSES' && parsedAmount !== undefined
+      ? parsedAmount
+      : dispute.claimedAmountMinor;
 
   return (
     <Card isFlush className="flex flex-col">
@@ -207,7 +219,7 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
                 disabled={isBusy || amountError !== undefined}
                 isLoading={pendingDecision === 'APPROVE_CUSTOMER_DISPOSES'}
                 onClick={() => {
-                  onDecide('APPROVE_CUSTOMER_DISPOSES', trimmed, parsedAmount);
+                  setConfirming('APPROVE_CUSTOMER_DISPOSES');
                 }}
               >
                 <Check aria-hidden="true" className="size-4" />
@@ -219,7 +231,7 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
                   disabled={isBusy}
                   isLoading={pendingDecision === 'APPROVE_WITH_RETURN'}
                   onClick={() => {
-                    onDecide('APPROVE_WITH_RETURN', trimmed);
+                    setConfirming('APPROVE_WITH_RETURN');
                   }}
                 >
                   <PackageOpen aria-hidden="true" className="size-4" />
@@ -254,6 +266,33 @@ export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerd
           <DecidedPanel dispute={dispute} />
         )}
       </div>
+
+      {confirming === null ? null : (
+        <ConfirmDialog
+          tone="default"
+          title={t(`cases.verdict.confirm.${confirming}.title`)}
+          message={t(`cases.verdict.confirm.${confirming}.message`, {
+            code: dispute.subOrder.code,
+            customer: dispute.customer.fullName,
+            amount: formatAmount(i18n.language, confirmAmount),
+          })}
+          confirmLabel={t('cases.verdict.confirm.submit')}
+          cancelLabel={t('cases.verdict.confirm.cancel')}
+          closeLabel={t('cases.verdict.confirm.close')}
+          onCancel={() => {
+            setConfirming(null);
+          }}
+          onConfirm={() => {
+            // Closed before sending, so a double click cannot submit twice.
+            setConfirming(null);
+            if (confirming === 'APPROVE_CUSTOMER_DISPOSES') {
+              onDecide(confirming, trimmed, parsedAmount);
+            } else {
+              onDecide(confirming, trimmed);
+            }
+          }}
+        />
+      )}
     </Card>
   );
 }

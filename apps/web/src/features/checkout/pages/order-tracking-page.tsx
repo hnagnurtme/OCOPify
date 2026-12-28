@@ -19,8 +19,18 @@ import {
   VnpayIcon,
   ZaloPayIcon,
 } from '@/features/checkout/components';
+import { orderStatusBadge, type OrderBadgeTone } from '@/features/checkout/order-status';
 import { StorefrontFooter, StorefrontHeader, formatVnd } from '@/features/home';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/ui';
+
+const STATUS_BADGE_CLASS: Record<OrderBadgeTone, string> = {
+  primary: 'border-primary-light bg-primary-subtle text-primary',
+  info: 'border-info-border bg-info-light text-info',
+  neutral: 'border-border bg-muted text-foreground',
+  warning: 'border-warning-border bg-warning-light text-warning',
+  destructive: 'border-destructive-border bg-destructive-light text-destructive',
+};
 
 function renderPaymentMethodBadge(method: string) {
   if (method === 'COD') {
@@ -227,6 +237,7 @@ export function OrderTrackingPage() {
 
   const isPendingPayment = order.status === 'PENDING_PAYMENT';
   const subOrders = order.subOrders;
+  const statusBadge = orderStatusBadge(order.status, subOrders);
 
   const canCancelDirect =
     order.status === 'PENDING_PAYMENT' ||
@@ -275,37 +286,15 @@ export function OrderTrackingPage() {
               </h1>
               <span
                 data-testid="order-status-badge"
-                className={`rounded-pill text-caption inline-flex items-center gap-1.5 border px-3 py-1 font-bold ${
-                  order.status === 'PAID'
-                    ? 'border-primary-light bg-primary-subtle text-primary'
-                    : order.status === 'PROCESSING'
-                      ? 'border-info-border bg-info-light text-info'
-                      : order.status === 'COMPLETED'
-                        ? 'border-border bg-muted text-foreground'
-                        : order.status === 'PARTIALLY_COMPLETED'
-                          ? 'border-info-border bg-info-light text-info'
-                          : order.status === 'CANCELLED'
-                            ? 'border-destructive-border bg-destructive-light text-destructive'
-                            : 'border-warning-border bg-warning-light text-warning'
-                }`}
-              >
-                {(order.status === 'PAID' ||
-                  order.status === 'PROCESSING' ||
-                  order.status === 'COMPLETED' ||
-                  order.status === 'PARTIALLY_COMPLETED') && (
-                  <ShieldCheck className="text-primary size-3.5" />
+                className={cn(
+                  'rounded-pill text-caption inline-flex items-center gap-1.5 border px-3 py-1 font-bold',
+                  STATUS_BADGE_CLASS[statusBadge.tone],
                 )}
-                {order.status === 'PAID'
-                  ? 'ĐÃ THANH TOÁN'
-                  : order.status === 'PROCESSING'
-                    ? 'CỬA HÀNG ĐANG XỬ LÝ & ĐÓNG GÓI'
-                    : order.status === 'COMPLETED'
-                      ? 'HOÀN TẤT ĐƠN HÀNG'
-                      : order.status === 'PARTIALLY_COMPLETED'
-                        ? 'GIAO THÀNH CÔNG MỘT PHẦN'
-                        : order.status === 'CANCELLED'
-                          ? 'ĐÃ HỦY ĐƠN HÀNG'
-                          : 'CHỜ THANH TOÁN (GIỮ KHO 15P)'}
+              >
+                {['PAID', 'PROCESSING', 'COMPLETED', 'PARTIALLY_COMPLETED'].includes(
+                  order.status,
+                ) && <ShieldCheck className="text-primary size-3.5" />}
+                {statusBadge.label}
               </span>
             </div>
           </div>
@@ -523,6 +512,7 @@ export function OrderTrackingPage() {
                 totalPackages={subOrders.length}
                 orderCode={order.orderCode}
                 orderStatus={order.status}
+                paymentMethod={order.selectedPaymentMethod}
               />
             ))}
           </div>

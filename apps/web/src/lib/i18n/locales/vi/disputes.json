@@ -146,7 +146,20 @@
       },
       "partialAmount": "Số tiền duyệt hoàn (đ)",
       "partialAmountHint": "Để trống để hoàn toàn bộ. Chỉ áp dụng khi khách giữ lại hàng; phần còn lại vẫn trả cho gian hàng.",
-      "partialAmountInvalid": "Số tiền phải là số nguyên dương, không vượt quá số tiền khách yêu cầu."
+      "partialAmountInvalid": "Số tiền phải là số nguyên dương, không vượt quá số tiền khách yêu cầu.",
+      "confirm": {
+        "APPROVE_CUSTOMER_DISPOSES": {
+          "title": "Xác nhận duyệt hoàn tiền",
+          "message": "Hoàn {{amount}}đ cho {{customer}}, đơn {{code}}? Khách giữ lại và tự hủy hàng. Phán quyết không hoàn tác được."
+        },
+        "APPROVE_WITH_RETURN": {
+          "title": "Xác nhận duyệt và thu hồi hàng",
+          "message": "Duyệt hoàn {{amount}}đ cho {{customer}}, đơn {{code}}, và tạo vận đơn thu hồi hàng? Phán quyết không hoàn tác được."
+        },
+        "submit": "Xác nhận duyệt",
+        "cancel": "Hủy bỏ",
+        "close": "Đóng"
+      }
     },
     "toast": {
       "APPROVE_CUSTOMER_DISPOSES": "Đã duyệt hoàn tiền cho đơn {{code}}.",

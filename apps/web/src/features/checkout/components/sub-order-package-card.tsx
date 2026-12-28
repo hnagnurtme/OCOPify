@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { ORDER_DETAIL_QUERY_KEY } from '@/features/checkout/api/use-order-detail';
 import { ConfirmEscrowModal } from '@/features/checkout/components/confirm-escrow-modal';
 import { RefundRequestModal } from '@/features/checkout/components/refund-request-modal';
+import { packagePaymentLabel } from '@/features/checkout/order-status';
 import type { SubOrderPackage } from '@/features/checkout/types';
 import { formatVnd } from '@/features/home';
 import type { ProductReviewMediaItem } from '@/features/products';
@@ -18,6 +19,7 @@ export interface SubOrderPackageCardProps {
   totalPackages: number;
   orderCode?: string;
   orderStatus?: string;
+  paymentMethod?: string;
 }
 
 const TIMELINE_STEPS = [
@@ -34,6 +36,7 @@ export function SubOrderPackageCard({
   totalPackages,
   orderCode,
   orderStatus,
+  paymentMethod,
 }: SubOrderPackageCardProps) {
   const queryClient = useQueryClient();
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
@@ -114,7 +117,7 @@ export function SubOrderPackageCard({
             #{packageData.subOrderCode}
           </span>
           <span className="rounded-pill border-primary-light bg-primary-subtle text-caption text-primary border px-2.5 py-0.5 font-semibold">
-            {isEscrowReleased ? 'Đã hoàn tất thanh toán' : 'Đã thanh toán an toàn'}
+            {packagePaymentLabel(packageData, paymentMethod)}
           </span>
         </div>
       </div>

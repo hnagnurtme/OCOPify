@@ -236,6 +236,8 @@ describe('DisputeCasesPage', () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Duyệt và thu hồi hàng' }));
+    expect(decisionCalls(fetchMock)).toHaveLength(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận duyệt' }));
 
     await waitFor(() => {
       expect(decisionCalls(fetchMock)).toHaveLength(1);
@@ -249,6 +251,40 @@ describe('DisputeCasesPage', () => {
         'Đã duyệt hoàn tiền và tạo vận đơn thu hồi cho đơn SUB-1029.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('names the case before approving a refund, and sends nothing when cancelled', async () => {
+    const fetchMock = mockApi();
+    renderPage();
+
+    const approve = await screen.findByRole('button', {
+      name: 'Duyệt hoàn tiền và khách tự hủy hàng',
+    });
+    fireEvent.change(screen.getByLabelText('Số tiền duyệt hoàn (đ)'), {
+      target: { value: '50000' },
+    });
+    fireEvent.click(approve);
+    expect(
+      await screen.findByText(/Hoàn 50\.000đ cho Nguyễn Văn A, đơn SUB-1029\?/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy bỏ' }));
+    expect(screen.queryByRole('button', { name: 'Xác nhận duyệt' })).not.toBeInTheDocument();
+    expect(decisionCalls(fetchMock)).toHaveLength(0);
+
+    fireEvent.click(approve);
+    const confirm = await screen.findByRole('button', { name: 'Xác nhận duyệt' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() => {
+      expect(decisionCalls(fetchMock)).toHaveLength(1);
+    });
+    const [, init] = decisionCalls(fetchMock)[0] ?? [];
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
+      decision: 'APPROVE_CUSTOMER_DISPOSES',
+      approvedAmountMinor: 50_000,
+    });
   });
 
   it('shows a decided case read-only under its status filter', async () => {

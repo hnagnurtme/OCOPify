@@ -145,7 +145,20 @@
       },
       "partialAmount": "Approved refund amount (VND)",
       "partialAmountHint": "Leave empty to refund the whole claim. Only when the buyer keeps the goods; the rest is still paid to the shop.",
-      "partialAmountInvalid": "Enter a positive whole amount no larger than the claim."
+      "partialAmountInvalid": "Enter a positive whole amount no larger than the claim.",
+      "confirm": {
+        "APPROVE_CUSTOMER_DISPOSES": {
+          "title": "Confirm refund",
+          "message": "Refund {{amount}} VND to {{customer}} for {{code}}? The customer keeps and disposes of the goods. This ruling cannot be undone."
+        },
+        "APPROVE_WITH_RETURN": {
+          "title": "Confirm refund and return",
+          "message": "Approve a refund of {{amount}} VND to {{customer}} for {{code}} and create a return waybill? This ruling cannot be undone."
+        },
+        "submit": "Confirm approval",
+        "cancel": "Cancel",
+        "close": "Close"
+      }
     },
     "toast": {
       "APPROVE_CUSTOMER_DISPOSES": "Refund approved for order {{code}}.",
