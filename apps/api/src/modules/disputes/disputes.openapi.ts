@@ -58,7 +58,7 @@ export function ApiDecideDisputeCase(): MethodDecorator {
     ApiOperation({
       summary: 'Ra phán quyết cho một ca tranh chấp',
       description:
-        '`APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý hoặc không còn yêu cầu hoàn tiền mở.',
+        '`APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý, không còn yêu cầu hoàn tiền mở, hoặc duyệt đơn COD mà hãng vận chuyển chưa đối soát xong.',
     }),
     ApiBody({ type: DisputeDecisionDto }),
     ApiResponse({ type: DisputeCaseResponseDto, status: 200, description: 'Ca sau phán quyết' }),

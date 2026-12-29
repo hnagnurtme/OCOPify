@@ -17,6 +17,7 @@ import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
 import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.js';
 
+import { assertRefundFunded } from './cod-settlement.js';
 import {
   defaultDisputeReasonCode,
   isDisputeIntakeReason,
@@ -218,9 +219,28 @@ export class RefundService {
 
   /**
    * "Duyệt & Thu hồi hàng" (DR-0057 B2): the refund stays open until the
-   * goods reach the vendor; only the return flag is fixed now.
+   * goods reach the vendor; only the return flag is fixed now. A COD order must
+   * be settled by the carrier first (DR-0067), so the vendor is never left with
+   * returned goods whose refund cannot be paid.
    */
   async markReturnRequiredInTx(tx: Tx, refundId: string, notes?: string): Promise<void> {
+    const [target] = await tx
+      .select({
+        subOrderId: schema.refunds.subOrderId,
+        paymentMethod: schema.orders.selectedPaymentMethod,
+      })
+      .from(schema.refunds)
+      .innerJoin(schema.orders, eq(schema.orders.id, schema.refunds.orderId))
+      .where(eq(schema.refunds.id, refundId))
+      .limit(1);
+    if (!target?.subOrderId) {
+      throw new NotFoundException(`Không tìm thấy yêu cầu hoàn tiền ${refundId}`);
+    }
+    await assertRefundFunded(tx, {
+      paymentMethod: target.paymentMethod,
+      subOrderId: target.subOrderId,
+    });
+
     await tx
       .update(schema.refunds)
       .set({
@@ -287,6 +307,11 @@ export class RefundService {
     const share = refundShare(amountMinor, subOrder.commissionRateBps);
 
     if (dto.approved) {
+      await assertRefundFunded(tx, {
+        paymentMethod: order.selectedPaymentMethod,
+        subOrderId: subOrder.id,
+      });
+
       let resolvedVoucherCode: string | null = null;
       let resolvedVoucherId = refund.voucherId;
 

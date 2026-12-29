@@ -467,6 +467,7 @@ Mọi lý do khiếu nại từ khách hàng (`PERISHABLE_DAMAGED`, `QUALITY_DIS
 - **Hoàn một phần** (`approvedAmountMinor` < số khách yêu cầu): chỉ với "khách giữ hàng". Phần còn lại vẫn chi trả cho HTX.
 - **Quá 7 ngày** chưa phán quyết: job tự duyệt theo quy tắc của cán bộ (≤150k khách giữ hàng, >150k thu hồi).
 - Từ chối gửi thông báo `ORDER_DISPUTE_REJECTED` cho khách.
+- **Đơn COD** chỉ được duyệt (kể cả thu hồi hàng và các bước tự duyệt) khi đối soát hãng đã `SETTLED`; chưa thì API trả 409, job chờ lần quét sau. Từ chối không cần điều kiện này ([DR-0067](../ai/decisions/0067-hoan-tien-cod-cho-doi-soat-hang-van-chuyen.md)).
 
 ### 9.4 Thu hồi hàng
 

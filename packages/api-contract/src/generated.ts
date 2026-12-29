@@ -3930,7 +3930,7 @@ export interface paths {
         put?: never;
         /**
          * Ra phán quyết cho một ca tranh chấp
-         * @description `APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý hoặc không còn yêu cầu hoàn tiền mở.
+         * @description `APPROVE_CUSTOMER_DISPOSES` hoàn tiền, khách tự huỷ hàng (`APPROVED_NO_RETURN`). `APPROVE_WITH_RETURN` hoàn tiền và tạo vận đơn thu hồi (`RETRIEVING`). `REJECT` cần `notes`, mở lại ký quỹ cho HTX (`REJECTED`). Hoàn tiền, sổ cái, hồ sơ và dòng `audit_logs` `DISPUTE_DECIDED` cùng một transaction. 409 khi ca đã xử lý, không còn yêu cầu hoàn tiền mở, hoặc duyệt đơn COD mà hãng vận chuyển chưa đối soát xong.
          */
         post: operations["DisputesController_decide_v1"];
         delete?: never;

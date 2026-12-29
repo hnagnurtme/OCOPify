@@ -62,6 +62,7 @@ export {
   quotaWindowStart,
 } from './refunds/dispute-intake.js';
 export type { DisputeAssessment, DisputeIntakeReason } from './refunds/dispute-intake.js';
+export { CodRefundNotSettledError, refundFundedSql } from './refunds/cod-settlement.js';
 export { RequestRefundDto, ResolveDisputeDto } from './refunds/dto/refund.dto.js';
 export {
   REFUND_INELIGIBILITY_MESSAGES,
