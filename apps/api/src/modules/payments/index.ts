@@ -76,6 +76,7 @@ export {
   SUB_ORDER_REFUND_PLATFORM_SHARE,
   SUB_ORDER_REFUND_VENDOR_SHARE,
 } from './refunds/refund-share-sql.js';
+export { settleOrderStatus } from './refunds/settle-order-status.js';
 export { openRtoRefund, rtoCustomerCharge, settleRtoRefund } from './refunds/rto-refund.js';
 export type { RtoRefundSettlement, RtoVerdict } from './refunds/rto-refund.js';
 export { RefundService } from './refunds/refund.service.js';

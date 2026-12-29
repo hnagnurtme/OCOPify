@@ -315,14 +315,14 @@ export class MockCarrierService {
       const allCompleted = statuses.every((s) => s === 'COMPLETED');
       const allCancelled = statuses.every((s) => s === 'CANCELLED');
       const hasDelivered = statuses.some((s) => s === 'DELIVERED' || s === 'COMPLETED');
-      const hasCancelled = statuses.some((s) => s === 'CANCELLED');
+      const hasEndedUnsold = statuses.some((s) => s === 'CANCELLED' || s === 'RETURNED');
 
       let nextOrderStatus = order.status;
       if (allCompleted) {
         nextOrderStatus = 'COMPLETED';
       } else if (allCancelled) {
         nextOrderStatus = 'CANCELLED';
-      } else if (hasDelivered && hasCancelled) {
+      } else if (hasDelivered && hasEndedUnsold) {
         nextOrderStatus = 'PARTIALLY_COMPLETED';
       }
 

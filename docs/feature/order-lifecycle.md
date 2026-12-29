@@ -32,10 +32,10 @@ Schema: `core/database/schema/orders.ts`, `sub-orders.ts`, `payments.ts`, `refun
 | `PENDING_PAYMENT`     | Thanh toán trước, chưa nhận tiền                                                                                    |
 | `PAID`                | Đã nhận tiền (thanh toán trước). Đơn cha **giữ nguyên** `PAID` suốt quá trình xử lý, không chuyển sang `PROCESSING` |
 | `PROCESSING`          | Chỉ dùng cho COD, đặt ngay lúc tạo đơn                                                                              |
-| `PARTIALLY_COMPLETED` | Có đơn con đã giao/hoàn thành và có đơn con bị hủy                                                                  |
+| `PARTIALLY_COMPLETED` | Có đơn con đã giao/hoàn thành và có đơn con bị hủy/trả                                                              |
 | `COMPLETED`           | Mọi đơn con `COMPLETED`                                                                                             |
 | `CANCELLED`           | Mọi đơn con bị hủy                                                                                                  |
-| `REFUNDED`            | Mọi đơn con `RETURNED`/`CANCELLED` sau hoàn tiền, hoặc IPN muộn không còn hàng                                      |
+| `REFUNDED`            | Mọi đơn con `RETURNED`/`CANCELLED` hoặc đã hoàn toàn bộ tiền, hoặc IPN muộn không còn hàng                          |
 
 ### 1.2 Trạng thái đơn con (`sub_orders.status`)
 
@@ -300,14 +300,21 @@ Vận đơn thu hồi của khiếu nại (`direction = RETURN`) đi qua cùng e
 
 ### 7.2 Hoàn tất đơn
 
-- **Khách xác nhận đã nhận:** `POST orders/sub-orders/:subOrderId/confirm-delivery` (`checkout.service.ts:1584-1679`). Chỉ khi đơn con `DELIVERED` và escrow không `FROZEN`. Đơn con → `COMPLETED`. Đơn cha → `COMPLETED` khi mọi đơn con `COMPLETED`. Không gửi thông báo.
+- **Khách xác nhận đã nhận:** `POST orders/sub-orders/:subOrderId/confirm-delivery` (`checkout.service.ts:1584-1679`). Chỉ khi đơn con `DELIVERED` và escrow không `FROZEN`. Đơn con → `COMPLETED`. Đơn cha theo quy tắc kết thúc bên dưới. Không gửi thông báo.
 - **Không có tự động hoàn tất** sau N ngày. Đơn con ở `DELIVERED` đến khi khách xác nhận hoặc khiếu nại.
+
+Kết thúc đơn cha khi khách xác nhận hoặc khi khiếu nại được hoàn tiền (`payments/refunds/settle-order-status.ts`), xét theo thứ tự:
+
+- Mọi đơn con `RETURNED`, `CANCELLED`, hoặc `COMPLETED` với escrow `REFUNDED` → `REFUNDED`.
+- Mọi đơn con `COMPLETED` → `COMPLETED`, ghi `completedAt`.
+- Có đơn con `RETURNED`/`CANCELLED`, các đơn con khác đều `DELIVERED`/`COMPLETED` → `PARTIALLY_COMPLETED`.
+- Còn đơn con chưa xong → giữ nguyên.
 
 Cập nhật đơn cha khi hãng báo trạng thái (`MockCarrierService.updateShipmentStatus`):
 
 - Mọi đơn con `COMPLETED` → `COMPLETED`.
 - Mọi đơn con `CANCELLED` → `CANCELLED`.
-- Có đơn con `DELIVERED`/`COMPLETED` và có đơn con `CANCELLED` → `PARTIALLY_COMPLETED` (nơi duy nhất ghi trạng thái này).
+- Có đơn con `DELIVERED`/`COMPLETED` và có đơn con `CANCELLED`/`RETURNED` → `PARTIALLY_COMPLETED`.
 - Còn lại: giữ nguyên.
 
 ### 7.3 Ký quỹ và trả tiền người bán

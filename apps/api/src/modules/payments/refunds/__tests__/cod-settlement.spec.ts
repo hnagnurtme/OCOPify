@@ -56,6 +56,7 @@ function build(paymentMethod: string, settled: boolean) {
         const rows = rowsOf(table);
         const result = Object.assign(Promise.resolve(rows), {
           limit: vi.fn().mockResolvedValue(rows),
+          for: vi.fn().mockResolvedValue(rows),
         });
         const where = vi.fn(() => result);
         return { where, innerJoin: vi.fn(() => ({ where })) };

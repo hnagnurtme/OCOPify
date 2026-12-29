@@ -33,6 +33,7 @@ import {
   type PaymentNextAction,
   refundRequestDeadline,
   settleCancelRefund,
+  settleOrderStatus,
 } from '@/modules/payments/index.js';
 import { insertVendorNotification } from '@/modules/user-profile/index.js';
 
@@ -1740,22 +1741,7 @@ export class CheckoutService {
           reason: 'Khách hàng xác nhận đã nhận hàng đạt chuẩn OCOP, chờ chi trả cho HTX',
         });
 
-        const allSubOrders = await tx
-          .select({ status: schema.subOrders.status })
-          .from(schema.subOrders)
-          .where(eq(schema.subOrders.orderId, order.id));
-
-        const allCompleted = allSubOrders.every((s) => s.status === 'COMPLETED');
-        if (allCompleted) {
-          await tx
-            .update(schema.orders)
-            .set({
-              status: 'COMPLETED',
-              completedAt: now,
-              updatedAt: now,
-            })
-            .where(eq(schema.orders.id, order.id));
-        }
+        await settleOrderStatus(tx, order.id, now);
 
         return order.orderCode;
       },

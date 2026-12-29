@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
+import * as schema from '@/core/database/schema/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
 import { MockCarrierService } from '@/modules/logistics/services/mock-carrier.service.js';
 import type { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
@@ -418,6 +419,26 @@ describe('MockCarrierService (TDD)', () => {
           actorId: ACTOR_ID,
         }),
       ]);
+    });
+
+    it('giao xong khi kiện khác đã trả hàng thì đơn tổng thành PARTIALLY_COMPLETED', async () => {
+      given({}, {}, {});
+      mockTx.select.mockImplementation(() =>
+        createMockDbQuery([
+          { id: subOrderId, status: 'SHIPPING' },
+          { id: 'sub-order-returned', status: 'RETURNED' },
+        ]),
+      );
+
+      await service.updateShipmentStatus(shipmentId, { shippingStatus: 'DELIVERED' }, ACTOR_ID);
+
+      const orderUpdate = mockTx.update.mock.calls.findIndex(
+        (call: unknown[]) => call[0] === schema.orders,
+      );
+      expect(orderUpdate).toBeGreaterThanOrEqual(0);
+      expect(mockTx.update.mock.results[orderUpdate]?.value.set).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'PARTIALLY_COMPLETED' }),
+      );
     });
 
     it('kiện của đơn đã hủy vẫn chuyển hoàn được, không mở khoản hoàn tiền', async () => {
