@@ -891,8 +891,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Chứng nhận đã hết hạn hoặc sắp hết hạn của cả sản phẩm và cơ sở
-         * @description Chỉ chứng nhận hiện hành đã xác thực. `state=EXPIRED` là đã quá hạn, `EXPIRING` là còn hạn nhưng hết trong `withinDays` ngày; bỏ trống là cả hai. `validityState` dùng ngưỡng 30 ngày của gian hàng. `hiddenProductCount` theo đúng điều kiện chứng nhận của `catalog_product_is_public`; chứng nhận cơ sở luôn là 0 vì hàm đó không đọc chúng.
+         * Chứng nhận của sản phẩm và cơ sở theo thời hạn
+         * @description Chỉ chứng nhận hiện hành đã xác thực. `state=EXPIRED` là đã quá hạn, `EXPIRING` là còn hạn nhưng hết trong `withinDays` ngày, `VALID` là còn hạn lâu hơn `withinDays` ngày, `ALL` là mọi chứng nhận. Bỏ trống là `EXPIRED` cộng `EXPIRING`. `validityState` dùng ngưỡng 30 ngày của gian hàng. `hiddenProductCount` theo đúng điều kiện chứng nhận của `catalog_product_is_public`; chứng nhận cơ sở luôn là 0 vì hàm đó không đọc chúng.
          */
         get: operations["AdminCertificationExpiriesController_list_v1"];
         put?: never;

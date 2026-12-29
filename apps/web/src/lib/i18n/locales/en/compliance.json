@@ -222,7 +222,7 @@
     "searchLabel": "Search by decision number, product or shop",
     "searchPlaceholder": "Decision no., product, shop...",
     "allStates": "All states",
-    "empty": "No certificate in the next 12 months",
+    "empty": "No product certificate yet",
     "loadFailed": "Could not load the certificates",
     "view": "View",
     "stars": "OCOP {{count}} stars",
@@ -241,6 +241,7 @@
       "EXPIRED": "Expired"
     },
     "filters": {
+      "VALID": "Valid",
       "EXPIRED": "Expired",
       "EXPIRING": "Expiring soon"
     }

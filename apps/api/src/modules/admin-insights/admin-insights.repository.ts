@@ -477,8 +477,8 @@ export class AdminInsightsRepository {
   }
 
   /**
-   * Current, verified certificates of both kinds that are expired or expire
-   * inside the window, soonest to lapse first (the already-expired lead,
+   * Current, verified certificates of both kinds; without a `state`, those
+   * expired or expiring inside the window. Soonest to lapse first (the already-expired lead,
    * oldest lapse on top). Unpaged; the page read below is the one the screen
    * uses.
    */
@@ -681,8 +681,11 @@ function expiryPredicate(
   column: typeof productCertifications.expiresAt | typeof vendorCertifications.expiresAt,
   filter: CertificationFilter,
 ): SQL | undefined {
+  if (filter.state === 'ALL') return undefined;
+
   const horizon = new Date(filter.now.getTime() + filter.withinDays * MS_PER_DAY);
 
+  if (filter.state === 'VALID') return gt(column, horizon);
   if (filter.state === 'EXPIRED') return lte(column, filter.now);
   if (filter.state === 'EXPIRING') return and(gt(column, filter.now), lte(column, horizon));
   return lte(column, horizon);

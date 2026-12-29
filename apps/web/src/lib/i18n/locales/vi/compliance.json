@@ -222,7 +222,7 @@
     "searchLabel": "Tìm theo số quyết định, sản phẩm hoặc gian hàng",
     "searchPlaceholder": "Số QĐ, sản phẩm, gian hàng...",
     "allStates": "Mọi trạng thái",
-    "empty": "Không có chứng nhận nào trong 12 tháng tới",
+    "empty": "Chưa có chứng nhận sản phẩm nào",
     "loadFailed": "Không tải được danh sách chứng nhận",
     "view": "Xem",
     "stars": "OCOP {{count}} sao",
@@ -241,6 +241,7 @@
       "EXPIRED": "Đã hết hạn"
     },
     "filters": {
+      "VALID": "Còn hiệu lực",
       "EXPIRED": "Đã hết hạn",
       "EXPIRING": "Sắp hết hạn"
     }

@@ -243,8 +243,8 @@ function OcopProductCertificatesPanel() {
  *
  * Mirrors `/vendor/certifications` by grouping the two compliance certificate
  * queues under one sidebar destination with URL-synced tabs:
- * - `ocop` (`Chứng nhận sản phẩm OCOP`): product OCOP star certificates lapsing
- *   within twelve months, plus renewal review link.
+ * - `ocop` (`Chứng nhận sản phẩm OCOP`): every current product OCOP star certificate,
+ *   soonest to lapse first, plus renewal review link.
  * - `facility` (`Giấy phép cơ sở HTX`): cooperative facility licences (ATTP,
  *   VietGAP, Organic, ...) awaiting verification or revocation.
  */
