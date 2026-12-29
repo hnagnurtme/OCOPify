@@ -33,6 +33,7 @@ const PENDING = {
   outboundFeeMinor: 35_000,
   returnFeeMinor: 30_000,
   disputedFeeMinor: 65_000,
+  isCod: false,
   customerChargeMinor: null,
   carrierCompensationMinor: null,
   currencyCode: 'VND',
@@ -77,11 +78,11 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function mockApi() {
+function mockApi(pending: object = PENDING) {
   const fetchMock = vi.fn((url: string, init?: RequestInit): Promise<Response> => {
     const method = (init?.method ?? 'GET').toUpperCase();
     if (method === 'GET' && url.includes('/disputes/returns')) {
-      const rows = url.includes('status=CARRIER_FAULT') ? [ASSESSED] : [PENDING];
+      const rows = url.includes('status=CARRIER_FAULT') ? [ASSESSED] : [pending];
       return Promise.resolve(
         json({ data: rows, meta: { page: 1, limit: 20, total: rows.length, totalPages: 1 } }),
       );
@@ -157,6 +158,38 @@ describe('DisputeReturnsPage', () => {
     });
     expect(
       await within(document.body).findByText('Đã ghi lỗi khách hàng cho vận đơn VNPOST-8812A.'),
+    ).toBeInTheDocument();
+  });
+
+  it('names the courier verdict plainly and explains a prepaid parcel as a refund', async () => {
+    mockApi();
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Lỗi do bưu tá' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Khấu trừ 65.000 VND cước 2 chiều từ tiền hoàn của Khách. HTX vô can.'),
+    ).toBeInTheDocument();
+  });
+
+  it('promises no refund on a COD parcel, whose fee the platform bears', async () => {
+    mockApi({ ...PENDING, isCod: true });
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        'Đơn COD chưa thu tiền. Sàn chịu 65.000 VND cước 2 chiều. HTX vô can.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Khấu trừ/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hoàn 100%/)).not.toBeInTheDocument();
+  });
+
+  it('says the platform paid once a COD parcel is ruled customer fault', async () => {
+    mockApi({ ...PENDING, isCod: true, status: 'CUSTOMER_FAULT', customerChargeMinor: 0 });
+    renderPage();
+
+    expect(
+      await screen.findByText('Đơn COD: sàn chịu 65.000 VND cước hai chiều.'),
     ).toBeInTheDocument();
   });
 

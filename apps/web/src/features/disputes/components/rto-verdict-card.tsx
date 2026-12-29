@@ -15,6 +15,8 @@ export interface RtoVerdictCardProps {
  * "Phân xử Cước phí RTO" (Figma `399:20051`). The two legs and their sum,
  * then two verdicts. Figma's orange / blue fills become the `destructive` and
  * `primary` primitives (rule 12 §B). A row already assessed shows its outcome.
+ * A refused COD parcel was never paid: nothing is refunded, and the platform
+ * bears the fee when the customer is at fault (DR-0057 A6).
  */
 export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerdictCardProps) {
   const { t, i18n } = useTranslation('disputes');
@@ -75,7 +77,12 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
                   {t('returns.verdict.customerFault')}
                 </Button>
                 <p className="text-muted-foreground text-caption text-center">
-                  {t('returns.verdict.customerFaultHint', { fee })}
+                  {t(
+                    assessment.isCod
+                      ? 'returns.verdict.customerFaultCodHint'
+                      : 'returns.verdict.customerFaultHint',
+                    { fee },
+                  )}
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -92,7 +99,12 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
                   {t('returns.verdict.carrierFault')}
                 </Button>
                 <p className="text-muted-foreground text-caption text-center">
-                  {t('returns.verdict.carrierFaultHint')}
+                  {t(
+                    assessment.isCod
+                      ? 'returns.verdict.carrierFaultCodHint'
+                      : 'returns.verdict.carrierFaultHint',
+                    { fee },
+                  )}
                 </p>
               </div>
             </div>
@@ -103,16 +115,18 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
             title={t(`returns.status.${assessment.status}`)}
           >
             <p>
-              {assessment.status === 'CUSTOMER_FAULT' && assessment.customerChargeMinor !== null
-                ? t('returns.verdict.chargedCustomer', {
-                    fee: money(assessment.customerChargeMinor),
-                  })
-                : assessment.status === 'CARRIER_FAULT' &&
-                    assessment.carrierCompensationMinor !== null
-                  ? t('returns.verdict.chargedCarrier', {
-                      fee: money(assessment.carrierCompensationMinor),
+              {assessment.status === 'CUSTOMER_FAULT' && assessment.isCod
+                ? t('returns.verdict.chargedPlatform', { fee })
+                : assessment.status === 'CUSTOMER_FAULT' && assessment.customerChargeMinor !== null
+                  ? t('returns.verdict.chargedCustomer', {
+                      fee: money(assessment.customerChargeMinor),
                     })
-                  : t('returns.verdict.closed')}
+                  : assessment.status === 'CARRIER_FAULT' &&
+                      assessment.carrierCompensationMinor !== null
+                    ? t('returns.verdict.chargedCarrier', {
+                        fee: money(assessment.carrierCompensationMinor),
+                      })
+                    : t('returns.verdict.closed')}
             </p>
           </Alert>
         )}

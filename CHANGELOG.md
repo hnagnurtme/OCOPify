@@ -15,6 +15,11 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
   signals over SSE, fed by Postgres triggers (migration `0054`), and `REALTIME_ENABLED=false` turns
   it off. The API logs the stream figures every minute, with an alert rule for a lost listener.
 
+### Changed
+
+- The returned-parcel ruling says "Lỗi do bưu tá" instead of "Fake RTO". On a COD parcel it no longer
+  promises a refund, and says the platform bears the fee when the customer is at fault.
+
 ## [1.5.3] - 2026-12-29
 
 ### Added
