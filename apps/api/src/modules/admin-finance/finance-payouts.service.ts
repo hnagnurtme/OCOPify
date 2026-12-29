@@ -7,6 +7,7 @@ import type { PaginationMeta } from '@repo/shared-types';
 import { type Tx } from '@/core/database/drizzle.module.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService } from '@/modules/payments/index.js';
+import { insertVendorNotification } from '@/modules/user-profile/index.js';
 
 import {
   ESCROW_HOLD_MS,
@@ -328,6 +329,11 @@ export class FinancePayoutsService {
     }
 
     await this.repo.markItemPaid(item.id, { paymentOrderCode, userId: actorId, at }, tx);
+    await insertVendorNotification(tx, item.vendorId, {
+      event: 'PAYOUT_PAID',
+      paymentOrderCode,
+      netAmountMinor: item.netAmountMinor,
+    });
     await insertFinanceAudit(tx, {
       actorId,
       vendorId: item.vendorId,

@@ -536,29 +536,44 @@ Khiếu nại bị từ chối (hoàn tiền `FAILED`, đơn con về `DELIVERED
 
 **Email (qua outbox, `modules/checkout/outbox-worker.service.ts`):**
 
-| Sự kiện                          | Người nhận      | Khi nào                                                      |
-| -------------------------------- | --------------- | ------------------------------------------------------------ |
-| `ORDER_PLACED_BUYER_EMAIL`       | Khách           | Đặt hàng (cả COD và thanh toán trước)                        |
-| `ORDER_PAID_BUYER_RECEIPT_EMAIL` | Khách           | Webhook thanh toán thành công                                |
-| `SUB_ORDER_NEW_VENDOR_EMAIL`     | Người bán       | Webhook thanh toán thành công. **COD không có**              |
-| `ORDER_CANCELLED_BUYER_EMAIL`    | Khách           | Khách hủy, hết hạn thanh toán, người bán hủy hoặc đồng ý hủy |
-| `CANCEL_GATEWAY_PAYMENT_INTENT`  | Cổng thanh toán | Hết hạn, khách hủy tức thì, đổi phương thức                  |
+| Sự kiện                          | Người nhận      | Khi nào                                                         |
+| -------------------------------- | --------------- | --------------------------------------------------------------- |
+| `ORDER_PLACED_BUYER_EMAIL`       | Khách           | Đặt hàng (cả COD và thanh toán trước)                           |
+| `ORDER_PAID_BUYER_RECEIPT_EMAIL` | Khách           | Webhook thanh toán thành công                                   |
+| `SUB_ORDER_NEW_VENDOR_EMAIL`     | Người bán       | Webhook thanh toán thành công. **COD không có** (chỉ có chuông) |
+| `ORDER_CANCELLED_BUYER_EMAIL`    | Khách           | Khách hủy, hết hạn thanh toán, người bán hủy hoặc đồng ý hủy    |
+| `CANCEL_GATEWAY_PAYMENT_INTENT`  | Cổng thanh toán | Hết hạn, khách hủy tức thì, đổi phương thức                     |
 
 Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây. Sự kiện kẹt ở `PROCESSING` quá 10 phút (worker dừng giữa chừng) được nhận lại; đã hết lượt thử thì chuyển `FAILED`. Nhận lại có thể gửi trùng một email nếu worker dừng sau khi gửi mà chưa kịp ghi `PROCESSED`.
 
 **Thông báo trong ứng dụng** (`user_notifications`, ghi đồng bộ):
 
-| Sự kiện                  | Khi nào                                                              |
-| ------------------------ | -------------------------------------------------------------------- |
-| `ORDER_CONFIRMED`        | Người bán xác nhận                                                   |
-| `ORDER_PACKING`          | Người bán đóng gói                                                   |
-| `ORDER_SHIPPING`         | Người bán bàn giao / hãng báo `PICKED`                               |
-| `ORDER_OUT_FOR_DELIVERY` | Hãng báo đang giao                                                   |
-| `ORDER_DELIVERED`        | Hãng báo đã giao                                                     |
-| `ORDER_DELIVERY_FAILED`  | Giao không thành công (lần 1, 2)                                     |
-| `ORDER_RETURNING`        | Kiện bắt đầu chuyển hoàn                                             |
-| `ORDER_REFUNDED`         | Hoàn tiền thành công (hủy đơn đã trả, voucher, duyệt khiếu nại, RTO) |
-| `ORDER_DISPUTE_REJECTED` | Khiếu nại bị từ chối (cán bộ hoặc hệ thống)                          |
+| Sự kiện                         | Khi nào                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `ORDER_CONFIRMED`               | Người bán xác nhận                                                             |
+| `ORDER_PACKING`                 | Người bán đóng gói                                                             |
+| `ORDER_SHIPPING`                | Người bán bàn giao / hãng báo `PICKED`                                         |
+| `ORDER_OUT_FOR_DELIVERY`        | Hãng báo đang giao                                                             |
+| `ORDER_DELIVERED`               | Hãng báo đã giao                                                               |
+| `ORDER_DELIVERY_FAILED`         | Giao không thành công (lần 1, 2)                                               |
+| `ORDER_RETURNING`               | Kiện bắt đầu chuyển hoàn                                                       |
+| `ORDER_REFUNDED`                | Hoàn tiền thành công (hủy đơn đã trả, voucher, duyệt khiếu nại, RTO)           |
+| `ORDER_DISPUTE_REJECTED`        | Khiếu nại bị từ chối (cán bộ hoặc hệ thống)                                    |
+| `ORDER_DISPUTE_RETURN_REQUIRED` | Khiếu nại được duyệt kèm thu hồi: khách phải giao hàng cho bưu tá trong 48 giờ |
+
+**Thông báo cho gian hàng** (cùng bảng `user_notifications`, gửi thành viên `OWNER` và `ADMIN`; hiện ở chuông trong khu gian hàng):
+
+| Sự kiện             | Khi nào                                                           |
+| ------------------- | ----------------------------------------------------------------- |
+| `NEW_ORDER`         | Đặt đơn COD, hoặc đơn trả trước đã thanh toán                     |
+| `DISPUTE_OPENED`    | Khách mở khiếu nại                                                |
+| `DISPUTE_REFUNDED`  | Khiếu nại được chấp nhận và đã hoàn tiền, kèm phần gian hàng chịu |
+| `DISPUTE_REJECTED`  | Khiếu nại bị từ chối                                              |
+| `RETRIEVAL_ARRIVED` | Hàng thu hồi về tới gian hàng, kèm hạn xác nhận 48 giờ            |
+| `RTO_ARRIVED`       | Kiện giao thất bại đã chuyển hoàn về                              |
+| `PAYOUT_PAID`       | Kế toán duyệt chi, một thông báo cho mỗi dòng chi                 |
+
+Chuông tự cập nhật qua luồng SSE ở §15: mỗi sự kiện trên đều đi cùng một thay đổi ở `sub_orders`, `shipments` hoặc `disputes` trong cùng transaction.
 
 **Không có thông báo trong ứng dụng cho:** khách hủy, người bán từ chối yêu cầu hủy, người bán chủ động hủy đơn COD, khách xác nhận nhận hàng.
 

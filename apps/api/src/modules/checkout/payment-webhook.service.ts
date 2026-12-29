@@ -11,6 +11,7 @@ import {
   type VerifiedWebhookEvent,
   type VerifyWebhookInput,
 } from '@/modules/payments/index.js';
+import { insertVendorNotification } from '@/modules/user-profile/index.js';
 
 import { OutboxWorkerService } from './outbox-worker.service.js';
 
@@ -817,6 +818,11 @@ export class PaymentWebhookService {
     }
 
     for (const subOrder of subOrders) {
+      await insertVendorNotification(tx, subOrder.vendorId, {
+        event: 'NEW_ORDER',
+        subOrderCode: subOrder.subOrderCode,
+        isCod: false,
+      });
       await tx
         .insert(schema.outboxEvents)
         .values({

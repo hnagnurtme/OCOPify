@@ -32,6 +32,7 @@ const STATUS_TONE: Record<RefundStatus, BadgeTone> = {
  * (toàn phần / bán phần) over the reason, "Chi tiết phân bổ (Pro-rata)" the
  * shop's and the platform's share once allocated (step 4d). "Tác vụ" opens
  * the allocation dialog; paying a refund stays the dispute desk's `resolve`.
+ * An open refund's status names the step it waits for, not just "processing".
  */
 export function buildRefundColumns({
   t,
@@ -153,7 +154,13 @@ export function buildRefundColumns({
       kind: 'status',
       hideable: false,
       cell: (row) => (
-        <OpsStatusBadge tone={STATUS_TONE[row.status]} label={t(`refunds.status.${row.status}`)} />
+        <OpsStatusBadge
+          tone={STATUS_TONE[row.status]}
+          label={t(
+            // Truthy, not `=== null`: an API older than this field sends nothing.
+            row.waitingOn ? `refunds.waitingOn.${row.waitingOn}` : `refunds.status.${row.status}`,
+          )}
+        />
       ),
     },
     ...actions,

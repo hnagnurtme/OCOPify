@@ -200,9 +200,16 @@
     },
     "status": {
       "PENDING": "Pending",
-      "PROCESSING": "Refunding",
+      "PROCESSING": "In progress",
       "SUCCEEDED": "Refunded",
       "FAILED": "Refund failed"
+    },
+    "waitingOn": {
+      "DISPUTE_DECISION": "Awaiting dispute decision",
+      "RETURN_PICKUP": "Awaiting courier pickup",
+      "RETURN_TRANSIT": "Goods returning to shop",
+      "VENDOR_RECEIPT": "Awaiting shop confirmation",
+      "RTO_VERDICT": "Awaiting return assessment"
     },
     "rto": {
       "subtitle": "Recovering shipping fees on parcels that could not be delivered.",

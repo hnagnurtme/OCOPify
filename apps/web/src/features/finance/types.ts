@@ -72,6 +72,7 @@ export type RefundScope = FinanceRefundRow['refundScope'];
 
 export type RefundReason = FinanceRefundRow['reason'];
 export type RefundStatus = FinanceRefundRow['status'];
+export type RefundWaitingStep = NonNullable<FinanceRefundRow['waitingOn']>;
 
 export interface PageMeta {
   page: number;

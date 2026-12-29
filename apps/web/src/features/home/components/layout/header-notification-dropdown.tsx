@@ -91,7 +91,9 @@ export function HeaderNotificationDropdown() {
   const recentItems = notifications.slice(0, 6);
 
   return (
-    <div ref={containerRef} className="relative">
+    // Below `sm` the panel spans the header, not the bell: the buttons after the bell
+    // would otherwise push its left edge off the screen.
+    <div ref={containerRef} className="sm:relative">
       <button
         type="button"
         data-testid="header-notification-bell"
@@ -114,7 +116,7 @@ export function HeaderNotificationDropdown() {
       {isOpen && isAuthenticated && (
         <div
           data-testid="header-notification-dropdown"
-          className="border-border rounded-overlay shadow-floating bg-card absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden border sm:w-96"
+          className="border-border rounded-overlay shadow-floating bg-card absolute inset-x-4 top-full z-50 mt-2 overflow-hidden border sm:left-auto sm:right-0 sm:w-96"
         >
           {/* Header */}
           <div className="border-border flex items-center justify-between border-b px-4 py-3">

@@ -34,6 +34,7 @@ import {
   refundRequestDeadline,
   settleCancelRefund,
 } from '@/modules/payments/index.js';
+import { insertVendorNotification } from '@/modules/user-profile/index.js';
 
 import { commissionBpsFor, DEFAULT_COMMISSION_BPS, packageCommission } from './commission.js';
 import type {
@@ -521,6 +522,15 @@ export class CheckoutService {
 
           if (!insertedSubOrder) {
             throw new Error(`Không thể khởi tạo đơn hàng con ${subOrderCode}.`);
+          }
+
+          // A prepaid order reaches the shop when its payment arrives (webhook).
+          if (isCod) {
+            await insertVendorNotification(tx, group.vendor.id, {
+              event: 'NEW_ORDER',
+              subOrderCode,
+              isCod: true,
+            });
           }
 
           const trackingCode = `GHTK-OCOP-${orderCode.replace(/^OCOP-/, '')}-${String(packageIndex).padStart(2, '0')}`;

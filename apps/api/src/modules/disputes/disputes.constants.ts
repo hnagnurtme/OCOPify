@@ -98,11 +98,8 @@ export const SYSTEM_RTO_VERDICT_NOTE =
 /** DR-0057 B6: the buyer hands the goods to the courier within 48 hours of approval. */
 export const RETRIEVAL_PICKUP_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-/** DR-0057 B5: the vendor inspects the retrieved goods within 48 hours of arrival. */
-export const VENDOR_REVIEW_WINDOW_MS = 48 * 60 * 60 * 1000;
-
 /** Spec 7.1 (DR-0057 B7): a case undecided after 7 days approves itself. */
-export { DISPUTE_DECIDE_WINDOW_MS } from '@/modules/payments/index.js';
+export { DISPUTE_DECIDE_WINDOW_MS, VENDOR_REVIEW_WINDOW_MS } from '@/modules/payments/index.js';
 
 export const SYSTEM_RETRIEVAL_NOT_PICKED_NOTE =
   'Hệ thống bác khiếu nại: quá 48 giờ khách chưa giao hàng cho bưu tá thu hồi (DR-0057 B6).';

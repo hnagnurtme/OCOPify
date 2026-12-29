@@ -14,6 +14,7 @@ import {
   MAX_PERIOD_DAYS,
   MS_PER_DAY,
   RECENT_ACTIVITY_LIMIT,
+  type RefundWaitingStep,
 } from './admin-finance.constants.js';
 import {
   AdminFinanceRepository,
@@ -244,6 +245,19 @@ export function holdOf(row: {
   return { holdSource: 'OTHER', holdReason: null };
 }
 
+/** Names the step that holds an open refund, so the desk knows who has to act. */
+export function refundWaitingStep(
+  row: Pick<RefundDbRow, 'status' | 'reason' | 'disputeStatus' | 'returnShippingStatus'>,
+): RefundWaitingStep | null {
+  if (row.status !== 'PENDING' && row.status !== 'PROCESSING') return null;
+  if (row.disputeStatus === 'PENDING') return 'DISPUTE_DECISION';
+  if (row.disputeStatus === 'RETRIEVING') {
+    if (row.returnShippingStatus === 'READY_TO_PICK') return 'RETURN_PICKUP';
+    return row.returnShippingStatus === 'DELIVERED' ? 'VENDOR_RECEIPT' : 'RETURN_TRANSIT';
+  }
+  return row.disputeStatus === null && row.reason === 'RTO_RETURNED' ? 'RTO_VERDICT' : null;
+}
+
 export function toRefundRow(row: RefundDbRow): FinanceRefundRow {
   return {
     id: row.id,
@@ -257,6 +271,7 @@ export function toRefundRow(row: RefundDbRow): FinanceRefundRow {
     amountMinor: row.amountMinor,
     reason: row.reason,
     status: row.status,
+    waitingOn: refundWaitingStep(row),
     isReturnRequired: row.isReturnRequired,
     destinationType: row.destinationType,
     notes: row.notes,

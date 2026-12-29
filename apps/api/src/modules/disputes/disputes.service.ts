@@ -9,6 +9,7 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type { DisputeStatus } from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService, RefundService } from '@/modules/payments/index.js';
+import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.js';
 
 import {
   CURRENCY_CODE,
@@ -223,11 +224,15 @@ export class DisputesService {
         tx,
       );
       await this.refunds.markReturnRequiredInTx(tx, refundId);
-      return {
-        status: 'RETRIEVING',
-        returnShipmentId: created.id,
-        retrievalPickByAt: new Date(now.getTime() + RETRIEVAL_PICKUP_WINDOW_MS),
-      };
+      const retrievalPickByAt = new Date(now.getTime() + RETRIEVAL_PICKUP_WINDOW_MS);
+      await insertOrderLifecycleNotification(tx, {
+        userId: before.customerId,
+        orderCode: before.orderCode,
+        subOrderCode: before.subOrderCode,
+        event: 'ORDER_DISPUTE_RETURN_REQUIRED',
+        dueAt: retrievalPickByAt,
+      });
+      return { status: 'RETRIEVING', returnShipmentId: created.id, retrievalPickByAt };
     }
 
     const approved = decision !== 'REJECT';
