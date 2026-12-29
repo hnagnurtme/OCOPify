@@ -3,11 +3,15 @@ import { and, count, desc, eq, gte, inArray, lt, or, sql, type SQL } from 'drizz
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
+  disputes,
   financialLedgerEntries,
   orders,
   refunds,
+  shipments,
   subOrders,
   vendors,
+  type DisputeStatus,
+  type ShippingStatus,
 } from '@/core/database/schema/index.js';
 
 import {
@@ -126,6 +130,9 @@ export interface RefundDbRow {
   platformBorneMinor: number | null;
   commissionRateBps: number | null;
   subOrderPayableMinor: number | null;
+  disputeStatus: DisputeStatus | null;
+  /** The retrieval waybill's status; `null` when no goods are being fetched. */
+  returnShippingStatus: ShippingStatus | null;
 }
 
 export interface RefundQuery {
@@ -471,11 +478,16 @@ export class AdminFinanceRepository {
         platformBorneMinor: refunds.platformBorneMinor,
         commissionRateBps: subOrders.commissionRateBps,
         subOrderPayableMinor: subOrders.payableMinor,
+        disputeStatus: disputes.status,
+        returnShippingStatus: shipments.shippingStatus,
       })
       .from(refunds)
       .innerJoin(orders, eq(orders.id, refunds.orderId))
       .leftJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
       .leftJoin(vendors, eq(vendors.id, refunds.vendorId))
+      // At most one row each: `uq_disputes_refund`, then the shipment's primary key.
+      .leftJoin(disputes, eq(disputes.refundId, refunds.id))
+      .leftJoin(shipments, eq(shipments.id, disputes.returnShipmentId))
       .where(where)
       .orderBy(desc(refunds.createdAt), desc(refunds.id))
       .limit(query.limit)
@@ -534,11 +546,16 @@ export class AdminFinanceRepository {
         platformBorneMinor: refunds.platformBorneMinor,
         commissionRateBps: subOrders.commissionRateBps,
         subOrderPayableMinor: subOrders.payableMinor,
+        disputeStatus: disputes.status,
+        returnShippingStatus: shipments.shippingStatus,
       })
       .from(refunds)
       .innerJoin(orders, eq(orders.id, refunds.orderId))
       .leftJoin(subOrders, eq(subOrders.id, refunds.subOrderId))
       .leftJoin(vendors, eq(vendors.id, refunds.vendorId))
+      // At most one row each: `uq_disputes_refund`, then the shipment's primary key.
+      .leftJoin(disputes, eq(disputes.refundId, refunds.id))
+      .leftJoin(shipments, eq(shipments.id, disputes.returnShipmentId))
       .where(eq(refunds.id, refundId))
       .limit(1);
     return rows[0];

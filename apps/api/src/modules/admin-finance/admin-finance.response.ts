@@ -9,6 +9,7 @@ import {
   REFUND_REASONS,
   REFUND_SCOPES,
   REFUND_STATUSES,
+  REFUND_WAITING_STEPS,
   SUB_ORDER_STATUSES,
 } from './admin-finance.constants.js';
 
@@ -142,6 +143,8 @@ export const FinanceRefundRowSchema = z.object({
   amountMinor: z.number().int(),
   reason: z.enum(REFUND_REASONS),
   status: z.enum(REFUND_STATUSES),
+  /** The step an open refund waits for; `null` once settled, or when none is known. */
+  waitingOn: z.enum(REFUND_WAITING_STEPS).nullable(),
   isReturnRequired: z.boolean(),
   destinationType: z.enum(REFUND_DESTINATION_TYPES),
   notes: z.union([z.string(), z.null()]),

@@ -14,6 +14,7 @@ import {
   holdOf,
   lastDaysOf,
   previousPeriodOf,
+  refundWaitingStep,
   resolvePeriod,
 } from '@/modules/admin-finance/admin-finance.service.js';
 
@@ -229,6 +230,8 @@ describe('AdminFinanceService', () => {
       platformBorneMinor: null,
       commissionRateBps: null,
       subOrderPayableMinor: null,
+      disputeStatus: 'PENDING',
+      returnShippingStatus: null,
     };
     repo.findRefundPage.mockResolvedValue({ rows: [row], total: 0 });
 
@@ -236,7 +239,26 @@ describe('AdminFinanceService', () => {
 
     expect(page.meta.totalPages).toBe(0);
     expect(page.items[0]).toMatchObject({ vendor: null, createdAt: '2026-11-05T00:00:00.000Z' });
+    expect(page.items[0]?.waitingOn).toBe('DISPUTE_DECISION');
   });
+
+  it.each([
+    ['PROCESSING', 'GOODS_RETURNED', 'PENDING', 'DELIVERED', 'DISPUTE_DECISION'],
+    ['PROCESSING', 'GOODS_RETURNED', 'RETRIEVING', 'READY_TO_PICK', 'RETURN_PICKUP'],
+    ['PROCESSING', 'GOODS_RETURNED', 'RETRIEVING', 'IN_TRANSIT', 'RETURN_TRANSIT'],
+    ['PROCESSING', 'GOODS_RETURNED', 'RETRIEVING', 'DELIVERED', 'VENDOR_RECEIPT'],
+    ['PENDING', 'RTO_RETURNED', null, null, 'RTO_VERDICT'],
+    ['PENDING', 'USER_CANCEL', null, null, null],
+    ['SUCCEEDED', 'GOODS_RETURNED', 'APPROVED_WITH_RETURN', 'DELIVERED', null],
+    ['FAILED', 'RTO_RETURNED', null, null, null],
+  ] as const)(
+    'names the step a %s %s refund waits for (dispute %s, return leg %s): %s',
+    (status, reason, disputeStatus, returnShippingStatus, expected) => {
+      expect(refundWaitingStep({ status, reason, disputeStatus, returnShippingStatus })).toBe(
+        expected,
+      );
+    },
+  );
 
   it('tells a desk freeze from a dispute freeze (Q50)', () => {
     expect(

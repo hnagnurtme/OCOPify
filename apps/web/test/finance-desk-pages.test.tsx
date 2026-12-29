@@ -171,7 +171,8 @@ const REFUND_ROWS = [
     vendor: { id: 'v1', name: 'HTX Mộc Châu' },
     amountMinor: 120_000,
     reason: 'QUALITY_DISPUTE',
-    status: 'PENDING',
+    status: 'PROCESSING',
+    waitingOn: 'VENDOR_RECEIPT',
     isReturnRequired: false,
     destinationType: 'ORIGINAL_PAYMENT',
     notes: 'Sản phẩm hư hỏng một phần',
@@ -193,6 +194,7 @@ const REFUND_ROWS = [
     amountMinor: 65_000,
     reason: 'USER_CANCEL',
     status: 'SUCCEEDED',
+    waitingOn: null,
     isReturnRequired: false,
     destinationType: 'ORIGINAL_PAYMENT',
     notes: null,
@@ -526,7 +528,9 @@ describe('FinanceRefundsPage', () => {
     expect(screen.getAllByText('Khiếu nại chất lượng').length).toBeGreaterThan(0);
     expect(screen.getByText('Sản phẩm hư hỏng một phần')).toBeInTheDocument();
     expect(screen.getByText('120.000')).toBeInTheDocument();
-    expect(screen.getAllByText('Chờ xử lý').length).toBeGreaterThan(0);
+    // An open refund names the step it waits for; a settled one keeps its status.
+    expect(screen.getByText('Chờ gian hàng xác nhận')).toBeInTheDocument();
+    expect(screen.getAllByText('Đã hoàn tiền').length).toBeGreaterThan(0);
     // Deciding a refund belongs to the dispute desk (DR-0043); the desk only allocates.
     expect(screen.queryByRole('button', { name: /Chấp thuận/ })).not.toBeInTheDocument();
     expect(screen.getAllByText('Bồi hoàn toàn phần').length).toBeGreaterThan(0);

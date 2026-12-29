@@ -200,9 +200,16 @@
     },
     "status": {
       "PENDING": "Chờ xử lý",
-      "PROCESSING": "Đang hoàn tiền",
+      "PROCESSING": "Đang xử lý",
       "SUCCEEDED": "Đã hoàn tiền",
       "FAILED": "Hoàn tiền lỗi"
+    },
+    "waitingOn": {
+      "DISPUTE_DECISION": "Chờ phân xử",
+      "RETURN_PICKUP": "Chờ bưu tá lấy hàng",
+      "RETURN_TRANSIT": "Chờ hàng về gian hàng",
+      "VENDOR_RECEIPT": "Chờ gian hàng xác nhận",
+      "RTO_VERDICT": "Chờ thẩm định chuyển hoàn"
     },
     "rto": {
       "subtitle": "Công tác thu hồi cước vận chuyển đối với các đơn hàng giao không thành công.",

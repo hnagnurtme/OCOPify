@@ -65,6 +65,21 @@ export type RefundStatusValue = (typeof REFUND_STATUSES)[number];
 /** A refund nobody has finished: the "Nghiệp vụ cần xử lý" count. */
 export const OPEN_REFUND_STATUSES = ['PENDING', 'PROCESSING'] as const;
 
+/**
+ * What an open refund is waiting for, in the order the steps happen: the desk's
+ * verdict, then (when goods come back, DR-0057 B2-B4) the courier's pickup, the
+ * trip to the shop and the shop's receipt. `RTO_VERDICT` is the failed-delivery
+ * branch (DR-0057 A3).
+ */
+export const REFUND_WAITING_STEPS = [
+  'DISPUTE_DECISION',
+  'RETURN_PICKUP',
+  'RETURN_TRANSIT',
+  'VENDOR_RECEIPT',
+  'RTO_VERDICT',
+] as const;
+export type RefundWaitingStep = (typeof REFUND_WAITING_STEPS)[number];
+
 export const REFUND_DESTINATION_TYPES = [
   'ORIGINAL_PAYMENT',
   'BANK_ACCOUNT',

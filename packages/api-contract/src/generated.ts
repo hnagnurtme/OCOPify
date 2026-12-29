@@ -5736,6 +5736,8 @@ export interface components {
                 reason: "USER_CANCEL" | "VENDOR_REJECT" | "SLA_TIMEOUT" | "LATE_IPN_NO_STOCK" | "DISPUTE_WON" | "PERISHABLE_DAMAGED" | "GOODS_RETURNED" | "QUALITY_DISPUTE" | "RTO_RETURNED";
                 /** @enum {string} */
                 status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
+                /** @enum {string|null} */
+                waitingOn: "DISPUTE_DECISION" | "RETURN_PICKUP" | "RETURN_TRANSIT" | "VENDOR_RECEIPT" | "RTO_VERDICT" | null;
                 isReturnRequired: boolean;
                 /** @enum {string} */
                 destinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
@@ -5801,6 +5803,8 @@ export interface components {
                 reason: "USER_CANCEL" | "VENDOR_REJECT" | "SLA_TIMEOUT" | "LATE_IPN_NO_STOCK" | "DISPUTE_WON" | "PERISHABLE_DAMAGED" | "GOODS_RETURNED" | "QUALITY_DISPUTE" | "RTO_RETURNED";
                 /** @enum {string} */
                 status: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
+                /** @enum {string|null} */
+                waitingOn: "DISPUTE_DECISION" | "RETURN_PICKUP" | "RETURN_TRANSIT" | "VENDOR_RECEIPT" | "RTO_VERDICT" | null;
                 isReturnRequired: boolean;
                 /** @enum {string} */
                 destinationType: "ORIGINAL_PAYMENT" | "BANK_ACCOUNT" | "PLATFORM_VOUCHER";
