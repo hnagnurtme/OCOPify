@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { formatBucket, formatCompactMoney, formatMoney } from '@/features/vendor-finance/format';
+import { formatBucket, formatMoney } from '@/features/vendor-finance/format';
 import type { RevenueGranularity, VendorRevenueSeries } from '@/features/vendor-finance/types';
 import { REVENUE_GRANULARITIES } from '@/features/vendor-finance/types';
 import { cn } from '@/lib/utils';
@@ -123,13 +123,13 @@ export function RevenueChartCard({
                       {formatBucket(i18n.language, point.bucket, granularity)}
                     </td>
                     <td className="py-1 text-right tabular-nums">
-                      {formatCompactMoney(i18n.language, point.revenueMinor)}
+                      {formatMoney(i18n.language, point.revenueMinor)}
                     </td>
                     <td className="py-1 text-right tabular-nums">
-                      {formatCompactMoney(i18n.language, point.commissionMinor)}
+                      {formatMoney(i18n.language, point.commissionMinor)}
                     </td>
                     <td className="py-1 text-right tabular-nums">
-                      {formatCompactMoney(i18n.language, point.netEarningMinor)}
+                      {formatMoney(i18n.language, point.netEarningMinor)}
                     </td>
                   </tr>
                 ))}

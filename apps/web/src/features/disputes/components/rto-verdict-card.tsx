@@ -1,9 +1,10 @@
 import { Scale, Truck, UserX } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { formatAmount } from '@/features/disputes/format';
 import type { RtoAssessment, RtoVerdict } from '@/features/disputes/types';
-import { Alert, Button, Card } from '@/shared/ui';
+import { Alert, Button, Card, ConfirmDialog } from '@/shared/ui';
 
 export interface RtoVerdictCardProps {
   assessment: RtoAssessment;
@@ -17,12 +18,28 @@ export interface RtoVerdictCardProps {
  * `primary` primitives (rule 12 §B). A row already assessed shows its outcome.
  * A refused COD parcel was never paid: nothing is refunded, and the platform
  * bears the fee when the customer is at fault (DR-0057 A6).
+ *
+ * Both verdicts ask first, naming the parcel, the customer and who pays: they
+ * settle money and cannot be undone.
  */
 export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerdictCardProps) {
   const { t, i18n } = useTranslation('disputes');
   const money = (value: number) => `${formatAmount(i18n.language, value)} VND`;
   const fee = money(assessment.disputedFeeMinor);
   const isBusy = pendingVerdict !== null;
+  const [confirming, setConfirming] = useState<RtoVerdict | null>(null);
+  const consequence: Record<RtoVerdict, string> = {
+    CUSTOMER_FAULT: t(
+      assessment.isCod
+        ? 'returns.verdict.customerFaultCodHint'
+        : 'returns.verdict.customerFaultHint',
+      { fee },
+    ),
+    CARRIER_FAULT: t(
+      assessment.isCod ? 'returns.verdict.carrierFaultCodHint' : 'returns.verdict.carrierFaultHint',
+      { fee },
+    ),
+  };
 
   return (
     <Card isFlush className="flex flex-col">
@@ -70,19 +87,14 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
                   disabled={isBusy}
                   isLoading={pendingVerdict === 'CUSTOMER_FAULT'}
                   onClick={() => {
-                    onAssess('CUSTOMER_FAULT');
+                    setConfirming('CUSTOMER_FAULT');
                   }}
                 >
                   <UserX aria-hidden="true" className="size-4" />
                   {t('returns.verdict.customerFault')}
                 </Button>
                 <p className="text-muted-foreground text-caption text-center">
-                  {t(
-                    assessment.isCod
-                      ? 'returns.verdict.customerFaultCodHint'
-                      : 'returns.verdict.customerFaultHint',
-                    { fee },
-                  )}
+                  {consequence.CUSTOMER_FAULT}
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -92,19 +104,14 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
                   disabled={isBusy}
                   isLoading={pendingVerdict === 'CARRIER_FAULT'}
                   onClick={() => {
-                    onAssess('CARRIER_FAULT');
+                    setConfirming('CARRIER_FAULT');
                   }}
                 >
                   <Truck aria-hidden="true" className="size-4" />
                   {t('returns.verdict.carrierFault')}
                 </Button>
                 <p className="text-muted-foreground text-caption text-center">
-                  {t(
-                    assessment.isCod
-                      ? 'returns.verdict.carrierFaultCodHint'
-                      : 'returns.verdict.carrierFaultHint',
-                    { fee },
-                  )}
+                  {consequence.CARRIER_FAULT}
                 </p>
               </div>
             </div>
@@ -131,6 +138,29 @@ export function RtoVerdictCard({ assessment, pendingVerdict, onAssess }: RtoVerd
           </Alert>
         )}
       </div>
+
+      {confirming === null ? null : (
+        <ConfirmDialog
+          tone={confirming === 'CUSTOMER_FAULT' ? 'danger' : 'default'}
+          title={t(`returns.verdict.confirm.${confirming}`)}
+          message={t('returns.verdict.confirm.message', {
+            code: assessment.shipment.trackingCode,
+            customer: assessment.customer.fullName,
+            consequence: consequence[confirming],
+          })}
+          confirmLabel={t('returns.verdict.confirm.submit')}
+          cancelLabel={t('cases.verdict.confirm.cancel')}
+          closeLabel={t('cases.verdict.confirm.close')}
+          onCancel={() => {
+            setConfirming(null);
+          }}
+          onConfirm={() => {
+            // Closed before sending, so a double click cannot submit twice.
+            setConfirming(null);
+            onAssess(confirming);
+          }}
+        />
+      )}
     </Card>
   );
 }

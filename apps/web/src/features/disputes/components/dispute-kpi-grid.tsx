@@ -1,7 +1,7 @@
 import { MessageSquareWarning, PackageX, Snowflake } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { formatCompactMoney, formatCount, formatSignedCount } from '@/features/disputes/format';
+import { formatMoney, formatCount, formatSignedCount } from '@/features/disputes/format';
 import type { DisputeSummary } from '@/features/disputes/types';
 import { StatTile, type StatTileDelta } from '@/shared/ui';
 
@@ -65,7 +65,7 @@ export function DisputeKpiGrid({ summary, isLoading }: DisputeKpiGridProps) {
         label={t('overview.kpi.frozenEscrow')}
         icon={Snowflake}
         iconTone="danger"
-        value={formatCompactMoney(language, summary?.frozenEscrow.amountMinor ?? 0)}
+        value={formatMoney(language, summary?.frozenEscrow.amountMinor ?? 0)}
         isLoading={isLoading}
         hint={
           summary === undefined

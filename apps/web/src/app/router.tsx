@@ -371,6 +371,18 @@ const DisputeCasesPage = lazy(() =>
   })),
 );
 
+const DisputeCaseDetailPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeCaseDetailPage,
+  })),
+);
+
+const DisputeReturnDetailPage = lazy(() =>
+  import('@/features/disputes').then((module) => ({
+    default: module.DisputeReturnDetailPage,
+  })),
+);
+
 const DisputeReturnsPage = lazy(() =>
   import('@/features/disputes').then((module) => ({
     default: module.DisputeReturnsPage,
@@ -567,7 +579,9 @@ export function AppRouter() {
             <Route path="/finance/tax" element={<FinanceTaxPage />} />
             <Route path="/disputes" element={<DisputeOverviewPage />} />
             <Route path="/disputes/cases" element={<DisputeCasesPage />} />
+            <Route path="/disputes/cases/:caseId" element={<DisputeCaseDetailPage />} />
             <Route path="/disputes/returns" element={<DisputeReturnsPage />} />
+            <Route path="/disputes/returns/:parcelId" element={<DisputeReturnDetailPage />} />
             <Route
               path="/admin/ai-assistant"
               element={<AiAssistantPage persona="ADMIN_COPILOT" />}

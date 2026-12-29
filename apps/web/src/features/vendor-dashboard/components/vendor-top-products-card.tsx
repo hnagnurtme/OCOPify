@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { formatCompactMoney, formatCount, formatRateBps } from '@/features/vendor-dashboard/format';
+import { formatMoney, formatCount, formatRateBps } from '@/features/vendor-dashboard/format';
 import type { VendorInsightsOverview } from '@/features/vendor-dashboard/types';
 import { Badge, Card, HorizontalRankChart, SegmentedControl, TEXT_LINK } from '@/shared/ui';
 
@@ -84,7 +84,7 @@ export function VendorTopProductsCard({
               subtitle: `${item.variantName} · SKU ${item.sku} · ${t('topProducts.stockLabel', { stock: formatCount(language, item.stockQuantity) })}`,
               value: useMoney ? (item.revenueMinor ?? 0) : item.quantitySold,
               formattedValue: useMoney
-                ? formatCompactMoney(language, item.revenueMinor ?? 0)
+                ? formatMoney(language, item.revenueMinor ?? 0)
                 : t('mix.unitsSold', { count: item.quantitySold }),
               secondaryText: `${formatRateBps(language, shareBps)} · ${t('topProducts.ordersCount', { count: item.orderCount })}`,
               trailingBadge: (

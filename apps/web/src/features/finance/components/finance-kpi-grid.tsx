@@ -1,7 +1,7 @@
 import { Landmark, Receipt, TrendingUp, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { formatCompactMoney, formatCount, formatRelativeChange } from '@/features/finance/format';
+import { formatMoney, formatCount, formatRelativeChange } from '@/features/finance/format';
 import type { FinanceSummary } from '@/features/finance/types';
 import { StatTile, type StatTileDelta } from '@/shared/ui';
 
@@ -46,7 +46,7 @@ export function FinanceKpiGrid({ summary, isLoading }: FinanceKpiGridProps) {
       <StatTile
         label={t('overview.kpi.transactionVolume')}
         icon={TrendingUp}
-        value={formatCompactMoney(language, current?.transactionVolumeMinor ?? 0)}
+        value={formatMoney(language, current?.transactionVolumeMinor ?? 0)}
         isLoading={isLoading}
         delta={
           current && previous
@@ -59,7 +59,7 @@ export function FinanceKpiGrid({ summary, isLoading }: FinanceKpiGridProps) {
         label={t('overview.kpi.escrowBalance')}
         icon={Landmark}
         iconTone="info"
-        value={formatCompactMoney(language, escrow?.heldMinor ?? 0)}
+        value={formatMoney(language, escrow?.heldMinor ?? 0)}
         isLoading={isLoading}
         delta={
           escrow === undefined
@@ -69,7 +69,7 @@ export function FinanceKpiGrid({ summary, isLoading }: FinanceKpiGridProps) {
         hint={
           escrow !== undefined && escrow.frozenCount > 0
             ? t('overview.kpi.heldWithFrozen', {
-                frozen: formatCompactMoney(language, escrow.frozenMinor),
+                frozen: formatMoney(language, escrow.frozenMinor),
               })
             : t('overview.kpi.heldDocuments')
         }
@@ -78,7 +78,7 @@ export function FinanceKpiGrid({ summary, isLoading }: FinanceKpiGridProps) {
         label={t('overview.kpi.payoutForecast')}
         icon={Wallet}
         iconTone="success"
-        value={formatCompactMoney(language, forecast?.amountMinor ?? 0)}
+        value={formatMoney(language, forecast?.amountMinor ?? 0)}
         isLoading={isLoading}
         delta={
           forecast === undefined
@@ -90,7 +90,7 @@ export function FinanceKpiGrid({ summary, isLoading }: FinanceKpiGridProps) {
       <StatTile
         label={t('overview.kpi.serviceRevenue')}
         icon={Receipt}
-        value={formatCompactMoney(language, current?.serviceRevenueMinor ?? 0)}
+        value={formatMoney(language, current?.serviceRevenueMinor ?? 0)}
         isLoading={isLoading}
         delta={
           current && previous

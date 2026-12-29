@@ -52,6 +52,18 @@ export function ApiListDisputeCases(): MethodDecorator {
   );
 }
 
+export function ApiGetDisputeCase(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...READ_PROBLEMS, HttpStatus.NOT_FOUND),
+    ApiOperation({
+      summary: 'Xem một ca tranh chấp',
+      description:
+        'Cùng hình với một dòng của danh sách, ở mọi trạng thái, để trang chi tiết mở thẳng từ đường dẫn.',
+    }),
+    ApiResponse({ type: DisputeCaseResponseDto, status: 200, description: 'Ca tranh chấp' }),
+  );
+}
+
 export function ApiDecideDisputeCase(): MethodDecorator {
   return applyDecorators(
     ApiProblemResponses(...READ_PROBLEMS, HttpStatus.NOT_FOUND, HttpStatus.CONFLICT),
@@ -77,6 +89,22 @@ export function ApiListRtoAssessments(): MethodDecorator {
       type: RtoAssessmentPageResponseDto,
       status: 200,
       description: 'Bưu kiện chuyển hoàn kèm phân trang',
+    }),
+  );
+}
+
+export function ApiGetRtoAssessment(): MethodDecorator {
+  return applyDecorators(
+    ApiProblemResponses(...READ_PROBLEMS, HttpStatus.NOT_FOUND),
+    ApiOperation({
+      summary: 'Xem một bưu kiện chuyển hoàn',
+      description:
+        'Cùng hình với một dòng của danh sách, ở mọi trạng thái, để trang chi tiết mở thẳng từ đường dẫn.',
+    }),
+    ApiResponse({
+      type: RtoAssessmentResponseDto,
+      status: 200,
+      description: 'Bưu kiện chuyển hoàn',
     }),
   );
 }

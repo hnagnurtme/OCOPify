@@ -11,16 +11,6 @@ export function formatPrice(language: string, amount: number): string {
   }).format(amount);
 }
 
-/** The budget tile compares two large sums at a glance, so it rounds them. */
-export function formatCompactPrice(language: string, amount: number): string {
-  return new Intl.NumberFormat(language, {
-    style: 'currency',
-    currency: 'VND',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(amount);
-}
-
 export function formatCount(language: string, value: number): string {
   return new Intl.NumberFormat(language).format(value);
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  formatCompactMoney,
+  formatMoney,
   formatCount,
   formatDate,
   formatDayLabel,
@@ -115,9 +115,9 @@ export function OrderTrendCard({
         <ComboTimeSeriesChart
           ariaLabel={t('chart.gmvAriaLabel')}
           isLoading={isLoading}
-          formatLeftAxis={(value) => formatCompactMoney(language, value)}
+          formatLeftAxis={(value) => formatMoney(language, value)}
           formatRightAxis={(value) => formatCount(language, value)}
-          formatValue={(value) => formatCompactMoney(language, value)}
+          formatValue={(value) => formatMoney(language, value)}
           buckets={days.map((day) => ({
             key: day,
             label: formatDayLabel(language, day),

@@ -38,6 +38,16 @@
     }
   },
   "cases": {
+    "detail": {
+      "title": "Chi tiết khiếu nại",
+      "titleWithCode": "Khiếu nại đơn {{code}}",
+      "subtitle": "{{customer}} · {{vendor}} · {{reason}} · {{amount}}đ",
+      "open": "Xem chi tiết đơn {{code}}",
+      "back": "Về danh sách khiếu nại",
+      "loading": "Đang tải khiếu nại",
+      "notFound": "Không tìm thấy khiếu nại này.",
+      "loadFailed": "Không tải được khiếu nại."
+    },
     "subtitle": "Xem minh chứng và ra phán quyết cho các khiếu nại chất lượng",
     "title": "Danh sách ticket khiếu nại",
     "search": {
@@ -171,6 +181,16 @@
     }
   },
   "returns": {
+    "detail": {
+      "title": "Chi tiết chuyển hoàn",
+      "titleWithCode": "Chuyển hoàn {{code}}",
+      "order": "Đơn {{code}}",
+      "open": "Xem chi tiết vận đơn {{code}}",
+      "back": "Về danh sách chuyển hoàn",
+      "loading": "Đang tải bưu kiện",
+      "notFound": "Không tìm thấy bưu kiện này.",
+      "loadFailed": "Không tải được bưu kiện."
+    },
     "subtitle": "Phân xử ai chịu cước hai chiều của các bưu kiện chuyển hoàn",
     "title": "Danh sách bưu kiện chuyển hoàn",
     "search": {
@@ -225,6 +245,12 @@
       "noCustomerReports": "Khách chưa phản ánh về đơn này."
     },
     "verdict": {
+      "confirm": {
+        "CUSTOMER_FAULT": "Phán quyết lỗi do khách hàng?",
+        "CARRIER_FAULT": "Phán quyết lỗi do bưu tá?",
+        "message": "Vận đơn {{code}}, khách {{customer}}. {{consequence}} Không thể hoàn tác.",
+        "submit": "Xác nhận phán quyết"
+      },
       "title": "Phân xử cước phí RTO",
       "outbound": "Cước vận chuyển chiều đi:",
       "return": "Cước chuyển hoàn chiều về:",

@@ -2,7 +2,7 @@ import { Ban, Coins, Landmark, Package, Store, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  formatCompactMoney,
+  formatMoney,
   formatCount,
   formatRateBps,
   formatRateChange,
@@ -58,12 +58,12 @@ export function DashboardKpiGrid({
   const gmvSpark = (series?.points ?? []).map((point) => point.gmvMinor);
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <StatTile
         density="compact"
         label={t('kpi.gmv.label')}
         icon={Wallet}
-        value={formatCompactMoney(language, current?.gmvMinor ?? 0)}
+        value={formatMoney(language, current?.gmvMinor ?? 0)}
         isLoading={isSummaryLoading}
         trailing={
           gmvSpark.length >= 2 ? (
@@ -88,7 +88,7 @@ export function DashboardKpiGrid({
         label={t('kpi.commission.label')}
         icon={Coins}
         iconTone="success"
-        value={formatCompactMoney(language, fin?.commissionMinor ?? 0)}
+        value={formatMoney(language, fin?.commissionMinor ?? 0)}
         isLoading={isAnalyticsLoading && analytics === undefined}
         delta={
           fin
@@ -103,7 +103,7 @@ export function DashboardKpiGrid({
         hint={
           fin && fin.currentAovMinor > 0
             ? t('kpi.commission.aovHint', {
-                aov: formatCompactMoney(language, fin.currentAovMinor),
+                aov: formatMoney(language, fin.currentAovMinor),
               })
             : comparedHint
         }
@@ -175,7 +175,7 @@ export function DashboardKpiGrid({
         label={t('kpi.escrow.label')}
         icon={Landmark}
         iconTone="info"
-        value={formatCompactMoney(
+        value={formatMoney(
           language,
           (fin?.escrowHoldingMinor ?? 0) + (fin?.escrowFrozenMinor ?? 0),
         )}
@@ -184,7 +184,7 @@ export function DashboardKpiGrid({
           fin && fin.escrowFrozenMinor > 0
             ? {
                 label: t('kpi.escrow.frozenBadge', {
-                  amount: formatCompactMoney(language, fin.escrowFrozenMinor),
+                  amount: formatMoney(language, fin.escrowFrozenMinor),
                 }),
                 tone: 'warning',
               }

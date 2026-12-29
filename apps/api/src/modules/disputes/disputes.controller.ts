@@ -21,6 +21,8 @@ import {
   ApiDecideDisputeCase,
   ApiDisputeDesk,
   ApiDisputeSummary,
+  ApiGetDisputeCase,
+  ApiGetRtoAssessment,
   ApiListDisputeCases,
   ApiListRtoAssessments,
 } from './disputes.openapi.js';
@@ -70,6 +72,15 @@ export class DisputesController {
     return this.service.listCases(query, user);
   }
 
+  @Get('cases/:id')
+  @ApiGetDisputeCase()
+  async getCase(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthContext,
+  ): Promise<DisputeCase> {
+    return this.service.getCase(id, user);
+  }
+
   @Post('cases/:id/decision')
   @HttpCode(HttpStatus.OK)
   @ApiDecideDisputeCase()
@@ -89,6 +100,15 @@ export class DisputesController {
     @CurrentUser() user: AuthContext,
   ): Promise<RtoAssessmentPage> {
     return this.rto.list(query, user);
+  }
+
+  @Get('returns/:id')
+  @ApiGetRtoAssessment()
+  async getReturn(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthContext,
+  ): Promise<RtoAssessmentView> {
+    return this.rto.get(id, user);
   }
 
   @Post('returns/:id/assessment')

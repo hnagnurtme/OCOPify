@@ -1,16 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DisputeCasesPage } from '@/features/disputes';
+import { DisputeCaseDetailPage, DisputeCasesPage } from '@/features/disputes';
 import { resetHttpClientForTests, setTokenProvider } from '@/lib/http/client';
 import i18n from '@/lib/i18n';
 import { ToastProvider } from '@/shared/ui';
 
 /*
- * "Giải quyết tranh chấp" (DR-0046 §6). Checked here: the queue table, the
- * first case selected by default, evidence with its kind or its empty state,
+ * "Giải quyết tranh chấp" (DR-0046 §6). Checked here: the queue table alone on
+ * the list page, each row leading to the case's own page, evidence with its kind or its empty state,
  * the evaluator box (150k, quota, near-expiry, auto-refund time), all three
  * buttons open on a pending case, the rejection reason required before
  * anything is sent, the decision body, and the status filter showing a
@@ -104,6 +104,13 @@ const RETRIEVING = {
   returnShipment: { id: 's-9', trackingCode: 'TH-VNPOST-1-1234', shippingStatus: 'READY_TO_PICK' },
 };
 
+const DECIDED = {
+  status: 'APPROVED_NO_RETURN',
+  approvedAmountMinor: 120_000,
+  decidedAt: '2026-11-05T06:00:00.000Z',
+  decidedByActor: 'USER',
+};
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -112,8 +119,18 @@ function json(body: unknown, status = 200): Response {
 }
 
 function mockApi() {
+  let decided = false;
   const fetchMock = vi.fn((url: string, init?: RequestInit): Promise<Response> => {
     const method = (init?.method ?? 'GET').toUpperCase();
+    const caseId = /\/disputes\/cases\/([0-9a-z-]+)$/.exec(url)?.[1];
+    if (method === 'GET' && caseId !== undefined) {
+      const found = [SMALL, LARGE, RETRIEVING].find((row) => row.id === caseId);
+      return Promise.resolve(
+        found === undefined
+          ? json({ status: 404, title: 'Not found', code: 'NOT_FOUND', detail: 'x' }, 404)
+          : json({ data: decided && found === SMALL ? { ...SMALL, ...DECIDED } : found }),
+      );
+    }
     if (method === 'GET' && url.includes('/disputes/cases')) {
       const rows = url.includes('status=RETRIEVING') ? [RETRIEVING] : [SMALL, LARGE];
       return Promise.resolve(
@@ -121,7 +138,8 @@ function mockApi() {
       );
     }
     if (method === 'POST' && url.includes('/decision')) {
-      return Promise.resolve(json({ data: { ...SMALL, status: 'APPROVED_NO_RETURN' } }));
+      decided = true;
+      return Promise.resolve(json({ data: { ...SMALL, ...DECIDED } }));
     }
     throw new Error(`Unmocked ${method} ${url}`);
   });
@@ -135,6 +153,8 @@ function decisionCalls(fetchMock: ReturnType<typeof mockApi>) {
   );
 }
 
+const CASE_ROUTE = `/disputes/cases/${SMALL.id}`;
+
 function renderPage(route = '/disputes/cases') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -143,7 +163,10 @@ function renderPage(route = '/disputes/cases') {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>
         <ToastProvider>
-          <DisputeCasesPage />
+          <Routes>
+            <Route path="/disputes/cases" element={<DisputeCasesPage />} />
+            <Route path="/disputes/cases/:caseId" element={<DisputeCaseDetailPage />} />
+          </Routes>
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -162,19 +185,45 @@ describe('DisputeCasesPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lists the queue and opens the first case by default', async () => {
-    mockApi();
+  it('lists the queue alone, without evidence or verdict', async () => {
+    const fetchMock = mockApi();
     renderPage();
 
     expect(await screen.findByRole('link', { name: 'SUB-1029' })).toHaveAttribute(
-      'aria-current',
-      'true',
+      'href',
+      `/disputes/cases/${SMALL.id}`,
     );
     expect(screen.getByRole('link', { name: 'SUB-2040' })).toBeInTheDocument();
     expect(screen.getAllByText('Chờ phân xử').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('120.000')).toBeInTheDocument();
     expect(screen.getByText('Hàng bị dập, hư hỏng')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Ảnh minh chứng 1' })).toBeInTheDocument();
+    expect(screen.queryByText('Minh chứng')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Từ chối khiếu nại' })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a case on its own page and goes back to the same filtered list', async () => {
+    mockApi();
+    renderPage('/disputes/cases?status=RETRIEVING');
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Xem chi tiết đơn SUB-1029' }));
+    expect(await screen.findByText('TH-VNPOST-1-1234 (READY_TO_PICK)')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Về danh sách khiếu nại' })).toHaveAttribute(
+      'href',
+      '/disputes/cases?status=RETRIEVING',
+    );
+  });
+
+  it('shows the evidence, the note and the evaluator box of a case', async () => {
+    mockApi();
+    renderPage(CASE_ROUTE);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Khiếu nại đơn SUB-1029' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Nguyễn Văn A · HTX Mộc Châu/)).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Ảnh minh chứng 1' })).toBeInTheDocument();
     expect(screen.getByText('Ảnh nhãn hạn dùng')).toBeInTheDocument();
     expect(screen.getByText('“Hộp mận vừa nhận đã bị bục nát”')).toBeInTheDocument();
     expect(screen.getByText('Đơn hàng giá trị nhỏ (≤ 150.000đ)')).toBeInTheDocument();
@@ -182,9 +231,15 @@ describe('DisputeCasesPage', () => {
     expect(screen.getByText(/Hệ thống sẽ tự động hoàn tiền lúc/)).toBeInTheDocument();
   });
 
+  it('says so when the case does not exist', async () => {
+    mockApi();
+    renderPage('/disputes/cases/00000000-0000-4000-8000-000000000000');
+    expect(await screen.findByText('Không tìm thấy khiếu nại này.')).toBeInTheDocument();
+  });
+
   it('keeps all three verdicts open on a pending case', async () => {
     mockApi();
-    renderPage();
+    renderPage(CASE_ROUTE);
 
     expect(
       await screen.findByRole('button', { name: 'Duyệt hoàn tiền và khách tự hủy hàng' }),
@@ -208,7 +263,7 @@ describe('DisputeCasesPage', () => {
 
   it('requires a reason before sending a rejection', async () => {
     const fetchMock = mockApi();
-    renderPage();
+    renderPage(CASE_ROUTE);
 
     const reject = await screen.findByRole('button', { name: 'Từ chối khiếu nại' });
     fireEvent.click(reject);
@@ -233,7 +288,7 @@ describe('DisputeCasesPage', () => {
 
   it('sends an approval with return and confirms it', async () => {
     const fetchMock = mockApi();
-    renderPage();
+    renderPage(CASE_ROUTE);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Duyệt và thu hồi hàng' }));
     expect(decisionCalls(fetchMock)).toHaveLength(0);
@@ -251,11 +306,16 @@ describe('DisputeCasesPage', () => {
         'Đã duyệt hoàn tiền và tạo vận đơn thu hồi cho đơn SUB-1029.',
       ),
     ).toBeInTheDocument();
+    // The officer stays on the case, now read-only.
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Từ chối khiếu nại' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByText('Khiếu nại đơn SUB-1029')).toBeInTheDocument();
   });
 
   it('names the case before approving a refund, and sends nothing when cancelled', async () => {
     const fetchMock = mockApi();
-    renderPage();
+    renderPage(CASE_ROUTE);
 
     const approve = await screen.findByRole('button', {
       name: 'Duyệt hoàn tiền và khách tự hủy hàng',
@@ -287,13 +347,12 @@ describe('DisputeCasesPage', () => {
     });
   });
 
-  it('shows a decided case read-only under its status filter', async () => {
-    const fetchMock = mockApi();
-    renderPage('/disputes/cases?status=RETRIEVING');
+  it('shows a decided case read-only', async () => {
+    mockApi();
+    renderPage(`/disputes/cases/${RETRIEVING.id}`);
 
     expect(await screen.findByText('TH-VNPOST-1-1234 (READY_TO_PICK)')).toBeInTheDocument();
     expect(screen.getByText('Thu hồi để kiểm tra')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Từ chối khiếu nại' })).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([url]) => url.includes('status=RETRIEVING'))).toBe(true);
   });
 });

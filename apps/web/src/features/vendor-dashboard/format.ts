@@ -10,15 +10,6 @@ export function formatMoney(language: string, amountMinor: number): string {
   }).format(amountMinor);
 }
 
-export function formatCompactMoney(language: string, amountMinor: number): string {
-  return new Intl.NumberFormat(language, {
-    style: 'currency',
-    currency: 'VND',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(amountMinor);
-}
-
 export function formatCount(language: string, value: number): string {
   return new Intl.NumberFormat(language).format(value);
 }

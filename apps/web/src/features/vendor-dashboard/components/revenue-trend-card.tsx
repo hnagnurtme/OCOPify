@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom';
 
 import {
   formatBucket,
-  formatCompactMoney,
+  formatMoney,
   formatCount,
   formatDate,
-  formatMoney,
 } from '@/features/vendor-dashboard/format';
 import { DASHBOARD_PERIOD, type VendorPeriodRange } from '@/features/vendor-dashboard/period';
 import { useRevenueSeries } from '@/features/vendor-finance';
@@ -83,7 +82,7 @@ export function RevenueTrendCard({
                 formatValue: (val) => t('chart.orderCount', { count: val }),
               },
             ]}
-            formatLeftAxis={(val) => formatCompactMoney(language, val)}
+            formatLeftAxis={(val) => formatMoney(language, val)}
             formatRightAxis={(val) => formatCount(language, val)}
             formatValue={(val) => formatMoney(language, val)}
           />

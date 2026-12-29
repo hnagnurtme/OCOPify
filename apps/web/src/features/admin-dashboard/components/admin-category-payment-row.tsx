@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatCompactMoney, formatCount, formatRateBps } from '@/features/admin-dashboard/format';
+import { formatMoney, formatCount, formatRateBps } from '@/features/admin-dashboard/format';
 import type { DashboardAnalytics } from '@/features/admin-dashboard/types';
 import {
   Card,
@@ -59,7 +59,7 @@ export function AdminCategoryPaymentRow({ analytics, isLoading }: AdminCategoryP
     value: item.subOrderCount,
     shareBps: item.orderShareBps,
     tone: item.method === 'COD' ? 'chart-4' : pickChartTone(idx),
-    sublabel: `${formatCompactMoney(language, item.gmvMinor)} · ${t('analytics.cancelRateInline', { rate: formatRateBps(language, item.cancellationRateBps) })}`,
+    sublabel: `${formatMoney(language, item.gmvMinor)} · ${t('analytics.cancelRateInline', { rate: formatRateBps(language, item.cancellationRateBps) })}`,
   }));
 
   const totalPaymentOrders = (analytics?.paymentMix ?? []).reduce(
@@ -102,8 +102,8 @@ export function AdminCategoryPaymentRow({ analytics, isLoading }: AdminCategoryP
             isLoading={isLoading && analytics === undefined}
             slices={catalogSlices}
             centerLabel={t('analytics.categoryMix.centerLabel')}
-            centerValue={formatCompactMoney(language, totalCatalogGmv)}
-            formatValue={(val) => formatCompactMoney(language, val)}
+            centerValue={formatMoney(language, totalCatalogGmv)}
+            formatValue={(val) => formatMoney(language, val)}
             formatShare={(bps) => formatRateBps(language, bps)}
           />
         )}

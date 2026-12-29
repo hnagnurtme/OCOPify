@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatCompactMoney, formatCount, formatRateBps } from '@/features/vendor-dashboard/format';
+import { formatMoney, formatCount, formatRateBps } from '@/features/vendor-dashboard/format';
 import type { VendorInsightsOverview } from '@/features/vendor-dashboard/types';
 import {
   Card,
@@ -108,12 +108,10 @@ export function VendorMixCard({ overview, isLoading }: VendorMixCardProps) {
           slices={slices}
           centerLabel={showMoney ? t('mix.centerRevenue') : t('mix.centerUnits')}
           centerValue={
-            showMoney
-              ? formatCompactMoney(language, totalRevenue)
-              : formatCount(language, totalUnits)
+            showMoney ? formatMoney(language, totalRevenue) : formatCount(language, totalUnits)
           }
           formatValue={(val) =>
-            showMoney ? formatCompactMoney(language, val) : t('mix.unitsSold', { count: val })
+            showMoney ? formatMoney(language, val) : t('mix.unitsSold', { count: val })
           }
           formatShare={(bps) => formatRateBps(language, bps)}
         />

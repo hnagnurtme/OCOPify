@@ -22,7 +22,7 @@
       "transactionVolume": "Transaction volume",
       "escrowBalance": "Escrow balance",
       "heldDocuments": "orders on hold",
-      "heldWithFrozen": "orders on hold, {{frozen}} frozen",
+      "heldWithFrozen": "orders, {{frozen}} frozen",
       "payoutForecast": "Payouts ready",
       "payees": "Partners to pay",
       "serviceRevenue": "Service revenue"
@@ -154,6 +154,11 @@
     }
   },
   "refunds": {
+    "tabsLabel": "Record type",
+    "tabs": {
+      "refunds": "Refunds",
+      "rto": "Return-to-origin accounting"
+    },
     "subtitle": "Refunds across the platform, by reason and status.",
     "caption": "Refunds",
     "orderCode": "Order {{code}}",
@@ -190,7 +195,8 @@
       "DISPUTE_WON": "Buyer won dispute",
       "PERISHABLE_DAMAGED": "Perishable goods damaged",
       "GOODS_RETURNED": "Goods returned",
-      "QUALITY_DISPUTE": "Quality complaint"
+      "QUALITY_DISPUTE": "Quality complaint",
+      "RTO_RETURNED": "Failed delivery"
     },
     "status": {
       "PENDING": "Pending",
@@ -199,7 +205,6 @@
       "FAILED": "Refund failed"
     },
     "rto": {
-      "title": "Return-to-origin accounting",
       "subtitle": "Recovering shipping fees on parcels that could not be delivered.",
       "caption": "Returned parcels and return-leg debts",
       "emptyTitle": "No returned parcels yet",

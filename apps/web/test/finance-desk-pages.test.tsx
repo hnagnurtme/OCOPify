@@ -357,6 +357,9 @@ describe('FinanceOverviewPage', () => {
     expect(screen.getByText('Dự chi Giải ngân')).toBeInTheDocument();
     expect(screen.getByText('Doanh thu Dịch vụ')).toBeInTheDocument();
 
+    // Amounts are written out in full, never "125 Tr ₫".
+    expect(await screen.findByText(/^125\.000\.000\s?₫$/)).toBeInTheDocument();
+
     // 100M → 125M is good; 10M → 9M of revenue is not.
     expect((await screen.findByText(/\+25\s?%/)).className).toContain('success');
     expect(screen.getByText(/-10\s?%/).className).toContain('destructive');
@@ -396,6 +399,7 @@ describe('FinanceOverviewPage', () => {
     });
     expect(within(chart).getAllByText('Tiền vào Ký quỹ').length).toBeGreaterThan(0);
     expect(within(chart).getAllByText('Tiền Mở khóa/Giải ngân').length).toBeGreaterThan(0);
+    expect(within(chart).getByText(/^7\.000\.000\s?₫$/)).toBeInTheDocument();
   });
 
   it('says so when no money moved instead of drawing empty bars', async () => {
@@ -568,10 +572,14 @@ describe('FinanceRefundsPage', () => {
 
   it('records the return-leg debt only for parcels the shop is liable for', async () => {
     const { fetchMock } = mockApi();
-    renderAt(<FinanceRefundsPage />, '/finance/refunds');
+    renderAt(<FinanceRefundsPage />, '/finance/refunds?status=PENDING');
 
-    expect(await screen.findByText('Hạch toán Đơn Chuyển Hoàn')).toBeInTheDocument();
+    // One table at a time: the returns are not even requested until their tab opens.
+    expect(await screen.findByText('RF-8112')).toBeInTheDocument();
+    expect(calledUrls(fetchMock, '/finance/rto-charges')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('tab', { name: 'Hạch toán Đơn Chuyển Hoàn' }));
     expect(await screen.findByText('VN-RTO-1')).toBeInTheDocument();
+    expect(screen.queryByText('RF-8112')).not.toBeInTheDocument();
     expect(screen.getByText('Không ghi nợ HTX')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Ghi nhận công nợ' })).toHaveLength(1);
 

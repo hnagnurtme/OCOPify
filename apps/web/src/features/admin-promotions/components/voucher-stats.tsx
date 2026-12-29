@@ -1,7 +1,7 @@
 import { BadgePercent, Pencil, Plus, TicketCheck, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { formatCompactPrice, formatCount } from '@/features/admin-promotions/format';
+import { formatPrice, formatCount } from '@/features/admin-promotions/format';
 import { monthParts } from '@/features/admin-promotions/period';
 import type { PlatformVoucherStats } from '@/features/admin-promotions/types';
 import { Alert, Button, ProgressBar, StatTile, type StatTileDelta } from '@/shared/ui';
@@ -86,7 +86,7 @@ export function VoucherStats({
       {isOverBudget && !isLoading ? (
         <Alert tone="danger" title={t('budget.overTitle', monthParts(month))}>
           {t('budget.overBody', {
-            over: formatCompactPrice(language, spent - allocated),
+            over: formatPrice(language, spent - allocated),
           })}
         </Alert>
       ) : null}
@@ -113,10 +113,10 @@ export function VoucherStats({
             stats === undefined
               ? ''
               : allocated === null
-                ? formatCompactPrice(language, spent)
+                ? formatPrice(language, spent)
                 : t('stats.budgetValue', {
-                    spent: formatCompactPrice(language, spent),
-                    allocated: formatCompactPrice(language, allocated),
+                    spent: formatPrice(language, spent),
+                    allocated: formatPrice(language, allocated),
                   })
           }
           hint={

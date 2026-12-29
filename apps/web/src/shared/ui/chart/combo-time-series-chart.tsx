@@ -173,7 +173,7 @@ export function ComboTimeSeriesChart({
               allowDecimals={false}
               tickLine={false}
               axisLine={false}
-              width={48}
+              width="auto"
               tickFormatter={(val: unknown) =>
                 formatLeftAxis(typeof val === 'number' ? val : Number(val ?? 0))
               }
