@@ -8,17 +8,20 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-29
+
 ### Added
 
 - Open order pages update by themselves within about 2 seconds of a status change, for the buyer,
   the shop, the dispute desk and the courier simulator. `GET /api/v1/realtime/orders` streams the
   signals over SSE, fed by Postgres triggers (migration `0054`), and `REALTIME_ENABLED=false` turns
-  it off. The API logs the stream figures every minute, with an alert rule for a lost listener.
+  it off. The API logs the stream figures every minute, with an alert rule for a lost listener
+  ([#90]).
 
 ### Changed
 
 - The returned-parcel ruling says "Lỗi do bưu tá" instead of "Fake RTO". On a COD parcel it no longer
-  promises a refund, and says the platform bears the fee when the customer is at fault.
+  promises a refund, and says the platform bears the fee when the customer is at fault ([#89]).
 
 ## [1.5.3] - 2026-12-29
 
@@ -247,7 +250,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.0...v1.5.1
@@ -311,3 +315,5 @@ First production release.
 [#82]: https://github.com/hnagnurtme/OCOPify/pull/82
 [#85]: https://github.com/hnagnurtme/OCOPify/pull/85
 [#87]: https://github.com/hnagnurtme/OCOPify/pull/87
+[#89]: https://github.com/hnagnurtme/OCOPify/pull/89
+[#90]: https://github.com/hnagnurtme/OCOPify/pull/90
