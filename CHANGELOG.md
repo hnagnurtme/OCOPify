@@ -8,34 +8,43 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-29
+
 ### Added
 
 - The system draws a payout batch on the 1st and the 15th (Vietnam time) as a `DRAFT` for the
-  accountant to lock, approve and pay. Needs migration `0053`.
+  accountant to lock, approve and pay ([#82]).
 - A payout batch takes a shop's shipping debt off its transfer, down to zero at most. The rest waits
-  for the next batch.
+  for the next batch ([#82]).
 
 ### Changed
 
 - Platform commission is 3–5% by product category instead of a flat 8%. Existing orders keep the rate
-  they were placed with.
+  they were placed with ([#82]).
 
 ### Fixed
 
 - `POST vendor/orders/:code/cancel-review` refuses sub-orders that are `PENDING_PAYMENT`, `DISPUTED` or
   `RETURNED`, and refuses to approve while the escrow is not `HOLDING`. An approval there could refund
-  a prepaid order twice.
+  a prepaid order twice ([#80]).
 - The same endpoint refuses to approve once the parcel is `RETURNING` or `RETURNED`, COD included, so
-  stock goes back only after the shop inspects the goods.
+  stock goes back only after the shop inspects the goods ([#80]).
 - The storefront header no longer overflows. Below 1280px its menu opens from a button, including on
-  phones, where it was missing.
+  phones, where it was missing ([#81]).
 - The shop's order page shows the item count and a translated cancel button instead of `{{quantity}}`
-  and `actions.cancelOrder`.
+  and `actions.cancelOrder` ([#81]).
 - Outbox events left `PROCESSING` by a stopped worker are taken back after 10 minutes instead of being
-  lost.
-- Buyers get an email when an order is cancelled by them, by the shop, or because payment expired.
+  lost ([#82]).
+- Buyers get an email when an order is cancelled by them, by the shop, or because payment expired
+  ([#82]).
 - A shop's revenue, commission and net earnings per period, and its held balance, now take partial
-  refunds off.
+  refunds off ([#82]).
+
+### Deployment
+
+- Database migration `0053` lets `payout_batches.created_by_user_id` be empty, for batches the system
+  draws. The deploy script runs it. A rollback does not revert it ([#82]).
+- No new environment variables.
 
 ## [1.4.0] - 2026-12-28
 
@@ -184,7 +193,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.0...v1.3.1
@@ -239,3 +249,6 @@ First production release.
 [#76]: https://github.com/hnagnurtme/OCOPify/pull/76
 [#77]: https://github.com/hnagnurtme/OCOPify/pull/77
 [#78]: https://github.com/hnagnurtme/OCOPify/pull/78
+[#80]: https://github.com/hnagnurtme/OCOPify/pull/80
+[#81]: https://github.com/hnagnurtme/OCOPify/pull/81
+[#82]: https://github.com/hnagnurtme/OCOPify/pull/82
