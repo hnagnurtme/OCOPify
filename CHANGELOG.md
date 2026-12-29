@@ -8,6 +8,38 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-30
+
+### Added
+
+- Shop owners and admins have a notification bell in the workspace: new orders, disputes opened,
+  refunded or rejected, retrieved and undelivered goods arriving back, and payouts. It updates over
+  the order SSE stream ([#95]).
+- Buyers are told when a dispute is approved with a return, with the deadline to hand the goods to
+  the courier ([#95]).
+- A "Bản demo" notice for web and mobile, switched on by `VITE_DEMO_NOTICE` and
+  `EXPO_PUBLIC_DEMO_NOTICE` ([#94]).
+- `seed:demo` creates simulated orders, reviews and settlements through the real ledger, and a second
+  script fills in missing shop profile fields. Both only list their changes unless `--apply` is given
+  ([#94]).
+
+### Changed
+
+- Product cards show sold counts and ratings from the database instead of fixed numbers (migration
+  `0055`). Reviews show the reviewer's photo or initials ([#94]).
+- An open refund names the step it waits for, such as "Chờ gian hàng xác nhận", instead of "Đang hoàn
+  tiền" ([#95]).
+- The finance desk writes amounts in full, splits refunds and returned-order charges into two tabs,
+  and gives the escrow chart an axis and a tooltip ([#94]).
+- Dispute cases and returned parcels open on their own pages, through `GET disputes/cases/:id` and
+  `GET disputes/returns/:id`. A return verdict asks for confirmation first ([#94]).
+- The compliance desk lists every verified certificate, not only the expired and expiring ones
+  ([#94]).
+
+### Fixed
+
+- The notification panel no longer runs off the left edge of a phone screen ([#95]).
+
 ## [1.6.1] - 2026-12-29
 
 ### Fixed
@@ -258,7 +290,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.2...v1.5.3
@@ -327,3 +360,5 @@ First production release.
 [#89]: https://github.com/hnagnurtme/OCOPify/pull/89
 [#90]: https://github.com/hnagnurtme/OCOPify/pull/90
 [#92]: https://github.com/hnagnurtme/OCOPify/pull/92
+[#94]: https://github.com/hnagnurtme/OCOPify/pull/94
+[#95]: https://github.com/hnagnurtme/OCOPify/pull/95
