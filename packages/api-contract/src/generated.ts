@@ -9700,6 +9700,7 @@ export interface components {
                 outboundFeeMinor: number;
                 returnFeeMinor: number;
                 disputedFeeMinor: number;
+                isCod: boolean;
                 customerChargeMinor: number | null;
                 carrierCompensationMinor: number | null;
                 currencyCode: string;
@@ -9762,6 +9763,7 @@ export interface components {
                 outboundFeeMinor: number;
                 returnFeeMinor: number;
                 disputedFeeMinor: number;
+                isCod: boolean;
                 customerChargeMinor: number | null;
                 carrierCompensationMinor: number | null;
                 currencyCode: string;

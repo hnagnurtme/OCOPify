@@ -231,9 +231,12 @@
       "decide": "Rule",
       "customerFault": "Customer at fault",
       "customerFaultHint": "Deduct {{fee}} round-trip shipping from the customer's refund. The cooperative is not liable.",
-      "carrierFault": "Fake RTO (courier at fault)",
+      "customerFaultCodHint": "No cash was collected on this COD order. The platform bears {{fee}} round-trip shipping. The cooperative is not liable.",
+      "carrierFault": "Courier at fault",
       "carrierFaultHint": "Refund the customer in full. The carrier compensates the RTO cost.",
+      "carrierFaultCodHint": "No cash was collected on this COD order, so there is nothing to refund. The carrier compensates {{fee}} round-trip shipping.",
       "chargedCustomer": "The customer pays {{fee}} round-trip shipping.",
+      "chargedPlatform": "COD order: the platform bears {{fee}} round-trip shipping.",
       "chargedCarrier": "The carrier compensates {{fee}}.",
       "closed": "Closed with no fee."
     },

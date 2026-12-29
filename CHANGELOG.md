@@ -8,6 +8,11 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Changed
+
+- The returned-parcel ruling says "Lỗi do bưu tá" instead of "Fake RTO". On a COD parcel it no longer
+  promises a refund, and says the platform bears the fee when the customer is at fault.
+
 ## [1.5.3] - 2026-12-29
 
 ### Added

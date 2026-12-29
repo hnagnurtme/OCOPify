@@ -138725,6 +138725,9 @@
                 "disputedFeeMinor": {
                   "type": "integer"
                 },
+                "isCod": {
+                  "type": "boolean"
+                },
                 "customerChargeMinor": {
                   "type": "integer",
                   "nullable": true
@@ -138828,6 +138831,7 @@
                 "outboundFeeMinor",
                 "returnFeeMinor",
                 "disputedFeeMinor",
+                "isCod",
                 "customerChargeMinor",
                 "carrierCompensationMinor",
                 "currencyCode",
@@ -138993,6 +138997,9 @@
               "disputedFeeMinor": {
                 "type": "integer"
               },
+              "isCod": {
+                "type": "boolean"
+              },
               "customerChargeMinor": {
                 "type": "integer",
                 "nullable": true
@@ -139096,6 +139103,7 @@
               "outboundFeeMinor",
               "returnFeeMinor",
               "disputedFeeMinor",
+              "isCod",
               "customerChargeMinor",
               "carrierCompensationMinor",
               "currencyCode",

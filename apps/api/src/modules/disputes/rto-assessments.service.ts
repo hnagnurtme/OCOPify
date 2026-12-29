@@ -35,7 +35,7 @@ export type RtoVerdictActor = { kind: 'USER'; userId: string } | { kind: 'SYSTEM
  *   outbound + return legs; the legs move from escrow to shipping clearing
  *   (`settleRtoRefund`). A COD parcel has no money at the platform: the fee
  *   is uncollectible and the platform bears it (A6); the audit row says how much.
- * - `CARRIER_FAULT` ("Fake RTO"): the buyer gets everything back and the
+ * - `CARRIER_FAULT` (a failed delivery the courier made up): the buyer gets everything back and the
  *   carrier owes the fee, booked as a carrier receivable.
  *
  * The vendor never bears an RTO fee (spec 7.2).

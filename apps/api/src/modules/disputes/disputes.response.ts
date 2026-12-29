@@ -146,6 +146,8 @@ export const RtoAssessmentSchema = z.object({
   returnFeeMinor: z.number().int(),
   /** Outbound + return: what one side pays (Figma "Tổng phí tranh chấp"). */
   disputedFeeMinor: z.number().int(),
+  /** Cash on delivery: a refused parcel was never paid, so no refund can carry the fee. */
+  isCod: z.boolean(),
   customerChargeMinor: z.number().int().nullable(),
   carrierCompensationMinor: z.number().int().nullable(),
   currencyCode: z.string(),
