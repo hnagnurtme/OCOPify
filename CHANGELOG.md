@@ -8,26 +8,28 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-29
+
 ### Added
 
 - The AIPify button can be dragged, or moved with the arrow keys, off whatever it covers. The browser
-  remembers the spot.
+  remembers the spot ([#87]).
 
 ### Changed
 
 - The courier simulator only plays the carrier. A shop confirms, packs and hands over a parcel before
-  the courier can move it, and every shipping step is written to the order history.
+  the courier can move it, and every shipping step is written to the order history ([#87]).
 
 ### Removed
 
 - `POST /logistics/sub-orders/:id/confirm` and `POST /logistics/sub-orders/:id/cancel-review`. Shops
-  use `/vendor/orders/:subOrderCode/confirmation` and `/cancel-review`.
+  use `/vendor/orders/:subOrderCode/confirmation` and `/cancel-review` ([#87]).
 
 ### Fixed
 
-- The courier simulator no longer delivers a prepaid order that was never paid, or a cancelled one.
-- Reporting the same shipping status twice no longer posts the COD entry twice.
-- The search box of a list in a narrow card is no longer covered by its filters.
+- The courier simulator no longer delivers a prepaid order that was never paid, or a cancelled one ([#87]).
+- Reporting the same shipping status twice no longer posts the COD entry twice ([#87]).
+- The search box of a list in a narrow card is no longer covered by its filters ([#87]).
 
 ## [1.5.2] - 2026-12-29
 
@@ -233,7 +235,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.4.0...v1.5.0
@@ -295,3 +298,4 @@ First production release.
 [#81]: https://github.com/hnagnurtme/OCOPify/pull/81
 [#82]: https://github.com/hnagnurtme/OCOPify/pull/82
 [#85]: https://github.com/hnagnurtme/OCOPify/pull/85
+[#87]: https://github.com/hnagnurtme/OCOPify/pull/87
