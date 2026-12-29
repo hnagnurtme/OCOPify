@@ -4,19 +4,16 @@ export interface QueueParams<TStatus extends string> {
   q: string;
   status: TStatus;
   page: number;
+  /** The row an old one-page link selected (`?case=`, `?parcel=`); it has its own page now. */
   selectedId: string | null;
   setSearch: (value: string) => void;
   setStatus: (value: TStatus) => void;
   setPage: (page: number) => void;
-  /** A `?…` string selecting one row, keeping search, status and page. */
-  linkTo: (id: string) => string;
-  clearSelection: () => void;
 }
 
 /**
- * Search, status, page and the selected row live in the URL (rule 04 §C3),
- * so a link to one case can be passed between officers. A new search or
- * status drops the page and the selection: the row may not be on the new page.
+ * Search, status and page live in the URL (rule 04 §C3), so a filtered queue
+ * can be passed between officers. A new search or status goes back to page 1.
  * An unknown `status` falls back to the queue (`statuses[0]`).
  */
 export function useQueueParams<TStatus extends string>(
@@ -56,14 +53,6 @@ export function useQueueParams<TStatus extends string>(
     },
     setPage: (next) => {
       patch({ page: next <= 1 ? undefined : String(next), [selectionKey]: undefined });
-    },
-    linkTo: (id) => {
-      const next = new URLSearchParams(params);
-      next.set(selectionKey, id);
-      return `?${next.toString()}`;
-    },
-    clearSelection: () => {
-      patch({ [selectionKey]: undefined }, true);
     },
   };
 }

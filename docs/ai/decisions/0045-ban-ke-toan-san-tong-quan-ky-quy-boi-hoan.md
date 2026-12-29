@@ -143,6 +143,12 @@ Lane `finance` làm bước 1b và 2a của `plan/10-platform-staff-roles.md` §
 - Q51–Q53 không áp ở lane này (thuộc lane `dispute`, bước 4f).
 - Integration test `admin-finance-writes.integration.spec.ts` viết, chưa chạy (DB dùng chung); pha merge chạy cùng `admin-finance.integration.spec.ts`.
 
+## Sửa 2026-12-29: số tiền đầy đủ, biểu đồ có trục và hover, bồi hoàn hai tab
+
+- Số tiền viết đủ chữ số (`3.100.000 ₫`), không rút gọn `Tr`/`N`, ở mọi thẻ số liệu và biểu đồ của web. Thay cho dòng "tiền rút gọn theo `Intl`" ở bảng Lệch Figma. Kế toán cần đối chiếu từng đồng, và "N" dễ đọc nhầm.
+- "Biến động dòng tiền Ký quỹ" dùng `ComboTimeSeriesChart` cột đôi thay `SeriesChart`: có trục tiền, rê chuột vào một ngày thấy cả hai số.
+- `/finance/refunds` có hai tab: hồ sơ bồi hoàn (mặc định) và "Hạch toán Đơn Chuyển Hoàn" (`?tab=rto`). Trước đó hai bảng xếp chồng, bảng dưới nằm khuất.
+
 ## Docs đã cập nhật kèm
 
 - [x] `docs/ai/decisions/README.md` (một dòng)

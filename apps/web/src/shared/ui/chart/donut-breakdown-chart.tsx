@@ -33,6 +33,8 @@ export interface DonutBreakdownChartProps {
 
 const DONUT_DIMENSION = { width: 220, height: 220 };
 
+const MAX_HEADING_CENTER_CHARS = 8;
+
 export function DonutBreakdownChart({
   ariaLabel,
   slices,
@@ -118,7 +120,13 @@ export function DonutBreakdownChart({
             {centerLabel !== undefined ? (
               <span className="text-muted-foreground text-caption truncate">{centerLabel}</span>
             ) : null}
-            <span className="text-foreground text-heading font-semibold tabular-nums">
+            <span
+              className={cn(
+                'text-foreground font-semibold tabular-nums',
+                // A full đồng amount does not fit the hole at heading size.
+                centerValue.length > MAX_HEADING_CENTER_CHARS ? 'text-caption' : 'text-heading',
+              )}
+            >
               {centerValue}
             </span>
           </div>

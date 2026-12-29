@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { formatCompactMoney, formatCount, formatRateBps } from '@/features/admin-dashboard/format';
+import { formatMoney, formatCount, formatRateBps } from '@/features/admin-dashboard/format';
 import type { DashboardAnalytics } from '@/features/admin-dashboard/types';
 import {
   Badge,
@@ -63,7 +63,7 @@ export function AdminFunnelReviewsRow({ analytics, isLoading }: AdminFunnelRevie
     ...(losses?.byDisputeReason ?? []).map((item) => ({
       id: `dispute-${item.reasonCode}`,
       label: t(`analytics.disputeReasons.${item.reasonCode}`),
-      subtitle: `${t('analytics.lossKindDispute')} · ${formatCompactMoney(language, item.claimedAmountMinor)}`,
+      subtitle: `${t('analytics.lossKindDispute')} · ${formatMoney(language, item.claimedAmountMinor)}`,
       value: item.count,
       formattedValue: t('analytics.casesOnly', { count: item.count }),
       secondaryText: formatRateBps(language, item.shareBps),

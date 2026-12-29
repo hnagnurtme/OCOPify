@@ -38,6 +38,16 @@
     }
   },
   "cases": {
+    "detail": {
+      "title": "Complaint",
+      "titleWithCode": "Complaint on {{code}}",
+      "subtitle": "{{customer}} · {{vendor}} · {{reason}} · {{amount}}đ",
+      "open": "Open the complaint on {{code}}",
+      "back": "Back to complaints",
+      "loading": "Loading the complaint",
+      "notFound": "This complaint does not exist.",
+      "loadFailed": "Could not load the complaint."
+    },
     "subtitle": "Review the evidence and rule on quality complaints",
     "title": "Complaint tickets",
     "search": {
@@ -170,6 +180,16 @@
     }
   },
   "returns": {
+    "detail": {
+      "title": "Returned parcel",
+      "titleWithCode": "Return {{code}}",
+      "order": "Order {{code}}",
+      "open": "Open parcel {{code}}",
+      "back": "Back to returned parcels",
+      "loading": "Loading the parcel",
+      "notFound": "This parcel does not exist.",
+      "loadFailed": "Could not load the parcel."
+    },
     "subtitle": "Rule who pays the round trip of returned parcels",
     "title": "Returned parcels",
     "search": {
@@ -224,6 +244,12 @@
       "noCustomerReports": "The customer has not reported anything about this order."
     },
     "verdict": {
+      "confirm": {
+        "CUSTOMER_FAULT": "Rule the customer at fault?",
+        "CARRIER_FAULT": "Rule the courier at fault?",
+        "message": "Parcel {{code}}, customer {{customer}}. {{consequence}} This cannot be undone.",
+        "submit": "Confirm verdict"
+      },
       "title": "RTO fee ruling",
       "outbound": "Outbound shipping:",
       "return": "Return shipping:",

@@ -147,10 +147,6 @@ export function RtoChargesCard() {
       <OpsDataTable
         tableId="finance-rto-charges"
         caption={t('refunds.rto.caption')}
-        cardHeader={{
-          title: t('refunds.rto.title'),
-          subtitle: t('refunds.rto.subtitle'),
-        }}
         columns={columns}
         rows={rows}
         rowKey={(row) => row.shipmentId}

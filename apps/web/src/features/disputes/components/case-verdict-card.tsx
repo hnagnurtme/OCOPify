@@ -143,8 +143,7 @@ function DecidedPanel({ dispute }: { dispute: DisputeCase }) {
  * decides.
  *
  * Both approvals ask first, naming the package, the customer and the amount:
- * they cannot be undone, and after a decision the page moves on to the next
- * case, so a second click would land on another customer.
+ * they cannot be undone.
  */
 export function CaseVerdictCard({ dispute, pendingDecision, onDecide }: CaseVerdictCardProps) {
   const { t, i18n } = useTranslation('disputes');

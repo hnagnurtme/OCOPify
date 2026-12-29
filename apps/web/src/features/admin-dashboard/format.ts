@@ -11,12 +11,11 @@ export function formatCount(language: string, value: number): string {
   return new Intl.NumberFormat(language).format(value);
 }
 
-export function formatCompactMoney(language: string, amountMinor: number): string {
+export function formatMoney(language: string, amountMinor: number): string {
   return new Intl.NumberFormat(language, {
     style: 'currency',
     currency: 'VND',
-    notation: 'compact',
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 0,
   }).format(amountMinor);
 }
 

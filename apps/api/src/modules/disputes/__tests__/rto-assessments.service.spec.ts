@@ -86,6 +86,21 @@ function build(row: RtoAssessmentRow | null = rtoRow()) {
   return { service, repo, ledger, tx };
 }
 
+describe('RtoAssessmentsService.get', () => {
+  it('reads one parcel without locking it, and 404s an unknown one', async () => {
+    const { service, repo, tx } = build();
+    await expect(service.get('rto-1', OFFICER)).resolves.toMatchObject({
+      id: 'rto-1',
+      disputedFeeMinor: 65_000,
+    });
+    expect(repo.findRtoById).toHaveBeenCalledWith('rto-1', tx);
+
+    await expect(build(null).service.get('nope', OFFICER)).rejects.toThrow(
+      RtoAssessmentNotFoundError,
+    );
+  });
+});
+
 describe('RtoAssessmentsService.assess', () => {
   beforeEach(() => {
     settle.mockReset();
