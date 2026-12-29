@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, count, desc, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, lt, ne, sql, type SQL } from 'drizzle-orm';
 
 import { type Tx } from '@/core/database/drizzle.module.js';
 import {
@@ -315,6 +315,26 @@ export class FinancePayoutsRepository {
       )
       .limit(1);
     return rows.length > 0;
+  }
+
+  /** The batch `uq_payout_batches_live_period` would refuse a second one for. */
+  async findLiveBatchCode(
+    periodStart: string,
+    periodEnd: string,
+    tx: Tx,
+  ): Promise<string | undefined> {
+    const [row] = await tx
+      .select({ batchCode: payoutBatches.batchCode })
+      .from(payoutBatches)
+      .where(
+        and(
+          eq(payoutBatches.periodStart, periodStart),
+          eq(payoutBatches.periodEnd, periodEnd),
+          ne(payoutBatches.status, 'CANCELLED'),
+        ),
+      )
+      .limit(1);
+    return row?.batchCode;
   }
 
   async insertBatch(

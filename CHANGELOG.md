@@ -8,6 +8,11 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Fixed
+
+- Creating a payout batch for a period that already has one names that batch instead of failing with
+  a 500. Other duplicate, reference and permission errors from Postgres also return their proper 4xx.
+
 ## [1.6.0] - 2026-12-29
 
 ### Added

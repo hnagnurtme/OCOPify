@@ -70,6 +70,29 @@ const PG_ERROR_MAP: Record<string, Mapped> = {
   },
 };
 
+/** Drizzle wraps the driver error once; the spare levels cover a rethrow. */
+const MAX_CAUSE_DEPTH = 4;
+
+/**
+ * The mapped Postgres error behind `exception`, looking through `cause`: Drizzle
+ * throws a `DrizzleQueryError` that has no `code` of its own.
+ */
+function findPostgresError(
+  exception: unknown,
+): { mapped: Mapped; constraint: string | undefined } | undefined {
+  let current = exception;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH; depth += 1) {
+    if (typeof current !== 'object' || current === null) return undefined;
+    const { code, constraint, cause } = current as Record<string, unknown>;
+    const mapped = typeof code === 'string' ? PG_ERROR_MAP[code] : undefined;
+    if (mapped !== undefined) {
+      return { mapped, constraint: typeof constraint === 'string' ? constraint : undefined };
+    }
+    current = cause;
+  }
+  return undefined;
+}
+
 const TIMEOUT_SYSCALL_CODES = new Set(['ETIMEDOUT', 'ESOCKETTIMEDOUT', 'ECONNABORTED']);
 
 const STATUS_CODE_FALLBACK: Record<number, ErrorCode> = {
@@ -139,7 +162,15 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       const payload = { err: exception, code: mapped.code, status: mapped.status, traceId };
       this.logger.error(payload, 'Request failed');
     } else {
-      const payload = { code: mapped.code, problem, status: mapped.status, traceId };
+      // The response never names the constraint, so the log has to.
+      const constraint = findPostgresError(exception)?.constraint;
+      const payload = {
+        code: mapped.code,
+        problem,
+        status: mapped.status,
+        traceId,
+        ...(constraint === undefined ? {} : { constraint }),
+      };
       this.logger.warn(payload, 'Request rejected');
     }
 
@@ -170,6 +201,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       };
     }
 
+    // Checked before `cause` is followed: its status was chosen on purpose.
+    if (exception instanceof HttpException) return this.fromHttpException(exception);
+
+    const postgresError = findPostgresError(exception);
+    if (postgresError !== undefined) return postgresError.mapped;
+
     if (
       typeof exception === 'object' &&
       exception !== null &&
@@ -177,9 +214,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       typeof exception.code === 'string'
     ) {
       const code = (exception as { code: string }).code;
-      const pg = PG_ERROR_MAP[code];
-      if (pg !== undefined) return pg;
-
       if (TIMEOUT_SYSCALL_CODES.has(code)) {
         return {
           status: HttpStatus.BAD_GATEWAY,
@@ -188,8 +222,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         };
       }
     }
-
-    if (exception instanceof HttpException) return this.fromHttpException(exception);
 
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,

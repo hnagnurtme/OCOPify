@@ -252,6 +252,18 @@ describe('payout approval (4c)', () => {
     return { service, repo, ledger };
   }
 
+  it('names the batch that already covers the period instead of drawing a second one', async () => {
+    const findEligibleSubOrders = vi.fn();
+    const { service } = payouts({
+      findLiveBatchCode: vi.fn().mockResolvedValue('KCT-20261229-432C'),
+      findEligibleSubOrders,
+    });
+    await expect(
+      service.createBatch({ periodStart: '2026-11-01', periodEnd: '2026-12-29' }, ACTOR),
+    ).rejects.toThrow(/KCT-20261229-432C/);
+    expect(findEligibleSubOrders).not.toHaveBeenCalled();
+  });
+
   it('pays an approved line: escrow release and payout booked with the payment order code', async () => {
     const { service, repo, ledger } = payouts();
     await service.decide('b1', { itemIds: [item.id], decision: 'APPROVE' }, ACTOR);
