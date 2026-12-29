@@ -28,6 +28,9 @@ for (const [key, value] of Object.entries(PLACEHOLDER_ENV)) {
   process.env[key] ??= value;
 }
 
+// Booting the container runs lifecycle hooks; the order listener must not dial out.
+process.env['REALTIME_ENABLED'] = 'false';
+
 const { NestFactory } = await import('@nestjs/core');
 const { DocumentBuilder, SwaggerModule } = await import('@nestjs/swagger');
 const { VersioningType } = await import('@nestjs/common');

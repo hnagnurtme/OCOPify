@@ -631,3 +631,36 @@ Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây. Sự 
 - Hệ thống tự lập lô chi trả nhưng không tự khóa sổ và không tự chuyển khoản. Máy chủ ngừng cả ngày 1 hoặc 15 thì kế toán lập kỳ bằng tay.
 - Doanh thu theo danh mục, hạng sao, kênh và sản phẩm của HTX tính theo dòng hàng nên chưa trừ phần hoàn một phần (tổng doanh thu theo kỳ đã trừ).
 - Tỷ lệ hoa hồng theo ngành hàng nằm trong code, chưa có màn chỉnh; đơn con chỉ lưu tỷ lệ hiệu dụng, chưa lưu tỷ lệ từng dòng.
+
+---
+
+## 15. Cập nhật realtime (SSE)
+
+Màn hình đang mở tự cập nhật khi đơn đổi trạng thái ([DR-0069](../ai/decisions/0069-trang-thai-don-hang-realtime-bang-sse.md), [plan 16](../../plan/16-realtime-trang-thai-don-hang.md)). Đường đi: trigger Postgres (migration `0054`) → `pg_notify('order_events')` sau khi commit → `OrderEventsListener` → `OrderEventsHub` → `GET /api/v1/realtime/orders` → web gọi lại REST.
+
+**Phát tín hiệu khi:**
+
+| Bảng         | Thay đổi                                    |
+| ------------ | ------------------------------------------- |
+| `orders`     | `status` đổi                                |
+| `sub_orders` | Dòng mới, `status` hoặc `escrow_status` đổi |
+| `shipments`  | Dòng mới, `shipping_status` đổi             |
+| `disputes`   | Dòng mới, `status` đổi                      |
+
+Tất toán đối soát COD không đổi cột nào ở trên, nên không phát tín hiệu.
+
+**Ai nhận:** người mua của đơn; gian hàng sở hữu kiện (mỗi gian hàng chỉ nhận kiện của mình); admin có quyền đọc đơn hoặc khiếu nại. Tín hiệu chỉ có `{ type: 'order.changed', orderId, subOrderId }` hoặc `{ type: 'resync' }`, không có trạng thái hay dữ liệu cá nhân.
+
+**Màn hình tự tải lại:** đơn của khách (danh sách, chi tiết, sao kê), chuông thông báo, đơn của HTX (danh sách, chi tiết, số đếm), bàn khiếu nại, simulator bưu tá. Trang `/finance/*` không nằm trong phạm vi. Trang chi tiết đơn của khách và của HTX không hiện trạng thái thu hồi của khiếu nại, nên lúc admin duyệt kèm thu hồi hai trang này không đổi chữ.
+
+**Khi mất kết nối:**
+
+- Rớt mạng hoặc API khởi động lại: web nối lại sau 1, 2, 4… tối đa 30 giây (cộng lệch ngẫu nhiên), và nối ngay khi trình duyệt báo có mạng trở lại. Nối được thì tải lại mọi truy vấn đơn đang hiển thị.
+- API mất phiên `LISTEN`: tự nối lại và gửi `resync`.
+- Token hết hạn (15 phút): máy chủ đóng luồng, web làm mới token rồi nối lại.
+- Tối đa 5 luồng mỗi tài khoản; luồng cũ nhất bị đóng. Mở hơn 5 tab thì các tab thay nhau, tab bị đóng có thể trễ tới khoảng 45 giây.
+- Tab ẩn quá 5 phút thì đóng luồng, hiện lại thì nối lại.
+
+**Tắt nhanh:** `REALTIME_ENABLED=false` trả 503 và web hỏi lại định kỳ như trước (simulator 5 giây, thông báo 15 giây, trang chờ thanh toán 3 giây; trang khác phải tải lại). Cách làm: [runbook](../../infra/alloy/RUNBOOK.md#tắt-nhanh-realtime).
+
+**Giám sát:** mỗi phút `api` ghi một dòng log `Order stream metrics` gồm `openStreams`, `eventsPerMinute`, `listenerReconnects` (tính từ lúc khởi động) và `listenerDownSeconds`. Cảnh báo `RealtimeListenerDown` ở `infra/alloy/rules/ocopify-logs.rules.yaml`.

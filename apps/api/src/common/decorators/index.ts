@@ -1,3 +1,4 @@
+export { AccessTokenExpiry } from './access-token-expiry.decorator.js';
 export { ApiProblemResponses } from './api-problem.decorator.js';
 export { ClientInfoParam } from './client-info.decorator.js';
 export { CurrentUser } from './current-user.decorator.js';

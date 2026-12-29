@@ -16,6 +16,9 @@ import { getEnv } from '@/config/index.js';
  */
 const env = getEnv();
 
+/** Stays open until the access token expires, which would skew latency figures. */
+const ORDER_STREAM_PATH = `/${env.API_PREFIX}/v1/realtime/orders`;
+
 const sdk = new NodeSDK({
   resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: env.OTEL_SERVICE_NAME }),
   // No endpoint configured: spans are still created (so traceId works and
@@ -27,6 +30,9 @@ const sdk = new NodeSDK({
     getNodeAutoInstrumentations({
       // One span per file read drowns everything that matters.
       '@opentelemetry/instrumentation-fs': { enabled: false },
+      '@opentelemetry/instrumentation-http': {
+        ignoreIncomingRequestHook: (request) => request.url?.split('?', 1)[0] === ORDER_STREAM_PATH,
+      },
     }),
   ],
 });

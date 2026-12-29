@@ -16,6 +16,8 @@ export { VendorOrdersPage } from './pages/vendor-orders-page';
  * crosses the boundary, so the rule above still holds.
  */
 export { useVendorOrders, useVendorOrderStats } from './api/use-vendor-orders';
+// Key roots only, so `app` can refetch these queries when an order changes.
+export { vendorOrdersKeys } from './api/keys';
 export type {
   VendorOrderQuery,
   VendorOrderStats,

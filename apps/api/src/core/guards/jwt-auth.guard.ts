@@ -14,6 +14,8 @@ import { UnauthenticatedError } from '@/core/errors/index.js';
 interface RequestLike {
   headers: { authorization?: string | undefined };
   user?: AuthContext;
+  /** Epoch milliseconds; read by `@AccessTokenExpiry()`. */
+  accessTokenExpiresAt?: number;
 }
 
 /**
@@ -81,6 +83,7 @@ export class JwtAuthGuard implements CanActivate {
         payload.vendorId,
       );
       bindIdentity(request, payload, userContext);
+      if (payload.exp !== undefined) request.accessTokenExpiresAt = payload.exp * 1000;
       this.rememberIdentity(payload, userContext);
       return true;
     }

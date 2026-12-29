@@ -8,6 +8,13 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Added
+
+- Open order pages update by themselves within about 2 seconds of a status change, for the buyer,
+  the shop, the dispute desk and the courier simulator. `GET /api/v1/realtime/orders` streams the
+  signals over SSE, fed by Postgres triggers (migration `0054`), and `REALTIME_ENABLED=false` turns
+  it off. The API logs the stream figures every minute, with an alert rule for a lost listener.
+
 ### Changed
 
 - The returned-parcel ruling says "Lỗi do bưu tá" instead of "Fake RTO". On a COD parcel it no longer

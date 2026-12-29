@@ -15,16 +15,21 @@ import type {
   UserNotificationItem,
 } from '@/features/profile/types';
 import { rawRequest, type ApiError } from '@/lib/http/client';
+import { useLiveAwareInterval } from '@/lib/realtime';
 
 export const USER_NOTIFICATIONS_QUERY_KEY = ['user-notifications'] as const;
 export const USER_NOTIFICATIONS_UNREAD_COUNT_QUERY_KEY = [
   'user-notifications-unread-count',
 ] as const;
 
+const POLL_INTERVAL_MS = 15 * 1000;
+
 export function useUserNotifications(
   category?: 'ALL' | 'ORDER' | 'PROMOTION' | 'SYSTEM',
 ): UseQueryResult<UserNotificationItem[], ApiError> {
   const isAuthenticated = useAuthStore((s) => s.status === 'authenticated');
+
+  const refetchInterval = useLiveAwareInterval(POLL_INTERVAL_MS);
 
   return useQuery<UserNotificationItem[], ApiError>({
     queryKey: [...USER_NOTIFICATIONS_QUERY_KEY, category],
@@ -39,7 +44,7 @@ export function useUserNotifications(
     },
     enabled: isAuthenticated,
     staleTime: 10 * 1000,
-    refetchInterval: 15 * 1000,
+    refetchInterval,
   });
 }
 
@@ -49,6 +54,8 @@ export function useUnreadNotificationCount(): UseQueryResult<
 > {
   const isAuthenticated = useAuthStore((s) => s.status === 'authenticated');
 
+  const refetchInterval = useLiveAwareInterval(POLL_INTERVAL_MS);
+
   return useQuery<UnreadNotificationCountResponse, ApiError>({
     queryKey: USER_NOTIFICATIONS_UNREAD_COUNT_QUERY_KEY,
     queryFn: () =>
@@ -57,7 +64,7 @@ export function useUnreadNotificationCount(): UseQueryResult<
       }),
     enabled: isAuthenticated,
     staleTime: 10 * 1000,
-    refetchInterval: 15 * 1000,
+    refetchInterval,
   });
 }
 

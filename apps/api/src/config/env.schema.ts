@@ -163,6 +163,12 @@ export const envSchema = z
     ZALOPAY_KEY2: z.string().optional(),
     ZALOPAY_API_URL: z.string().url().default('https://sb-openapi.zalopay.vn'),
 
+    /** Order status over SSE (DR-0069). `false` keeps the API from opening LISTEN. */
+    REALTIME_ENABLED: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
+
     // AI Assistant Copilot & AI Worker Integration
     AI_ASSISTANT_ENABLED: z
       .enum(['true', 'false'])

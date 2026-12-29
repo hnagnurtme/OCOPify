@@ -141,6 +141,10 @@ export class AppConfig {
     ).toString();
   }
 
+  get realtimeEnabled(): boolean {
+    return this.env.REALTIME_ENABLED;
+  }
+
   get appName(): string {
     return this.env.APP_NAME;
   }
