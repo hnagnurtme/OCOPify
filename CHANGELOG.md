@@ -8,6 +8,11 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Fixed
+
+- A complaint on a COD order can be approved only after the carrier's reconciliation is settled, so a
+  refund never leaves escrow before the cash arrives. Automatic approvals wait for the same point.
+
 ## [1.5.1] - 2026-12-29
 
 First deployed build of the 1.5 line. It includes everything in 1.5.0.

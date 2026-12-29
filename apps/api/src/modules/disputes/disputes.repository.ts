@@ -43,7 +43,7 @@ import {
   type Shipment,
   type SupportTicketMediaItem,
 } from '@/core/database/schema/index.js';
-import { fastRefundInWindow } from '@/modules/payments/index.js';
+import { fastRefundInWindow, refundFundedSql } from '@/modules/payments/index.js';
 
 import {
   DISPUTE_DECIDE_WINDOW_MS,
@@ -416,7 +416,13 @@ export class DisputesRepository {
     const rows = await tx
       .select({ id: disputes.id })
       .from(disputes)
-      .where(and(eq(disputes.status, 'PENDING'), lte(disputes.decideByAt, now)))
+      .where(
+        and(
+          eq(disputes.status, 'PENDING'),
+          lte(disputes.decideByAt, now),
+          refundFundedSql(disputes.subOrderId),
+        ),
+      )
       .orderBy(asc(disputes.decideByAt))
       .limit(limit);
     return rows.map((row) => row.id);
@@ -451,7 +457,7 @@ export class DisputesRepository {
               lte(disputes.retrievalPickByAt, now),
             ),
             and(eq(shipments.shippingStatus, 'DELIVERED'), isNull(disputes.vendorReviewByAt)),
-            lte(disputes.vendorReviewByAt, now),
+            and(lte(disputes.vendorReviewByAt, now), refundFundedSql(disputes.subOrderId)),
           ),
         ),
       )
@@ -610,6 +616,7 @@ export class DisputesRepository {
           eq(disputes.status, 'PENDING'),
           eq(disputes.isFastTrack, true),
           lte(disputes.autoResolveAt, now),
+          refundFundedSql(disputes.subOrderId),
         ),
       )
       .orderBy(asc(disputes.autoResolveAt))

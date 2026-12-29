@@ -425,6 +425,84 @@ describe('DisputesRepository evidence', () => {
   });
 });
 
+describe('jobs wait for the COD settlement (DR-0067)', () => {
+  it('lists a COD case only once its reconciliation is settled', async () => {
+    const orderId = randomUUID();
+    const reconciliationId = randomUUID();
+    const subOrderId = await seedSubOrder(`SO-COD-${suffix}`, 'FROZEN', 80_000);
+    const shipmentId = await seedShipment(subOrderId, 'DELIVERED', BEFORE_DAY);
+    await seedRefund({
+      key: 'cod',
+      subOrderId,
+      reason: 'QUALITY_DISPUTE',
+      status: 'PROCESSING',
+      amountMinor: 80_000,
+      createdAt: BEFORE_DAY,
+    });
+    const id = await seedDispute({
+      key: 'cod',
+      subOrderId,
+      refundKey: 'cod',
+      status: 'PENDING',
+      claimedMinor: 80_000,
+      createdAt: BEFORE_DAY,
+      isFastTrack: true,
+    });
+    await ownerPool.query('UPDATE disputes SET decide_by_at = $2 WHERE id = $1', [id, BEFORE_DAY]);
+    await ownerPool.query(
+      `INSERT INTO orders
+         (id, order_code, numeric_order_code, buyer_id, idempotency_key, status,
+          selected_payment_method, grand_total_minor, delivery_address_snapshot, expires_at)
+       VALUES ($1, $2, $3, $4, $5, 'PROCESSING', 'COD', 80000, '{}', now() + interval '1 day')`,
+      [orderId, `ORD-COD-${suffix}`, Date.now() * 100 + 8, ids.buyer, `idem-${orderId}`],
+    );
+    await ownerPool.query('UPDATE sub_orders SET order_id = $2 WHERE id = $1', [
+      subOrderId,
+      orderId,
+    ]);
+    await ownerPool.query(
+      `INSERT INTO carrier_reconciliations (id, reconciliation_code, carrier_code, status)
+       VALUES ($1, $2, 'MOCK', 'MATCHED')`,
+      [reconciliationId, `REC-${suffix}`],
+    );
+    await ownerPool.query(
+      `UPDATE shipments SET cod_status = 'COLLECTED', reconciliation_id = $2 WHERE id = $1`,
+      [shipmentId, reconciliationId],
+    );
+
+    const due = () =>
+      asAdmin(async (tx) => ({
+        fast: await repo.findDueAutoResolve(new Date(), 1000, tx),
+        overdue: await repo.findDueDecisions(new Date(), 1000, tx),
+      }));
+
+    try {
+      const waiting = await due();
+      expect(waiting.fast).not.toContain(id);
+      expect(waiting.overdue).not.toContain(id);
+      // The prepaid case is not held back.
+      expect(waiting.fast).toContain(disputeIds['pending-small']);
+
+      await ownerPool.query(
+        `UPDATE carrier_reconciliations SET status = 'SETTLED', settled_at = now() WHERE id = $1`,
+        [reconciliationId],
+      );
+      const settled = await due();
+      expect(settled.fast).toContain(id);
+      expect(settled.overdue).toContain(id);
+    } finally {
+      await ownerPool.query('DELETE FROM disputes WHERE id = $1', [id]);
+      await ownerPool.query('DELETE FROM shipments WHERE id = $1', [shipmentId]);
+      await ownerPool.query('DELETE FROM carrier_reconciliations WHERE id = $1', [
+        reconciliationId,
+      ]);
+      await ownerPool.query('DELETE FROM refunds WHERE id = $1', [refundIds['cod']]);
+      await ownerPool.query('DELETE FROM sub_orders WHERE id = $1', [subOrderId]);
+      await ownerPool.query('DELETE FROM orders WHERE id = $1', [orderId]);
+    }
+  });
+});
+
 describe('return waybill', () => {
   it('swaps the forward shipment addresses and is no longer a forward shipment', async () => {
     const forward = await asAdmin((tx) => repo.findForwardShipment(subOrderIds[3] ?? '', tx));
