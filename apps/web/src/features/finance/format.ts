@@ -25,15 +25,6 @@ export function formatAmount(language: string, amountMinor: number): string {
   return new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(amountMinor);
 }
 
-export function formatCompactMoney(language: string, amountMinor: number): string {
-  return new Intl.NumberFormat(language, {
-    style: 'currency',
-    currency: 'VND',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(amountMinor);
-}
-
 /** A signed relative change, "+12,5%"; `null` when there is no base to compare with. */
 export function formatRelativeChange(
   language: string,

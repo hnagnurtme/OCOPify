@@ -5,6 +5,7 @@ declare namespace NodeJS {
   interface ProcessEnv {
     readonly EXPO_PUBLIC_API_URL?: string;
     readonly EXPO_PUBLIC_APP_ENV?: string;
+    readonly EXPO_PUBLIC_DEMO_NOTICE?: string;
     readonly EXPO_PUBLIC_GOONG_MAPTILES_KEY?: string;
     readonly EXPO_PUBLIC_GOONG_API_KEY?: string;
   }

@@ -122,3 +122,11 @@ Bản đồ nhãn: lấy nguyên chữ Figma cho tiêu đề, nhãn thẻ, nhãn
 - [x] `plan/10-platform-staff-roles.md` §3.1 (dòng lane `dispute`)
 - [x] `docs/ai/decisions/README.md`
 - [x] Bước 4f: `docs/ai/LANES.md` (dòng lane `dispute`), `plan/10-platform-staff-roles.md` §3.1
+
+## Sửa 2026-12-29: ca tranh chấp và bưu kiện chuyển hoàn có trang riêng
+
+- `/disputes/cases` chỉ còn bảng danh sách. Minh chứng và phán quyết chuyển sang `/disputes/cases/:caseId`. Trước đó ca đầu tiên tự mở dưới bảng, cán bộ dễ phán quyết nhầm ca.
+- Thêm `GET disputes/cases/:id`, cùng hình với một dòng của danh sách, để đường dẫn mở được ca ở mọi trạng thái và mọi trang.
+- Sau phán quyết, cán bộ ở lại trang ca; ca chuyển sang chỉ đọc. Đường dẫn cũ `?case=<id>` chuyển hướng sang trang mới. "Về danh sách" giữ bộ lọc.
+- `/disputes/returns` theo cùng cách: danh sách riêng, nhật ký cuộc gọi và phân xử cước ở `/disputes/returns/:parcelId`, đọc bằng `GET disputes/returns/:id`. `?parcel=<id>` cũng chuyển hướng.
+- Hai phán quyết cước chuyển hoàn hỏi lại trước khi ghi, nêu vận đơn, khách và bên chịu cước, vì phán quyết chuyển tiền và không hoàn tác được.

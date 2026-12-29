@@ -26,6 +26,12 @@ export interface AppendFinancialLedgerInput {
   counterpartySnapshot?: schema.PaymentStatementCounterparty | null;
   description: string;
   dedupeKey: string;
+  /**
+   * When the money moved. Omit it for live postings: the entry then takes the
+   * current time. Only for replaying past movements (DR-0071); it is not part
+   * of the hash, and the entry still goes to the end of the chain.
+   */
+  occurredAt?: Date | undefined;
 }
 
 export interface AppendVendorLedgerInput {
@@ -39,6 +45,8 @@ export interface AppendVendorLedgerInput {
   dedupeKey: string;
   description: string;
   metadata?: Record<string, unknown>;
+  /** Same rule as `AppendFinancialLedgerInput.occurredAt`. */
+  occurredAt?: Date | undefined;
 }
 
 const GENESIS_PREV_HASH = '0'.repeat(64);
@@ -126,7 +134,7 @@ export class FinancialLedgerService {
 
     const prevEntryHash = latestGlobalEntry?.entryHash ?? GENESIS_PREV_HASH;
     const nextSeqHint = (latestGlobalEntry?.sequenceNo ?? 0) + 1;
-    const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const dateStamp = (input.occurredAt ?? new Date()).toISOString().slice(0, 10).replace(/-/g, '');
     const transactionRef = `TXN-${dateStamp}-${String(nextSeqHint).padStart(6, '0')}`;
 
     const entryHash = FinancialLedgerService.computeEntryHash({
@@ -169,6 +177,7 @@ export class FinancialLedgerService {
         dedupeKey: input.dedupeKey,
         prevEntryHash,
         entryHash,
+        ...(input.occurredAt === undefined ? {} : { occurredAt: input.occurredAt }),
       })
       .returning();
 
@@ -223,6 +232,7 @@ export class FinancialLedgerService {
         dedupeKey: input.dedupeKey,
         description: input.description,
         metadata: input.metadata ?? {},
+        ...(input.occurredAt === undefined ? {} : { createdAt: input.occurredAt }),
       })
       .returning();
 
@@ -238,11 +248,14 @@ export class FinancialLedgerService {
     params: {
       order: schema.Order;
       payment: schema.Payment;
-      webhookEventId: string;
+      /** `null` for a payment with no gateway event behind it (DR-0071). */
+      webhookEventId: string | null;
       bankStatementDetails: schema.PaymentStatementCounterparty;
+      occurredAt?: Date | undefined;
     },
   ): Promise<schema.FinancialLedgerEntry> {
     return this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'PAYMENT_IN_ESCROW',
       direction: 'CREDIT',
       accountBucket: 'PLATFORM_ESCROW',
@@ -265,6 +278,7 @@ export class FinancialLedgerService {
     params: {
       order: schema.Order;
       subOrder: schema.SubOrder;
+      occurredAt?: Date | undefined;
     },
   ): Promise<void> {
     const { order, subOrder } = params;
@@ -272,6 +286,7 @@ export class FinancialLedgerService {
 
     if (subOrder.payableMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'ESCROW_RELEASE_TO_VENDOR',
         direction: 'DEBIT',
         accountBucket: 'PLATFORM_ESCROW',
@@ -289,6 +304,7 @@ export class FinancialLedgerService {
       subOrder.platformDiscountAllocatedMinor + subOrder.shippingDiscountAllocatedMinor;
     if (totalPlatformSubsidy > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'VOUCHER_SUBSIDY',
         direction: 'CREDIT',
         accountBucket: 'PLATFORM_PROMOTION_EXPENSE',
@@ -304,6 +320,7 @@ export class FinancialLedgerService {
 
     if (subOrder.vendorNetEarningMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'ESCROW_RELEASE_TO_VENDOR',
         direction: 'CREDIT',
         accountBucket: 'VENDOR_PAYABLE',
@@ -319,6 +336,7 @@ export class FinancialLedgerService {
 
     if (subOrder.commissionAmountMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'PLATFORM_COMMISSION',
         direction: 'CREDIT',
         accountBucket: 'PLATFORM_REVENUE',
@@ -334,6 +352,7 @@ export class FinancialLedgerService {
 
     if (subOrder.shippingFeeMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'SHIPPING_CLEARING',
         direction: 'CREDIT',
         accountBucket: 'PLATFORM_SHIPPING_CLEARING',
@@ -349,6 +368,7 @@ export class FinancialLedgerService {
 
     if (subOrder.subOrderValueMinor > 0) {
       await this.appendVendorEntry(tx, {
+        occurredAt: params.occurredAt,
         vendorId: subOrder.vendorId,
         orderId: order.id,
         subOrderId: subOrder.id,
@@ -367,6 +387,7 @@ export class FinancialLedgerService {
 
     if (subOrder.commissionAmountMinor > 0) {
       await this.appendVendorEntry(tx, {
+        occurredAt: params.occurredAt,
         vendorId: subOrder.vendorId,
         orderId: order.id,
         subOrderId: subOrder.id,
@@ -388,9 +409,11 @@ export class FinancialLedgerService {
       order: schema.Order;
       subOrder?: schema.SubOrder | null;
       refund: schema.Refund;
+      occurredAt?: Date | undefined;
     },
   ): Promise<void> {
     await this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'REFUND_OUT',
       direction: 'DEBIT',
       accountBucket: 'PLATFORM_ESCROW',
@@ -407,6 +430,7 @@ export class FinancialLedgerService {
     });
 
     await this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'REFUND_OUT',
       direction: 'CREDIT',
       accountBucket: 'CUSTOMER_REFUND',
@@ -430,12 +454,14 @@ export class FinancialLedgerService {
       subOrder: schema.SubOrder;
       shipment: schema.Shipment;
       codAmountMinor: number;
+      occurredAt?: Date | undefined;
     },
   ): Promise<void> {
     if (params.codAmountMinor <= 0) return;
 
     // Ghi Nợ (DEBIT) CARRIER_RECEIVABLE - Phải thu từ đơn vị vận chuyển
     await this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'COD_COLLECTED_BY_CARRIER',
       direction: 'DEBIT',
       accountBucket: 'CARRIER_RECEIVABLE',
@@ -450,6 +476,7 @@ export class FinancialLedgerService {
 
     // Ghi Có (CREDIT) COD_CLEARING - Trung gian thanh toán COD chờ đối soát
     await this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'COD_COLLECTED_BY_CARRIER',
       direction: 'CREDIT',
       accountBucket: 'COD_CLEARING',
@@ -472,6 +499,7 @@ export class FinancialLedgerService {
         subOrder: schema.SubOrder;
         order: schema.Order;
       }[];
+      occurredAt?: Date | undefined;
     },
   ): Promise<void> {
     const { reconciliation, shipments } = params;
@@ -483,6 +511,7 @@ export class FinancialLedgerService {
     // 1. Tiền về tài khoản ngân hàng sàn (PLATFORM_BANK - DEBIT)
     if (receivedAmount > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'CARRIER_RECONCILIATION_SETTLED',
         direction: 'DEBIT',
         accountBucket: 'PLATFORM_BANK',
@@ -496,6 +525,7 @@ export class FinancialLedgerService {
     // 2. Cấn trừ cước phí vận chuyển mà nhà xe đã khấu trừ (nếu có)
     if (reconciliation.totalShippingFeeDeductedMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'SHIPPING_CLEARING',
         direction: 'DEBIT',
         accountBucket: 'PLATFORM_SHIPPING_CLEARING',
@@ -508,6 +538,7 @@ export class FinancialLedgerService {
     // 3. Giảm công nợ phải thu của nhà xe (CARRIER_RECEIVABLE - CREDIT)
     if (reconciliation.totalCodCollectedMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'CARRIER_RECONCILIATION_SETTLED',
         direction: 'CREDIT',
         accountBucket: 'CARRIER_RECEIVABLE',
@@ -523,6 +554,7 @@ export class FinancialLedgerService {
       if (item.shipment.codAmountMinor <= 0) continue;
 
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'COD_ESCROW_ALLOCATED',
         direction: 'DEBIT',
         accountBucket: 'COD_CLEARING',
@@ -536,6 +568,7 @@ export class FinancialLedgerService {
       });
 
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'COD_ESCROW_ALLOCATED',
         direction: 'CREDIT',
         accountBucket: 'PLATFORM_ESCROW',
@@ -563,6 +596,7 @@ export class FinancialLedgerService {
       deductionMinor?: number;
       bankTransferRef?: string | null;
       recipientBankSnapshot?: Record<string, unknown> | null;
+      occurredAt?: Date | undefined;
     },
   ): Promise<void> {
     const { subOrder, bankTransferRef } = params;
@@ -573,6 +607,7 @@ export class FinancialLedgerService {
 
     if (deductionMinor > 0) {
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'SHIPPING_CLEARING',
         direction: 'DEBIT',
         accountBucket: 'VENDOR_PAYABLE',
@@ -584,6 +619,7 @@ export class FinancialLedgerService {
         dedupeKey: `SHIPPING_DEBT_OFFSET_DEBIT:SUB_ORDER:${subOrder.id}`,
       });
       await this.appendFinancialEntry(tx, {
+        occurredAt: params.occurredAt,
         entryType: 'SHIPPING_CLEARING',
         direction: 'CREDIT',
         accountBucket: 'PLATFORM_SHIPPING_CLEARING',
@@ -600,6 +636,7 @@ export class FinancialLedgerService {
 
     // Giảm công nợ phải trả HTX (VENDOR_PAYABLE - DEBIT)
     await this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'PAYOUT_OUT',
       direction: 'DEBIT',
       accountBucket: 'VENDOR_PAYABLE',
@@ -614,6 +651,7 @@ export class FinancialLedgerService {
 
     // Giảm tiền gửi ngân hàng sàn (PLATFORM_BANK - CREDIT)
     await this.appendFinancialEntry(tx, {
+      occurredAt: params.occurredAt,
       entryType: 'PAYOUT_OUT',
       direction: 'CREDIT',
       accountBucket: 'PLATFORM_BANK',
@@ -628,6 +666,7 @@ export class FinancialLedgerService {
 
     // Ghi vào sổ phụ HTX
     await this.appendVendorEntry(tx, {
+      occurredAt: params.occurredAt,
       vendorId: subOrder.vendorId,
       orderId: subOrder.orderId,
       subOrderId: subOrder.id,

@@ -15,7 +15,15 @@ import { DisputesController } from '@/modules/disputes/disputes.controller.js';
  * answer here. Every handler is listed: a new endpoint missing from the table
  * is the regression this file catches.
  */
-const HANDLERS = ['getSummary', 'listCases', 'decide', 'listReturns', 'assessReturn'];
+const HANDLERS = [
+  'getSummary',
+  'listCases',
+  'getCase',
+  'decide',
+  'listReturns',
+  'getReturn',
+  'assessReturn',
+];
 
 function contextFor(handlerName: string): ExecutionContextHost {
   const handler: unknown = Reflect.get(DisputesController.prototype, handlerName);

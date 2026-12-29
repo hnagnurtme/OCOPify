@@ -105,6 +105,16 @@ export class DisputesService {
     });
   }
 
+  /** One case in any status, for its own page. */
+  async getCase(id: string, user: AuthContext): Promise<DisputeCase> {
+    return this.txManager.runAsAdmin(reasonFor('get-case', user), async (tx) => {
+      const row = await this.repo.findCaseById(id, tx);
+      const [view] = row === null ? [] : await this.toCases([row], tx);
+      if (view === undefined) throw new DisputeCaseNotFoundError(id);
+      return view;
+    });
+  }
+
   /**
    * One of the three Figma buttons, in one transaction: lock the case, move
    * the refund (`resolveDisputeInTx`, which posts the ledger), create the

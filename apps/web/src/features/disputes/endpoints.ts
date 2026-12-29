@@ -7,8 +7,10 @@ import type { paths } from '@repo/api-contract';
 export const DISPUTE_ENDPOINTS = {
   SUMMARY: '/api/v1/disputes/summary',
   CASES: '/api/v1/disputes/cases',
+  CASE: '/api/v1/disputes/cases/{id}',
   DECISION: '/api/v1/disputes/cases/{id}/decision',
   RETURNS: '/api/v1/disputes/returns',
+  RETURN: '/api/v1/disputes/returns/{id}',
   ASSESSMENT: '/api/v1/disputes/returns/{id}/assessment',
 } as const satisfies Record<string, keyof paths>;
 

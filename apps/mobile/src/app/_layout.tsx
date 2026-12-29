@@ -16,6 +16,7 @@ import {
   setUnauthorizedHandler,
 } from '@/services/api-client';
 import { refreshAuthSession } from '@/services/auth';
+import { DemoNoticeFrame } from '@/shared/ui/demo-notice-frame';
 
 const ICON_FONTS = {
   ...Ionicons.font,
@@ -90,41 +91,43 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Protected guard={isVendor}>
-          <Stack.Screen name="(vendor)" />
-        </Stack.Protected>
-        <Stack.Protected guard={!isVendor}>
-          <Stack.Screen name="forgot-password" />
-          <Stack.Screen name="home" />
-          <Stack.Screen name="login" />
-          <Stack.Screen name="order/tracking/[id]" />
-          <Stack.Screen name="product/[id]" />
-          <Stack.Screen name="profile/[section]" />
-          <Stack.Screen name="profile/addresses" />
-          <Stack.Screen name="profile/change-password" />
-          <Stack.Screen name="profile/edit" />
-          <Stack.Screen name="profile/notifications" />
-          <Stack.Screen name="profile/orders" />
-          <Stack.Screen name="profile/payments" />
-          <Stack.Screen name="profile/vouchers" />
-          <Stack.Screen name="map" />
-          <Stack.Screen name="register" />
-          <Stack.Screen name="search" />
-          <Stack.Screen name="story/[slug]" />
-          <Stack.Screen name="vendor/[id]" />
-          <Stack.Screen name="vendor/register" />
-          <Stack.Screen name="chat/index" />
-          <Stack.Screen name="chat/[vendorId]" />
-          <Stack.Screen name="messages" />
-          <Stack.Screen name="cart/index" />
-          <Stack.Screen name="checkout/index" />
-          <Stack.Screen name="profile/index" />
-        </Stack.Protected>
-        <Stack.Screen name="support" />
-      </Stack>
-      {!isVendor && <CartToastHost />}
+      <DemoNoticeFrame>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Protected guard={isVendor}>
+            <Stack.Screen name="(vendor)" />
+          </Stack.Protected>
+          <Stack.Protected guard={!isVendor}>
+            <Stack.Screen name="forgot-password" />
+            <Stack.Screen name="home" />
+            <Stack.Screen name="login" />
+            <Stack.Screen name="order/tracking/[id]" />
+            <Stack.Screen name="product/[id]" />
+            <Stack.Screen name="profile/[section]" />
+            <Stack.Screen name="profile/addresses" />
+            <Stack.Screen name="profile/change-password" />
+            <Stack.Screen name="profile/edit" />
+            <Stack.Screen name="profile/notifications" />
+            <Stack.Screen name="profile/orders" />
+            <Stack.Screen name="profile/payments" />
+            <Stack.Screen name="profile/vouchers" />
+            <Stack.Screen name="map" />
+            <Stack.Screen name="register" />
+            <Stack.Screen name="search" />
+            <Stack.Screen name="story/[slug]" />
+            <Stack.Screen name="vendor/[id]" />
+            <Stack.Screen name="vendor/register" />
+            <Stack.Screen name="chat/index" />
+            <Stack.Screen name="chat/[vendorId]" />
+            <Stack.Screen name="messages" />
+            <Stack.Screen name="cart/index" />
+            <Stack.Screen name="checkout/index" />
+            <Stack.Screen name="profile/index" />
+          </Stack.Protected>
+          <Stack.Screen name="support" />
+        </Stack>
+        {!isVendor && <CartToastHost />}
+      </DemoNoticeFrame>
     </SafeAreaProvider>
   );
 }

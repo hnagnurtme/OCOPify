@@ -123,7 +123,12 @@ export function buildRefundColumns({
       header: t('refunds.columns.notes'),
       width: 'fill',
       priority: 2,
-      cell: (row) => <TextCell value={row.notes} secondary={row.vendor?.name ?? null} />,
+      // Bounded, or a long note pushes the amount and the status off the screen.
+      cell: (row) => (
+        <div className="max-w-56">
+          <TextCell value={row.notes} secondary={row.vendor?.name ?? null} />
+        </div>
+      ),
     },
     {
       id: 'createdAt',

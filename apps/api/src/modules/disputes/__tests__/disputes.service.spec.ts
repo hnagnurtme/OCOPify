@@ -392,6 +392,22 @@ describe('DisputesService', () => {
     expect(page.meta).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 });
   });
 
+  it('reads one case with its assessment, and 404s an unknown one', async () => {
+    const { service } = await build();
+    const view = await service.getCase(caseRow().id, OFFICER);
+    expect(view).toMatchObject({
+      id: caseRow().id,
+      status: 'PENDING',
+      customerNote: 'Hộp mận bị bục',
+    });
+    expect(view.assessment.quotaLimit).toBe(2);
+
+    const missing = await build({ findCaseById: vi.fn().mockResolvedValue(null) });
+    await expect(missing.service.getCase('nope', OFFICER)).rejects.toThrow(
+      DisputeCaseNotFoundError,
+    );
+  });
+
   it('approves without return in one transaction: refund, dispute row, audit', async () => {
     const { service, repo, refunds, tx, reasons } = await build();
     const view = await service.decide(

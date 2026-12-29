@@ -61,6 +61,16 @@ export class RtoAssessmentsService {
     });
   }
 
+  /** One parcel in any status, for its own page. */
+  async get(id: string, user: AuthContext): Promise<RtoAssessmentView> {
+    return this.txManager.runAsAdmin(reasonFor('get-rto', user), async (tx) => {
+      const row = await this.repo.findRtoById(id, tx);
+      const [view] = row === null ? [] : await this.toViews([row], tx);
+      if (view === undefined) throw new RtoAssessmentNotFoundError(id);
+      return view;
+    });
+  }
+
   async assess(
     id: string,
     dto: RtoAssessmentDecisionDto,

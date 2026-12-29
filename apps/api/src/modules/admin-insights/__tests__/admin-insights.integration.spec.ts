@@ -555,8 +555,23 @@ describe('admin certification expiries SQL', () => {
       ),
     );
 
+    const [valid, all] = await Promise.all(
+      (['VALID', 'ALL'] as const).map((state) =>
+        asAdmin((tx) =>
+          repo.findCertificationRows(
+            { now, withinDays: 90, state, q: suffix },
+            ['PRODUCT_OCOP'],
+            tx,
+          ),
+        ),
+      ),
+    );
+
     expect(expired).toHaveLength(2);
     expect(expiring).toHaveLength(1);
+    // The paper lapsing in 200 days: outside the window, so only these two show it.
+    expect(valid?.map((row) => row.product?.name)).toEqual([`SP OBS ${suffix} 4`]);
+    expect(all).toHaveLength(4);
   });
 
   it("runs the KPI strip query and includes this run's fixtures", async () => {

@@ -1,3 +1,4 @@
+export { commissionBpsFor, DEFAULT_COMMISSION_BPS, packageCommission } from './commission.js';
 export { CheckoutModule } from './checkout.module.js';
 export { CheckoutService } from './checkout.service.js';
 export type {

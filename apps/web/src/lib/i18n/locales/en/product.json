@@ -12,6 +12,7 @@
   "purchase": {
     "sold": "{{count}} sold",
     "reviews": "{{count}} reviews",
+    "noReviews": "No reviews yet",
     "typeLabel": "Variant:",
     "quantityLabel": "Quantity:",
     "stockRemaining": "{{count}} units left in stock",

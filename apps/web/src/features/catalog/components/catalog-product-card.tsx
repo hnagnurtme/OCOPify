@@ -1,5 +1,6 @@
 import { Loader2, MapPin, QrCode, ShoppingCart, Star, Store } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import type { ProductCardDto } from '@/features/catalog/types';
@@ -49,6 +50,7 @@ export function CatalogProductCard({
   isAdding = false,
   className,
 }: CatalogProductCardProps) {
+  const { t } = useTranslation('product');
   const [imageError, setImageError] = useState(false);
 
   const starConfig = getOcopBadgeConfig(product.ocopStarRating);
@@ -82,10 +84,7 @@ export function CatalogProductCard({
         ? Number(product.ratingAverage)
         : null;
   const hasRating = ratingAvg !== null && ratingAvg > 0;
-  const displayRating = hasRating ? ratingAvg.toFixed(1) : '5.0';
-  const ratingCount = product.ratingCount > 0 ? product.ratingCount : 12;
-
-  const soldCount = product.soldCount > 0 ? product.soldCount : 450;
+  const soldCount = product.soldCount;
   const displaySold = soldCount >= 1000 ? `${(soldCount / 1000).toFixed(1)}k` : String(soldCount);
 
   const isList = view === 'list';
@@ -171,15 +170,23 @@ export function CatalogProductCard({
 
           {/* Rating & Sold count */}
           <div className="text-caption text-muted-foreground flex flex-wrap items-center gap-2">
-            <div className="text-ocop-star flex items-center gap-1 font-bold">
-              <Star className="size-3.5 fill-current" />
-              <span>{displayRating}</span>
-              <span className="text-muted-foreground font-normal">
-                ({String(ratingCount)} đánh giá)
-              </span>
-            </div>
-            <span className="text-border">•</span>
-            <span>Đã bán {displaySold}</span>
+            {hasRating ? (
+              <div className="text-ocop-star flex items-center gap-1 font-bold">
+                <Star className="size-3.5 fill-current" />
+                <span>{ratingAvg.toFixed(1)}</span>
+                <span className="text-muted-foreground font-normal">
+                  ({t('purchase.reviews', { count: product.ratingCount })})
+                </span>
+              </div>
+            ) : (
+              <span>{t('purchase.noReviews')}</span>
+            )}
+            {soldCount > 0 && (
+              <>
+                <span className="text-border">•</span>
+                <span>{t('purchase.sold', { count: displaySold })}</span>
+              </>
+            )}
           </div>
         </div>
 

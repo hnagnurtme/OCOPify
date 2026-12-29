@@ -18,6 +18,7 @@ import { ComplianceSummaryController } from './compliance-summary.controller.js'
 import { ComplianceSummaryRepository } from './compliance-summary.repository.js';
 import { ComplianceSummaryService } from './compliance-summary.service.js';
 import { ApplicationProductsBackfillService } from './scripts/application-products-backfill.service.js';
+import { ApplicationStorefrontBackfillService } from './scripts/application-storefront-backfill.service.js';
 import { VendorBrandingBackfillService } from './scripts/vendor-branding-backfill.service.js';
 import { VendorApplicationReviewService } from './vendor-application-review.service.js';
 import { VendorApplicationMapper } from './vendor-application.mapper.js';
@@ -44,6 +45,7 @@ import { VendorLegalProfileService } from './vendor-legal-profile.service.js';
     ApplicationProductSeedingService,
     ApplicationBrandingService,
     ApplicationProductsBackfillService,
+    ApplicationStorefrontBackfillService,
     VendorBrandingBackfillService,
     VendorLegalProfileService,
     VendorApplicationMapper,

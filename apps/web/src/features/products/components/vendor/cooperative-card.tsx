@@ -40,7 +40,7 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
     ? Number(vendor.ratingAverage).toFixed(1)
     : product.ratingAverage
       ? Number(product.ratingAverage).toFixed(1)
-      : '5.0';
+      : null;
 
   const productsCount = vendor?.publishedProductCount ?? 1;
 
@@ -101,7 +101,9 @@ export function CooperativeCard({ product }: CooperativeCardProps) {
 
           <div className="text-caption text-muted-foreground flex items-center gap-3 pt-0.5">
             <span className="text-foreground font-medium">
-              {t('vendor.rating', { rating: ratingValue })}
+              {ratingValue === null
+                ? t('purchase.noReviews')
+                : t('vendor.rating', { rating: ratingValue })}
             </span>
             <span>•</span>
             <span>{t('vendor.productsCount', { count: productsCount })}</span>

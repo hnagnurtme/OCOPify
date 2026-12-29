@@ -80,6 +80,8 @@ export const orderItems = pgTable(
     index('idx_order_items_sub_order_id').on(table.subOrderId),
     index('idx_order_items_vendor_id').on(table.vendorId),
     index('idx_order_items_buyer_id').on(table.buyerId),
+    // Read by `catalog_product_sold_count` (0055).
+    index('idx_order_items_product_id').on(table.productId),
   ],
 );
 

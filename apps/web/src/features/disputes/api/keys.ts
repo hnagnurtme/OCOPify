@@ -8,5 +8,7 @@ export const disputeKeys = {
   all: ['disputes'] as const,
   summary: () => [...disputeKeys.all, 'summary'] as const,
   cases: (query: DisputeCaseQuery) => [...disputeKeys.all, 'cases', query] as const,
+  case: (id: string) => [...disputeKeys.all, 'case', id] as const,
   returns: (query: RtoQuery) => [...disputeKeys.all, 'returns', query] as const,
+  return: (id: string) => [...disputeKeys.all, 'return', id] as const,
 } as const;

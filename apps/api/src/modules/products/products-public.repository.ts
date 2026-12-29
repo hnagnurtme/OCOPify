@@ -33,6 +33,26 @@ import {
   type ProductVariantEntity,
   type PublicProductRow,
 } from './product.mapper.js';
+
+/*
+ * The two storefront figures of a card. `order_items` is closed to public mode,
+ * so the units sold come from a SECURITY DEFINER function that returns only the
+ * total (migration 0055); reviews are readable, and hidden ones never count.
+ */
+const SOLD_COUNT_SQL = sql<number>`public.catalog_product_sold_count(${products.id})`;
+
+const RATING_AVERAGE_SQL = sql<number | null>`(
+    SELECT round(avg(pr.rating)::numeric, 1)::float
+    FROM public.products_reviews pr
+    WHERE pr.product_id = ${products.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL
+  )`;
+
+const RATING_COUNT_SQL = sql<number>`(
+    SELECT count(*)::int
+    FROM public.products_reviews pr
+    WHERE pr.product_id = ${products.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL
+  )`;
+
 @Injectable()
 export class ProductsPublicRepository {
   async findPublicVariantsByIds(ids: string[], tx: Tx): Promise<ProductVariantEntity[]> {
@@ -245,6 +265,11 @@ export class ProductsPublicRepository {
       primarySort = sortOrderFn(products.featuredSortOrder);
     } else if (dto.sortBy === 'ocopRating') {
       primarySort = sortOrderFn(productCertifications.starRating);
+    } else if (dto.sortBy === 'soldCount') {
+      primarySort = sortOrderFn(SOLD_COUNT_SQL);
+    } else if (dto.sortBy === 'ratingAverage') {
+      // A product without a review ranks last either way.
+      primarySort = sql`${sortOrderFn(RATING_AVERAGE_SQL)} NULLS LAST`;
     } else {
       primarySort = sortOrderFn(products.publishedAt);
     }
@@ -260,6 +285,9 @@ export class ProductsPublicRepository {
         region: regions,
         defaultVariant: productVariants,
         currentCertification: productCertifications,
+        soldCount: SOLD_COUNT_SQL,
+        ratingAverage: RATING_AVERAGE_SQL,
+        ratingCount: RATING_COUNT_SQL,
       })
       .from(products)
       .innerJoin(vendors, eq(products.vendorId, vendors.id))
@@ -306,6 +334,9 @@ export class ProductsPublicRepository {
         region: regions,
         defaultVariant: productVariants,
         currentCertification: productCertifications,
+        soldCount: SOLD_COUNT_SQL,
+        ratingAverage: RATING_AVERAGE_SQL,
+        ratingCount: RATING_COUNT_SQL,
       })
       .from(products)
       .innerJoin(vendors, eq(products.vendorId, vendors.id))

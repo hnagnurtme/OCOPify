@@ -46,7 +46,6 @@ export interface CaseTableProps {
   query: UseQueryResult<DisputeCaseList, ApiError>;
   search: string;
   status: DisputeStatus;
-  selectedId: string | null;
   onSearchChange: (value: string) => void;
   onStatusChange: (value: DisputeStatus) => void;
   onPageChange: (page: number) => void;
@@ -56,7 +55,6 @@ export interface CaseTableProps {
 function buildColumns(
   t: TFunction<'disputes'>,
   language: string,
-  selectedId: string | null,
   linkToCase: (id: string) => string,
 ): OpsTableColumn<DisputeCase>[] {
   return [
@@ -66,11 +64,7 @@ function buildColumns(
       kind: 'identity',
       hideable: false,
       cell: (row) => (
-        <Link
-          to={linkToCase(row.id)}
-          aria-current={row.id === selectedId ? 'true' : undefined}
-          className={TEXT_LINK}
-        >
+        <Link to={linkToCase(row.id)} className={TEXT_LINK}>
           {row.subOrder.code}
         </Link>
       ),
@@ -123,7 +117,7 @@ function buildColumns(
           actions={[
             {
               key: 'open',
-              label: `${t('cases.columns.subOrder')} ${row.subOrder.code}`,
+              label: t('cases.detail.open', { code: row.subOrder.code }),
               icon: Eye,
               to: linkToCase(row.id),
             },
@@ -140,14 +134,13 @@ function isDisputeStatus(value: string): value is DisputeStatus {
 
 /**
  * "Danh sách Ticket Khiếu nại" (Figma `397:19330`), unified onto a single
- * `OpsDataTable` card (`cardHeader` instead of nested `<Card>`, `highlightedRowId`
- * in `bg-selected`, sticky right `RowActions`).
+ * `OpsDataTable` card (`cardHeader` instead of nested `<Card>`, sticky right
+ * `RowActions`). Each row opens the case's own page.
  */
 export function CaseTable({
   query,
   search,
   status,
-  selectedId,
   onSearchChange,
   onStatusChange,
   onPageChange,
@@ -169,7 +162,7 @@ export function CaseTable({
       tableId="disputes-cases"
       caption={t('cases.title')}
       cardHeader={{ title: t('cases.title') }}
-      columns={buildColumns(t, i18n.language, selectedId, linkToCase)}
+      columns={buildColumns(t, i18n.language, linkToCase)}
       rows={rows}
       rowKey={(row) => row.id}
       state={resolvedState.state}
@@ -178,7 +171,6 @@ export function CaseTable({
         void query.refetch();
       }}
       pageSize={CASE_PAGE_SIZE}
-      highlightedRowId={selectedId}
       toolbar={(columnsControl) => (
         <OpsTableToolbar
           searchValue={search}

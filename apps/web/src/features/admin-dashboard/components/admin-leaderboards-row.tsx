@@ -2,7 +2,7 @@ import { MapPin, Star } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatCompactMoney, formatCount, formatRateBps } from '@/features/admin-dashboard/format';
+import { formatMoney, formatCount, formatRateBps } from '@/features/admin-dashboard/format';
 import type { DashboardAnalytics } from '@/features/admin-dashboard/types';
 import { Badge, Card, HorizontalRankChart, SegmentedControl } from '@/shared/ui';
 
@@ -26,7 +26,7 @@ export function AdminLeaderboardsRow({ analytics, isLoading }: AdminLeaderboards
           href: `/admin/products/${item.productId}`,
           subtitle: `${item.vendorName} · ${item.provinceName}`,
           value: item.gmvMinor,
-          formattedValue: formatCompactMoney(language, item.gmvMinor),
+          formattedValue: formatMoney(language, item.gmvMinor),
           secondaryText: `${formatRateBps(language, item.gmvShareBps)} · ${t('analytics.unitsOnly', { units: formatCount(language, item.quantitySold) })}`,
           trailingBadge:
             item.ocopStarRating !== null && item.ocopStarRating > 0 ? (
@@ -40,9 +40,9 @@ export function AdminLeaderboardsRow({ analytics, isLoading }: AdminLeaderboards
           id: item.vendorId,
           label: item.vendorName,
           href: `/admin/vendors/${item.vendorId}`,
-          subtitle: `${item.provinceName} · ${t('analytics.commissionInline', { amount: formatCompactMoney(language, item.commissionMinor) })}`,
+          subtitle: `${item.provinceName} · ${t('analytics.commissionInline', { amount: formatMoney(language, item.commissionMinor) })}`,
           value: item.gmvMinor,
-          formattedValue: formatCompactMoney(language, item.gmvMinor),
+          formattedValue: formatMoney(language, item.gmvMinor),
           secondaryText: `${formatRateBps(language, item.gmvShareBps)} · ${t('analytics.ordersOnly', { count: item.completedOrderCount })}`,
         }));
 
@@ -55,7 +55,7 @@ export function AdminLeaderboardsRow({ analytics, isLoading }: AdminLeaderboards
       units: formatCount(language, item.quantitySold),
     })}`,
     value: item.gmvMinor,
-    formattedValue: formatCompactMoney(language, item.gmvMinor),
+    formattedValue: formatMoney(language, item.gmvMinor),
     secondaryText: formatRateBps(language, item.gmvShareBps),
     adornment: (
       <span className="bg-primary-light text-primary rounded-inner flex size-6 shrink-0 items-center justify-center">

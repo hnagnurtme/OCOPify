@@ -34,7 +34,7 @@ import {
 
 export const RTO_PAGE_SIZE = 20;
 
-const RTO_STATUS_TONE: Record<RtoStatus, BadgeTone> = {
+export const RTO_STATUS_TONE: Record<RtoStatus, BadgeTone> = {
   PENDING: 'warning',
   CUSTOMER_FAULT: 'neutral',
   CARRIER_FAULT: 'info',
@@ -49,7 +49,6 @@ export interface RtoTableProps {
   query: UseQueryResult<RtoList, ApiError>;
   search: string;
   status: RtoStatus;
-  selectedId: string | null;
   onSearchChange: (value: string) => void;
   onStatusChange: (value: RtoStatus) => void;
   onPageChange: (page: number) => void;
@@ -58,7 +57,6 @@ export interface RtoTableProps {
 
 function buildColumns(
   t: TFunction<'disputes'>,
-  selectedId: string | null,
   linkTo: (id: string) => string,
 ): OpsTableColumn<RtoAssessment>[] {
   return [
@@ -68,11 +66,7 @@ function buildColumns(
       kind: 'identity',
       hideable: false,
       cell: (row) => (
-        <Link
-          to={linkTo(row.id)}
-          aria-current={row.id === selectedId ? 'true' : undefined}
-          className={TEXT_LINK}
-        >
+        <Link to={linkTo(row.id)} className={TEXT_LINK}>
           {row.shipment.trackingCode}
         </Link>
       ),
@@ -125,7 +119,7 @@ function buildColumns(
           actions={[
             {
               key: 'open',
-              label: `${t('returns.columns.tracking')} ${row.shipment.trackingCode}`,
+              label: t('returns.detail.open', { code: row.shipment.trackingCode }),
               icon: Eye,
               to: linkTo(row.id),
             },
@@ -138,14 +132,13 @@ function buildColumns(
 
 /**
  * "Danh sách Bưu kiện Chuyển hoàn" (Figma `399:20055`), unified onto a single
- * `OpsDataTable` card (`cardHeader` instead of nested `<Card>`, `highlightedRowId`
- * in `bg-selected`, sticky right `RowActions`).
+ * `OpsDataTable` card (`cardHeader` instead of nested `<Card>`, sticky right
+ * `RowActions`). Each row opens the parcel's own page.
  */
 export function RtoTable({
   query,
   search,
   status,
-  selectedId,
   onSearchChange,
   onStatusChange,
   onPageChange,
@@ -167,7 +160,7 @@ export function RtoTable({
       tableId="disputes-returns"
       caption={t('returns.title')}
       cardHeader={{ title: t('returns.title') }}
-      columns={buildColumns(t, selectedId, linkTo)}
+      columns={buildColumns(t, linkTo)}
       rows={rows}
       rowKey={(row) => row.id}
       state={resolvedState.state}
@@ -176,7 +169,6 @@ export function RtoTable({
         void query.refetch();
       }}
       pageSize={RTO_PAGE_SIZE}
-      highlightedRowId={selectedId}
       toolbar={(columnsControl) => (
         <OpsTableToolbar
           searchValue={search}

@@ -12,6 +12,7 @@
   "purchase": {
     "sold": "{{count}} đã bán",
     "reviews": "{{count}} đánh giá",
+    "noReviews": "Chưa có đánh giá",
     "typeLabel": "Loại:",
     "quantityLabel": "Số lượng:",
     "stockRemaining": "Còn lại {{count}} hộp tại kho",
@@ -72,7 +73,7 @@
     "filterAll": "Tất cả",
     "filterStar": "{{star}} Sao",
     "filterMedia": "Có hình ảnh",
-    "verified": "Đã mua hàng thật",
+    "verified": "Đã mua hàng",
     "vendorReply": "Phản hồi của Người Bán:",
     "helpful": "Hữu ích ({{count}})",
     "empty": "Chưa có đánh giá nào phù hợp với bộ lọc.",

@@ -9,11 +9,11 @@ import { complianceKeys } from './keys';
 type RawPage = components['schemas']['CertificationExpiryPageResponseDto'];
 type RawRow = RawPage['data'][number];
 
-export const OCOP_CERTIFICATION_STATES = ['EXPIRED', 'EXPIRING'] as const;
+export const OCOP_CERTIFICATION_STATES = ['VALID', 'EXPIRING', 'EXPIRED'] as const;
 export type OcopCertificationStateFilter = (typeof OCOP_CERTIFICATION_STATES)[number];
 
-/** How far ahead the desk's list looks: the API's maximum, twelve months. */
-export const OCOP_WATCH_WINDOW_DAYS = 365;
+/** Where "Sắp hết hạn" starts: the API's own `EXPIRING_SOON` band, so filter and badge agree. */
+export const OCOP_EXPIRING_SOON_DAYS = 30;
 
 export interface OcopCertificationQuery {
   page: number;
@@ -63,7 +63,7 @@ function toRow(row: RawRow): OcopCertificationRow {
 }
 
 /**
- * Product OCOP certificates for `/compliance/certifications` (Figma
+ * Every current product OCOP certificate, soonest to lapse first, for `/compliance/certifications` (Figma
  * `226:15709`), from `GET admin/certification-expiries` — on `ComplianceDesk`
  * since plan/10 step 0d. Facility papers are not OCOP and stay out.
  */
@@ -78,8 +78,8 @@ export function useOcopCertifications(
           page: query.page,
           limit: query.limit,
           kind: 'PRODUCT_OCOP',
-          withinDays: OCOP_WATCH_WINDOW_DAYS,
-          ...(query.state === undefined ? {} : { state: query.state }),
+          withinDays: OCOP_EXPIRING_SOON_DAYS,
+          state: query.state ?? 'ALL',
           ...(query.q === undefined || query.q === '' ? {} : { q: query.q }),
         },
       });
