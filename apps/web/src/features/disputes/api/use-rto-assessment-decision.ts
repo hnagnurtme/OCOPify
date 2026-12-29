@@ -12,7 +12,7 @@ export interface AssessRtoVariables {
   note?: string | undefined;
 }
 
-/** "Lỗi do Khách hàng" / "Fake RTO (Lỗi Bưu tá)": `POST disputes/returns/:id/assessment`. */
+/** "Lỗi do Khách hàng" / "Lỗi do bưu tá": `POST disputes/returns/:id/assessment`. */
 export function useAssessRto(): UseMutationResult<RtoAssessment, ApiError, AssessRtoVariables> {
   const queryClient = useQueryClient();
 

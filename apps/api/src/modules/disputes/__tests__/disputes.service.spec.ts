@@ -332,6 +332,8 @@ describe('toRtoView', () => {
     );
 
     expect(view.disputedFeeMinor).toBe(65_000);
+    expect(view.isCod).toBe(false);
+    expect(toRtoView({ ...row, paymentMethod: 'COD' }, [], []).isCod).toBe(true);
     expect(view.declaredReason).toBe('Khách từ chối nhận');
     expect(view.calls.map((call) => call.id)).toEqual(['call-1']);
     expect(view.customerReports.map((report) => report.body)).toEqual(['Tôi ở nhà']);

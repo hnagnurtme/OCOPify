@@ -63,7 +63,7 @@ export const QueryRtoAssessmentsSchema = z
   .strict();
 export class QueryRtoAssessmentsDto extends createZodDto(QueryRtoAssessmentsSchema) {}
 
-/** "Lỗi do Khách hàng" or "Fake RTO (Lỗi Bưu tá)" (Figma `399:20051`). */
+/** "Lỗi do Khách hàng" or "Lỗi do bưu tá" (Figma `399:20051`). */
 export const RtoAssessmentDecisionSchema = z
   .object({
     verdict: z.enum(RTO_VERDICTS),

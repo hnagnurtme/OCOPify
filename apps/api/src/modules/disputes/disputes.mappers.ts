@@ -223,6 +223,7 @@ export function toRtoView(
     outboundFeeMinor: row.outboundFeeMinor,
     returnFeeMinor: row.returnFeeMinor,
     disputedFeeMinor: row.outboundFeeMinor + row.returnFeeMinor,
+    isCod: row.paymentMethod === 'COD',
     customerChargeMinor: row.customerChargeMinor,
     carrierCompensationMinor: row.carrierCompensationMinor,
     currencyCode: CURRENCY_CODE,

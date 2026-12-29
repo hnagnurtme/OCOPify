@@ -232,9 +232,12 @@
       "decide": "Đưa ra phán quyết",
       "customerFault": "Lỗi do khách hàng",
       "customerFaultHint": "Khấu trừ {{fee}} cước 2 chiều từ tiền hoàn của Khách. HTX vô can.",
-      "carrierFault": "Fake RTO (Lỗi bưu tá)",
+      "customerFaultCodHint": "Đơn COD chưa thu tiền. Sàn chịu {{fee}} cước 2 chiều. HTX vô can.",
+      "carrierFault": "Lỗi do bưu tá",
       "carrierFaultHint": "Hoàn 100% tiền cho Khách. ĐVVC phải đền bù chi phí RTO.",
+      "carrierFaultCodHint": "Đơn COD chưa thu tiền nên không có khoản hoàn. ĐVVC phải đền bù {{fee}} cước 2 chiều.",
       "chargedCustomer": "Khách chịu {{fee}} cước hai chiều.",
+      "chargedPlatform": "Đơn COD: sàn chịu {{fee}} cước hai chiều.",
       "chargedCarrier": "ĐVVC đền bù {{fee}} chi phí RTO.",
       "closed": "Bưu kiện đã đóng, không phát sinh cước."
     },
