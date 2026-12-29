@@ -126,7 +126,7 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 | Pha | Trạng thái                        | Commit |
 | --- | --------------------------------- | ------ |
 | 0   | Xong DR. Thử tunnel chờ người làm |        |
-| 1   | Chưa làm                          |        |
+| 1   | Xong                              |        |
 | 2   | Chưa làm                          |        |
 | 3   | Chưa làm                          |        |
 | 4   | Chưa làm                          |        |
@@ -141,10 +141,10 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 
 ### Pha 1: nguồn sự kiện
 
-- [ ] Migration `0054`: hàm và trigger cho 4 bảng ở mục 3.1, kênh `order_events`. Chỉ phát khi giá trị thật sự đổi (`IS DISTINCT FROM`).
-- [ ] Module `realtime`: `OrderEventsListener` giữ một `pg.Client` riêng, ngoài pool, tự nối lại khi rớt. Nối lại xong thì hub gửi `resync` cho mọi luồng.
-- [ ] `OrderEventsHub`: danh sách luồng trong bộ nhớ, hàm lọc người nhận là hàm thuần để dễ test.
-- [ ] **Test tích hợp:** đổi trạng thái rồi commit thì nhận đúng một sự kiện; rollback thì không nhận; cập nhật cột khác thì không nhận.
+- [x] Migration `0054`: hàm và trigger cho 4 bảng ở mục 3.1, kênh `order_events`. Chỉ phát khi giá trị thật sự đổi (`IS DISTINCT FROM`).
+- [x] Module `realtime`: `OrderEventsListener` giữ một `pg.Client` riêng, ngoài pool, tự nối lại khi rớt. Nối lại xong thì hub gửi `resync` cho mọi luồng.
+- [x] `OrderEventsHub`: danh sách luồng trong bộ nhớ, hàm lọc người nhận là hàm thuần để dễ test.
+- [x] **Test tích hợp:** đổi trạng thái rồi commit thì nhận đúng một sự kiện; rollback thì không nhận; cập nhật cột khác thì không nhận.
 
 ### Pha 2: endpoint
 

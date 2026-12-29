@@ -19,6 +19,7 @@ import { MediaModule } from './modules/media/media.module.js';
 import { PaymentsModule } from './modules/payments/index.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
+import { RealtimeModule } from './modules/realtime/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
 import { UserProfileModule } from './modules/user-profile/index.js';
 import { UsersModule } from './modules/users/index.js';
@@ -49,6 +50,7 @@ import { VendorsModule } from './modules/vendors/vendors.module.js';
     PaymentsModule,
     ProductsModule,
     PromotionsModule,
+    RealtimeModule,
     RecommendationsModule,
     UserProfileModule,
     VendorApplicationsModule,
