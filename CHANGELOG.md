@@ -8,7 +8,18 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-29
+
+First deployed build of the 1.5 line. It includes everything in 1.5.0.
+
+### Security
+
+- Upgrade `node-forge` to 1.5.0 in the mobile build tooling to clear two high advisories reported by
+  `pnpm audit`: `GHSA-9qhm-wq3j-j774` and `GHSA-q5xr-2c22-5qfr`.
+
 ## [1.5.0] - 2026-12-29
+
+The backend deploy of this tag failed. Its changes reached production with 1.5.1.
 
 ### Added
 
@@ -193,7 +204,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.1...v1.3.2
