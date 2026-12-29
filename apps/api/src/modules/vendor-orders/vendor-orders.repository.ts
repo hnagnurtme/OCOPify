@@ -244,7 +244,7 @@ export class VendorOrdersRepository {
 
   /**
    * The one write this module performs itself. `confirmation` and
-   * `cancel-review` delegate to `MockCarrierService` instead, so the status
+   * `cancel-review` delegate to `SubOrderLifecycleService` instead, so the status
    * rules behind them stay in a single place (plan/08 §4.1).
    *
    * The `WHERE` repeats both the shop and the status the caller observed, so a

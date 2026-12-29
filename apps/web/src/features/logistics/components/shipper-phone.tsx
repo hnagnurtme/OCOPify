@@ -66,15 +66,26 @@ const FAILURE_REASONS = [
 
 /** The table's labels name the API status; a courier's button names the act. */
 const PHONE_ACTION_LABELS: Partial<Record<string, string>> = {
-  'confirm-sub-order': 'HTX xác nhận đơn',
   picked: 'Đã lấy hàng',
   'in-transit': 'Chuyển tới bưu cục',
   'out-for-delivery': 'Bắt đầu đi giao',
   delivered: 'Giao thành công',
   redeliver: 'Giao lại',
   returning: 'Chuyển hoàn về HTX',
-  returned: 'HTX đã nhận hàng hoàn',
+  returned: 'Đã trả hàng về HTX',
+  'stop-delivery': 'Dừng giao, đơn không còn hiệu lực',
 };
+
+/**
+ * Why the courier cannot take a parcel yet, or `null` when they can. Only the
+ * shop's handover moves a forward parcel to `PICKED` (DR-0068).
+ */
+export function pickupBlockOf(shipment: ShipmentItem): string | null {
+  if (shipment.direction !== 'FORWARD' || shipment.shippingStatus !== 'READY_TO_PICK') return null;
+  if (shipment.subOrderStatus === 'CANCELLED') return 'Đơn đã hủy';
+  if (shipment.subOrderStatus === 'PENDING_PAYMENT') return 'Chờ khách thanh toán';
+  return 'Chờ gian hàng bàn giao';
+}
 
 function viewOf(status: string): StatusView {
   return STATUS_VIEWS[status] ?? { label: status, tone: 'neutral', queue: 'done' };
@@ -280,7 +291,7 @@ function ParcelCard({ shipment, href }: { shipment: ShipmentItem; href: string }
         <span className="text-label text-foreground font-semibold tabular-nums">
           {shipment.codAmountMinor > 0
             ? `COD ${formatVnd(shipment.codAmountMinor)}`
-            : 'Đã trả trước'}
+            : 'Không thu COD'}
         </span>
         <ChevronRight aria-hidden="true" className="text-muted-foreground size-4" />
       </span>
@@ -300,6 +311,7 @@ function ParcelDetail({ shipment, backHref, actions, onDeliveryFailed }: ParcelD
   const view = viewOf(shipment.shippingStatus);
   const recipient = shipment.recipientAddressSnapshot;
   const attempts = shipment.deliveryAttempts ?? [];
+  const pickupBlock = pickupBlockOf(shipment);
   const routeIndex = ROUTE_STATUSES.indexOf(shipment.shippingStatus);
   const isPending = actions.some((action) => action.disabled === true);
 
@@ -321,6 +333,10 @@ function ParcelDetail({ shipment, backHref, actions, onDeliveryFailed }: ParcelD
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        {pickupBlock === null ? null : (
+          <Alert tone="info">{`${pickupBlock}. Bưu tá chưa thao tác được.`}</Alert>
+        )}
+
         {routeIndex === -1 ? null : (
           <div
             role="img"
@@ -345,7 +361,7 @@ function ParcelDetail({ shipment, backHref, actions, onDeliveryFailed }: ParcelD
           </p>
           <p className="text-label text-muted-foreground">
             {shipment.codAmountMinor === 0
-              ? 'Khách đã trả trước, không thu thêm.'
+              ? 'Không thu tiền mặt khi giao.'
               : shipment.codStatus === 'COLLECTED'
                 ? 'Đã thu tiền mặt.'
                 : 'Thu tiền mặt khi giao.'}

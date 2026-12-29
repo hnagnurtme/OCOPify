@@ -4,21 +4,14 @@ import {
   Package,
   RotateCcw,
   Smartphone,
-  Store,
   Truck,
   XCircle,
 } from 'lucide-react';
-import {} from 'react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
-import {
-  useConfirmSubOrder,
-  useShipments,
-  useUpdateShipmentStatus,
-  type ShipmentItem,
-} from '@/features/logistics/api';
-import { ShipperPhone } from '@/features/logistics/components/shipper-phone';
+import { useShipments, useUpdateShipmentStatus, type ShipmentItem } from '@/features/logistics/api';
+import { ShipperPhone, pickupBlockOf } from '@/features/logistics/components/shipper-phone';
 import { SimulatorLoginDialog } from '@/features/logistics/components/simulator-login-dialog';
 import { useAbility } from '@/lib/auth';
 import {
@@ -62,6 +55,13 @@ function codToneOf(status: string): BadgeTone {
   return 'warning';
 }
 
+const ON_THE_ROAD: readonly string[] = ['PICKED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'];
+
+/** The API refuses to carry a parcel its order no longer backs (DR-0068). */
+function isOrderClosed(s: ShipmentItem): boolean {
+  return s.direction === 'FORWARD' && s.subOrderStatus !== 'SHIPPING';
+}
+
 export function ShipperSimulatorPage() {
   const { showToast } = useToast();
   const [params] = useSearchParams();
@@ -82,26 +82,6 @@ export function ShipperSimulatorPage() {
   const shipments = shipmentsQuery.data ?? [];
 
   const updateStatusMutation = useUpdateShipmentStatus();
-  const confirmSubOrderMutation = useConfirmSubOrder();
-  const handleConfirmSubOrder = (subOrderId: string) => {
-    confirmSubOrderMutation.mutate(
-      { subOrderId },
-      {
-        onSuccess: () => {
-          showToast({
-            type: 'success',
-            message: 'Hợp tác xã đã xác nhận đơn hàng thành công!',
-          });
-        },
-        onError: (err) => {
-          showToast({
-            type: 'error',
-            message: err.message || 'Lỗi khi xác nhận đơn hàng',
-          });
-        },
-      },
-    );
-  };
 
   const handleUpdateStatus = (
     shipmentId: string,
@@ -138,17 +118,20 @@ export function ShipperSimulatorPage() {
 
   const buildShipmentActions = (s: ShipmentItem): RowActionItem[] => {
     const items: RowActionItem[] = [];
-    if (s.subOrderStatus === 'AWAITING_CONFIRMATION') {
+    if (pickupBlockOf(s) !== null) return items;
+    if (isOrderClosed(s) && ON_THE_ROAD.includes(s.shippingStatus)) {
       items.push({
-        key: 'confirm-sub-order',
-        label: 'HTX Xác nhận đơn',
-        icon: Store,
+        key: 'stop-delivery',
+        label: 'Dừng giao, đơn không còn hiệu lực',
+        icon: XCircle,
+        tone: 'danger',
         showLabelInline: true,
-        disabled: confirmSubOrderMutation.isPending,
+        disabled: updateStatusMutation.isPending,
         onClick: () => {
-          handleConfirmSubOrder(s.subOrderId);
+          handleUpdateStatus(s.id, 'DELIVERY_FAILED', false, 'Đơn hàng không còn hiệu lực');
         },
       });
+      return items;
     }
     if (s.shippingStatus === 'READY_TO_PICK') {
       items.push({
@@ -211,33 +194,33 @@ export function ShipperSimulatorPage() {
       );
     }
     if (s.shippingStatus === 'DELIVERY_FAILED') {
-      items.push(
-        {
+      if (!isOrderClosed(s)) {
+        items.push({
           key: 'redeliver',
-          label: 'Giao lại lần 2',
+          label: 'Giao lại',
           icon: Truck,
           showLabelInline: true,
           disabled: updateStatusMutation.isPending,
           onClick: () => {
             handleUpdateStatus(s.id, 'OUT_FOR_DELIVERY');
           },
+        });
+      }
+      items.push({
+        key: 'returning',
+        label: 'Bắt đầu chuyển hoàn (RETURNING)',
+        icon: RotateCcw,
+        tone: 'danger',
+        disabled: updateStatusMutation.isPending,
+        onClick: () => {
+          handleUpdateStatus(s.id, 'RETURNING');
         },
-        {
-          key: 'returning',
-          label: 'Bắt đầu chuyển hoàn (RETURNING)',
-          icon: RotateCcw,
-          tone: 'danger',
-          disabled: updateStatusMutation.isPending,
-          onClick: () => {
-            handleUpdateStatus(s.id, 'RETURNING');
-          },
-        },
-      );
+      });
     }
     if (s.shippingStatus === 'RETURNING') {
       items.push({
         key: 'returned',
-        label: 'Cửa hàng đã nhận hàng trả',
+        label: 'Đã trả hàng về gian hàng',
         icon: RotateCcw,
         showLabelInline: true,
         disabled: updateStatusMutation.isPending,
@@ -367,6 +350,8 @@ export function ShipperSimulatorPage() {
         if (actions.length === 0 && s.shippingStatus === 'RETURNED') {
           return <OpsStatusBadge tone="neutral" label="Đã hoàn về kho HTX" />;
         }
+        const pickupBlock = pickupBlockOf(s);
+        if (pickupBlock !== null) return <OpsStatusBadge tone="neutral" label={pickupBlock} />;
         return (
           <RowActions
             maxInline={2}

@@ -12,6 +12,7 @@ import {
 import type { AiPersona, ChatMessageItem, SendAiMessageDto } from '@/features/ai-assistant/types';
 import { Spinner } from '@/shared/ui';
 
+import { AiLauncher } from './ai-launcher';
 import { EntityCard } from './entity-card';
 import { FormattedAiContent } from './formatted-ai-content';
 import { VendorAiPackageModal } from './vendor-ai-package-modal';
@@ -169,21 +170,11 @@ export function AiCopilotDrawer() {
     <>
       {/* Floating Launcher Button with Project Icon */}
       {!isOpen && (
-        <button
-          type="button"
-          onClick={() => {
+        <AiLauncher
+          onOpen={() => {
             setIsOpen(true);
           }}
-          className="border-primary/25 bg-card shadow-floating hover:shadow-overlay fixed bottom-6 right-6 z-40 flex size-14 items-center justify-center rounded-full border transition-all duration-200 hover:scale-105 active:scale-95"
-          aria-label={t('openCopilot')}
-          title="AIPify - Trợ lý ảo OCOPify"
-        >
-          <img
-            src="/logo-ocopify-emblem.svg"
-            alt="AIPify"
-            className="size-8.5 shrink-0 object-contain"
-          />
-        </button>
+        />
       )}
 
       {/* Floating Chat Modal Panel */}

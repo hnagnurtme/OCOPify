@@ -14,12 +14,13 @@ import type { AppClsStore } from '@/core/database/request-context.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { DisputeRetrievalService } from '@/modules/disputes/index.js';
-import { MockCarrierService, ShipmentReturnsService } from '@/modules/logistics/index.js';
+import { ShipmentReturnsService } from '@/modules/logistics/index.js';
 import { FinancialLedgerService } from '@/modules/payments/index.js';
 import {
   VendorOrderNotFoundError,
   VendorOrderTransitionError,
 } from '@/modules/vendor-orders/errors/vendor-order.errors.js';
+import { SubOrderLifecycleService } from '@/modules/vendor-orders/sub-order-lifecycle.service.js';
 import { VendorOrdersRepository } from '@/modules/vendor-orders/vendor-orders.repository.js';
 import { VendorOrdersService } from '@/modules/vendor-orders/vendor-orders.service.js';
 
@@ -34,7 +35,7 @@ import { VendorOrdersService } from '@/modules/vendor-orders/vendor-orders.servi
  * B's shipment, and a step outside the state machine leaves
  * `order_state_history` untouched (plan/08 §6).
  *
- * `MockCarrierService` is provided for real rather than stubbed: `confirmation`
+ * `SubOrderLifecycleService` is provided for real rather than stubbed: `confirmation`
  * delegates to it, and a stub would turn the one assertion that matters — that
  * the delegation happens only after the ownership check — into a tautology.
  * It is never reached on B's row, which is the point.
@@ -65,7 +66,7 @@ let ownerPool: Pool;
 let moduleRef: TestingModule;
 let service: VendorOrdersService;
 
-/** Enough of the ledger for Nest to resolve `MockCarrierService`, no more. */
+/** Enough of the ledger for Nest to resolve `SubOrderLifecycleService`, no more. */
 const ledgerDouble = {
   recordCodCollectedByCarrier: vi.fn(),
   recordSubOrderEscrowRelease: vi.fn(),
@@ -220,7 +221,7 @@ beforeAll(async () => {
       TransactionManager,
       VendorOrdersRepository,
       VendorOrdersService,
-      MockCarrierService,
+      SubOrderLifecycleService,
       ShipmentReturnsService,
       // No dispute retrieval is open in this suite (DR-0057 B3).
       {

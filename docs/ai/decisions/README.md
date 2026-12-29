@@ -81,5 +81,6 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0065](0065-header-storefront-thu-gon-theo-be-rong.md) | Header trang bán hàng thu menu vào nút bấm dưới 1280px và ẩn dần phần phụ | `ui-foundation` | Đã chốt | 2026-12-28 |
 | [DR-0066](0066-hoa-hong-theo-nganh-can-tru-no-cuoc-va-ky-chi-tu-dong.md) | Hoa hồng 3–5% theo ngành hàng; nợ cước trừ vào kỳ chi trả, tối đa về 0; hệ thống tự lập kỳ ngày 1 và 15, kế toán duyệt | `finance` + `checkout` | Đã chốt | 2026-12-28 |
 | [DR-0067](0067-hoan-tien-cod-cho-doi-soat-hang-van-chuyen.md) | Khiếu nại đơn COD chỉ được duyệt sau khi hãng vận chuyển đối soát xong; job tự duyệt chờ tới lúc đó | `finance` | Đã chốt | 2026-12-29 |
+| [DR-0068](0068-buu-ta-gia-lap-chi-dong-vai-hang-van-chuyen.md) | Bưu tá giả lập chỉ đóng vai hãng vận chuyển; gian hàng tự xác nhận và bàn giao; không giao đơn chưa trả tiền hoặc đã hủy | `contract` | Đã chốt | 2026-12-29 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.

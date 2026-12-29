@@ -101453,46 +101453,6 @@
         ]
       }
     },
-    "/api/v1/logistics/sub-orders/{id}/confirm": {
-      "post": {
-        "operationId": "LogisticsController_confirmSubOrder_v1",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "HTX xác nhận đơn hàng (Dành cho Dev Simulator & Testing)",
-        "tags": [
-          "Logistics & Mock Carrier"
-        ]
-      }
-    },
-    "/api/v1/logistics/sub-orders/{id}/cancel-review": {
-      "post": {
-        "operationId": "LogisticsController_reviewCancelRequest_v1",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReviewCancelRequestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "HTX duyệt yêu cầu hủy đơn hàng (Đồng ý / Từ chối)",
-        "tags": [
-          "Logistics & Mock Carrier"
-        ]
-      }
-    },
     "/api/v1/logistics/reconciliations": {
       "get": {
         "operationId": "LogisticsController_listReconciliations_v1",
@@ -139149,25 +139109,6 @@
         },
         "required": [
           "data"
-        ]
-      },
-      "ReviewCancelRequestDto": {
-        "type": "object",
-        "properties": {
-          "approved": {
-            "type": "boolean"
-          },
-          "rejectionReason": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "cancelReason": {
-            "type": "string",
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "approved"
         ]
       },
       "RequestRefundDto": {

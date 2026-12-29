@@ -70,7 +70,7 @@ READY_TO_PICK ─► PICKED ─► IN_TRANSIT ─► OUT_FOR_DELIVERY ─► DEL
                                                          └─► OUT_FOR_DELIVERY (giao lại)
 ```
 
-Bảng chuyển hợp lệ: `logistics/services/mock-carrier.service.ts:39-49`. `DELIVERED`, `RETURNED`, `CANCELLED` là trạng thái cuối.
+Bảng chuyển hợp lệ: `VALID_TRANSITIONS` trong `logistics/services/mock-carrier.service.ts`. `DELIVERED`, `RETURNED`, `CANCELLED` là trạng thái cuối.
 
 `codStatus`: `UNCOLLECTED` → `COLLECTED` (giao thành công, thu được tiền) hoặc `FAILED` (không thu được / hàng hoàn).
 
@@ -282,8 +282,8 @@ Hãng vận chuyển hiện là **mock**: admin/simulator gọi `POST logistics/
 
 | Hãng báo                         | Tác động lên đơn con                                                                                                | Thông báo khách                                 |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `PICKED`                         | Không đổi                                                                                                           | `ORDER_SHIPPING`                                |
-| `IN_TRANSIT`, `OUT_FOR_DELIVERY` | Nếu đang `AWAITING_CONFIRMATION`/`CONFIRMED`/`PACKING` → `SHIPPING` (có thể bỏ qua bước của người bán)              | `ORDER_OUT_FOR_DELIVERY` khi `OUT_FOR_DELIVERY` |
+| `PICKED`                         | Chỉ cho vận đơn thu hồi (`RETURN`). Kiện chiều đi sang `PICKED` khi người bán bàn giao (mục 6)                      | Không                                           |
+| `IN_TRANSIT`, `OUT_FOR_DELIVERY` | Không đổi                                                                                                           | `ORDER_OUT_FOR_DELIVERY` khi `OUT_FOR_DELIVERY` |
 | `DELIVERED`                      | → `DELIVERED`, ghi `deliveredAt`. COD: ghi nhận đã thu                                                              | `ORDER_DELIVERED`                               |
 | `DELIVERY_FAILED`                | Không đổi. Ghi thêm một lần giao vào `deliveryAttempts` kèm lý do. **Lần thứ 3 tự chuyển vận đơn sang `RETURNING`** | `ORDER_DELIVERY_FAILED`                         |
 | `RETURNING`                      | Không đổi                                                                                                           | `ORDER_RETURNING`                               |
@@ -291,12 +291,19 @@ Hãng vận chuyển hiện là **mock**: admin/simulator gọi `POST logistics/
 
 Vận đơn thu hồi của khiếu nại (`direction = RETURN`) đi qua cùng endpoint nhưng **không** đổi trạng thái đơn con.
 
+Điều kiện cho kiện chiều đi (DR-0068):
+
+- Kiện còn `READY_TO_PICK` thì bưu tá không thao tác được; người bán phải bàn giao trước.
+- `IN_TRANSIT`, `OUT_FOR_DELIVERY`, `DELIVERED` cần đơn con `SHIPPING`, và đơn là COD hoặc đã trả tiền (`paidAt`).
+- `DELIVERY_FAILED`, `RETURNING`, `RETURNED` không cần hai điều kiện trên, để kiện của đơn đã hủy còn quay về. Khi đó `RETURNED` không mở hoàn tiền.
+- Báo lại đúng trạng thái hiện tại không ghi gì. Mỗi bước khác ghi một dòng `order_state_history` (`actorType = ADMIN`).
+
 ### 7.2 Hoàn tất đơn
 
 - **Khách xác nhận đã nhận:** `POST orders/sub-orders/:subOrderId/confirm-delivery` (`checkout.service.ts:1584-1679`). Chỉ khi đơn con `DELIVERED` và escrow không `FROZEN`. Đơn con → `COMPLETED`. Đơn cha → `COMPLETED` khi mọi đơn con `COMPLETED`. Không gửi thông báo.
 - **Không có tự động hoàn tất** sau N ngày. Đơn con ở `DELIVERED` đến khi khách xác nhận hoặc khiếu nại.
 
-Cập nhật đơn cha khi hãng báo trạng thái (`mock-carrier.service.ts:205-242`):
+Cập nhật đơn cha khi hãng báo trạng thái (`MockCarrierService.updateShipmentStatus`):
 
 - Mọi đơn con `COMPLETED` → `COMPLETED`.
 - Mọi đơn con `CANCELLED` → `CANCELLED`.
@@ -389,7 +396,7 @@ Endpoint `POST orders/:orderCode/cancel` → `cancelOrder` (`checkout.service.ts
 
 ### 8.2 Người bán duyệt / từ chối yêu cầu hủy của khách
 
-`POST vendor/orders/:subOrderCode/cancel-review` với `{ approved, rejectionReason?, cancelReason? }` → `MockCarrierService.reviewCancelRequest` (`mock-carrier.service.ts:385-620`). Lý do là văn bản tự do, không có enum.
+`POST vendor/orders/:subOrderCode/cancel-review` với `{ approved, rejectionReason?, cancelReason? }` → `SubOrderLifecycleService.reviewCancelRequest` (`vendor-orders/sub-order-lifecycle.service.ts`). Lý do là văn bản tự do, không có enum.
 
 Chỉ xử lý được khi đơn con ở `AWAITING_CONFIRMATION`, `CONFIRMED`, `PACKING` hoặc `SHIPPING`; trạng thái khác trả 400. Đồng ý hủy còn cần `escrowStatus = HOLDING`, để kiện chuyển hoàn đã mở khoản hoàn RTO không bị hoàn lần hai. Vận đơn ở `RETURNING` hoặc `RETURNED` cũng không đồng ý hủy được, cả COD: người bán phải xác nhận nhận lại hàng để kiểm hàng trước khi cộng kho.
 
@@ -423,7 +430,7 @@ Cùng endpoint `cancel-review`, `approved = true`, không có yêu cầu của k
 
 ### 8.5 Admin hủy
 
-**Chưa có** endpoint admin hủy / can thiệp đơn. `admin/vendors/:vendorId/orders` chỉ đọc. Admin chỉ có thể đi qua endpoint simulator `POST logistics/sub-orders/:id/confirm` và `/cancel-review` (quyền `manage all`, bỏ qua kiểm chủ sở hữu).
+**Chưa có** endpoint admin hủy / can thiệp đơn. `admin/vendors/:vendorId/orders` chỉ đọc.
 
 ---
 
@@ -605,9 +612,7 @@ Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây. Sự 
 
 - Không tự hủy khi người bán quá hạn xác nhận 24h (US-5.2, Q33). Đơn COD không có hạn xác nhận; người bán COD không nhận email đơn mới.
 - Hãng vận chuyển là mock điều khiển qua HTTP (DR-0050 GHN đang chờ duyệt). Cước chiều về và cước thu hồi đang ước tính.
-- Hãng báo `IN_TRANSIT` có thể đẩy đơn con qua `SHIPPING` khi người bán chưa xác nhận.
 - Không tự hoàn tất đơn sau khi giao. Không có endpoint admin hủy / can thiệp đơn.
-- Không ghi `order_state_history` khi hãng cập nhật trạng thái.
 
 **Hoàn hàng (RTO)**
 
