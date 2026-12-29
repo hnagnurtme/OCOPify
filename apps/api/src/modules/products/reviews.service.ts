@@ -84,40 +84,58 @@ export class ReviewsService {
     slug: string,
     dto: QueryProductReviewsDto,
   ): Promise<ProductReviewsResponse> {
-    return this.txManager.runAsPublic(async (tx) => {
+    const { items, total, summary } = await this.txManager.runAsPublic(async (tx) => {
       const row = await this.publicRepo.findPublicBySlug(slug, tx);
       if (!row) {
         throw new ProductNotFoundError(slug);
       }
-      const [{ items, total }, summary] = await Promise.all([
+      const [page, ratingSummary] = await Promise.all([
         this.repo.findReviewsByProductId(row.product.id, dto, tx),
         this.repo.getRatingSummary(row.product.id, tx),
       ]);
-      const data = items.map(({ review, variantName }) => ({
-        id: review.id,
-        reviewerName: review.reviewerName,
-        reviewerAvatarUrl: review.reviewerAvatarUrl,
-        rating: review.rating,
-        content: review.content,
-        media: review.media,
-        variantName,
-        isVerifiedPurchase: review.isVerifiedPurchase,
-        helpfulCount: review.helpfulCount,
-        vendorReply: review.vendorReply,
-        vendorReplyAt: review.vendorReplyAt?.toISOString() ?? null,
-        createdAt: review.createdAt.toISOString(),
-      }));
-      return {
-        data,
-        summary,
-        meta: {
-          page: dto.page,
-          limit: dto.limit,
-          total,
-          totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
-        },
-      };
+      return { ...page, summary: ratingSummary };
     });
+
+    // The review keeps the photo its author had that day, often none. Fall back
+    // to the photo the account has now; only the URL leaves the admin read.
+    const withoutPhoto = [
+      ...new Set(
+        items.flatMap(({ review }) =>
+          review.reviewerAvatarUrl === null && review.userId !== null ? [review.userId] : [],
+        ),
+      ),
+    ];
+    const avatars =
+      withoutPhoto.length === 0
+        ? new Map<string, string>()
+        : await this.txManager.runAsAdmin('product-reviews:reviewer-avatars', (tx) =>
+            this.repo.findAvatarUrls(withoutPhoto, tx),
+          );
+
+    const data = items.map(({ review, variantName }) => ({
+      id: review.id,
+      reviewerName: review.reviewerName,
+      reviewerAvatarUrl: review.reviewerAvatarUrl ?? avatars.get(review.userId ?? '') ?? null,
+      rating: review.rating,
+      content: review.content,
+      media: review.media,
+      variantName,
+      isVerifiedPurchase: review.isVerifiedPurchase,
+      helpfulCount: review.helpfulCount,
+      vendorReply: review.vendorReply,
+      vendorReplyAt: review.vendorReplyAt?.toISOString() ?? null,
+      createdAt: review.createdAt.toISOString(),
+    }));
+    return {
+      data,
+      summary,
+      meta: {
+        page: dto.page,
+        limit: dto.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / dto.limit),
+      },
+    };
   }
 
   /**

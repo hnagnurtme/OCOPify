@@ -361,4 +361,51 @@ describe('ReviewsService - Product Review Flow (TDD)', () => {
       }),
     );
   });
+
+  describe('getProductReviews: ảnh người đánh giá', () => {
+    const review = (id: string, authorId: string | null, reviewerAvatarUrl: string | null) => ({
+      variantName: null,
+      review: {
+        id,
+        userId: authorId,
+        reviewerAvatarUrl,
+        createdAt: new Date(),
+        vendorReplyAt: null,
+      },
+    });
+    const list = async (items: unknown[]) => {
+      mockPublicRepo.findPublicBySlug = vi.fn().mockResolvedValue({ product: { id: productId } });
+      mockRepo.findReviewsByProductId = vi.fn().mockResolvedValue({ items, total: items.length });
+      mockRepo.getRatingSummary = vi.fn().mockResolvedValue({});
+      mockRepo.findAvatarUrls = vi
+        .fn()
+        .mockResolvedValue(new Map([[userId, 'https://avatar.com/now.png']]));
+      mockTxManager.runAsPublic = vi
+        .fn()
+        .mockImplementation((cb: (tx: Tx) => Promise<unknown>) => cb(mockTx as unknown as Tx));
+      const response = await service.getProductReviews('tra', { page: 1, limit: 10 });
+      return response.data.map((item) => item.reviewerAvatarUrl);
+    };
+
+    it('lấy ảnh hiện tại của tài khoản khi đánh giá không lưu ảnh', async () => {
+      const urls = await list([
+        review('a', userId, null),
+        review('b', userId, 'https://avatar.com/then.png'),
+        review('c', otherUserId, null),
+        review('d', null, null),
+      ]);
+      expect(urls).toEqual([
+        'https://avatar.com/now.png',
+        'https://avatar.com/then.png',
+        null,
+        null,
+      ]);
+      expect(mockRepo.findAvatarUrls).toHaveBeenCalledWith([userId, otherUserId], mockTx);
+    });
+
+    it('không đọc tài khoản khi mọi đánh giá đã có ảnh', async () => {
+      await list([review('a', userId, 'https://avatar.com/then.png')]);
+      expect(mockTxManager.runAsAdmin).not.toHaveBeenCalled();
+    });
+  });
 });

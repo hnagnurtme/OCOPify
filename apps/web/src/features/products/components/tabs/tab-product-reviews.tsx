@@ -208,20 +208,7 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
   return (
     <div className="py-5">
       <div className="flex items-start gap-3">
-        {/* Reviewer Avatar */}
-        <div className="border-border bg-muted rounded-pill flex size-10 shrink-0 items-center justify-center overflow-hidden border">
-          {review.reviewerAvatarUrl ? (
-            <img
-              src={review.reviewerAvatarUrl}
-              alt={review.reviewerName}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className="text-muted-foreground text-body font-bold">
-              {review.reviewerName.charAt(0).toUpperCase()}
-            </span>
-          )}
-        </div>
+        <ReviewerAvatar name={review.reviewerName} url={review.reviewerAvatarUrl} />
 
         {/* Content */}
         <div className="flex-1 space-y-1.5">
@@ -324,6 +311,32 @@ function ReviewItemCard({ review, onPreviewMedia }: ReviewItemCardProps) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The reviewer's photo, or the first letter of the name when there is none or it fails to load. */
+function ReviewerAvatar({ name, url }: { name: string; url: string | null | undefined }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  return (
+    <div className="border-border bg-muted rounded-pill flex size-10 shrink-0 items-center justify-center overflow-hidden border">
+      {url && url !== failedUrl ? (
+        // Google refuses some of its account photos when a referrer is sent.
+        <img
+          src={url}
+          alt={name}
+          referrerPolicy="no-referrer"
+          onError={() => {
+            setFailedUrl(url);
+          }}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span className="text-muted-foreground text-body font-bold">
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
     </div>
   );
 }
