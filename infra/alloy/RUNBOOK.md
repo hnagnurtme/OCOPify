@@ -2,7 +2,7 @@
 
 > Theo [DR-0059](../../docs/ai/decisions/0059-giam-sat-bang-grafana-alloy-va-grafana-cloud.md) và [plan 15](../../plan/15-giam-sat-grafana-alloy.md). Luật D3, D4 ở [docs/rules/10-infra-devops.md](../../docs/rules/10-infra-devops.md).
 
-Mỗi cảnh báo trong [`rules/ocopify.rules.yaml`](rules/ocopify.rules.yaml) có `runbook_url` trỏ vào một mục dưới đây. Thêm cảnh báo thì thêm mục ở đây trong cùng commit.
+Mỗi cảnh báo trong [`rules/ocopify.rules.yaml`](rules/ocopify.rules.yaml) (Mimir) và [`rules/ocopify-logs.rules.yaml`](rules/ocopify-logs.rules.yaml) (Loki) có `runbook_url` trỏ vào một mục dưới đây. Thêm cảnh báo thì thêm mục ở đây trong cùng commit.
 
 Mọi lệnh trên máy chạy trong `~/ocopify`, SSH qua Cloudflare Access (DR-0058):
 
@@ -26,7 +26,7 @@ Làm theo thứ tự. Bước 1–5 làm tay một lần.
    - Xoá `OTEL_EXPORTER_OTLP_HEADERS` và `OTEL_EXPORTER_OTLP_ENDPOINT` cũ. Compose đã đặt hai giá trị OTel trỏ về Alloy; giữ header cũ thì token Grafana Cloud vẫn lọt vào container `api`.
 3. **Application Observability.** Bật, nhưng **tắt** _metrics generation_ phía Grafana Cloud. Alloy đã tính span metrics (DR-0059 mục 6); bật cả hai thì mỗi request bị đếm hai lần.
 4. **Kênh cảnh báo.** _Alerting → Contact points_: tạo contact point email cho Alertmanager của Grafana Cloud (Mimir), gửi thử một thông báo. Notification policy: `severity=page` gửi ngay, `severity=ticket` gom theo nhóm 4 giờ.
-5. **Rule.** Tạo token thứ hai chỉ có `rules:read`, `rules:write` (không lưu vào Doppler; máy không cần), rồi nạp rule như ghi ở đầu `rules/ocopify.rules.yaml`.
+5. **Rule.** Tạo token thứ hai chỉ có `rules:read`, `rules:write` (không lưu vào Doppler; máy không cần), rồi nạp rule như ghi ở đầu `rules/ocopify.rules.yaml` (Mimir) và `rules/ocopify-logs.rules.yaml` (Loki, dùng `lokitool`).
 6. **Dashboard.** _Dashboards → Import_: tải [`dashboards/ocopify-overview.json`](dashboards/ocopify-overview.json), chọn data source Prometheus và Loki của stack.
 7. **Synthetic Monitoring.** Tạo HTTP check `https://<api-domain>/healthz`, mỗi 1 phút, 2 probe ở châu Á. Cảnh báo khi cả hai probe lỗi 3 lần liên tiếp. Check này chạy ngoài AWS, nên vẫn báo được khi cả máy chết.
 8. **Lightsail alarm.** Provider Terraform `hashicorp/aws` 5.100.0 không có resource cho alarm của Lightsail, nên tạo bằng CLI một lần:
@@ -185,6 +185,24 @@ Mỗi mục: ý nghĩa, xem ở đâu, xử lý, khi nào leo thang. "Leo thang"
 
 **Leo thang:** khi `/healthz` cũng đỏ.
 
+### RealtimeListenerDown
+
+**Ý nghĩa:** `api` mất phiên `LISTEN order_events` với Postgres quá 2 phút (DR-0069). Luồng SSE vẫn mở nhưng không có tín hiệu nào, nên trang đang mở không tự cập nhật; web chỉ còn hỏi lại mỗi 60 giây ở simulator và chuông thông báo. Đặt hàng và thanh toán không bị ảnh hưởng.
+
+**Xem:** Loki `{service="api"} |= "Order event listener disconnected"` (lỗi và `delayMs` của lần thử kế), `{service="api"} |= "Order stream metrics"` (mỗi phút: `openStreams`, `eventsPerMinute`, `listenerReconnects`, `listenerDownSeconds`). Số backend đang nghe:
+
+```bash
+dc exec postgres psql -U postgres -d ocopify -Atc "select count(*) from pg_stat_activity where application_name='api-listen'"
+```
+
+**Xử lý:**
+
+1. `/readyz` đỏ hoặc có cảnh báo [PostgresDown](#postgresdown): xử lý Postgres trước. Listener tự nối lại (tối đa 30 giây một lần) và gửi `resync` cho mọi trang.
+2. Postgres khỏe mà vẫn mất: xem lỗi trong log. Hết `max_connections` thì tìm ai giữ kết nối trong `pg_stat_activity`. Sau đó `dc restart api`.
+3. Không sửa được ngay: [tắt realtime](#tắt-nhanh-realtime) để web về đúng nhịp hỏi lại cũ.
+
+**Leo thang:** kéo dài quá 30 phút.
+
 ### Backup trễ (healthchecks.io)
 
 **Ý nghĩa:** `backup-db.sh` không ping `BACKUP_HEALTHCHECK_URL` trong hơn 26 giờ.
@@ -200,3 +218,48 @@ Mỗi mục: ý nghĩa, xem ở đâu, xử lý, khi nào leo thang. "Leo thang"
 **Xử lý:** như bước 2 của [AlloyNotReporting](#alloynotreporting). Máy vẫn sống thì kiểm tunnel: `dc logs --tail=100 cloudflared`.
 
 **Leo thang:** luôn leo thang.
+
+---
+
+## 3. Phát hành realtime đơn hàng (DR-0069)
+
+Web lên khi merge vào `main`, API chỉ lên khi đẩy tag. Đẩy tag ngay sau khi merge: trong lúc chờ, web nhận 404 và chạy như trước.
+
+### Kiểm SSE qua Cloudflare Tunnel (làm ngay sau khi API lên)
+
+Chưa ai kiểm đường này trên tunnel thật; Quick Tunnel không hỗ trợ SSE nên không thử trước được. Cần một tài khoản khách và một đơn thử của tài khoản đó.
+
+```bash
+API=https://<api-domain>
+read -r -p 'Email: ' EMAIL; read -r -s -p 'Password: ' PASS; echo
+TOKEN=$(printf '{"email":"%s","password":"%s"}' "$EMAIL" "$PASS" |
+  curl -s "$API/api/v1/auth/login" -H 'content-type: application/json' --data-binary @- |
+  jq -r .data.accessToken)
+curl -N -sS -i "$API/api/v1/realtime/orders" -H "authorization: Bearer $TOKEN" |
+  while IFS= read -r line; do printf '%s %s\n' "$(date +%T)" "$line"; done
+```
+
+Để chạy **ít nhất 5 phút**. Đạt khi đủ cả bốn:
+
+1. Header về ngay: `200`, `content-type: text/event-stream`.
+2. Dòng `: ping` tới đều mỗi 25 giây, từng dòng một, không dồn thành cục.
+3. Trong lúc đó, hủy hoặc xác nhận đơn thử ở cửa sổ khác: dòng `data: {"type":"order.changed",…}` hiện trong khoảng 2 giây.
+4. Luồng không bị cắt trước phút thứ 15. Ở phút 15 token hết hạn và máy chủ đóng luồng, đó là đúng.
+
+Không đạt thì tắt như dưới, ghi lại hiện tượng vào [DR-0069](../../docs/ai/decisions/0069-trang-thai-don-hang-realtime-bang-sse.md), rồi xét WebSocket.
+
+### Tắt nhanh realtime
+
+`REALTIME_ENABLED=false`: endpoint trả 503, `api` không mở `LISTEN`, web về hỏi lại định kỳ như trước. Trang đang mở tự thử lại sau khoảng 5 phút khi bật lại.
+
+1. Thêm `REALTIME_ENABLED=false` vào Doppler `prod` (để lần deploy sau không bật lại).
+2. Áp dụng ngay trên máy, không đợi deploy:
+
+   ```bash
+   echo "REALTIME_ENABLED='false'" >> .env.production
+   dc up -d api
+   ```
+
+3. Kiểm: `dc logs --since=2m api | grep realtime/orders` thấy `503`, và lệnh đếm `api-listen` ở [RealtimeListenerDown](#realtimelistenerdown) trả `0`.
+
+Bật lại: xóa biến trong Doppler và dòng trong `.env.production`, rồi `dc up -d api`.

@@ -38,6 +38,13 @@ Máy chủ báo thay đổi xuống trình duyệt bằng Server-Sent Events t�
 - Có đổi hợp đồng API / schema không: **có**. Thêm một endpoint và trigger ở migration `0054`; không đổi cột nào. Chủ dự án đã chốt ngày 2026-12-29.
 - Chưa kiểm: SSE đi qua Cloudflare Tunnel thật. Kiểm ngay sau khi lên production; không đạt thì tắt bằng `REALTIME_ENABLED=false`.
 
+## Khi thi công xong (pha 4)
+
+- API không có đường metrics riêng (metrics của DR-0059 tính từ span). Số luồng, số sự kiện và tình trạng listener đi qua một dòng log mỗi phút; cảnh báo là rule LogQL của Loki, không thêm thư viện hay stack.
+- Web nối lại ngay khi trình duyệt báo có mạng (`online`), không đợi hết backoff.
+- Kết quả đo ở plan 16 mục 7. Với 6–8 tab cùng tài khoản và khi sự kiện đến dồn dập, chưa chạm giới hạn 120 request mỗi phút, nên không đổi gì.
+
 ## Docs đã cập nhật kèm
 
 - [x] `plan/16-realtime-trang-thai-don-hang.md`
+- [x] `docs/feature/order-lifecycle.md` mục 15, `infra/alloy/RUNBOOK.md`, `CHANGELOG.md`

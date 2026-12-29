@@ -317,10 +317,26 @@ describe('order stream', () => {
     expect(latest().signal.aborted).toBe(false);
   });
 
+  it('reconnects at once when the network returns, without waiting out the backoff', async () => {
+    const offline = () => new Response(null, { status: 502 });
+    stubApi([offline(), offline(), offline(), offline(), offline()]);
+    await connect();
+    for (const delay of [1, 2, 4, 8]) await tick(delay * SECOND);
+    expect(streamRequests).toBe(5);
+
+    window.dispatchEvent(new Event('online'));
+    await tick();
+
+    expect(streamRequests).toBe(6);
+    expect(isLive()).toBe(true);
+    expect(onStale).toHaveBeenCalledOnce();
+  });
+
   it('opens nothing more once disconnected', async () => {
     stubApi();
     await connect();
     disconnect();
+    window.dispatchEvent(new Event('online'));
     await tick(10 * MINUTE);
 
     expect(latest().signal.aborted).toBe(true);

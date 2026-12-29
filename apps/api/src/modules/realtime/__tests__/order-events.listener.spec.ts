@@ -9,6 +9,8 @@ import type { OrderEventsHub } from '@/modules/realtime/order-events.hub.js';
 import {
   OrderEventsListener,
   RECONNECT_MAX_DELAY_MS,
+  REPORT_INTERVAL_MS,
+  REPORT_MESSAGE,
 } from '@/modules/realtime/order-events.listener.js';
 
 const ORDER_ID = '11111111-1111-4111-8111-111111111111';
@@ -36,9 +38,15 @@ function setup(options: { enabled?: boolean; failingConnects?: number } = {}) {
     clients.push(client);
     return client;
   });
-  const hub = { publish: vi.fn(), broadcastResync: vi.fn() };
+  const hub = { publish: vi.fn(), broadcastResync: vi.fn(), streamCount: 3 };
   const txManager = { runAsAdmin: vi.fn() };
-  const logger = { setContext: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+  const logger = {
+    setContext: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    debug: vi.fn(),
+  };
   const listener = new OrderEventsListener(
     createClient,
     hub as unknown as OrderEventsHub,
@@ -97,8 +105,8 @@ describe('OrderEventsListener', () => {
     listener.onModuleInit();
     await vi.advanceTimersByTimeAsync(200_000);
 
-    const delays = logger.warn.mock.calls.map(
-      ([context]) => (context as { delayMs: number }).delayMs,
+    const delays = logger.warn.mock.calls.flatMap(([context, message]) =>
+      message === REPORT_MESSAGE ? [] : [(context as { delayMs: number }).delayMs],
     );
     expect(delays).toEqual([
       1_000,
@@ -162,5 +170,56 @@ describe('OrderEventsListener', () => {
 
     expect(clients[0]?.end).toHaveBeenCalled();
     expect(clients).toHaveLength(1);
+  });
+
+  it('mỗi phút ghi số luồng, số sự kiện và số lần nối lại', async () => {
+    const { listener, clients, logger } = setup();
+    listener.onModuleInit();
+    await flush();
+    clients[0]?.emit('end');
+    await vi.advanceTimersByTimeAsync(1_000);
+    clients[1]?.notify(
+      JSON.stringify({
+        table: 'orders',
+        orderId: ORDER_ID,
+        subOrderId: null,
+        buyerId: BUYER_ID,
+        vendorId: null,
+      }),
+    );
+    await flush();
+
+    await vi.advanceTimersByTimeAsync(REPORT_INTERVAL_MS * 2);
+
+    const reports = logger.info.mock.calls.filter(([, message]) => message === REPORT_MESSAGE);
+    expect(reports.map(([context]) => (context as { realtime: unknown }).realtime)).toEqual([
+      { openStreams: 3, eventsPerMinute: 1, listenerReconnects: 1, listenerDownSeconds: 0 },
+      { openStreams: 3, eventsPerMinute: 0, listenerReconnects: 1, listenerDownSeconds: 0 },
+    ]);
+  });
+
+  it('báo ở mức warn số giây listener đã mất kết nối', async () => {
+    const { listener, logger } = setup({ failingConnects: 100 });
+
+    listener.onModuleInit();
+    await vi.advanceTimersByTimeAsync(REPORT_INTERVAL_MS * 3);
+
+    const down = logger.warn.mock.calls.flatMap(([context, message]) =>
+      message === REPORT_MESSAGE
+        ? [(context as { realtime: { listenerDownSeconds: number } }).realtime.listenerDownSeconds]
+        : [],
+    );
+    expect(down).toEqual([60, 120, 180]);
+  });
+
+  it('dừng ghi số liệu khi ứng dụng tắt', async () => {
+    const { listener, logger } = setup();
+    listener.onModuleInit();
+    await flush();
+
+    await listener.onModuleDestroy();
+    await vi.advanceTimersByTimeAsync(REPORT_INTERVAL_MS * 2);
+
+    expect(logger.info).not.toHaveBeenCalled();
   });
 });

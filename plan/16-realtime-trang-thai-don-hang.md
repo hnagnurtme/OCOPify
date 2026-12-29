@@ -139,8 +139,8 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 | 0   | Xong DR. Thử tunnel chờ người làm |         |
 | 1   | Xong                              | d0dcc81 |
 | 2   | Xong                              | f7eb2f6 |
-| 3   | Xong                              |         |
-| 4   | Chưa làm                          |         |
+| 3   | Xong                              | 492bf6e |
+| 4   | Xong, trừ việc trên production    |         |
 
 ### Pha 0: chốt quyết định
 
@@ -171,11 +171,15 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 
 ### Pha 4: kiểm thử và phát hành
 
-- [ ] Kiểm bằng tay trên stack local với kịch bản COD hai gian hàng: đặt, xác nhận, giao, khiếu nại, thu hồi, hoàn tiền. Mở sẵn cửa sổ khách, HTX, admin.
-- [ ] Đo với 200 luồng cùng lúc: RAM của `api` và số kết nối Postgres.
-- [ ] Metrics: số luồng đang mở, số sự kiện mỗi phút, số lần listener nối lại. Cảnh báo khi listener mất kết nối quá 2 phút.
-- [ ] Biến môi trường `REALTIME_ENABLED` để tắt nhanh. Tắt thì endpoint trả 503, web về hỏi lại định kỳ.
-- [ ] Cập nhật `docs/feature/order-lifecycle.md` và `CHANGELOG.md`.
+- [x] Kiểm trên stack local với kịch bản COD hai gian hàng: đặt, xác nhận, giao, khiếu nại, thu hồi, hoàn tiền. Mở sẵn cửa sổ khách, HTX, admin. Chạy bằng Playwright, không phải bấm tay.
+- [x] Đo với 200 luồng cùng lúc: RAM của `api` và số kết nối Postgres.
+- [x] Metrics: số luồng đang mở, số sự kiện mỗi phút, số lần listener nối lại. Cảnh báo khi listener mất kết nối quá 2 phút. Làm bằng dòng log mỗi phút và rule LogQL.
+- [x] Biến môi trường `REALTIME_ENABLED` để tắt nhanh. Tắt thì endpoint trả 503, web về hỏi lại định kỳ.
+- [x] Cập nhật `docs/feature/order-lifecycle.md` và `CHANGELOG.md`.
+- [ ] Nạp `infra/alloy/rules/ocopify-logs.rules.yaml` vào Grafana Cloud.
+      Chờ người làm: cần token `rules:write` của stack. Rule chưa được Loki nào kiểm cú pháp; `lokitool rules load` sẽ báo nếu sai.
+- [ ] Sau khi đẩy tag, kiểm SSE qua Cloudflare Tunnel bằng `curl -N` ít nhất 5 phút ([runbook](../infra/alloy/RUNBOOK.md) mục 3).
+      Chờ người làm: cần production.
 
 **Thứ tự phát hành:** web lên khi merge vào `main`, API chỉ lên khi đẩy tag. Web phải coi 404 và 503 là "chưa có realtime" và chạy như hiện tại. Đẩy tag ngay sau khi merge.
 
@@ -198,3 +202,27 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 1. Dùng SSE. WebSocket để lại cho chat.
 2. Phát sự kiện từ trigger Postgres.
 3. Ứng dụng mobile nằm ngoài đợt này.
+
+---
+
+## 7. Kết quả đo (2026-12-29)
+
+Stack local riêng (API build bằng `tsc`, database `ocopify_realtime_test`, macOS). Số trên máy Linux production sẽ khác.
+
+| Đo                                                         | Kết quả                                           |
+| ---------------------------------------------------------- | ------------------------------------------------- |
+| Kịch bản COD, từ lúc thao tác đến khi trang khác đổi       | 0,4–0,9 giây (một lượt khác cao nhất 1,2 giây)    |
+| 200 luồng: kết nối Postgres                                | 1 `LISTEN`; luồng không giữ kết nối nào của pool  |
+| 200 luồng: RAM `api` (khoảng 250–300 MB khi chưa có luồng) | Thêm không quá 25 MB, nằm trong mức nhiễu         |
+| 200 luồng, 500 thay đổi cách nhau 100 ms: trễ gửi          | p50 5,5 ms, p95 8,4 ms, đủ 15000/15000            |
+| 200 luồng, 2000 thay đổi liên tiếp: trễ gửi                | p50 2,0 ms, p95 2,7 ms, đủ 60000/60000            |
+| `SIGTERM` khi còn 200 luồng                                | Tiến trình thoát sau 0,12 giây                    |
+| Mất mạng 30 giây rồi nối lại                               | Đúng trạng thái sau 0,2–0,5 giây                  |
+| API khởi động lại                                          | Trang đúng sau 1,3–2,5 giây kể từ khi API khỏe    |
+| Postgres cắt kết nối `LISTEN`                              | Trang đúng sau 1,4 giây                           |
+| 6 và 8 tab cùng tài khoản, 5 phút                          | Phút đầu 31 và 44 lần nối, sau đó 3–10; không 429 |
+| Hai tab admin, 4 sự kiện mỗi giây                          | Cao nhất 60 request mỗi phút mỗi route; không 429 |
+
+Với giới hạn 120 request mỗi phút cho mỗi route, chưa thấy lý do đổi nhịp nối lại hay nhịp gộp.
+
+**Còn lưu ý, chưa sửa vì ngoài phạm vi:** `ThrottlerGuard` đếm theo `req.ip` và API không đặt `trust proxy`. Sau Cloudflare Tunnel, nhiều khả năng mọi người dùng chung một bộ đếm cho mỗi route. Chuyện này có từ trước và áp dụng cho cả API; realtime làm tăng số lần gọi lại nên cần kiểm trên production.

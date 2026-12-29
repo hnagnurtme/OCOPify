@@ -88,6 +88,7 @@ export function connectOrderStream(onStale: () => void): () => void {
     close();
     clearTimeout(hiddenTimer);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('online', onOnline);
   }
 
   async function reauthenticate(isAborted: () => boolean): Promise<void> {
@@ -206,7 +207,18 @@ export function connectOrderStream(onStale: () => void): () => void {
     }
   }
 
+  /*
+   * The network is back. The backoff grew while it was gone, so waiting it out
+   * would leave the screen stale, and a connection that survived may be dead.
+   */
+  function onOnline(): void {
+    if (suspended) return;
+    failures = 0;
+    reconnectIn(0);
+  }
+
   document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('online', onOnline);
   onVisibilityChange();
   // Deferred, so a mount that is undone at once (StrictMode) sends no request.
   retryTimer = setTimeout(() => void run(), 0);
