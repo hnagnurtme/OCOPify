@@ -16,14 +16,16 @@
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.trunganh.tech/api/v1",
-        "EXPO_PUBLIC_APP_ENV": "preview"
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "EXPO_PUBLIC_DEMO_NOTICE": "true"
       }
     },
     "production": {
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.trunganh.tech/api/v1",
-        "EXPO_PUBLIC_APP_ENV": "production"
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_DEMO_NOTICE": "true"
       }
     }
   },

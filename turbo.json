@@ -5,7 +5,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["VITE_API_URL", "VITE_APP_ENV"],
+      "env": ["VITE_API_URL", "VITE_APP_ENV", "VITE_DEMO_NOTICE"],
       "outputs": ["dist/**", "build/**"]
     },
     "lint": {

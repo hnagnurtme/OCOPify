@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 
+import { DemoNotice } from '@/app/components/demo-notice';
 import { Header } from '@/app/navigation/header';
 import { Sidebar } from '@/app/navigation/sidebar';
 import { useWorkspaceTheme } from '@/app/theme/use-theme';
@@ -72,6 +73,7 @@ export function AppLayout() {
         </Drawer>
 
         <div className="flex h-full min-w-0 flex-1 flex-col">
+          <DemoNotice />
           <Header
             onOpenSidebar={() => {
               setIsDrawerOpen(true);

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAddToCart } from '@/features/cart';
 import { formatVnd } from '@/features/home';
 import type { ProductDetailItem, ProductVariantItem } from '@/features/products/types';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/ui/use-toast';
 
 import { QuantityStepper } from './quantity-stepper';
@@ -90,7 +91,7 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
     );
   };
 
-  const ratingAvg = product.ratingAverage ? Number(product.ratingAverage).toFixed(1) : '5.0';
+  const ratingAvg = product.ratingAverage ? Number(product.ratingAverage).toFixed(1) : null;
   const ratingTotal = product.ratingCount;
 
   return (
@@ -115,21 +116,33 @@ export function ProductPurchaseBox({ product, onReviewsClick }: ProductPurchaseB
 
       {/* Ratings & Sold Row */}
       <div className="text-body flex flex-wrap items-center gap-3">
-        <div className="text-ocop-star flex items-center gap-1">
-          <span className="text-foreground font-extrabold">{ratingAvg}</span>
-          <div className="flex items-center">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="fill-ocop-star text-ocop-star size-4" />
-            ))}
+        {ratingAvg !== null && (
+          <div className="text-ocop-star flex items-center gap-1">
+            <span className="text-foreground font-extrabold">{ratingAvg}</span>
+            <div className="flex items-center">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  className={cn(
+                    'size-4',
+                    star <= Math.round(Number(ratingAvg))
+                      ? 'fill-ocop-star text-ocop-star'
+                      : 'text-border',
+                  )}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <button
           type="button"
           onClick={onReviewsClick}
           className="text-primary cursor-pointer font-medium transition-colors hover:underline"
         >
-          ({t('purchase.reviews', { count: ratingTotal })})
+          {ratingAvg === null
+            ? t('purchase.noReviews')
+            : `(${t('purchase.reviews', { count: ratingTotal })})`}
         </button>
 
         {product.soldCount > 0 && (

@@ -93,6 +93,11 @@ export interface PublicProductRow {
   currentCertification: ProductCertificationEntity;
   thumbnailAsset: MediaAssetEntity | null;
   thumbnailAltText: string | null;
+  /** Units in delivered sub-orders that were not refunded. */
+  soldCount: number;
+  /** `null` until the first visible review. */
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 /**
@@ -217,9 +222,9 @@ export function toProductCard(row: PublicProductRow, thumbnailUrl?: string): Pro
     priceMinor: Number(row.defaultVariant.priceMinor),
     originalPriceMinor: null,
     currencyCode: row.defaultVariant.currencyCode,
-    soldCount: 0,
-    ratingAverage: null,
-    ratingCount: 0,
+    soldCount: row.soldCount,
+    ratingAverage: row.ratingAverage,
+    ratingCount: row.ratingCount,
     tags: tags.length > 0 ? tags.slice(0, 3) : undefined,
   };
 }

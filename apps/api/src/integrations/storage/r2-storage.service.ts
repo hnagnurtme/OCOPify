@@ -356,6 +356,18 @@ export class R2StorageService implements StorageProvider {
     );
   }
 
+  async putObject(storageKey: string, body: Buffer, mimeType: string): Promise<void> {
+    this.ensureConfigured();
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucketFor(storageKey),
+        Key: storageKey,
+        Body: body,
+        ContentType: mimeType,
+      }),
+    );
+  }
+
   async copyObject(sourceKey: string, targetKey: string): Promise<void> {
     this.ensureConfigured();
     const isNormalized = (key: string): boolean =>

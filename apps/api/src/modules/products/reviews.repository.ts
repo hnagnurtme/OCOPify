@@ -129,7 +129,7 @@ export class ReviewsRepository {
       .select({ val: count() })
       .from(productReviews)
       .where(and(baseWhere, sql`jsonb_array_length(${productReviews.media}) > 0`));
-    const averageRating = totalReviews > 0 ? Number((sumScore / totalReviews).toFixed(1)) : 5.0;
+    const averageRating = totalReviews > 0 ? Number((sumScore / totalReviews).toFixed(1)) : 0;
     return {
       averageRating,
       totalReviews,

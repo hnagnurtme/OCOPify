@@ -12,6 +12,7 @@
   "purchase": {
     "sold": "{{count}} đã bán",
     "reviews": "{{count}} đánh giá",
+    "noReviews": "Chưa có đánh giá",
     "typeLabel": "Loại:",
     "quantityLabel": "Số lượng:",
     "stockRemaining": "Còn lại {{count}} hộp tại kho",

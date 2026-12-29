@@ -10,6 +10,7 @@
     "products": "Products",
     "rating": "Rating",
     "reviewsCount": "Reviews",
+    "noReviews": "No reviews yet",
     "followers": "Followers",
     "chatRate": "Chat Response Rate"
   },

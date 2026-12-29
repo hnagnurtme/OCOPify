@@ -384,7 +384,7 @@ export class VendorsService {
           priceMinor: Number(row.defaultVariant.priceMinor),
           ratingAverage: row.ratingAverage,
           ratingCount: row.ratingCount,
-          soldCount: 0,
+          soldCount: row.soldCount,
           ocopStarRating: row.currentCertification.starRating as 3 | 4 | 5,
           provinceName: row.province?.name ?? null,
         };

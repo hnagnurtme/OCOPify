@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 
+import { DemoNoticeLayout } from './components/demo-notice';
 import { ErrorBoundary } from './components/error-boundary';
 import { PageLoader } from './components/page-loader';
 import { RouteGuard } from './components/route-guard';
@@ -381,85 +382,87 @@ export function AppRouter() {
     <ErrorBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          {/* Storefront: public. */}
-          <Route path="/" element={<HomePage />} />
-          <Route path="/map" element={<OcopMapPage />} />
-          <Route path="/stories" element={<StoriesPage />} />
-          <Route path="/stories/:slug" element={<StoryDetailPage />} />
-          <Route path="/catalog" element={<SearchResultsPage />} />
-          <Route path="/search" element={<SearchResultsPage />} />
-          <Route path="/cart" element={<CartPage />} />
-          <Route
-            path="/chat"
-            element={
-              <RouteGuard>
-                <CustomerChatPage />
-              </RouteGuard>
-            }
-          />
-          <Route path="/checkout" element={<DeliveryPage />} />
-          <Route path="/delivery" element={<DeliveryPage />} />
-          <Route
-            path="/orders/:orderCode"
-            element={
-              <RouteGuard>
-                <OrderTrackingPage />
-              </RouteGuard>
-            }
-          />
-          <Route path="/products/:slug" element={<ProductDetailPage />} />
-          <Route path="/vendors/:slug" element={<VendorDetailPage />} />
-          <Route
-            path="/vendors/:slug/collections/:collectionSlug"
-            element={<VendorCollectionDetailPage />}
-          />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/auth/oauth/callback" element={<OAuthCallbackPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/status" element={<StatusPage />} />
-          <Route path="/dev/shipper-simulator" element={<ShipperSimulatorPage />} />
+          <Route element={<DemoNoticeLayout />}>
+            {/* Storefront: public. */}
+            <Route path="/" element={<HomePage />} />
+            <Route path="/map" element={<OcopMapPage />} />
+            <Route path="/stories" element={<StoriesPage />} />
+            <Route path="/stories/:slug" element={<StoryDetailPage />} />
+            <Route path="/catalog" element={<SearchResultsPage />} />
+            <Route path="/search" element={<SearchResultsPage />} />
+            <Route path="/cart" element={<CartPage />} />
+            <Route
+              path="/chat"
+              element={
+                <RouteGuard>
+                  <CustomerChatPage />
+                </RouteGuard>
+              }
+            />
+            <Route path="/checkout" element={<DeliveryPage />} />
+            <Route path="/delivery" element={<DeliveryPage />} />
+            <Route
+              path="/orders/:orderCode"
+              element={
+                <RouteGuard>
+                  <OrderTrackingPage />
+                </RouteGuard>
+              }
+            />
+            <Route path="/products/:slug" element={<ProductDetailPage />} />
+            <Route path="/vendors/:slug" element={<VendorDetailPage />} />
+            <Route
+              path="/vendors/:slug/collections/:collectionSlug"
+              element={<VendorCollectionDetailPage />}
+            />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/auth/oauth/callback" element={<OAuthCallbackPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/status" element={<StatusPage />} />
+            <Route path="/dev/shipper-simulator" element={<ShipperSimulatorPage />} />
 
-          {/* Trợ giúp & Chính sách OCOPify */}
-          <Route path="/help" element={<HelpAndPoliciesPage />} />
-          <Route path="/policies/:policySlug" element={<HelpAndPoliciesPage />} />
-          <Route path="/ocop-standards" element={<HelpAndPoliciesPage />} />
-          <Route path="/about" element={<HelpAndPoliciesPage />} />
-          <Route path="/terms" element={<HelpAndPoliciesPage />} />
-          <Route path="/privacy" element={<HelpAndPoliciesPage />} />
+            {/* Trợ giúp & Chính sách OCOPify */}
+            <Route path="/help" element={<HelpAndPoliciesPage />} />
+            <Route path="/policies/:policySlug" element={<HelpAndPoliciesPage />} />
+            <Route path="/ocop-standards" element={<HelpAndPoliciesPage />} />
+            <Route path="/about" element={<HelpAndPoliciesPage />} />
+            <Route path="/terms" element={<HelpAndPoliciesPage />} />
+            <Route path="/privacy" element={<HelpAndPoliciesPage />} />
 
-          {/* User Profile, protected by RouteGuard and UserProfileLayout */}
-          <Route
-            path="/profile"
-            element={
-              <RouteGuard>
-                <UserProfileLayout />
-              </RouteGuard>
-            }
-          >
-            <Route index element={<ProfileInfoPage />} />
-            <Route path="banks" element={<ProfileBanksPage />} />
-            <Route path="addresses" element={<ProfileAddressesPage />} />
-            <Route path="password" element={<ProfilePasswordPage />} />
-            <Route path="orders" element={<ProfileOrdersPage />} />
-            <Route path="notifications" element={<ProfileNotificationsPage />} />
-            <Route path="vouchers" element={<ProfileVouchersPage />} />
-          </Route>
+            {/* User Profile, protected by RouteGuard and UserProfileLayout */}
+            <Route
+              path="/profile"
+              element={
+                <RouteGuard>
+                  <UserProfileLayout />
+                </RouteGuard>
+              }
+            >
+              <Route index element={<ProfileInfoPage />} />
+              <Route path="banks" element={<ProfileBanksPage />} />
+              <Route path="addresses" element={<ProfileAddressesPage />} />
+              <Route path="password" element={<ProfilePasswordPage />} />
+              <Route path="orders" element={<ProfileOrdersPage />} />
+              <Route path="notifications" element={<ProfileNotificationsPage />} />
+              <Route path="vouchers" element={<ProfileVouchersPage />} />
+            </Route>
 
-          {/*
+            {/*
             The wizard gets its own frame, not the signed-in shell: an applicant
             holds no vendor ability yet, so every row the sidebar could offer is
             one they may not open, and a menu of refusals reads as a broken
             account rather than an application in progress.
           */}
-          <Route
-            element={
-              <RouteGuard>
-                <WizardLayout />
-              </RouteGuard>
-            }
-          >
-            <Route path="/vendor/apply" element={<VendorApplyPage />} />
-            <Route path="/vendor/apply/status" element={<ApplicationStatusPage />} />
+            <Route
+              element={
+                <RouteGuard>
+                  <WizardLayout />
+                </RouteGuard>
+              }
+            >
+              <Route path="/vendor/apply" element={<VendorApplyPage />} />
+              <Route path="/vendor/apply/status" element={<ApplicationStatusPage />} />
+            </Route>
           </Route>
 
           {/* Working pages, behind the shell. */}

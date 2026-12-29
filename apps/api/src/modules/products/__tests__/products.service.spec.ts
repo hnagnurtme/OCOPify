@@ -146,6 +146,9 @@ describe('ProductsService', () => {
             height: 800,
           },
           thumbnailAltText: 'Chè Shan Tuyết',
+          soldCount: 37,
+          ratingAverage: 4.6,
+          ratingCount: 12,
         },
       ],
       total: 1,
@@ -163,8 +166,9 @@ describe('ProductsService', () => {
     expect(result.items[0]?.name).toBe('Chè Shan Tuyết Tà Xùa');
     expect(result.items[0]?.ocopStarRating).toBe(5);
     expect(result.items[0]?.priceMinor).toBe(250000);
-    expect(result.items[0]?.soldCount).toBe(0);
-    expect(result.items[0]?.ratingAverage).toBeNull();
+    expect(result.items[0]?.soldCount).toBe(37);
+    expect(result.items[0]?.ratingAverage).toBe(4.6);
+    expect(result.items[0]?.ratingCount).toBe(12);
     expect(result.items[0]?.thumbnail?.url).toBe('https://cdn.ocopify.vn/media/public/product.png');
     expect(result.meta.total).toBe(1);
   });

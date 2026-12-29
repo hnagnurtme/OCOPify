@@ -42,5 +42,6 @@
     "selectAllRows": "Chọn tất cả dòng trên trang",
     "selectRow": "Chọn dòng {{name}}",
     "sortBy": "Sắp xếp theo {{column}}"
-  }
+  },
+  "demoNotice": "Bản demo đồ án: đơn hàng, đánh giá và lượt bán là dữ liệu mô phỏng."
 }

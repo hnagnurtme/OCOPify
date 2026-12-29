@@ -32,7 +32,7 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
   const ratingAvg =
     vendor.ratingAverage !== null && vendor.ratingAverage !== undefined && vendor.ratingAverage > 0
       ? vendor.ratingAverage.toFixed(1)
-      : '5.0';
+      : null;
   const ratingCount = vendor.ratingCount;
   const productCount = vendor.publishedProductCount;
   const followerCountFormatted =
@@ -153,7 +153,9 @@ export function VendorHeaderCard({ vendor }: VendorHeaderCardProps) {
           <div className="flex items-center gap-1.5">
             <span className="text-muted-foreground">{t('header.rating')}:</span>
             <span className="text-primary font-bold">
-              {ratingAvg} ({String(ratingCount)} {t('header.reviewsCount')})
+              {ratingAvg === null
+                ? t('header.noReviews')
+                : `${ratingAvg} (${String(ratingCount)} ${t('header.reviewsCount')})`}
             </span>
           </div>
 

@@ -35,6 +35,8 @@ export interface StorageProvider {
   getPublicUrl(storageKey: string): string;
   checkObjectExists(storageKey: string): Promise<boolean>;
   deleteObject(storageKey: string): Promise<void>;
+  /** Writes bytes the server itself produced. Client files use a presigned upload. */
+  putObject(storageKey: string, body: Buffer, mimeType: string): Promise<void>;
   /**
    * Server-side copy of one object to a new key, each key routed to its own
    * bucket. Used where two rows must not share one object because their

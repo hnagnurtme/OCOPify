@@ -31,7 +31,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
   });
 
   const defaultSummary = {
-    averageRating: product.ratingAverage ? Number(product.ratingAverage) : 5.0,
+    averageRating: product.ratingAverage ? Number(product.ratingAverage) : 0,
     totalReviews: product.ratingCount,
     breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
     mediaCount: 0,
@@ -71,7 +71,7 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
         {/* Left: Overall Score */}
         <div className="border-border flex flex-col items-center justify-center pr-0 lg:border-r lg:pr-8">
           <div className="text-display sm:text-display text-ocop-star flex items-baseline gap-1 font-extrabold">
-            <span>{summary.averageRating.toFixed(1)}</span>
+            <span>{summary.totalReviews > 0 ? summary.averageRating.toFixed(1) : '—'}</span>
             <span className="text-muted-foreground text-body font-semibold">
               {t('reviews.scoreOutOf')}
             </span>
@@ -79,7 +79,15 @@ export function TabProductReviews({ product }: TabProductReviewsProps) {
 
           <div className="mt-1 flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
-              <Star key={star} className="fill-ocop-star text-ocop-star size-4" />
+              <Star
+                key={star}
+                className={cn(
+                  'size-4',
+                  summary.totalReviews > 0 && star <= Math.round(summary.averageRating)
+                    ? 'fill-ocop-star text-ocop-star'
+                    : 'text-border',
+                )}
+              />
             ))}
           </div>
         </div>

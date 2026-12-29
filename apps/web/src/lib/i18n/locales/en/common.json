@@ -42,5 +42,6 @@
     "selectAllRows": "Select all rows on page",
     "selectRow": "Select row {{name}}",
     "sortBy": "Sort by {{column}}"
-  }
+  },
+  "demoNotice": "Student project demo: orders, reviews and sales figures are simulated data."
 }

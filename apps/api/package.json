@@ -20,6 +20,8 @@
     "db:studio": "drizzle-kit studio",
     "clean": "rm -rf dist .turbo coverage",
     "backfill:vendor-branding": "tsx src/modules/vendor-applications/scripts/backfill-vendor-branding.ts",
+    "seed:demo": "tsx src/modules/admin-finance/scripts/seed-demo.ts",
+    "backfill:application-storefront": "tsx src/modules/vendor-applications/scripts/backfill-application-storefront.ts",
     "backfill:application-products": "tsx src/modules/vendor-applications/scripts/backfill-application-products.ts",
     "storage:move-vendor-docs": "tsx src/integrations/storage/move-vendor-documents-private.ts"
   },

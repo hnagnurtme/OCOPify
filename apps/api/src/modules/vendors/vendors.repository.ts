@@ -467,6 +467,7 @@ export class VendorsRepository {
       province: typeof provinces.$inferSelect | null;
       ratingAverage: number | null;
       ratingCount: number;
+      soldCount: number;
     }[];
     productsTotal: number;
     otherCollections: {
@@ -539,6 +540,7 @@ export class VendorsRepository {
           number | null
         >`(SELECT round(avg(pr.rating)::numeric, 1)::float FROM public.products_reviews pr WHERE pr.product_id = ${products.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
         ratingCount: sql<number>`(SELECT count(*)::int FROM public.products_reviews pr WHERE pr.product_id = ${products.id} AND pr.status = 'APPROVED' AND pr.deleted_at IS NULL)`,
+        soldCount: sql<number>`public.catalog_product_sold_count(${products.id})`,
       })
       .from(vendorCollectionProducts)
       .innerJoin(products, eq(vendorCollectionProducts.productId, products.id))

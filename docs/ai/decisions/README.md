@@ -83,5 +83,7 @@ Quy trình và điều kiện bắt buộc: [`../02-decision-records.md`](../02-
 | [DR-0067](0067-hoan-tien-cod-cho-doi-soat-hang-van-chuyen.md) | Khiếu nại đơn COD chỉ được duyệt sau khi hãng vận chuyển đối soát xong; job tự duyệt chờ tới lúc đó | `finance` | Đã chốt | 2026-12-29 |
 | [DR-0068](0068-buu-ta-gia-lap-chi-dong-vai-hang-van-chuyen.md) | Bưu tá giả lập chỉ đóng vai hãng vận chuyển; gian hàng tự xác nhận và bàn giao; không giao đơn chưa trả tiền hoặc đã hủy | `contract` | Đã chốt | 2026-12-29 |
 | [DR-0069](0069-trang-thai-don-hang-realtime-bang-sse.md) | Trạng thái đơn hàng realtime bằng SSE; trigger Postgres phát tín hiệu, trình duyệt gọi lại REST | `contract` | Đã chốt | 2026-12-29 |
+| [DR-0070](0070-luot-ban-va-diem-that-tren-the-san-pham.md) | Thẻ sản phẩm hiện lượt bán và điểm tính từ database; bản có dữ liệu mô phỏng phải hiện dải "Bản demo" | `contract` | Đã chốt | 2026-12-29 |
+| [DR-0071](0071-seed-don-hang-demo-qua-so-cai.md) | Đơn hàng demo ghi tiền qua sổ cái thật, với ngày xảy ra trong quá khứ | `contract` | Đã chốt | 2026-12-29 |
 
 > Thêm DR thì thêm một dòng vào bảng này trong cùng commit. Bảng lệch thư mục là lỗi review.
