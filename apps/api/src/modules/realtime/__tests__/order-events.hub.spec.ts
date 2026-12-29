@@ -7,7 +7,11 @@ import {
   type OrderStreamMessage,
   type RealtimeViewer,
 } from '@/modules/realtime/order-event.js';
-import { OrderEventsHub, type OrderStream } from '@/modules/realtime/order-events.hub.js';
+import {
+  MAX_STREAMS_PER_ACCOUNT,
+  OrderEventsHub,
+  type OrderStream,
+} from '@/modules/realtime/order-events.hub.js';
 
 const event: OrderEvent = {
   table: 'sub_orders',
@@ -123,5 +127,19 @@ describe('OrderEventsHub', () => {
 
     expect(hub.streamCount).toBe(0);
     expect(seen.done()).toBe(true);
+  });
+});
+
+describe('OrderEventsHub — giới hạn luồng mỗi tài khoản', () => {
+  it('luồng thứ sáu đóng luồng cũ nhất của đúng tài khoản đó', () => {
+    const hub = new OrderEventsHub();
+    const other = collect(hub.subscribe(viewer({ userId: 'other' })));
+    const open = Array.from({ length: MAX_STREAMS_PER_ACCOUNT + 1 }, () =>
+      collect(hub.subscribe(viewer({ userId: 'buyer-1' }))),
+    );
+
+    expect(open.map((stream) => stream.done())).toEqual([true, false, false, false, false, false]);
+    expect(other.done()).toBe(false);
+    expect(hub.streamCount).toBe(MAX_STREAMS_PER_ACCOUNT + 1);
   });
 });

@@ -97,6 +97,9 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 - **Giữ kết nối:** gửi dòng `: ping` mỗi 25 giây để Cloudflare không cắt kết nối im lặng.
 - **Header:** `Cache-Control: no-cache, no-transform`.
 - **Bọc response:** thêm decorator bỏ envelope sẵn có (`NO_ENVELOPE_KEY`), vì `TransformInterceptor` sẽ bọc từng sự kiện thành `{ data }`.
+- **Dạng trên dây:** mỗi tín hiệu là `id: <n>` rồi `data: <JSON>`, không có dòng `event:`. `id` do NestJS tự đánh, không dùng để nối lại. Web bỏ qua dòng `id:`, dòng trống và dòng `: ping`.
+- **Tắt tính năng:** `REALTIME_ENABLED=false` trả 503 `application/problem+json` trước khi gửi header của luồng.
+- **Trace:** route này không có span HTTP, nên response không có `x-trace-id` và lỗi của nó không có `traceId`.
 - **Giới hạn:** tối đa 5 luồng mỗi tài khoản; vượt thì đóng luồng cũ nhất.
 - **Tắt máy chủ:** đóng mọi luồng khi bắt đầu shutdown. Không làm thì mỗi lần deploy chờ hết `stop_grace_period` 30 giây.
 
@@ -123,13 +126,13 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 
 **Theo dõi:**
 
-| Pha | Trạng thái                        | Commit |
-| --- | --------------------------------- | ------ |
-| 0   | Xong DR. Thử tunnel chờ người làm |        |
-| 1   | Xong                              |        |
-| 2   | Chưa làm                          |        |
-| 3   | Chưa làm                          |        |
-| 4   | Chưa làm                          |        |
+| Pha | Trạng thái                        | Commit  |
+| --- | --------------------------------- | ------- |
+| 0   | Xong DR. Thử tunnel chờ người làm |         |
+| 1   | Xong                              | d0dcc81 |
+| 2   | Xong                              |         |
+| 3   | Chưa làm                          |         |
+| 4   | Chưa làm                          |         |
 
 ### Pha 0: chốt quyết định
 
@@ -148,8 +151,8 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 
 ### Pha 2: endpoint
 
-- [ ] Controller SSE theo mục 3.4, khai báo trong OpenAPI, chạy lại `pnpm contract:generate`.
-- [ ] **Test:** thiếu token trả 401; khách A không nhận sự kiện của khách B; HTX A không nhận của HTX B; tài khoản HTX tự mua hàng vẫn nhận sự kiện của đơn mình mua; token hết hạn thì luồng đóng; shutdown đóng hết luồng.
+- [x] Controller SSE theo mục 3.4, khai báo trong OpenAPI, chạy lại `pnpm contract:generate`.
+- [x] **Test:** thiếu token trả 401; khách A không nhận sự kiện của khách B; HTX A không nhận của HTX B; tài khoản HTX tự mua hàng vẫn nhận sự kiện của đơn mình mua; token hết hạn thì luồng đóng; shutdown đóng hết luồng.
 
 ### Pha 3: web
 

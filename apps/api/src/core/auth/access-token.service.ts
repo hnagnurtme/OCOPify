@@ -16,6 +16,8 @@ export interface AccessTokenPayload {
   role: UserRole;
   vendorId?: string;
   jti: string;
+  /** Seconds since the epoch; added by the signer, so present once verified. */
+  exp?: number;
 }
 
 export interface IssuedAccessToken {
@@ -43,7 +45,7 @@ export class AccessTokenService {
     @Inject(RedisService) private readonly redis: RedisService,
   ) {}
 
-  async issue(claims: Omit<AccessTokenPayload, 'jti'>): Promise<IssuedAccessToken> {
+  async issue(claims: Omit<AccessTokenPayload, 'jti' | 'exp'>): Promise<IssuedAccessToken> {
     const jti = randomUUID();
     const ttlMs = parseDuration(this.config.jwt.accessTtl);
 
