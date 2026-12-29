@@ -33,7 +33,8 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
   and gives the escrow chart an axis and a tooltip ([#94]).
 - Dispute cases and returned parcels open on their own pages, through `GET disputes/cases/:id` and
   `GET disputes/returns/:id`. A return verdict asks for confirmation first ([#94]).
-- The compliance desk lists every certificate, not only those awaiting action ([#94]).
+- The compliance desk lists every verified certificate, not only the expired and expiring ones
+  ([#94]).
 
 ### Fixed
 
