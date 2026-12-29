@@ -8,10 +8,13 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-29
+
 ### Fixed
 
 - A complaint on a COD order can be approved only after the carrier's reconciliation is settled, so a
-  refund never leaves escrow before the cash arrives. Automatic approvals wait for the same point.
+  refund never leaves escrow before the cash arrives. Automatic approvals wait for the same point
+  ([#85]).
 
 ## [1.5.1] - 2026-12-29
 
@@ -209,7 +212,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.3.2...v1.4.0
@@ -269,3 +273,4 @@ First production release.
 [#80]: https://github.com/hnagnurtme/OCOPify/pull/80
 [#81]: https://github.com/hnagnurtme/OCOPify/pull/81
 [#82]: https://github.com/hnagnurtme/OCOPify/pull/82
+[#85]: https://github.com/hnagnurtme/OCOPify/pull/85
