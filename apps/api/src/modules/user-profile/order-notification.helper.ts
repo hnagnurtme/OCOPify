@@ -10,6 +10,7 @@ export type OrderNotificationTriggerEvent =
   | 'ORDER_DELIVERY_FAILED'
   | 'ORDER_RETURNING'
   | 'ORDER_REFUNDED'
+  | 'ORDER_DISPUTE_RETURN_REQUIRED'
   | 'ORDER_DISPUTE_REJECTED';
 
 export interface BuildOrderNotificationInput {
@@ -23,10 +24,25 @@ export interface BuildOrderNotificationInput {
   referenceId?: string | null;
   /** Carrier's reason for a failed attempt, or the desk's note on a rejected dispute. */
   reason?: string | null;
+  /** When the buyer must have handed the goods to the courier. */
+  dueAt?: Date | null;
 }
 
 export function formatNotificationVnd(amountMinor: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(Math.max(0, Math.round(amountMinor)))}₫`;
+}
+
+/** "14:30 31/12/2026", in Vietnam time whatever zone the server runs in. */
+export function formatNotificationDeadline(at: Date): string {
+  const options = { timeZone: 'Asia/Ho_Chi_Minh' } as const;
+  const time = at.toLocaleTimeString('vi-VN', { ...options, hour: '2-digit', minute: '2-digit' });
+  const day = at.toLocaleDateString('vi-VN', {
+    ...options,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  return `${time} ${day}`;
 }
 
 export function deriveOrderCodeFromSubOrderCode(subOrderCode: string): string {
@@ -129,6 +145,20 @@ export function buildOrderLifecycleNotification(
         referenceId: input.referenceId ?? `${displayCode}:RETURNING`,
         isRead: false,
       };
+
+    case 'ORDER_DISPUTE_RETURN_REQUIRED': {
+      const deadline = input.dueAt ? ` trước ${formatNotificationDeadline(input.dueAt)}` : '';
+      return {
+        userId: input.userId,
+        category: 'ORDER',
+        title: `Khiếu nại đơn #${displayCode} được duyệt, vui lòng trả hàng`,
+        content: `Vui lòng giao kiện hàng #${displayCode} cho bưu tá${deadline}. Quá hạn, khiếu nại sẽ bị huỷ. Tiền được hoàn sau khi cửa hàng nhận lại hàng.`,
+        actionType: 'VIEW_ORDER',
+        actionLink,
+        referenceId: input.referenceId ?? `${displayCode}:DISPUTE_RETURN_REQUIRED`,
+        isRead: false,
+      };
+    }
 
     case 'ORDER_DISPUTE_REJECTED': {
       const reasonText = input.reason ? ` Lý do: ${input.reason}` : '';

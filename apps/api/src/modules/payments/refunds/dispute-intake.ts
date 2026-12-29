@@ -4,6 +4,7 @@ import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
+import { insertVendorNotification } from '@/modules/user-profile/index.js';
 
 /**
  * Opening a `disputes` row when a customer files a quality complaint
@@ -44,6 +45,9 @@ export const FAST_TRACK_AUTO_RESOLVE_MS = 2 * 60 * 60 * 1000;
 
 /** Spec 7.1 (DR-0057 B7): undecided after 7 days, a case approves itself. */
 export const DISPUTE_DECIDE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** DR-0057 B5: the vendor inspects the retrieved goods within 48 hours of arrival. */
+export const VENDOR_REVIEW_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 /**
  * Q52: at most two fast refunds (no return) per customer in a rolling twelve
@@ -231,6 +235,12 @@ export async function openDisputeForRefund(
       externalUrl: url,
     }));
   if (evidence.length > 0) await tx.insert(schema.disputeEvidence).values(evidence);
+
+  await insertVendorNotification(tx, subOrder.vendorId, {
+    event: 'DISPUTE_OPENED',
+    subOrderCode: subOrder.subOrderCode,
+    claimedAmountMinor: refund.amountMinor,
+  });
 
   return dispute;
 }

@@ -15,7 +15,10 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
-import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.js';
+import {
+  insertOrderLifecycleNotification,
+  insertVendorNotification,
+} from '@/modules/user-profile/index.js';
 
 import { assertRefundFunded } from './cod-settlement.js';
 import {
@@ -410,6 +413,12 @@ export class RefundService {
         refundAmountMinor: updatedRefund.amountMinor,
         voucherCode: resolvedVoucherCode,
       });
+      await insertVendorNotification(tx, subOrder.vendorId, {
+        event: 'DISPUTE_REFUNDED',
+        subOrderCode: subOrder.subOrderCode,
+        refundAmountMinor: updatedRefund.amountMinor,
+        vendorBorneMinor: share.vendorBorneMinor,
+      });
 
       return updatedRefund;
     } else {
@@ -443,6 +452,10 @@ export class RefundService {
         subOrderCode: subOrder.subOrderCode,
         event: 'ORDER_DISPUTE_REJECTED',
         reason: dto.notes ?? null,
+      });
+      await insertVendorNotification(tx, subOrder.vendorId, {
+        event: 'DISPUTE_REJECTED',
+        subOrderCode: subOrder.subOrderCode,
       });
 
       return updatedRefund;

@@ -1,8 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Header } from '@/app/navigation/header';
 import { Sidebar } from '@/app/navigation/sidebar';
@@ -20,9 +21,13 @@ import { makeUser, makeVendorContext } from './fixtures/auth';
 
 function renderInShell(ui: ReactElement, path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AbilityProvider>{ui}</AbilityProvider>
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <AbilityProvider>{ui}</AbilityProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -37,10 +42,16 @@ function signInAsVendorOwner() {
 }
 
 beforeEach(() => {
+  // The bell asks for notifications; nothing here depends on the answer.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise(() => undefined)),
+  );
   signInAsVendorOwner();
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   useAuthStore.getState().clearAuth();
   globalThis.document.documentElement.classList.remove('dark');
   globalThis.localStorage.clear();
@@ -72,6 +83,16 @@ describe('Sidebar', () => {
 });
 
 describe('Header', () => {
+  it('shows the notification bell to a shop, and not to a platform desk', () => {
+    const { unmount } = renderInShell(<Header onOpenSidebar={() => undefined} />, '/vendor');
+    expect(screen.getByRole('button', { name: 'Thông báo' })).toBeInTheDocument();
+    unmount();
+
+    useAuthStore.getState().setAuth('token', makeUser({ role: 'PLATFORM_ADMIN' }));
+    renderInShell(<Header onOpenSidebar={() => undefined} />, '/admin');
+    expect(screen.queryByRole('button', { name: 'Thông báo' })).not.toBeInTheDocument();
+  });
+
   it('reads the trail from the nav registry, group first', () => {
     renderInShell(<Header onOpenSidebar={() => undefined} />, '/vendor/products');
 

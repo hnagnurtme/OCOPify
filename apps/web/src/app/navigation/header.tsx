@@ -2,6 +2,8 @@ import { ChevronRight, Menu } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
+import { useAuthStore } from '@/entities/session';
+import { HeaderNotificationDropdown } from '@/features/home';
 import { IconButton } from '@/shared/ui';
 
 import { LanguageToggle } from './language-toggle';
@@ -27,6 +29,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const { t } = useTranslation('nav');
   const location = useLocation();
   const entry = navEntryFor(location.pathname);
+  // Only shops are sent notifications here; platform desks work from their queues.
+  const hasShop = useAuthStore((state) => state.sessionContext?.activeVendorId != null);
 
   return (
     <header className="border-border bg-card h-appbar sticky top-0 z-30 flex shrink-0 items-center justify-between gap-2 border-b px-4">
@@ -62,6 +66,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
+        {hasShop ? <HeaderNotificationDropdown /> : null}
         <LanguageToggle />
         <ThemeToggle />
         {/* A hairline, not a `Divider`: that primitive is an `<hr>`, and a rule

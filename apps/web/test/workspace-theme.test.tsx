@@ -1,7 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppLayout } from '@/app/layouts/app-layout';
 import { isWorkspacePath, setTheme } from '@/app/theme/use-theme';
@@ -20,6 +21,11 @@ function signInAsVendorOwner() {
 }
 
 beforeEach(() => {
+  // The header's bell asks for notifications; nothing here depends on the answer.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise(() => undefined)),
+  );
   signInAsVendorOwner();
   setTheme('light');
   globalThis.localStorage.clear();
@@ -27,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   useAuthStore.getState().clearAuth();
   setTheme('light');
   globalThis.localStorage.clear();
@@ -60,16 +67,18 @@ describe('useWorkspaceTheme scoping in AppLayout', () => {
   it('applies dark mode inside AppLayout and removes dark class when leaving for Customer Storefront', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/vendor']}>
-        <AbilityProvider>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route path="/vendor" element={<div>Vendor Dashboard</div>} />
-            </Route>
-            <Route path="/" element={<div>Customer Home</div>} />
-          </Routes>
-        </AbilityProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/vendor']}>
+          <AbilityProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/vendor" element={<div>Vendor Dashboard</div>} />
+              </Route>
+              <Route path="/" element={<div>Customer Home</div>} />
+            </Routes>
+          </AbilityProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     expect(globalThis.document.documentElement).not.toHaveClass('dark');
@@ -90,15 +99,17 @@ describe('useWorkspaceTheme scoping in AppLayout', () => {
 
   it('syncs dark mode changes across tabs via storage events while mounted', () => {
     const { unmount } = render(
-      <MemoryRouter initialEntries={['/vendor']}>
-        <AbilityProvider>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route path="/vendor" element={<div>Vendor Dashboard</div>} />
-            </Route>
-          </Routes>
-        </AbilityProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/vendor']}>
+          <AbilityProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/vendor" element={<div>Vendor Dashboard</div>} />
+              </Route>
+            </Routes>
+          </AbilityProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     expect(globalThis.document.documentElement).not.toHaveClass('dark');
@@ -117,15 +128,17 @@ describe('useWorkspaceTheme scoping in AppLayout', () => {
 
   it('establishes positioning containment on the shell and main scroll pane so sr-only elements cannot scroll the viewport', () => {
     const { container } = render(
-      <MemoryRouter initialEntries={['/admin']}>
-        <AbilityProvider>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route path="/admin" element={<div>Admin Dashboard</div>} />
-            </Route>
-          </Routes>
-        </AbilityProvider>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/admin']}>
+          <AbilityProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/admin" element={<div>Admin Dashboard</div>} />
+              </Route>
+            </Routes>
+          </AbilityProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const shell = container.firstElementChild;

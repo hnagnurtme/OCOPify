@@ -56,6 +56,7 @@ export {
   FAST_REFUND_WINDOW_MONTHS,
   FAST_TRACK_AUTO_RESOLVE_MS,
   SMALL_CLAIM_THRESHOLD_MINOR,
+  VENDOR_REVIEW_WINDOW_MS,
   assessDispute,
   countFastRefundsInWindow,
   fastRefundInWindow,

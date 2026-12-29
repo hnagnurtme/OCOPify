@@ -13,8 +13,15 @@ import {
   ListShipmentsQueryDto,
   UpdateShipmentStatusDto,
 } from '@/modules/logistics/dto/logistics.dto.js';
-import { FinancialLedgerService, openRtoRefund } from '@/modules/payments/index.js';
-import { insertOrderLifecycleNotification } from '@/modules/user-profile/index.js';
+import {
+  FinancialLedgerService,
+  openRtoRefund,
+  VENDOR_REVIEW_WINDOW_MS,
+} from '@/modules/payments/index.js';
+import {
+  insertOrderLifecycleNotification,
+  insertVendorNotification,
+} from '@/modules/user-profile/index.js';
 
 export type EnrichedShipment = schema.Shipment & {
   orderCode: string;
@@ -249,6 +256,13 @@ export class MockCarrierService {
       // A retrieval waybill (DR-0057 B2) moves goods back to the vendor; the
       // dispute desk follows it (`DisputesJob`). It never drives the sub-order.
       if (!isForward) {
+        if (isDelivered) {
+          await insertVendorNotification(tx, subOrder.vendorId, {
+            event: 'RETRIEVAL_ARRIVED',
+            subOrderCode: subOrder.subOrderCode,
+            reviewBy: new Date(now.getTime() + VENDOR_REVIEW_WINDOW_MS),
+          });
+        }
         return updatedShipment;
       }
 
@@ -279,6 +293,13 @@ export class MockCarrierService {
         // Nothing to refund when the money never came or the order already closed.
         if (subOrder.status === 'SHIPPING' && isPaidFor(order)) {
           await openRtoRefund(tx, { order, subOrder, now });
+        }
+        // Only a parcel still on its way waits for the shop to confirm it back.
+        if (subOrder.status === 'SHIPPING') {
+          await insertVendorNotification(tx, subOrder.vendorId, {
+            event: 'RTO_ARRIVED',
+            subOrderCode: subOrder.subOrderCode,
+          });
         }
       }
 
