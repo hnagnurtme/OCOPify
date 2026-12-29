@@ -75,7 +75,11 @@ export const MAX_CERTIFICATION_WITHIN_DAYS = 365;
 export const CERTIFICATION_KINDS = ['PRODUCT_OCOP', 'VENDOR_FACILITY'] as const;
 export type CertificationKind = (typeof CERTIFICATION_KINDS)[number];
 
-export const CERTIFICATION_STATE_FILTERS = ['EXPIRED', 'EXPIRING'] as const;
+/**
+ * `EXPIRING` lapses inside the window, `VALID` after it, `ALL` ignores the
+ * window. Leaving the filter out means expired plus expiring.
+ */
+export const CERTIFICATION_STATE_FILTERS = ['EXPIRED', 'EXPIRING', 'VALID', 'ALL'] as const;
 export type CertificationStateFilter = (typeof CERTIFICATION_STATE_FILTERS)[number];
 
 export const CERTIFICATION_VALIDITY_STATES = ['VALID', 'EXPIRING_SOON', 'EXPIRED'] as const;

@@ -109,7 +109,16 @@ describe('OcopCertificationsPage', () => {
 
     const url = String(fetchMock.mock.calls[0]?.[0]);
     expect(url).toContain('kind=PRODUCT_OCOP');
-    expect(url).toContain('withinDays=365');
+    expect(url).toContain('state=ALL');
+  });
+
+  it('filters by the state in the URL, on the same 30 days as the badge', async () => {
+    renderPage('/compliance/certifications?state=VALID');
+
+    expect(await screen.findByText('Cà phê bột nguyên chất')).toBeInTheDocument();
+    const url = String(fetchMock.mock.calls[0]?.[0]);
+    expect(url).toContain('state=VALID');
+    expect(url).toContain('withinDays=30');
   });
 
   it('switches to the cooperative facility licences tab and hides admin-only vendor links from desk officers', async () => {

@@ -74,6 +74,8 @@ Màn Tổng quan cần một endpoint mới (`plan/10` §2.1 cột "Thiếu"). P
 
 **5. Quản lý chứng nhận** đọc `GET admin/certification-expiries?kind=PRODUCT_OCOP` (đã ở `ComplianceDesk`). Nút "Thêm thủ công" hiện nhưng tắt, kèm gợi ý: `POST admin/products/:id/certifications` đòi `documentAssetId`, mà tải tệp quản trị (`admin/media`) vẫn hỏi `manage all`, nên nhân sự bàn Kiểm duyệt không tải được giấy chứng nhận. `TODO(plan10-1a-admin-media)`.
 
+**Sửa 2026-12-29:** danh sách hiện mọi chứng nhận hiện hành (`state=ALL`), sắp hết hạn trước. Trước đó màn chỉ lấy chứng nhận hết hạn trong 365 ngày, nên trống khi mọi giấy còn hạn dài. API thêm hai giá trị lọc `VALID` và `ALL`; bỏ trống `state` vẫn như cũ. Bộ lọc của màn dùng ngưỡng 30 ngày, khớp nhãn trạng thái.
+
 **6. SLA backlog và leo thang (Pha 4, bước 4a; Figma `504:50363`; Q48).** Route `/compliance/applications/sla`, nằm dưới "Xét duyệt gian hàng" (plan/10 §5.2): đường dẫn là con của `/compliance/applications` nên sidebar tự tô đúng mục, **không thêm nav entry** (sidebar Figma `181:1395` chỉ có ba mục). Controller mới `ComplianceSlaController` (`ComplianceDesk`, mức class), service đọc/ghi qua `runAsAdmin`:
 
 - `GET compliance/sla-backlog?severity=&overdue=UNDER_24H|FROM_24H_TO_72H|OVER_72H&reviewerId=<uuid>|UNASSIGNED&escalation=ESCALATED|NOT_ESCALATED&page&limit` — hồ sơ `SUBMITTED/RESUBMITTED` có `review_due_at < now()`, quá hạn lâu nhất trước. Mỗi dòng: `overdueMinutes`, `severity`, `reviewHoldStatus`, `assignedReviewer`, `escalatedAt`, `escalatedToName`.
