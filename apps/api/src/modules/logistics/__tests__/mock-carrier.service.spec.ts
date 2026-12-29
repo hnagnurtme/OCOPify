@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
@@ -6,8 +6,7 @@ import type { TransactionManager } from '@/core/database/transaction.manager.js'
 import { MockCarrierService } from '@/modules/logistics/services/mock-carrier.service.js';
 import type { FinancialLedgerService } from '@/modules/payments/ledger/financial-ledger.service.js';
 
-/** Read last on a cancellation, for the buyer's email. */
-const BUYER = { email: 'buyer@example.test', fullName: 'Khách mua' };
+const ACTOR_ID = '99999999-9999-9999-9999-999999999999';
 
 describe('MockCarrierService (TDD)', () => {
   let service: MockCarrierService;
@@ -92,10 +91,14 @@ describe('MockCarrierService (TDD)', () => {
     );
 
     await expect(
-      service.updateShipmentStatus(shipmentId, {
-        shippingStatus: 'DELIVERED',
-        codCollected: true,
-      }),
+      service.updateShipmentStatus(
+        shipmentId,
+        {
+          shippingStatus: 'DELIVERED',
+          codCollected: true,
+        },
+        ACTOR_ID,
+      ),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -160,11 +163,15 @@ describe('MockCarrierService (TDD)', () => {
       }),
     }));
 
-    const result = await service.updateShipmentStatus(shipmentId, {
-      shippingStatus: 'DELIVERED',
-      codCollected: true,
-      notes: 'Khách nhận và thanh toán đủ',
-    });
+    await service.updateShipmentStatus(
+      shipmentId,
+      {
+        shippingStatus: 'DELIVERED',
+        codCollected: true,
+        notes: 'Khách nhận và thanh toán đủ',
+      },
+      ACTOR_ID,
+    );
 
     // Kiểm tra cập nhật Shipment
     expect(updatedShipmentSet.shippingStatus).toBe('DELIVERED');
@@ -186,6 +193,7 @@ describe('MockCarrierService (TDD)', () => {
       subOrderId,
       orderId,
       trackingCode: 'GHTK-OCOP-TEST-02',
+      direction: 'FORWARD',
       shippingStatus: 'OUT_FOR_DELIVERY',
       codStatus: 'UNCOLLECTED',
       codAmountMinor: 150000,
@@ -227,10 +235,14 @@ describe('MockCarrierService (TDD)', () => {
       }),
     }));
 
-    await service.updateShipmentStatus(shipmentId, {
-      shippingStatus: 'DELIVERY_FAILED',
-      failureReason: 'Khách không nghe máy lần 1',
-    });
+    await service.updateShipmentStatus(
+      shipmentId,
+      {
+        shippingStatus: 'DELIVERY_FAILED',
+        failureReason: 'Khách không nghe máy lần 1',
+      },
+      ACTOR_ID,
+    );
 
     expect(updatedSet.shippingStatus).toBe('DELIVERY_FAILED');
     expect(updatedSet.deliveryAttempts).toHaveLength(1);
@@ -278,265 +290,166 @@ describe('MockCarrierService (TDD)', () => {
       }),
     }));
 
-    await service.updateShipmentStatus(shipmentId, {
-      shippingStatus: 'DELIVERY_FAILED',
-      failureReason: 'Khách từ chối nhận',
-    });
+    await service.updateShipmentStatus(
+      shipmentId,
+      {
+        shippingStatus: 'DELIVERY_FAILED',
+        failureReason: 'Khách từ chối nhận',
+      },
+      ACTOR_ID,
+    );
 
     expect(updatedSet.shippingStatus).toBe('RETURNING');
     expect(updatedSet.deliveryAttempts).toHaveLength(3);
   });
 
-  it('HTX từ chối yêu cầu hủy đơn: cập nhật lý do từ chối [TỪ CHỐI HỦY] và giữ nguyên trạng thái', async () => {
-    const mockSubOrder = {
-      id: subOrderId,
-      orderId,
-      vendorId: 'vendor-1',
-      buyerId: 'buyer-1',
-      status: 'CONFIRMED',
-      cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
-    };
-    const mockOrder = {
-      id: orderId,
-      status: 'PROCESSING',
-    };
-
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockSubOrder]));
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockOrder]));
-
-    const result = await service.reviewCancelRequest(subOrderId, {
-      approved: false,
-      rejectionReason: 'Hàng đã được đóng gói và gọi bưu tá đến lấy',
-    });
-
-    expect(result.approved).toBe(false);
-    expect(result.status).toBe('CONFIRMED');
-    expect(mockTx.update).toHaveBeenCalled();
-  });
-
-  it('HTX chấp thuận yêu cầu hủy đơn: hoàn tồn kho, hủy shipment, chuyển subOrder sang CANCELLED', async () => {
-    const mockSubOrder = {
-      id: subOrderId,
-      orderId,
-      vendorId: 'vendor-1',
-      buyerId: 'buyer-1',
-      status: 'CONFIRMED',
-      cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
-      vendorVoucherId: null,
-      escrowStatus: 'HOLDING',
-      payableMinor: 120000,
-    };
-    const mockOrder = {
-      id: orderId,
-      selectedPaymentMethod: 'COD',
-      appliedPlatformVoucherId: null,
-    };
-    const mockReservation = {
-      id: 'res-1',
-      subOrderId,
-      variantId: 'var-1',
-      quantity: 1,
-      status: 'ACTIVE',
-    };
-
-    // 1. subOrder
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockSubOrder]));
-    // 2. order
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockOrder]));
-    // 3. reservations
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([mockReservation]));
-    // 4. siblingSubOrders
-    mockTx.select.mockImplementationOnce(() =>
-      createMockDbQuery([{ id: subOrderId, status: 'CANCELLED' }]),
-    );
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([BUYER]));
-
-    const result = await service.reviewCancelRequest(subOrderId, {
-      approved: true,
-    });
-
-    expect(result.approved).toBe(true);
-    expect(result.status).toBe('CANCELLED');
-    expect(mockTx.update).toHaveBeenCalled();
-
-    // Q33: the vendor agreed to the buyer's request, so the buyer is the
-    // initiator and the shop's cancellation rate is untouched.
-    const writes: Record<string, unknown>[] = mockTx.update.mock.results.flatMap(
-      (r: { value: { set: { mock: { calls: Record<string, unknown>[][] } } } }) =>
-        r.value.set.mock.calls.map((c) => c[0] ?? {}),
-    );
-    const cancelled = writes.filter((w) => w['status'] === 'CANCELLED' && 'cancelInitiator' in w);
-    expect(cancelled).toHaveLength(1);
-    expect(cancelled[0]).toMatchObject({ cancelInitiator: 'BUYER' });
-  });
-  it('HTX tự hủy đơn (không có yêu cầu của khách): ghi nhận người hủy là VENDOR', async () => {
-    mockTx.select.mockImplementationOnce(() =>
-      createMockDbQuery([
-        {
-          id: subOrderId,
-          orderId,
-          vendorId: 'vendor-1',
-          buyerId: 'buyer-1',
-          status: 'CONFIRMED',
-          cancelReason: null,
-          escrowStatus: 'HOLDING',
-          vendorVoucherId: null,
-          payableMinor: 120000,
-        },
-      ]),
-    );
-    mockTx.select.mockImplementationOnce(() =>
-      createMockDbQuery([
-        { id: orderId, selectedPaymentMethod: 'COD', appliedPlatformVoucherId: null },
-      ]),
-    );
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([]));
-    mockTx.select.mockImplementationOnce(() =>
-      createMockDbQuery([{ id: subOrderId, status: 'CANCELLED' }]),
-    );
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([BUYER]));
-
-    await service.reviewCancelRequest(subOrderId, { approved: true, cancelReason: 'Hết hàng' });
-
-    const writes: Record<string, unknown>[] = mockTx.update.mock.results.flatMap(
-      (r: { value: { set: { mock: { calls: Record<string, unknown>[][] } } } }) =>
-        r.value.set.mock.calls.map((c) => c[0] ?? {}),
-    );
-    const cancelled = writes.filter((w) => w['status'] === 'CANCELLED' && 'cancelInitiator' in w);
-    expect(cancelled[0]).toMatchObject({
-      cancelInitiator: 'VENDOR',
-      cancelReason: 'Người bán chủ động hủy đơn hàng: Hết hàng',
-    });
-    expect(mockTx.insert.mock.results[0].value.values).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'ORDER_CANCELLED_BUYER_EMAIL',
-        aggregateType: 'SUB_ORDER',
-        aggregateId: subOrderId,
-        payload: expect.objectContaining({ buyerEmail: BUYER.email }),
-      }),
-    );
-  });
-
-  it('HTX từ chối khi khách chưa gửi yêu cầu hủy: báo lỗi', async () => {
-    mockTx.select.mockImplementationOnce(() =>
-      createMockDbQuery([
-        { id: subOrderId, orderId, vendorId: 'vendor-1', buyerId: 'buyer-1', status: 'CONFIRMED' },
-      ]),
-    );
-    mockTx.select.mockImplementationOnce(() => createMockDbQuery([{ id: orderId }]));
-
-    await expect(service.reviewCancelRequest(subOrderId, { approved: false })).rejects.toThrow(
-      'chưa có yêu cầu hủy',
-    );
-  });
-
-  describe('không hoàn tiền lần hai qua cancel-review', () => {
-    const PREPAID_ORDER = {
-      id: orderId,
-      status: 'PAID',
-      selectedPaymentMethod: 'PAYOS',
-      paidAt: new Date('2026-12-01T00:00:00.000Z'),
-      appliedPlatformVoucherId: null,
-    };
-
-    const givenSubOrder = (overrides: Record<string, unknown>) => {
+  describe('phạm vi của bưu tá (DR-0068)', () => {
+    const given = (
+      shipment: Record<string, unknown>,
+      subOrder: Record<string, unknown>,
+      order: Record<string, unknown>,
+      updated?: unknown[],
+    ) => {
+      const row = {
+        id: shipmentId,
+        subOrderId,
+        orderId,
+        trackingCode: 'GHTK-OCOP-TEST-09',
+        direction: 'FORWARD',
+        shippingStatus: 'OUT_FOR_DELIVERY',
+        codStatus: 'UNCOLLECTED',
+        codAmountMinor: 0,
+        deliveryAttempts: [],
+        ...shipment,
+      };
+      const sub = {
+        id: subOrderId,
+        orderId,
+        vendorId: 'vendor-1',
+        buyerId: 'buyer-1',
+        subOrderCode: 'OCOP-TEST-09-P1',
+        status: 'SHIPPING',
+        escrowStatus: 'HOLDING',
+        ...subOrder,
+      };
+      mockTx.select.mockImplementationOnce(() => createMockDbQuery([row]));
+      mockTx.select.mockImplementationOnce(() => createMockDbQuery([sub]));
       mockTx.select.mockImplementationOnce(() =>
         createMockDbQuery([
           {
-            id: subOrderId,
-            orderId,
-            vendorId: 'vendor-1',
-            buyerId: 'buyer-1',
-            escrowStatus: 'HOLDING',
-            cancelReason: null,
-            vendorVoucherId: null,
-            payableMinor: 120000,
-            ...overrides,
+            id: orderId,
+            orderCode: 'OCOP-TEST-09',
+            status: 'PROCESSING',
+            selectedPaymentMethod: 'COD',
+            paidAt: null,
+            ...order,
           },
         ]),
       );
-      mockTx.select.mockImplementationOnce(() => createMockDbQuery([PREPAID_ORDER]));
-      mockTx.select.mockImplementation(() => createMockDbQuery([]));
+      mockTx.select.mockImplementation(() =>
+        createMockDbQuery([{ id: subOrderId, status: sub.status }]),
+      );
+      mockTx.update.mockImplementation(() => createUpdateChain(updated ?? [row]));
     };
 
-    it.each(['PENDING_PAYMENT', 'DISPUTED', 'RETURNED', 'DELIVERED', 'COMPLETED', 'CANCELLED'])(
-      'từ chối khi đơn con ở %s, kể cả khi còn yêu cầu hủy cũ của khách',
+    // Every insert shares one `values` mock, so its calls are read once.
+    const historyRows = (): Record<string, unknown>[] =>
+      (mockTx.insert().values.mock.calls as Record<string, unknown>[][])
+        .map((call) => call[0] ?? {})
+        .filter((value) => value['entityType'] === 'SUB_ORDER');
+
+    it.each(['AWAITING_CONFIRMATION', 'CONFIRMED', 'PACKING', 'PENDING_PAYMENT'])(
+      'không lấy được kiện khi gian hàng chưa bàn giao (%s)',
       async (status) => {
-        for (const cancelReason of [null, '[YÊU CẦU HỦY] Tôi đổi ý']) {
-          mockTx.select.mockReset();
-          givenSubOrder({ status, cancelReason });
+        given({ shippingStatus: 'READY_TO_PICK' }, { status }, {});
 
-          await expect(service.reviewCancelRequest(subOrderId, { approved: true })).rejects.toThrow(
-            'không thể xử lý yêu cầu hủy',
-          );
-        }
+        await expect(
+          service.updateShipmentStatus(shipmentId, { shippingStatus: 'PICKED' }, ACTOR_ID),
+        ).rejects.toThrow('chưa bàn giao');
         expect(mockTx.update).not.toHaveBeenCalled();
         expect(mockTx.insert).not.toHaveBeenCalled();
       },
     );
 
-    it.each(['FROZEN', 'REFUNDED', 'RELEASED'])(
-      'từ chối đồng ý hủy kiện SHIPPING khi ký quỹ đã %s (kiện chuyển hoàn đã mở khoản hoàn)',
-      async (escrowStatus) => {
-        givenSubOrder({
-          status: 'SHIPPING',
-          escrowStatus,
-          cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
-        });
+    it('lấy được kiện thu hồi từ khách và ghi lịch sử, không đổi đơn con', async () => {
+      given({ shippingStatus: 'READY_TO_PICK', direction: 'RETURN' }, { status: 'DISPUTED' }, {});
 
-        await expect(service.reviewCancelRequest(subOrderId, { approved: true })).rejects.toThrow(
-          'ký quỹ',
-        );
-        expect(mockTx.update).not.toHaveBeenCalled();
-        expect(mockTx.insert).not.toHaveBeenCalled();
-      },
-    );
-  });
+      await service.updateShipmentStatus(shipmentId, { shippingStatus: 'PICKED' }, ACTOR_ID);
 
-  describe('kiện đang chuyển hoàn', () => {
-    const givenShippingCod = (shippingStatus: string) => {
-      mockTx.select.mockImplementationOnce(() =>
-        createMockDbQuery([
-          {
-            id: subOrderId,
-            orderId,
-            vendorId: 'vendor-1',
-            buyerId: 'buyer-1',
-            status: 'SHIPPING',
-            escrowStatus: 'HOLDING',
-            cancelReason: '[YÊU CẦU HỦY] Tôi đổi ý',
-            vendorVoucherId: null,
-            payableMinor: 120000,
-          },
-        ]),
+      expect(mockTx.update).toHaveBeenCalledTimes(1);
+      expect(historyRows()).toEqual([
+        expect.objectContaining({ fromStatus: 'DISPUTED', toStatus: 'DISPUTED' }),
+      ]);
+    });
+
+    it.each([
+      ['PICKED', 'IN_TRANSIT'],
+      ['IN_TRANSIT', 'OUT_FOR_DELIVERY'],
+      ['OUT_FOR_DELIVERY', 'DELIVERED'],
+      ['DELIVERY_FAILED', 'OUT_FOR_DELIVERY'],
+    ] as const)('không giao tiếp đơn đã hủy (%s sang %s)', async (from, to) => {
+      given({ shippingStatus: from }, { status: 'CANCELLED' }, {});
+
+      await expect(
+        service.updateShipmentStatus(shipmentId, { shippingStatus: to }, ACTOR_ID),
+      ).rejects.toThrow('không thể giao tiếp');
+      expect(mockTx.update).not.toHaveBeenCalled();
+    });
+
+    it('không giao đơn VNPay chưa trả tiền', async () => {
+      given({}, {}, { selectedPaymentMethod: 'VNPAY' });
+
+      await expect(
+        service.updateShipmentStatus(shipmentId, { shippingStatus: 'DELIVERED' }, ACTOR_ID),
+      ).rejects.toThrow('chưa được thanh toán');
+      expect(mockTx.update).not.toHaveBeenCalled();
+    });
+
+    it('giao được đơn VNPay đã trả tiền và ghi một dòng lịch sử DELIVERED', async () => {
+      given({}, {}, { selectedPaymentMethod: 'VNPAY', paidAt: new Date() });
+
+      await service.updateShipmentStatus(shipmentId, { shippingStatus: 'DELIVERED' }, ACTOR_ID);
+
+      expect(historyRows()).toEqual([
+        expect.objectContaining({
+          fromStatus: 'SHIPPING',
+          toStatus: 'DELIVERED',
+          actorType: 'ADMIN',
+          actorId: ACTOR_ID,
+        }),
+      ]);
+    });
+
+    it('kiện của đơn đã hủy vẫn chuyển hoàn được, không mở khoản hoàn tiền', async () => {
+      given(
+        { shippingStatus: 'RETURNING' },
+        { status: 'CANCELLED' },
+        { selectedPaymentMethod: 'VNPAY', paidAt: null },
       );
-      mockTx.select.mockImplementationOnce(() =>
-        createMockDbQuery([
-          { id: orderId, selectedPaymentMethod: 'COD', appliedPlatformVoucherId: null },
-        ]),
-      );
-      mockTx.select.mockImplementationOnce(() => createMockDbQuery([{ shippingStatus }]));
-      mockTx.select.mockImplementation(() => createMockDbQuery([]));
-    };
 
-    it.each(['RETURNING', 'RETURNED'])(
-      'từ chối đồng ý hủy khi vận đơn ở %s, không cộng lại kho',
-      async (shippingStatus) => {
-        givenShippingCod(shippingStatus);
+      await service.updateShipmentStatus(shipmentId, { shippingStatus: 'RETURNED' }, ACTOR_ID);
 
-        await expect(service.reviewCancelRequest(subOrderId, { approved: true })).rejects.toThrow(
-          'chuyển hoàn',
-        );
-        expect(mockTx.update).not.toHaveBeenCalled();
-      },
-    );
+      expect(mockTx.insert).toHaveBeenCalledTimes(1);
+      expect(historyRows()).toHaveLength(1);
+    });
 
-    it('vẫn đồng ý hủy được khi kiện còn trên đường giao', async () => {
-      givenShippingCod('IN_TRANSIT');
+    it('báo lại cùng trạng thái không ghi gì, không ghi sổ COD lần hai', async () => {
+      given({ shippingStatus: 'DELIVERED', codAmountMinor: 150000 }, { status: 'COMPLETED' }, {});
 
-      const result = await service.reviewCancelRequest(subOrderId, { approved: true });
+      await service.updateShipmentStatus(shipmentId, { shippingStatus: 'DELIVERED' }, ACTOR_ID);
 
-      expect(result.status).toBe('CANCELLED');
+      expect(mockTx.update).not.toHaveBeenCalled();
+      expect(mockTx.insert).not.toHaveBeenCalled();
+      expect(mockLedgerService.recordCodCollectedByCarrier).not.toHaveBeenCalled();
+    });
+
+    it('thua một thao tác khác thì báo xung đột và không ghi lịch sử', async () => {
+      given({}, {}, {}, []);
+
+      await expect(
+        service.updateShipmentStatus(shipmentId, { shippingStatus: 'DELIVERED' }, ACTOR_ID),
+      ).rejects.toThrow(ConflictException);
+      expect(mockTx.insert).not.toHaveBeenCalled();
     });
   });
 });

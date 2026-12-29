@@ -608,7 +608,7 @@ function SlaNotice({
 
 /**
  * The states in which a buyer's cancellation request is still answerable, the
- * same set `MockCarrierService.reviewCancelRequest` accepts. Keeping the card
+ * same set `SubOrderLifecycleService.reviewCancelRequest` accepts. Keeping the card
  * off screen outside them is a courtesy, not the rule: the server refuses the
  * request either way.
  */

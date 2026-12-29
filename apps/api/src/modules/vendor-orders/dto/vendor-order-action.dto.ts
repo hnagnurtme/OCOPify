@@ -19,9 +19,6 @@ export class HandoverSubOrderDto extends createZodDto(HandoverSubOrderSchema) {}
 /**
  * The shop's answer to a buyer's cancellation request, or — `approved` with
  * no request pending — the shop cancelling the order itself (`cancelReason`).
- * Same shape as
- * `ReviewCancelRequestDto` of the logistics simulator because the same service
- * executes it — this module only decides whether the caller owns the row.
  */
 export const ReviewVendorCancelSchema = z
   .object({

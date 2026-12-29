@@ -4013,40 +4013,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/logistics/sub-orders/{id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** HTX xác nhận đơn hàng (Dành cho Dev Simulator & Testing) */
-        post: operations["LogisticsController_confirmSubOrder_v1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/logistics/sub-orders/{id}/cancel-review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** HTX duyệt yêu cầu hủy đơn hàng (Đồng ý / Từ chối) */
-        post: operations["LogisticsController_reviewCancelRequest_v1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/logistics/reconciliations": {
         parameters: {
             query?: never;
@@ -9817,11 +9783,6 @@ export interface components {
                     createdAt: string;
                 }[];
             };
-        };
-        ReviewCancelRequestDto: {
-            approved: boolean;
-            rejectionReason?: string;
-            cancelReason?: string;
         };
         RequestRefundDto: {
             /** Format: uuid */
@@ -48860,44 +48821,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LogisticsController_confirmSubOrder_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LogisticsController_reviewCancelRequest_v1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewCancelRequestDto"];
-            };
-        };
         responses: {
             201: {
                 headers: {

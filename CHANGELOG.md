@@ -8,6 +8,27 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+### Added
+
+- The AIPify button can be dragged, or moved with the arrow keys, off whatever it covers. The browser
+  remembers the spot.
+
+### Changed
+
+- The courier simulator only plays the carrier. A shop confirms, packs and hands over a parcel before
+  the courier can move it, and every shipping step is written to the order history.
+
+### Removed
+
+- `POST /logistics/sub-orders/:id/confirm` and `POST /logistics/sub-orders/:id/cancel-review`. Shops
+  use `/vendor/orders/:subOrderCode/confirmation` and `/cancel-review`.
+
+### Fixed
+
+- The courier simulator no longer delivers a prepaid order that was never paid, or a cancelled one.
+- Reporting the same shipping status twice no longer posts the COD entry twice.
+- The search box of a list in a narrow card is no longer covered by its filters.
+
 ## [1.5.2] - 2026-12-29
 
 ### Fixed

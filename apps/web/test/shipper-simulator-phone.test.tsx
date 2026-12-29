@@ -24,6 +24,7 @@ function shipment(overrides: Record<string, unknown> = {}) {
     vendorId: 'v-1',
     carrierCode: 'GHTK',
     trackingCode: 'GHTK-0001',
+    direction: 'FORWARD',
     shippingStatus: 'OUT_FOR_DELIVERY',
     codStatus: 'PENDING',
     codAmountMinor: 250000,
@@ -150,6 +151,43 @@ describe('shipper simulator phone', () => {
 
     fireEvent.click(await phone.findByRole('button', { name: 'Giao thất bại' }));
     expect(phone.getByText(/Kiện sẽ tự chuyển hoàn về HTX/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['AWAITING_CONFIRMATION', /Chờ gian hàng bàn giao/],
+    ['PENDING_PAYMENT', /Chờ khách thanh toán/],
+    ['CANCELLED', /Đơn đã hủy/],
+  ])('offers no step before the shop hands over (%s)', async (subOrderStatus, note) => {
+    serve(shipment({ shippingStatus: 'READY_TO_PICK', subOrderStatus }));
+    const phone = renderPage('/dev/shipper-simulator?shipment=ship-1');
+
+    expect(await phone.findByText(note)).toBeInTheDocument();
+    expect(phone.queryByRole('button', { name: 'Đã lấy hàng' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /xác nhận đơn/i })).not.toBeInTheDocument();
+  });
+
+  it('still lets the courier collect a retrieval parcel from the buyer', async () => {
+    serve(
+      shipment({
+        shippingStatus: 'READY_TO_PICK',
+        direction: 'RETURN',
+        subOrderStatus: 'DISPUTED',
+      }),
+    );
+    const phone = renderPage('/dev/shipper-simulator?shipment=ship-1');
+
+    expect(await phone.findByRole('button', { name: 'Đã lấy hàng' })).toBeInTheDocument();
+  });
+
+  it('only offers to stop a parcel whose order was cancelled', async () => {
+    serve(shipment({ subOrderStatus: 'CANCELLED' }));
+    const phone = renderPage('/dev/shipper-simulator?shipment=ship-1');
+
+    fireEvent.click(await phone.findByRole('button', { name: /Dừng giao/ }));
+    expect(phone.queryByRole('button', { name: 'Giao thành công' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(posted[0]?.body).toMatchObject({ shippingStatus: 'DELIVERY_FAILED' });
+    });
   });
 
   it('shows the list when the URL names a parcel that is gone', async () => {

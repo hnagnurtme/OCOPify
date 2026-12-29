@@ -56,7 +56,7 @@ const ADMIN: UserContext = {
 };
 
 describe('LogisticsController authorization', () => {
-  const guardedHandlers: Handler[] = ['confirmSubOrder', 'runPayoutCycle'];
+  const guardedHandlers: Handler[] = ['updateShipmentStatus', 'runPayoutCycle'];
 
   it.each(guardedHandlers)('rejects a customer session on %s', (handler) => {
     const guard = makeGuard(CUSTOMER);
@@ -79,7 +79,9 @@ describe('LogisticsController authorization', () => {
   it('rejects an anonymous session', () => {
     const guard = makeGuard(undefined);
 
-    expect(() => guard.canActivate(makeContext('confirmSubOrder'))).toThrow(ForbiddenActionError);
+    expect(() => guard.canActivate(makeContext('updateShipmentStatus'))).toThrow(
+      ForbiddenActionError,
+    );
   });
 
   it.each(guardedHandlers)('lets a platform admin through on %s', (handler) => {

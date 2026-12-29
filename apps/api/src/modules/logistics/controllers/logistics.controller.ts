@@ -17,7 +17,6 @@ import { CheckPolicies, PoliciesGuard } from '@/core/guards/index.js';
 import {
   GenerateReconciliationDto,
   ListShipmentsQueryDto,
-  ReviewCancelRequestDto,
   SettleReconciliationDto,
   UpdateShipmentStatusDto,
 } from '@/modules/logistics/dto/logistics.dto.js';
@@ -28,7 +27,6 @@ import {
 import {
   MockCarrierService,
   type EnrichedShipment,
-  type ReviewCancelResult,
 } from '@/modules/logistics/services/mock-carrier.service.js';
 import {
   EscrowSchedulerService,
@@ -69,24 +67,9 @@ export class LogisticsController {
   async updateShipmentStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateShipmentStatusDto,
+    @CurrentUser() user: AuthContext,
   ): Promise<schema.Shipment> {
-    return this.carrierService.updateShipmentStatus(id, dto);
-  }
-
-  @Post('sub-orders/:id/confirm')
-  @ApiOperation({ summary: 'HTX xác nhận đơn hàng (Dành cho Dev Simulator & Testing)' })
-  async confirmSubOrder(@Param('id', ParseUUIDPipe) id: string): Promise<schema.SubOrder> {
-    return this.carrierService.confirmSubOrder(id);
-  }
-
-  @Post('sub-orders/:id/cancel-review')
-  @ApiOperation({ summary: 'HTX duyệt yêu cầu hủy đơn hàng (Đồng ý / Từ chối)' })
-  @ApiBody({ type: ReviewCancelRequestDto })
-  async reviewCancelRequest(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReviewCancelRequestDto,
-  ): Promise<ReviewCancelResult> {
-    return this.carrierService.reviewCancelRequest(id, dto);
+    return this.carrierService.updateShipmentStatus(id, dto, user.id);
   }
 
   @Get('reconciliations')

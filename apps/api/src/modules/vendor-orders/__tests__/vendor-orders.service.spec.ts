@@ -5,13 +5,14 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import type { TransactionManager } from '@/core/database/transaction.manager.js';
 import type { DisputeRetrievalService } from '@/modules/disputes/index.js';
-import type { MockCarrierService, ShipmentReturnsService } from '@/modules/logistics/index.js';
+import type { ShipmentReturnsService } from '@/modules/logistics/index.js';
 import {
   VendorOrderContextRequiredError,
   VendorOrderNotFoundError,
   VendorOrderShipmentMissingError,
   VendorOrderTransitionError,
 } from '@/modules/vendor-orders/errors/vendor-order.errors.js';
+import type { SubOrderLifecycleService } from '@/modules/vendor-orders/sub-order-lifecycle.service.js';
 import type {
   VendorOrdersRepository,
   VendorSubOrderRow,
@@ -137,7 +138,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
   let service: VendorOrdersService;
   let repo: Partial<VendorOrdersRepository>;
   let txManager: Partial<TransactionManager>;
-  let carrier: Partial<MockCarrierService>;
+  let lifecycle: Partial<SubOrderLifecycleService>;
   let returns: Partial<ShipmentReturnsService>;
   let retrievals: Partial<DisputeRetrievalService>;
 
@@ -172,7 +173,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
       receiveRtoParcel: vi.fn().mockResolvedValue(subOrder({ status: 'RETURNED' })),
     };
 
-    carrier = {
+    lifecycle = {
       confirmSubOrder: vi.fn().mockResolvedValue(subOrder({ status: 'CONFIRMED' })),
       reviewCancelRequest: vi.fn().mockResolvedValue({
         subOrderId: SUB_ORDER_ID,
@@ -185,7 +186,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
     service = new VendorOrdersService(
       repo as VendorOrdersRepository,
       txManager as TransactionManager,
-      carrier as MockCarrierService,
+      lifecycle as SubOrderLifecycleService,
       returns as ShipmentReturnsService,
       retrievals as DisputeRetrievalService,
     );
@@ -224,10 +225,10 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
   });
 
   describe('xác nhận đơn', () => {
-    it('gọi lại nguyên hàm của MockCarrierService thay vì tự ghi trạng thái', async () => {
+    it('gọi lại nguyên hàm của SubOrderLifecycleService thay vì tự ghi trạng thái', async () => {
       await service.confirmOrder(CODE, staff);
 
-      expect(carrier.confirmSubOrder).toHaveBeenCalledWith(SUB_ORDER_ID);
+      expect(lifecycle.confirmSubOrder).toHaveBeenCalledWith(SUB_ORDER_ID);
       expect(repo.advanceStatus).not.toHaveBeenCalled();
     });
 
@@ -239,7 +240,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
         await expect(service.confirmOrder(CODE, staff)).rejects.toBeInstanceOf(
           VendorOrderTransitionError,
         );
-        expect(carrier.confirmSubOrder).not.toHaveBeenCalled();
+        expect(lifecycle.confirmSubOrder).not.toHaveBeenCalled();
         expect(repo.recordHistory).not.toHaveBeenCalled();
       },
     );
@@ -313,8 +314,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
     });
 
     /*
-     * `VALID_TRANSITIONS` (`mock-carrier.service.ts:28`) only allows
-     * `READY_TO_PICK → PICKED`. Any other shipping status means the courier has
+     * Handover is the only step off `READY_TO_PICK`. Any other shipping status means the courier has
      * already moved the package, and a handover from the shop would rewind it.
      */
     it.each(['PICKED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'] as const)(
@@ -356,7 +356,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
     it('gọi lại nguyên hàm reviewCancelRequest, không tự bù trừ tồn kho', async () => {
       await service.reviewCancellation(CODE, { approved: true }, staff);
 
-      expect(carrier.reviewCancelRequest).toHaveBeenCalledWith(SUB_ORDER_ID, { approved: true });
+      expect(lifecycle.reviewCancelRequest).toHaveBeenCalledWith(SUB_ORDER_ID, { approved: true });
       expect(repo.advanceStatus).not.toHaveBeenCalled();
       expect(repo.recordHistory).not.toHaveBeenCalled();
     });
@@ -367,7 +367,7 @@ describe('VendorOrdersService — luật chuyển trạng thái', () => {
       await expect(
         service.reviewCancellation(CODE, { approved: true }, staff),
       ).rejects.toBeInstanceOf(VendorOrderNotFoundError);
-      expect(carrier.reviewCancelRequest).not.toHaveBeenCalled();
+      expect(lifecycle.reviewCancelRequest).not.toHaveBeenCalled();
     });
   });
 

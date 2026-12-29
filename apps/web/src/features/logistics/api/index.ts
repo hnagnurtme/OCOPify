@@ -15,6 +15,8 @@ export interface ShipmentItem {
   vendorId: string;
   carrierCode: string;
   trackingCode: string;
+  /** `RETURN` is a dispute retrieval: the courier collects from the buyer. */
+  direction: 'FORWARD' | 'RETURN';
   shippingStatus: string;
   codStatus: string;
   codAmountMinor: number;
@@ -37,7 +39,7 @@ export interface ShipmentItem {
 }
 
 export type UpdateShipmentResult = Record<string, unknown>;
-export type ConfirmSubOrderResult = Record<string, unknown>;
+
 export function useShipments(isEnabled: boolean): UseQueryResult<ShipmentItem[], ApiError> {
   return useQuery<ShipmentItem[], ApiError>({
     queryKey: ['logistics-shipments'],
@@ -80,26 +82,6 @@ export function useUpdateShipmentStatus(): UseMutationResult<
       (apiClient.post as (url: string, b: unknown) => Promise<UpdateShipmentResult>)(
         `/api/v1/logistics/shipments/${id}/status`,
         body,
-      ),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['logistics-shipments'] });
-      void queryClient.invalidateQueries({ queryKey: ['order-detail'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
-    },
-  });
-}
-
-export function useConfirmSubOrder(): UseMutationResult<
-  ConfirmSubOrderResult,
-  ApiError,
-  { subOrderId: string }
-> {
-  const queryClient = useQueryClient();
-
-  return useMutation<ConfirmSubOrderResult, ApiError, { subOrderId: string }>({
-    mutationFn: ({ subOrderId }) =>
-      (apiClient.post as (url: string, b?: unknown) => Promise<ConfirmSubOrderResult>)(
-        `/api/v1/logistics/sub-orders/${subOrderId}/confirm`,
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['logistics-shipments'] });

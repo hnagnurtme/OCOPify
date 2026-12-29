@@ -39,7 +39,7 @@ const ROWS: Row[] = [
   [LogisticsController, 'settleReconciliation', 'FINANCE'],
   [LogisticsController, 'runPayoutCycle', 'FINANCE'],
   [LogisticsController, 'resolveDispute', 'DISPUTE'],
-  [LogisticsController, 'confirmSubOrder', null],
+  [LogisticsController, 'updateShipmentStatus', null],
 ];
 
 function makeContext(controller: ControllerClass, handler: string): ExecutionContext {

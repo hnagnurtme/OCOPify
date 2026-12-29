@@ -8,7 +8,7 @@ import type { Tx } from '@/core/database/drizzle.module.js';
 import type * as schema from '@/core/database/schema/index.js';
 import { TransactionManager } from '@/core/database/transaction.manager.js';
 import { DisputeRetrievalService } from '@/modules/disputes/index.js';
-import { MockCarrierService, ShipmentReturnsService } from '@/modules/logistics/index.js';
+import { ShipmentReturnsService } from '@/modules/logistics/index.js';
 import {
   deriveOrderCodeFromSubOrderCode,
   insertOrderLifecycleNotification,
@@ -26,6 +26,7 @@ import {
   VendorOrderShipmentMissingError,
   VendorOrderTransitionError,
 } from './errors/vendor-order.errors.js';
+import { SubOrderLifecycleService } from './sub-order-lifecycle.service.js';
 import { toVendorOrderDetail, toVendorOrderSummary } from './vendor-order.mapper.js';
 import { VendorOrdersRepository, type VendorSubOrderRow } from './vendor-orders.repository.js';
 import type {
@@ -43,10 +44,9 @@ export interface VendorOrderListResult {
  * The two steps this module performs itself.
  *
  * Deliberately not a second copy of a bigger matrix: `confirmation` and
- * `cancel-review` are executed by `MockCarrierService`, which owns their
+ * `cancel-review` are executed by `SubOrderLifecycleService`, which owns their
  * rules, and the shipping side of `handover` is checked against the shipment's
- * own `READY_TO_PICK` state — the only edge of `VALID_TRANSITIONS`
- * (`mock-carrier.service.ts:28`) a cooperative can trigger. What is left is
+ * own `READY_TO_PICK` state. The courier cannot take that step itself (DR-0068). What is left is
  * exactly the two edges `plan/08-vendor-orders-finance-dashboard.md` §4.1
  * names, and both are inside `ck_sub_orders_status`.
  */
@@ -90,7 +90,7 @@ export class VendorOrdersService {
   constructor(
     @Inject(VendorOrdersRepository) private readonly repo: VendorOrdersRepository,
     @Inject(TransactionManager) private readonly txManager: TransactionManager,
-    @Inject(MockCarrierService) private readonly carrierService: MockCarrierService,
+    @Inject(SubOrderLifecycleService) private readonly lifecycle: SubOrderLifecycleService,
     @Inject(ShipmentReturnsService) private readonly returnsService: ShipmentReturnsService,
     @Inject(DisputeRetrievalService) private readonly retrievals: DisputeRetrievalService,
   ) {}
@@ -148,7 +148,7 @@ export class VendorOrdersService {
    * `AWAITING_CONFIRMATION → CONFIRMED`.
    *
    * The ownership check happens here, in vendor mode; the write itself is
-   * `MockCarrierService.confirmSubOrder`, reused whole so the status rule and
+   * `SubOrderLifecycleService.confirmSubOrder`, reused whole so the status rule and
    * the `order_state_history` row it writes exist in exactly one place
    * (plan/08 §4.1, §5). That service opens its own admin-mode transaction, so
    * the two are separate transactions — acceptable because the first one only
@@ -163,7 +163,7 @@ export class VendorOrdersService {
       throw new VendorOrderTransitionError(row.subOrder.status, 'CONFIRMED');
     }
 
-    await this.carrierService.confirmSubOrder(row.subOrder.id);
+    await this.lifecycle.confirmSubOrder(row.subOrder.id);
 
     return this.txManager.runInVendorContext(vendorId, async (tx) =>
       this.readDetail(subOrderCode, vendorId, user, tx),
@@ -211,8 +211,8 @@ export class VendorOrdersService {
    *
    * The shipment row was created at checkout (`checkout.service.ts:465`), so
    * this updates it and never inserts: a second row would give the courier two
-   * tracking codes for one package. `READY_TO_PICK → PICKED` is the edge
-   * `VALID_TRANSITIONS` allows; anything else the shipment already holds means
+   * tracking codes for one package. Only this step moves a forward
+   * parcel off `READY_TO_PICK`; anything else the shipment already holds means
    * the courier has moved on without the shop, and the step is refused.
    */
   async handOver(
@@ -280,7 +280,7 @@ export class VendorOrdersService {
    * The shop's answer to a buyer's cancellation request.
    *
    * Same shape as `confirmOrder`: ownership is settled in vendor mode, then
-   * `MockCarrierService.reviewCancelRequest` runs the whole compensation —
+   * `SubOrderLifecycleService.reviewCancelRequest` runs the whole compensation —
    * stock back, voucher counter back, shipment cancelled, master order
    * recomputed — which is far more than a status change and must not be
    * written a second time here.
@@ -293,7 +293,7 @@ export class VendorOrdersService {
     const vendorId = requireVendorId(user);
     const row = await this.loadOwned(subOrderCode, vendorId, user);
 
-    await this.carrierService.reviewCancelRequest(row.subOrder.id, {
+    await this.lifecycle.reviewCancelRequest(row.subOrder.id, {
       approved: dto.approved,
       ...(dto.rejectionReason === undefined ? {} : { rejectionReason: dto.rejectionReason }),
       ...(dto.cancelReason === undefined ? {} : { cancelReason: dto.cancelReason }),
