@@ -55,9 +55,36 @@ describe('vendor notifications', () => {
       event: 'PAYOUT_PAID',
       paymentOrderCode: 'LC-1',
       netAmountMinor: 1_250_000,
+      deductionAmountMinor: 0,
     });
-    expect(text.title).toContain('1.250.000₫');
+    expect(text.title).toBe('Sàn đã chi trả 1.250.000₫');
+    expect(text.content).not.toContain('nợ cước');
     expect(text.actionLink).toBe('/vendor/finance');
+  });
+
+  it('names the shipping debt taken out of a payout', () => {
+    const text = buildVendorNotification({
+      event: 'PAYOUT_PAID',
+      paymentOrderCode: 'LC-1',
+      netAmountMinor: 100_000,
+      deductionAmountMinor: 38_000,
+    });
+    expect(text.title).toBe('Sàn đã chi trả 100.000₫');
+    expect(text.content).toContain('đã trừ 38.000₫ nợ cước vận chuyển');
+  });
+
+  it('never reports a payout of 0₫ when the debt took all of it', () => {
+    const text = buildVendorNotification({
+      event: 'PAYOUT_PAID',
+      paymentOrderCode: 'LC-1',
+      netAmountMinor: 0,
+      deductionAmountMinor: 24_000,
+    });
+    expect(text.title).toBe('Đã cấn trừ 24.000₫ nợ cước');
+    expect(text.content).toContain('không có tiền chuyển khoản');
+    expect(text.content).toContain('LC-1');
+    expect(`${text.title} ${text.content}`).not.toMatch(/(^|\s)0₫/);
+    expect(text.referenceId).toBe('LC-1:PAYOUT_PAID');
   });
 
   it('states both 48-hour deadlines in Vietnam time', () => {

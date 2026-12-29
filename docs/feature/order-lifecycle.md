@@ -570,15 +570,15 @@ Outbox thử lại tối đa 5 lần, backoff `min(300, 2^n × 10)` giây. Sự 
 
 **Thông báo cho gian hàng** (cùng bảng `user_notifications`, gửi thành viên `OWNER` và `ADMIN`; hiện ở chuông trong khu gian hàng):
 
-| Sự kiện             | Khi nào                                                           |
-| ------------------- | ----------------------------------------------------------------- |
-| `NEW_ORDER`         | Đặt đơn COD, hoặc đơn trả trước đã thanh toán                     |
-| `DISPUTE_OPENED`    | Khách mở khiếu nại                                                |
-| `DISPUTE_REFUNDED`  | Khiếu nại được chấp nhận và đã hoàn tiền, kèm phần gian hàng chịu |
-| `DISPUTE_REJECTED`  | Khiếu nại bị từ chối                                              |
-| `RETRIEVAL_ARRIVED` | Hàng thu hồi về tới gian hàng, kèm hạn xác nhận 48 giờ            |
-| `RTO_ARRIVED`       | Kiện giao thất bại đã chuyển hoàn về                              |
-| `PAYOUT_PAID`       | Kế toán duyệt chi, một thông báo cho mỗi dòng chi                 |
+| Sự kiện             | Khi nào                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `NEW_ORDER`         | Đặt đơn COD, hoặc đơn trả trước đã thanh toán                                      |
+| `DISPUTE_OPENED`    | Khách mở khiếu nại                                                                 |
+| `DISPUTE_REFUNDED`  | Khiếu nại được chấp nhận và đã hoàn tiền, kèm phần gian hàng chịu                  |
+| `DISPUTE_REJECTED`  | Khiếu nại bị từ chối                                                               |
+| `RETRIEVAL_ARRIVED` | Hàng thu hồi về tới gian hàng, kèm hạn xác nhận 48 giờ                             |
+| `RTO_ARRIVED`       | Kiện giao thất bại đã chuyển hoàn về                                               |
+| `PAYOUT_PAID`       | Kế toán duyệt chi, một thông báo cho mỗi dòng chi; nêu nợ cước đã cấn trừ (nếu có) |
 
 Chuông tự cập nhật qua luồng SSE ở §15: mỗi sự kiện trên đều đi cùng một thay đổi ở `sub_orders`, `shipments` hoặc `disputes` trong cùng transaction.
 
