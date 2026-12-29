@@ -226,6 +226,19 @@ export async function rawRequest<T>(endpoint: string, options: RequestOptions = 
   return result as T;
 }
 
+/**
+ * An authenticated GET whose body the caller reads as it arrives. No envelope,
+ * no body parsing and no 401 retry: a long-lived stream owns its reconnects.
+ */
+export function openStream(endpoint: keyof paths, signal: AbortSignal): Promise<Response> {
+  return fetch(buildUrl(endpoint), {
+    headers: buildHeaders({ Accept: 'text/event-stream' }),
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
+}
+
 export const apiClient = {
   get: <P extends keyof paths>(
     endpoint: P,

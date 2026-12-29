@@ -112,6 +112,14 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 - Tab ẩn quá 5 phút: đóng luồng. Hiện lại: nối lại và invalidate.
 - **Dự phòng:** luồng đang sống thì hỏi lại định kỳ giãn ra 60 giây. Luồng chết thì về nhịp hiện tại. Riêng trang chờ thanh toán giữ 3 giây.
 
+**Khi thi công (pha 3), chi tiết hơn hoặc khác bản trên:**
+
+- Thêm `['order-statement']` vào bảng khóa. Đợt gộp 300 ms có trần chờ 1 giây, để tín hiệu đến liên tục không hoãn mãi việc tải lại.
+- Lần kết nối đầu không invalidate. Mọi lần kết nối thành công sau một lần hỏng, đứt hoặc đóng thì invalidate.
+- Ngoài 404 và 503, phản hồi 200 không phải `text/event-stream` cũng được coi là chưa có realtime (thử lại sau 5 phút). 429 chờ theo `Retry-After`.
+- Backoff chỉ đặt lại khi luồng đã sống 60 giây. Một tài khoản mở hơn 5 tab thì các tab vẫn thay nhau đuổi luồng cũ nhất; nhịp này cần đo ở pha 4.
+- `lib/http` thêm `openStream`, trả `Response` thô. Đổi gian hàng đang hoạt động cũng mở lại luồng, vì máy chủ chốt gian hàng lúc kết nối.
+
 ---
 
 ## 4. Các pha
@@ -130,8 +138,8 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 | --- | --------------------------------- | ------- |
 | 0   | Xong DR. Thử tunnel chờ người làm |         |
 | 1   | Xong                              | d0dcc81 |
-| 2   | Xong                              |         |
-| 3   | Chưa làm                          |         |
+| 2   | Xong                              | f7eb2f6 |
+| 3   | Xong                              |         |
 | 4   | Chưa làm                          |         |
 
 ### Pha 0: chốt quyết định
@@ -156,10 +164,10 @@ Không gửi trạng thái, số tiền, tên hay địa chỉ. Trình duyệt n
 
 ### Pha 3: web
 
-- [ ] `lib/realtime`: đọc luồng bằng `fetch`, tách sự kiện, nối lại, đóng khi tab ẩn lâu.
-- [ ] Gắn vào `app/providers.tsx`; bảng khóa truy vấn theo mục 3.5.
-- [ ] Giãn nhịp hỏi lại của `use-user-notifications` và `useShipments` khi luồng đang sống.
-- [ ] **Test:** sự kiện bị cắt giữa hai gói vẫn đọc đúng; nhiều sự kiện liền nhau chỉ gọi lại một lần; 401 thì refresh rồi nối lại; đăng xuất thì đóng luồng.
+- [x] `lib/realtime`: đọc luồng bằng `fetch`, tách sự kiện, nối lại, đóng khi tab ẩn lâu.
+- [x] Gắn vào `app/providers.tsx`; bảng khóa truy vấn theo mục 3.5.
+- [x] Giãn nhịp hỏi lại của `use-user-notifications` và `useShipments` khi luồng đang sống.
+- [x] **Test:** sự kiện bị cắt giữa hai gói vẫn đọc đúng; nhiều sự kiện liền nhau chỉ gọi lại một lần; 401 thì refresh rồi nối lại; đăng xuất thì đóng luồng.
 
 ### Pha 4: kiểm thử và phát hành
 

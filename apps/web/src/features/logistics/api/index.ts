@@ -7,6 +7,11 @@ import {
 } from '@tanstack/react-query';
 
 import { apiClient, type ApiError } from '@/lib/http/client';
+import { useLiveAwareInterval } from '@/lib/realtime';
+
+export const LOGISTICS_SHIPMENTS_QUERY_KEY = ['logistics-shipments'] as const;
+
+const POLL_INTERVAL_MS = 5000;
 
 export interface ShipmentItem {
   id: string;
@@ -41,12 +46,14 @@ export interface ShipmentItem {
 export type UpdateShipmentResult = Record<string, unknown>;
 
 export function useShipments(isEnabled: boolean): UseQueryResult<ShipmentItem[], ApiError> {
+  const refetchInterval = useLiveAwareInterval(POLL_INTERVAL_MS);
+
   return useQuery<ShipmentItem[], ApiError>({
-    queryKey: ['logistics-shipments'],
+    queryKey: LOGISTICS_SHIPMENTS_QUERY_KEY,
     queryFn: () =>
       (apiClient.get as (url: string) => Promise<ShipmentItem[]>)('/api/v1/logistics/shipments'),
     enabled: isEnabled,
-    refetchInterval: 5000,
+    refetchInterval,
   });
 }
 
@@ -84,7 +91,7 @@ export function useUpdateShipmentStatus(): UseMutationResult<
         body,
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['logistics-shipments'] });
+      void queryClient.invalidateQueries({ queryKey: LOGISTICS_SHIPMENTS_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ['order-detail'] });
       void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
     },

@@ -6,6 +6,7 @@ import { useChatDockStore } from '@/features/chat';
 import { ToastProvider } from '@/shared/ui';
 
 import { ErrorBoundary } from './components/error-boundary';
+import { RealtimeSync } from './realtime/realtime-sync';
 
 const STALE_MINUTES = 60;
 const SECONDS_PER_MINUTE = 60;
@@ -58,6 +59,7 @@ export function AppProviders({ children }: { children?: ReactNode }) {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <SessionQueryCacheSync>
+          <RealtimeSync />
           <ToastProvider>
             <AbilityProvider>{children}</AbilityProvider>
           </ToastProvider>
