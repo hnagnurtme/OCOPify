@@ -41,7 +41,7 @@ export function parseAuthUser(value: unknown): AuthUser {
   }
 
   const vendorIdValue = value['vendorId'];
-  if (vendorIdValue !== undefined && typeof vendorIdValue !== 'string') {
+  if (vendorIdValue !== undefined && vendorIdValue !== null && typeof vendorIdValue !== 'string') {
     throw new ApiError('Mã gian hàng trong thông tin đăng nhập không hợp lệ.');
   }
 
@@ -59,7 +59,7 @@ export function parseAuthUser(value: unknown): AuthUser {
     email: requireString(value['email'], 'user.email'),
     fullName: requireString(value['fullName'], 'user.fullName'),
     role: requireString(value['role'], 'user.role'),
-    vendorId: vendorIdValue,
+    vendorId: vendorIdValue ?? undefined,
     avatarUrl: avatarUrlValue,
   };
 }
