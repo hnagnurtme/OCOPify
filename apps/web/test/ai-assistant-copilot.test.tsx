@@ -69,6 +69,71 @@ describe('AI Copilot Drawer & Entity Cards', () => {
     expect(button.querySelector('img')).toHaveAttribute('src', '/logo-ocopify-emblem.svg');
   });
 
+  describe('moving the launcher', () => {
+    const KEY = 'ocopify:ai-launcher-offset';
+    const OPEN = /mở aipify|open aipify/i;
+
+    beforeEach(() => {
+      window.localStorage.removeItem(KEY);
+      // jsdom has neither pointer capture nor pointer coordinates.
+      HTMLElement.prototype.setPointerCapture = vi.fn();
+      vi.stubGlobal('PointerEvent', MouseEvent);
+      vi.mocked(fetch).mockResolvedValue(
+        Response.json({
+          data: { enabled: true, roles: [], currentPersona: 'ADMIN_COPILOT', suggestedPrompts: [] },
+        }),
+      );
+    });
+
+    const drag = (button: HTMLElement, dx: number, dy: number) => {
+      fireEvent.pointerDown(button, { button: 0, clientX: 900, clientY: 700 });
+      fireEvent.pointerMove(button, { clientX: 900 + dx, clientY: 700 + dy });
+      fireEvent.pointerUp(button, { clientX: 900 + dx, clientY: 700 + dy });
+      fireEvent.click(button, { detail: 1 });
+    };
+
+    it('remembers where it was dragged and does not open', async () => {
+      renderWithClient(<AiCopilotDrawer />);
+      const button = await screen.findByRole('button', { name: OPEN });
+
+      drag(button, -100, -50);
+
+      expect(button).toHaveStyle({ right: '124px', bottom: '74px' });
+      expect(JSON.parse(window.localStorage.getItem(KEY) ?? '')).toEqual({
+        right: 124,
+        bottom: 74,
+      });
+    });
+
+    it('opens on a press that barely moves', async () => {
+      renderWithClient(<AiCopilotDrawer />);
+
+      drag(await screen.findByRole('button', { name: OPEN }), 2, 1);
+
+      expect(screen.queryByRole('button', { name: OPEN })).not.toBeInTheDocument();
+    });
+
+    it('stays on screen however far it is dragged or whatever was stored', async () => {
+      window.localStorage.setItem(KEY, JSON.stringify({ right: 99999, bottom: -500 }));
+      renderWithClient(<AiCopilotDrawer />);
+      const button = await screen.findByRole('button', { name: OPEN });
+
+      expect(button).toHaveStyle({
+        right: `${String(window.innerWidth - 64)}px`,
+        bottom: '8px',
+      });
+    });
+
+    it('moves with the arrow keys', async () => {
+      renderWithClient(<AiCopilotDrawer />);
+      const button = await screen.findByRole('button', { name: OPEN });
+
+      fireEvent.keyDown(button, { key: 'ArrowUp' });
+
+      expect(button).toHaveStyle({ right: '24px', bottom: '48px' });
+    });
+  });
+
   it('renders nothing when AI Assistant is disabled by killswitch', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(

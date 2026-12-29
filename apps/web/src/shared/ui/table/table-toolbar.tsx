@@ -50,60 +50,66 @@ export function TableToolbar({
   actions,
 }: TableToolbarProps) {
   return (
-    <div className="border-border flex flex-wrap items-center gap-2 border-b p-3 sm:flex-nowrap">
-      {onSearchChange === undefined ? null : (
-        // `Input` renders a `w-full` wrapper of its own, which as a direct flex
-        // child would claim the whole row and push the controls to a second one.
-        // The box is sized here instead; `min-w-0` lets it shrink below its
-        // content so nothing wraps.
-        <div className="min-w-0 flex-1 sm:max-w-64">
-          <Input
-            aria-label={searchLabel}
-            size="sm"
-            value={searchValue ?? ''}
-            placeholder={searchPlaceholder}
-            onChange={(event) => {
-              onSearchChange(event.target.value);
-            }}
-            startIcon={<Search aria-hidden="true" className="size-4" />}
-            endAction={
-              searchValue === undefined || searchValue === '' ? undefined : (
-                <IconButton
-                  size="sm"
-                  label={clearSearchLabel}
-                  icon={<X aria-hidden="true" className="size-4" />}
-                  onClick={() => {
-                    onSearchChange('');
-                  }}
-                />
-              )
-            }
-          />
-        </div>
-      )}
-      {filters === undefined ? null : (
-        /* The filters keep a width of their own: a `Select` renders a `w-full`
-           wrapper, and as a direct flex child that wrapper takes the whole row
-           and squeezes the search box to nothing. */
-        <div className="flex shrink-0 flex-wrap items-center gap-2 [&>*]:w-44">{filters}</div>
-      )}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        {columnsControl}
-        {onReload === undefined ? null : (
-          <IconButton
-            size="sm"
-            variant="outline"
-            label={reloadLabel}
-            onClick={onReload}
-            icon={
-              <RotateCw
-                aria-hidden="true"
-                className={cn('size-4', isReloading && 'animate-spin')}
-              />
-            }
-          />
+    // The layout follows the width of the card, not of the screen: a list beside
+    // a detail panel is narrow on a wide monitor too.
+    <div className="border-border @container border-b p-3">
+      <div className="@2xl:flex-nowrap flex flex-wrap items-center gap-2">
+        {onSearchChange === undefined ? null : (
+          // `Input` renders a `w-full` wrapper of its own, which as a direct flex
+          // child would claim the whole row and push the controls to a second one.
+          // The box is sized here instead, and never gets narrower than its
+          // placeholder needs.
+          <div className="@2xl:max-w-64 min-w-40 flex-1">
+            <Input
+              aria-label={searchLabel}
+              size="sm"
+              value={searchValue ?? ''}
+              placeholder={searchPlaceholder}
+              onChange={(event) => {
+                onSearchChange(event.target.value);
+              }}
+              startIcon={<Search aria-hidden="true" className="size-4" />}
+              endAction={
+                searchValue === undefined || searchValue === '' ? undefined : (
+                  <IconButton
+                    size="sm"
+                    label={clearSearchLabel}
+                    icon={<X aria-hidden="true" className="size-4" />}
+                    onClick={() => {
+                      onSearchChange('');
+                    }}
+                  />
+                )
+              }
+            />
+          </div>
         )}
-        {actions}
+        {filters === undefined ? null : (
+          /* In a narrow card the filters take a row of their own and share it. In a
+           wide one each keeps `w-44`: a `Select` renders a `w-full` wrapper that
+           would otherwise squeeze the search box to nothing. */
+          <div className="@2xl:order-none @2xl:w-auto @2xl:[&>*]:w-44 @2xl:[&>*]:flex-none order-last flex w-full min-w-0 flex-wrap items-center gap-2 [&>*]:min-w-32 [&>*]:flex-1">
+            {filters}
+          </div>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {columnsControl}
+          {onReload === undefined ? null : (
+            <IconButton
+              size="sm"
+              variant="outline"
+              label={reloadLabel}
+              onClick={onReload}
+              icon={
+                <RotateCw
+                  aria-hidden="true"
+                  className={cn('size-4', isReloading && 'animate-spin')}
+                />
+              }
+            />
+          )}
+          {actions}
+        </div>
       </div>
     </div>
   );

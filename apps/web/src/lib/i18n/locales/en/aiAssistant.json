@@ -7,6 +7,7 @@
   "vendorSubtitle": "Smart business advisor for OCOP storefront",
   "adminSubtitle": "AI assistant for platform governance & monitoring",
   "openCopilot": "Open AIPify",
+  "launcherHint": "AIPify, the OCOPify assistant. Drag it or use the arrow keys to move it.",
   "closeCopilot": "Close AIPify",
   "clearConversation": "Clear conversation",
   "clearConfirm": "Are you sure you want to clear current chat history?",
