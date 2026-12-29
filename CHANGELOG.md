@@ -8,10 +8,13 @@ Commits merged between two release tags. Pushing a `v*` tag deploys the backend 
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-29
+
 ### Fixed
 
 - Creating a payout batch for a period that already has one names that batch instead of failing with
-  a 500. Other duplicate, reference and permission errors from Postgres also return their proper 4xx.
+  a 500. Other duplicate, reference and permission errors from Postgres also return their proper 4xx
+  ([#92]).
 
 ## [1.6.0] - 2026-12-29
 
@@ -255,7 +258,8 @@ First production release.
 - **Infrastructure:** backend on AWS Lightsail managed with Terraform and Ansible ([#54]),
   monitoring with Grafana Cloud ([#55]), production deploys only from a release tag ([#60]).
 
-[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/hnagnurtme/OCOPify/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/hnagnurtme/OCOPify/compare/v1.5.1...v1.5.2
@@ -322,3 +326,4 @@ First production release.
 [#87]: https://github.com/hnagnurtme/OCOPify/pull/87
 [#89]: https://github.com/hnagnurtme/OCOPify/pull/89
 [#90]: https://github.com/hnagnurtme/OCOPify/pull/90
+[#92]: https://github.com/hnagnurtme/OCOPify/pull/92
