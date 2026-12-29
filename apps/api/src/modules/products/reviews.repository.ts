@@ -1,5 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { and, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { Tx } from '@/core/database/drizzle.module.js';
@@ -101,6 +113,17 @@ export class ReviewsRepository {
       .limit(dto.limit)
       .offset(offset);
     return { items: rows, total };
+  }
+
+  /** Current account photos by user id. `users` is closed to `public` mode, so this needs `admin`. */
+  async findAvatarUrls(userIds: readonly string[], tx: Tx): Promise<Map<string, string>> {
+    const rows = await tx
+      .select({ id: users.id, avatarUrl: users.avatarUrl })
+      .from(users)
+      .where(
+        and(inArray(users.id, [...userIds]), isNotNull(users.avatarUrl), isNull(users.deletedAt)),
+      );
+    return new Map(rows.flatMap((row) => (row.avatarUrl ? [[row.id, row.avatarUrl]] : [])));
   }
 
   async getRatingSummary(productId: string, tx: Tx): Promise<RatingSummaryResult> {

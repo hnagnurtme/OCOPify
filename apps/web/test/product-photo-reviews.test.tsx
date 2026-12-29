@@ -329,7 +329,7 @@ describe('Product Photo Reviews & Verified Purchase (TDD)', () => {
   });
 
   describe('TabProductReviews with Verified Badge & Photo Lightbox', () => {
-    it('F6: hiển thị huy hiệu "Đã mua hàng thật", nút lọc "Có hình ảnh" và trigger lọc', () => {
+    it('F6: hiển thị huy hiệu "Đã mua hàng", nút lọc "Có hình ảnh" và trigger lọc', () => {
       renderWithProviders(<TabProductReviews product={mockProductItem} />);
 
       // Filter buttons should all be visible
@@ -342,6 +342,7 @@ describe('Product Photo Reviews & Verified Purchase (TDD)', () => {
       // Verified purchase badge
       const verifiedBadges = screen.getAllByTestId('verified-purchase-badge');
       expect(verifiedBadges.length).toBeGreaterThanOrEqual(1);
+      expect(verifiedBadges[0]).toHaveTextContent(/^Đã mua hàng$/);
 
       // Click "Có hình ảnh" filter
       fireEvent.click(mediaFilterBtn);
@@ -353,6 +354,26 @@ describe('Product Photo Reviews & Verified Purchase (TDD)', () => {
           rating: undefined,
         }),
       );
+    });
+
+    it('hiển thị ảnh người đánh giá, quay về chữ cái đầu khi không có ảnh hoặc ảnh hỏng', () => {
+      const [first, second] = mockReviewsResponse.data;
+      if (!first || !second) throw new Error('missing fixture');
+      const original = first.reviewerAvatarUrl;
+      first.reviewerAvatarUrl = 'https://images.test/a.png';
+      try {
+        renderWithProviders(<TabProductReviews product={mockProductItem} />);
+
+        const photo = screen.getByRole('img', { name: first.reviewerName });
+        expect(photo).toHaveAttribute('src', 'https://images.test/a.png');
+        expect(screen.getByText('T')).toBeInTheDocument();
+        expect(screen.queryByText('N')).not.toBeInTheDocument();
+
+        fireEvent.error(photo);
+        expect(screen.getByText('N')).toBeInTheDocument();
+      } finally {
+        first.reviewerAvatarUrl = original ?? null;
+      }
     });
 
     it('F7: mở ImageLightboxModal khi người dùng click vào ảnh thumbnail trong review', () => {
