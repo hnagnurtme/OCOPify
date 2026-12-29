@@ -41,9 +41,10 @@ function makeHost(): { host: ArgumentsHost; sent: () => ProblemDetails; status: 
 
 describe('GlobalExceptionFilter', () => {
   let filter: GlobalExceptionFilter;
+  const logger = { setContext: vi.fn(), error: vi.fn(), warn: vi.fn() };
 
   beforeEach(() => {
-    const logger = { setContext: vi.fn(), error: vi.fn(), warn: vi.fn() };
+    vi.clearAllMocks();
     filter = new GlobalExceptionFilter(logger as never);
   });
 
@@ -95,6 +96,32 @@ describe('GlobalExceptionFilter', () => {
     expect(status()).toBe(HttpStatus.CONFLICT);
     expect(sent().code).toBe('REFERENCE_CONSTRAINT');
     expect(JSON.stringify(sent())).not.toContain('user_id');
+  });
+
+  it('finds the Postgres error Drizzle wraps, and logs which constraint failed', () => {
+    const { host, sent, status } = makeHost();
+    const cause = Object.assign(new Error('duplicate key value'), {
+      code: '23505',
+      constraint: 'uq_payout_batches_live_period',
+    });
+
+    filter.catch(new Error('Failed query: insert into "payout_batches"', { cause }), host);
+
+    expect(status()).toBe(HttpStatus.CONFLICT);
+    expect(sent().code).toBe('RESOURCE_CONFLICT');
+    expect(JSON.stringify(sent())).not.toContain('payout_batches');
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ constraint: 'uq_payout_batches_live_period' }),
+      expect.any(String),
+    );
+  });
+
+  it('keeps the status of an HttpException caused by a Postgres error', () => {
+    const { host, status } = makeHost();
+
+    filter.catch(new HttpException('Gone', HttpStatus.GONE, { cause: { code: '23505' } }), host);
+
+    expect(status()).toBe(HttpStatus.GONE);
   });
 
   /*

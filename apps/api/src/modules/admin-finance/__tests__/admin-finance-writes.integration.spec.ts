@@ -299,6 +299,7 @@ describe('shipping debt netting and the automatic batch (DR-0066)', () => {
       netAmountMinor: 80_000,
     });
     expect(await debtOf()).toBe(0);
+    await expect(payouts.createBatch(period, ids.admin)).rejects.toThrow(cancelled.batch.batchCode);
     await payouts.cancelBatch(cancelled.batch.id, { note: 'Lập lại' }, ids.admin);
     expect(await debtOf()).toBe(12_000);
     expect(await payouts.createAutomaticBatch(period)).toBeNull();

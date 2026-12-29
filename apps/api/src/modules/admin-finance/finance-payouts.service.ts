@@ -83,6 +83,13 @@ export class FinancePayoutsService {
   /** "Lập kỳ": draw every eligible sub-order delivered in the period. */
   async createBatch(dto: CreatePayoutBatchDto, actorId: string): Promise<PayoutBatchDetail> {
     return this.txManager.runAsAdmin('finance:create-payout-batch', async (tx) => {
+      const existing = await this.repo.findLiveBatchCode(dto.periodStart, dto.periodEnd, tx);
+      if (existing !== undefined) {
+        throw new FinanceStateConflictError(
+          `Kỳ này đã có đợt chi trả ${existing}. Hãy chọn khoảng ngày khác`,
+          { batchCode: existing },
+        );
+      }
       const batch = await this.drawBatch(dto, actorId, tx);
       if (batch === null) {
         throw new FinanceStateConflictError('Không có đơn con nào đủ điều kiện chi trả trong kỳ');
