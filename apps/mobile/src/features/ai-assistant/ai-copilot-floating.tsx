@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,6 +14,7 @@ import {
   Text,
   TextInput,
   View,
+  type ImageSourcePropType,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +27,9 @@ import {
   type AiStructuredCard,
 } from '@/services/ai-assistant';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/shared/ui/tokens';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro static asset
+const OCOPIFY_LOGO_MARK = require('../../../assets/images/logo-mark.png') as ImageSourcePropType;
 
 interface ChatTurn {
   id: string;
@@ -183,7 +188,12 @@ export function AiCopilotFloating({ bottomOffset = 92 }: { bottomOffset?: number
           style={({ pressed }) => [styles.fabButton, pressed && styles.fabButtonPressed]}
         >
           <View style={styles.fabIconCircle}>
-            <Ionicons name="sparkles" size={16} color="#FEF08A" />
+            <Image
+              accessibilityLabel="Logo OCOPify"
+              resizeMode="contain"
+              source={OCOPIFY_LOGO_MARK}
+              style={styles.logoMarkImage}
+            />
           </View>
           <Text style={styles.fabLabel}>Trợ lý AI</Text>
         </Pressable>
@@ -207,7 +217,12 @@ export function AiCopilotFloating({ bottomOffset = 92 }: { bottomOffset?: number
             <View style={styles.sheetHeader}>
               <View style={styles.headerBrandRow}>
                 <View style={styles.headerAvatar}>
-                  <Ionicons name="sparkles" size={18} color="#FEF08A" />
+                  <Image
+                    accessibilityLabel="Logo Trợ lý AI OCOPify"
+                    resizeMode="contain"
+                    source={OCOPIFY_LOGO_MARK}
+                    style={styles.logoMarkImage}
+                  />
                 </View>
                 <View style={styles.flex}>
                   <View style={styles.titleWithBadgeRow}>
@@ -275,7 +290,12 @@ export function AiCopilotFloating({ bottomOffset = 92 }: { bottomOffset?: number
                     >
                       {!isUser ? (
                         <View style={styles.assistantAvatar}>
-                          <Ionicons name="sparkles" size={14} color="#FEF08A" />
+                          <Image
+                            accessibilityLabel="Avatar Trợ lý AI OCOPify"
+                            resizeMode="contain"
+                            source={OCOPIFY_LOGO_MARK}
+                            style={styles.logoMarkImage}
+                          />
                         </View>
                       ) : null}
                       <View
@@ -472,12 +492,18 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.97 }],
   },
   fabIconCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: COLORS.primary,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    padding: 3,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  logoMarkImage: {
+    width: '100%',
+    height: '100%',
   },
   fabLabel: {
     color: '#FFFFFF',
@@ -519,9 +545,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: COLORS.primary,
-    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
     borderColor: '#34D399',
+    padding: 4,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -589,7 +617,11 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#064E3B',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    padding: 3,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },

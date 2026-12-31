@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,11 +12,15 @@ import {
   Text,
   TextInput,
   View,
+  type ImageSourcePropType,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { sendAiAssistantMessage } from '@/services/ai-assistant';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '@/shared/ui/tokens';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro static asset
+const OCOPIFY_LOGO_MARK = require('../../assets/images/logo-mark.png') as ImageSourcePropType;
 
 interface SupportMessage {
   id: string;
@@ -379,7 +384,12 @@ export default function SupportScreen() {
                 >
                   {!isUser ? (
                     <View style={styles.agentAvatar}>
-                      <Ionicons name="headset" size={16} color={COLORS.surface} />
+                      <Image
+                        accessibilityLabel="Avatar Trợ lý OCOPify"
+                        resizeMode="contain"
+                        source={OCOPIFY_LOGO_MARK}
+                        style={styles.agentAvatarImage}
+                      />
                     </View>
                   ) : null}
                   <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAgent]}>
@@ -752,9 +762,17 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    padding: 3,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  agentAvatarImage: {
+    width: '100%',
+    height: '100%',
   },
   bubble: {
     maxWidth: '78%',

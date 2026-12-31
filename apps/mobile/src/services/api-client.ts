@@ -42,6 +42,7 @@ function isAuthBypassPath(normalizedPath: string): boolean {
     normalizedPath.startsWith('/auth/login') ||
     normalizedPath.startsWith('/auth/register') ||
     normalizedPath.startsWith('/auth/refresh') ||
+    normalizedPath.startsWith('/auth/oauth/') ||
     normalizedPath.startsWith('/auth/google')
   );
 }
