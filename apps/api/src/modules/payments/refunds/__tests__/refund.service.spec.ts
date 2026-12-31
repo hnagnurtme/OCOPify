@@ -27,6 +27,7 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
       where: vi.fn().mockReturnThis(),
       orderBy: vi.fn().mockReturnThis(),
       limit: vi.fn().mockImplementation(() => Promise.resolve(list)),
+      for: vi.fn().mockImplementation(() => Promise.resolve(list)),
       returning: vi.fn().mockImplementation(() => Promise.resolve(list)),
       execute: vi.fn().mockImplementation(() => Promise.resolve(list)),
       then: (resolve: any, reject: any) => Promise.resolve(list).then(resolve, reject),
@@ -585,5 +586,70 @@ describe('RefundService - Refund Only vs Return & Refund (TDD)', () => {
         description: 'Đơn đã RETURNED nhưng cố tình gửi thêm request',
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('resolveDisputeInTx: khách giữ hàng, kiện còn lại đã hoàn tất thì đơn tổng thành COMPLETED', async () => {
+    const mockRefund = {
+      id: 'rfd-last-package',
+      refundCode: 'RFD-LAST-01',
+      orderId,
+      subOrderId,
+      buyerId: userId,
+      vendorId,
+      amountMinor: 119333,
+      status: 'PROCESSING',
+      isReturnRequired: false,
+      refundDestinationType: 'BANK_ACCOUNT',
+      voucherId: null,
+      notes: null,
+    };
+    const subOrderRow = {
+      id: subOrderId,
+      orderId,
+      vendorId,
+      subOrderCode: 'OCOP-LAST-P2',
+      status: 'DISPUTED',
+      escrowStatus: 'FROZEN',
+      payableMinor: 119333,
+      commissionRateBps: 1000,
+    };
+    const sibling = { id: 'sub-order-uuid-2', status: 'COMPLETED', escrowStatus: 'RELEASED' };
+    const orderRow = {
+      id: orderId,
+      orderCode: 'OCOP-LAST',
+      buyerId: userId,
+      status: 'PROCESSING',
+      selectedPaymentMethod: 'VNPAY',
+    };
+
+    const updates: { table: unknown; values: Record<string, unknown> }[] = [];
+    mockTx.update.mockImplementation((table: unknown) => ({
+      set: vi.fn().mockImplementation((values: Record<string, unknown>) => {
+        updates.push({ table, values });
+        if (table === schema.subOrders) Object.assign(subOrderRow, values);
+        return {
+          where: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ ...mockRefund, ...values }]),
+          }),
+        };
+      }),
+    }));
+    mockTx.select.mockImplementation(() => ({
+      from: vi.fn().mockImplementation((table: unknown) => {
+        if (table === schema.refunds) return createMockDbQuery([mockRefund]);
+        if (table === schema.subOrders) return createMockDbQuery([subOrderRow, sibling]);
+        if (table === schema.orders) return createMockDbQuery([orderRow]);
+        return createMockDbQuery([]);
+      }),
+    }));
+
+    await service.resolveDisputeInTx(mockTx as unknown as Tx, mockRefund.id, { approved: true });
+
+    const orderUpdates = updates.filter((u) => u.table === schema.orders);
+    expect(orderUpdates).toHaveLength(1);
+    expect(orderUpdates[0]?.values).toMatchObject({
+      status: 'COMPLETED',
+      completedAt: expect.any(Date),
+    });
   });
 });

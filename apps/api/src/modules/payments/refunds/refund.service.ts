@@ -29,6 +29,7 @@ import {
 import type { RequestRefundDto, ResolveDisputeDto } from './dto/refund.dto.js';
 import { REFUND_INELIGIBILITY_MESSAGES, checkRefundRequestable } from './refund-eligibility.js';
 import { refundShare } from './refund-share.js';
+import { settleOrderStatus } from './settle-order-status.js';
 
 /**
  * A decision applied inside the caller's transaction (the dispute desk,
@@ -386,24 +387,7 @@ export class RefundService {
         })
         .where(eq(schema.subOrders.id, subOrder.id));
 
-      const siblingSubOrders = await tx
-        .select({ id: schema.subOrders.id, status: schema.subOrders.status })
-        .from(schema.subOrders)
-        .where(eq(schema.subOrders.orderId, order.id));
-
-      const allFinished = siblingSubOrders.every(
-        (s) => s.id === subOrder.id || s.status === 'RETURNED' || s.status === 'CANCELLED',
-      );
-
-      if (!isPartial && allFinished) {
-        await tx
-          .update(schema.orders)
-          .set({
-            status: 'REFUNDED',
-            updatedAt: now,
-          })
-          .where(eq(schema.orders.id, order.id));
-      }
+      await settleOrderStatus(tx, order.id, now);
 
       await insertOrderLifecycleNotification(tx, {
         userId: refund.buyerId,

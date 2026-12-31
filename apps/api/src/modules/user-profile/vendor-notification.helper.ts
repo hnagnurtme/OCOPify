@@ -18,7 +18,13 @@ export type VendorNotificationInput =
   | { event: 'DISPUTE_REJECTED'; subOrderCode: string }
   | { event: 'RETRIEVAL_ARRIVED'; subOrderCode: string; reviewBy: Date }
   | { event: 'RTO_ARRIVED'; subOrderCode: string }
-  | { event: 'PAYOUT_PAID'; paymentOrderCode: string; netAmountMinor: number };
+  | {
+      event: 'PAYOUT_PAID';
+      paymentOrderCode: string;
+      netAmountMinor: number;
+      /** Shipping debt taken out of this payout (DR-0066). */
+      deductionAmountMinor: number;
+    };
 
 type NotificationText = Pick<
   schema.NewUserNotification,
@@ -28,11 +34,26 @@ type NotificationText = Pick<
 /** The bell cuts a title to one line, so what happened comes before the long order code. */
 export function buildVendorNotification(input: VendorNotificationInput): NotificationText {
   if (input.event === 'PAYOUT_PAID') {
-    return {
-      title: `Sàn đã chi trả ${formatNotificationVnd(input.netAmountMinor)}`,
-      content: `Khoản chi trả ${formatNotificationVnd(input.netAmountMinor)} đã được duyệt (mã lệnh chi: ${input.paymentOrderCode}). Xem chi tiết tại trang Tài chính.`,
+    const link = {
       actionLink: '/vendor/finance',
       referenceId: `${input.paymentOrderCode}:PAYOUT_PAID`,
+    };
+    const net = formatNotificationVnd(input.netAmountMinor);
+    const deduction = formatNotificationVnd(input.deductionAmountMinor);
+
+    if (input.netAmountMinor === 0 && input.deductionAmountMinor > 0) {
+      return {
+        ...link,
+        title: `Đã cấn trừ ${deduction} nợ cước`,
+        content: `Tiền hàng kỳ này ${deduction} đã trừ hết vào nợ cước vận chuyển, nên không có tiền chuyển khoản (mã lệnh chi: ${input.paymentOrderCode}). Xem chi tiết tại trang Tài chính.`,
+      };
+    }
+    const deducted =
+      input.deductionAmountMinor > 0 ? `, đã trừ ${deduction} nợ cước vận chuyển` : '';
+    return {
+      ...link,
+      title: `Sàn đã chi trả ${net}`,
+      content: `Khoản chi trả ${net} đã được duyệt${deducted} (mã lệnh chi: ${input.paymentOrderCode}). Xem chi tiết tại trang Tài chính.`,
     };
   }
 

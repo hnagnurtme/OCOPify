@@ -333,6 +333,7 @@ export class FinancePayoutsService {
       event: 'PAYOUT_PAID',
       paymentOrderCode,
       netAmountMinor: item.netAmountMinor,
+      deductionAmountMinor: item.deductionAmountMinor,
     });
     await insertFinanceAudit(tx, {
       actorId,

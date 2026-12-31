@@ -79,6 +79,7 @@ describe('insertVendorNotification', () => {
         event: 'PAYOUT_PAID',
         paymentOrderCode: `LC-${suffix}`,
         netAmountMinor: 500_000,
+        deductionAmountMinor: 0,
       });
     });
 
